@@ -103,6 +103,17 @@ abstract class WrEpisodeRepository {
 
   /// Mở lại một Episode cũ để diễn giải lại (Backward Flow, WXS §3.5).
   Future<ReflectionEpisode> reactivate(ReflectionEpisode episode);
+
+  /// Lưu một ghi nhanh thành ghi nhận đã khép (state integrated, có
+  /// closed_at). Ghi nhanh không đi qua các bước phản tư nên không đi qua
+  /// state machine; xem `lib/core/logic/wr_quick_capture.dart`.
+  Future<ReflectionEpisode> saveQuickCapture(ReflectionEpisode episode);
+
+  /// Gắn tình huống cho một ghi nhanh đã lưu mà chưa có tình huống.
+  Future<ReflectionEpisode> labelQuickCapture({
+    required ReflectionEpisode episode,
+    required WrSituation situation,
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -330,6 +341,33 @@ class SupabaseWrEpisodeRepository implements WrEpisodeRepository {
     return _patch(episode, {
       'state': ExperienceState.reactivated.dbValue,
       'closed_at': null,
+    });
+  }
+
+  @override
+  Future<ReflectionEpisode> saveQuickCapture(ReflectionEpisode episode) async {
+    final row = await _client
+        .from(_table)
+        .insert({
+          ...episode.toInsert(),
+          'closed_at': (episode.closedAt ?? DateTime.now())
+              .toUtc()
+              .toIso8601String(),
+        })
+        .select()
+        .single();
+    return ReflectionEpisode.fromJson(row);
+  }
+
+  @override
+  Future<ReflectionEpisode> labelQuickCapture({
+    required ReflectionEpisode episode,
+    required WrSituation situation,
+  }) {
+    return _patch(episode, {
+      'situation_code': situation.code,
+      'sca_dimension': situation.scaDimension.dbValue,
+      'human_need': situation.humanNeed?.dbValue,
     });
   }
 

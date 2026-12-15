@@ -111,7 +111,10 @@ class _WrAddPracticeThemeScreenState
     var ai = const PracticeAiSuggestion.none();
     var allowAi = false;
     try {
-      allowAi = await ensureAiConsent(context, ref);
+      // Tắt AI (kWrPracticeSuggestAiEnabled) thì không hỏi quyền AI nữa.
+      if (kWrPracticeSuggestAiEnabled) {
+        allowAi = await ensureAiConsent(context, ref);
+      }
     } catch (_) {
       // Đọc quyền AI hỏng = coi như chưa cho phép (quy ước 07/09); không được
       // để nút kẹt ở trạng thái đang chạy.

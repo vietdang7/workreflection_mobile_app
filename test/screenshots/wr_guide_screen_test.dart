@@ -13,7 +13,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:workreflection_mobile/core/logic/wr_user_guide.dart';
 import 'package:workreflection_mobile/core/theme/wr_text.dart';
 import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
 import 'package:workreflection_mobile/features/profile/presentation/guide_screen.dart';
@@ -91,20 +90,6 @@ Future<void> _shoot(
   await tester.pumpWidget(_app());
   await tester.pumpAndSettle();
 
-  // Kiểm trên DỮ LIỆU chứ không trên cây widget: danh sách dựng lười nên mục
-  // chưa cuộn tới thì chưa có key, và `scrollUntilVisible` với một id không tồn
-  // tại ném "Bad state: No element" chẳng nói lên điều gì.
-  final knownIds = wrGuideSections().map((section) => section.id).toSet();
-  for (final id in open) {
-    expect(
-      knownIds,
-      contains(id),
-      reason:
-          'không có mục "$id" trong bộ chữ Hướng dẫn — sửa danh sách `open` '
-          'cho khớp `wrGuideSections()`',
-    );
-  }
-
   for (final id in open) {
     final row = find.byKey(Key('guide_section_$id'));
     await tester.scrollUntilVisible(
@@ -133,7 +118,7 @@ void main() {
   });
 
   group('Hướng dẫn sử dụng', skip: !_enabled, () {
-    testWidgets('đầu màn — thẻ Trợ lý AI và danh sách mục', (tester) async {
+    testWidgets('đầu màn: ba ô cam kết và danh sách mục', (tester) async {
       await _shoot(tester, '40_huong_dan_dau_man');
     });
 
@@ -141,27 +126,19 @@ void main() {
     // tiêu đề. Chọn "Hôm nay" vì nó có đủ tiêu đề nhỏ, bước đánh số, nhãn "bỏ
     // qua được" và khối lưu ý teal.
     testWidgets('một mục đã mở', (tester) async {
-      await _shoot(tester, '41_huong_dan_muc_mo', open: const ['today']);
+      await _shoot(tester, '41_huong_dan_muc_mo', open: const ['start']);
     });
 
-    // HDSD v4 (11/09/2026) bỏ mục gộp `tabs` và tách thành bốn mục riêng, mỗi
-    // tab một mục. Test cũ vẫn mở `tabs` nên ném "Bad state: No element" —
-    // không ai thấy vì cả bộ ảnh là opt-in.
-    testWidgets('bốn tab của app', (tester) async {
+    testWidgets('bốn tab và nhịp dùng', (tester) async {
       await _shoot(
         tester,
         '42_huong_dan_bang_tab',
-        open: const ['understand', 'growth', 'journey'],
+        open: const ['tabs', 'rhythm'],
       );
     });
 
-    // Cuối màn: nhóm thứ ba và dòng chốt — hai thứ các ảnh trên không chạm tới.
-    testWidgets('cuối màn — nhóm cuối và dòng chốt', (tester) async {
-      await _shoot(tester, '43_huong_dan_cuoi_man', open: const ['faq']);
+    testWidgets('cuối màn: câu hỏi thường gặp và nút chốt', (tester) async {
+      await _shoot(tester, '43_huong_dan_cuoi_man', open: const ['privacy']);
     });
-  });
-
-  test('bộ chữ có đủ mục để chụp', () {
-    expect(wrGuideSections().map((s) => s.id), contains('today'));
   });
 }

@@ -194,7 +194,6 @@ String? _progressPill(WidgetTester tester) => tester
     .widget<Text>(find.byKey(const Key('wr_practice_theme_progress')))
     .data;
 
-
 void main() {
   // ─────────────────────────────────────────────────────────────────────────────
   // WrHomeScreen
@@ -295,7 +294,10 @@ void main() {
       expect(find.text('3 · Góc nhìn tổng thể'), findsOneWidget);
 
       expect(
-        find.byKey(const Key('wr_discover_snapshot_toggle'), skipOffstage: false),
+        find.byKey(
+          const Key('wr_discover_snapshot_toggle'),
+          skipOffstage: false,
+        ),
         findsNothing,
       );
       expect(
@@ -349,10 +351,7 @@ void main() {
         find.descendant(of: hero, matching: find.text('Phát triển')),
         findsWidgets,
       );
-      expect(
-        find.byKey(const Key('wr_growth_empty_active')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('wr_growth_empty_active')), findsOneWidget);
     });
 
     testWidgets('thư viện trống: hiện thẻ trống và 4 ô điều hướng', (
@@ -834,10 +833,7 @@ void main() {
       await tester.pumpWidget(_wrap(const WrCareerMemoryScreen()));
       await tester.pumpAndSettle();
 
-      expect(
-        find.byKey(const Key('wr_career_memory_empty')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('wr_career_memory_empty')), findsOneWidget);
       expect(find.textContaining('chưa có ghi nhận nào'), findsOneWidget);
     });
   });
@@ -1205,11 +1201,13 @@ void main() {
   // ─────────────────────────────────────────────────────────────────────────────
 
   group('WrPaywallScreen', () {
+    // Bản mẫu v568: một tiêu đề chung; lối chung không có nhãn trigger.
     testWidgets('default trigger shows correct headline', (tester) async {
       await tester.pumpWidget(_wrap(const WrPaywallScreen()));
       await tester.pumpAndSettle();
 
-      expect(find.text('Mở khoá toàn bộ trí tuệ'), findsOneWidget);
+      expect(find.text('Nối các mảnh ký ức thành hiểu biết'), findsOneWidget);
+      expect(find.byKey(const Key('wr_paywall_trigger_label')), findsNothing);
     });
 
     testWidgets('ai_insight trigger shows correct headline', (tester) async {
@@ -1269,10 +1267,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Không giới hạn Thực hành'), findsOneWidget);
-      expect(
-        find.text('Theo đuổi bao nhiêu chủ đề phát triển tuỳ bạn.'),
-        findsOneWidget,
-      );
+      // Tiêu đề chung của bản mẫu vẫn ở dưới nhãn trigger.
+      expect(find.text('Nối các mảnh ký ức thành hiểu biết'), findsOneWidget);
 
       await tester.pumpWidget(
         _wrap(const WrPaywallScreen(trigger: PaywallTrigger.practiceStep)),
@@ -1281,28 +1277,35 @@ void main() {
       expect(find.text('Mở khoá bước cuối'), findsOneWidget);
     });
 
-    // Bảng Free/Premium đúng script; số chủ đề Free khớp luật gói thật (2).
-    testWidgets('bảng tính năng Free/Premium đúng script', (tester) async {
+    // Bản mẫu v568 bỏ bảng Free/Premium, thay bằng bốn lợi ích chấm coral.
+    // "Để sau" chỉ còn ở đầu tấm trượt.
+    testWidgets('bốn lợi ích của bản mẫu, không còn bảng Free/Premium', (
+      tester,
+    ) async {
       await tester.pumpWidget(_wrap(const WrPaywallScreen()));
       await tester.pumpAndSettle();
 
-      expect(find.text('Những điều đang lặp lại'), findsOneWidget);
-      expect(find.text('2 chủ đề Thực hành'), findsOneWidget);
-      expect(find.text('Xu hướng điều kiện làm việc theo thời gian'), findsOneWidget);
-      expect(find.text('Dấu ấn hành trình đầy đủ'), findsOneWidget);
-      expect(find.text('3 chủ đề Thực hành'), findsNothing);
-      expect(find.byKey(const Key('wr_paywall_later')), findsOneWidget);
+      expect(find.byKey(const Key('wr_paywall_perks')), findsOneWidget);
+      expect(
+        find.text('Thực hành không giới hạn số chủ đề cùng lúc'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('wr_paywall_feature_table')), findsNothing);
+      expect(find.byKey(const Key('wr_paywall_later')), findsNothing);
+      expect(find.text('Để sau'), findsOneWidget);
     });
 
     // Giá lấy từ `cc_products`, dòng `premium_mobile` — gói APP 499.000đ, KHÔNG
     // phải gói web 249.000đ (khách chốt 2026-08-04: hai gói khác nhau, khác
     // giá, cùng cấp role premium).
-    testWidgets('shows PREMIUM badge and price', (tester) async {
+    testWidgets('hộp giá: giá năm và giá quy về tháng', (tester) async {
       await tester.pumpWidget(_wrap(const WrPaywallScreen()));
       await tester.pumpAndSettle();
 
-      expect(find.text('PREMIUM'), findsOneWidget);
+      expect(find.byKey(const Key('wr_paywall_price_box')), findsOneWidget);
       expect(find.text('499.000đ / năm'), findsOneWidget);
+      // 499.000 / 12 = 41.583đ, làm tròn nghìn như bản mẫu.
+      expect(find.text('khoảng 42.000đ / tháng'), findsOneWidget);
     });
 
     testWidgets('gói app không khuyến mãi: không gạch ngang, không mức giảm', (
@@ -1332,9 +1335,9 @@ void main() {
       await tester.pumpWidget(_wrap(const WrPaywallScreen(), repo: repo));
       await tester.pumpAndSettle();
 
-      // Một ở header, một ở khối giá trên nút mua.
-      expect(find.text('499.000đ'), findsNWidgets(2));
-      expect(find.text('399.000đ'), findsOneWidget);
+      // Chỉ trong hộp giá (bản mẫu không còn giá ở đầu màn).
+      expect(find.text('499.000đ'), findsOneWidget);
+      expect(find.text('399.000đ / năm'), findsOneWidget);
       expect(find.text('−20%'), findsOneWidget);
 
       final struck = tester.widgetList<Text>(find.text('499.000đ'));
@@ -1365,12 +1368,17 @@ void main() {
         await tester.pumpWidget(_wrap(const WrPaywallScreen()));
         await tester.pumpAndSettle();
 
-        expect(find.text('Một năm'), findsOneWidget);
-        expect(find.text('Một tháng'), findsOneWidget);
-        expect(find.text('70.000đ'), findsOneWidget);
-        // Gói năm đang chọn → khối giá và header nói theo gói năm.
+        expect(
+          find.text('Một năm · 499.000đ', findRichText: true),
+          findsOneWidget,
+        );
+        expect(
+          find.text('Một tháng · 70.000đ', findRichText: true),
+          findsOneWidget,
+        );
+        // Gói năm đang chọn → hộp giá nói theo gói năm.
         expect(find.text('499.000đ / năm'), findsOneWidget);
-        expect(find.text('cho một năm Premium'), findsOneWidget);
+        expect(find.text('khoảng 42.000đ / tháng'), findsOneWidget);
       });
 
       testWidgets('gói năm khoe mức tiết kiệm quy về mỗi tháng', (
@@ -1380,8 +1388,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // 499.000 / 12 = 41.583đ mỗi tháng, so với 70.000đ → rẻ hơn 41%.
-        expect(find.text('TIẾT KIỆM 41%'), findsOneWidget);
-        expect(find.text('≈ 41.583đ mỗi tháng'), findsOneWidget);
+        expect(find.text('tiết kiệm 41%'), findsOneWidget);
       });
 
       testWidgets('gói tháng không tự khoe tiết kiệm so với chính nó', (
@@ -1390,7 +1397,7 @@ void main() {
         await tester.pumpWidget(_wrap(const WrPaywallScreen()));
         await tester.pumpAndSettle();
 
-        expect(find.textContaining('TIẾT KIỆM'), findsOneWidget);
+        expect(find.textContaining('tiết kiệm'), findsOneWidget);
       });
 
       testWidgets('chạm gói tháng thì khối giá và header đổi theo', (
@@ -1399,7 +1406,7 @@ void main() {
         await tester.pumpWidget(_wrap(const WrPaywallScreen()));
         await tester.pumpAndSettle();
 
-        // Bộ chọn gói nằm dưới bảng so sánh nên mặc định ngoài khung 800×600.
+        // Bộ chọn gói nằm dưới hộp giá, có thể ngoài khung 800×600.
         final monthly = find.byKey(const Key('wr_paywall_plan_30'));
         await tester.ensureVisible(monthly);
         await tester.pumpAndSettle();
@@ -1423,7 +1430,7 @@ void main() {
         await tester.pumpWidget(_wrap(const WrPaywallScreen(), repo: repo));
         await tester.pumpAndSettle();
 
-        expect(find.text('CHỌN GÓI'), findsNothing);
+        expect(find.byKey(const Key('wr_paywall_plan_365')), findsNothing);
         expect(find.text('499.000đ / năm'), findsOneWidget);
       });
 
@@ -1451,16 +1458,24 @@ void main() {
           await tester.pumpWidget(_wrap(const WrPaywallScreen(), repo: repo));
           await tester.pumpAndSettle();
 
-          expect(find.text('Một năm'), findsOneWidget);
-          expect(find.text('6 tháng'), findsOneWidget);
-          expect(find.text('Một tháng'), findsOneWidget);
+          expect(
+            find.text('Một năm · 499.000đ', findRichText: true),
+            findsOneWidget,
+          );
+          expect(
+            find.text('6 tháng · 299.000đ', findRichText: true),
+            findsOneWidget,
+          );
+          expect(
+            find.text('Một tháng · 70.000đ', findRichText: true),
+            findsOneWidget,
+          );
         },
       );
     });
 
-    // Script `screenPaywall` không có khối "Bạn nhận được" riêng — chỉ một
-    // bảng Free/Premium chín dòng.
-    testWidgets('không còn khối highlight, bảng đủ chín dòng của script', (
+    // Bản mẫu v568 (`openPaywall`): đúng bốn lợi ích, không khối highlight.
+    testWidgets('không còn khối highlight, đủ bốn lợi ích của bản mẫu', (
       tester,
     ) async {
       await tester.pumpWidget(_wrap(const WrPaywallScreen()));
@@ -1469,15 +1484,11 @@ void main() {
       expect(find.text('Diễn giải sâu theo thời gian'), findsNothing);
       expect(find.textContaining('Báo cáo chuyên sâu'), findsNothing);
       for (final label in [
-        'Nhìn lại hàng ngày',
-        'Những điều đang lặp lại',
-        'Khảo sát điều kiện làm việc (15 câu)',
-        '2 chủ đề Thực hành',
-        'Tổng quan hai nguồn đặt cạnh nhau',
-        'Xu hướng điều kiện làm việc theo thời gian',
-        'Cơ hội phát triển (Growth Intelligence)',
-        'Dấu ấn hành trình đầy đủ',
-        'Thực hành không giới hạn',
+        'Đọc trải nghiệm của bạn cạnh điều kiện làm việc, chỉ ra chỗ đáng thử '
+            'trước',
+        'Toàn bộ ghi nhận nối liền theo thời gian trong Ký ức nghề nghiệp',
+        'Diễn biến theo từng chặng, tính từ ghi nhận đầu tiên',
+        'Thực hành không giới hạn số chủ đề cùng lúc',
       ]) {
         expect(find.text(label), findsOneWidget, reason: label);
       }
@@ -1488,13 +1499,13 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.scrollUntilVisible(
-        find.text('Bắt đầu Premium, 499.000đ/năm'),
+        find.text('Mở khoá Premium'),
         200,
         scrollable: find.byType(Scrollable).last,
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Bắt đầu Premium, 499.000đ/năm'));
+      await tester.tap(find.text('Mở khoá Premium'));
       await tester.pumpAndSettle();
 
       expect(find.text('Màn thanh toán'), findsOneWidget);

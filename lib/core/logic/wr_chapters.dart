@@ -36,6 +36,7 @@
 // Pure Dart, không phụ thuộc Flutter → test được trực tiếp.
 
 import '../l10n/wr_tr.dart';
+import 'wr_thresholds.dart';
 import '../models/wr_episode.dart';
 import 'wr_repeated_situations.dart' show kRepeatedSituationsMinCount;
 
@@ -45,13 +46,16 @@ import 'wr_repeated_situations.dart' show kRepeatedSituationsMinCount;
 /// Họp khách 14/10: bản đọc chặng (~3 tháng) đang đọc dữ liệu chồng chéo,
 /// người dùng thử thấy rối → TẠM ẨN ở cả tab Hiểu mình lẫn Hành trình. Chỉ ẩn
 /// lối vào; dữ liệu Episode vẫn tích luỹ như cũ, route `/wr/chapters` và
-/// `/wr/chapter/:id` vẫn còn. Bật lại khi dữ liệu người dùng đủ dày.
-const bool kWrChaptersVisible = false;
+/// `/wr/chapter/:id` vẫn còn.
+///
+/// Khách chốt 15/12/2026: bật lại theo luật mới (8 ghi nhận trong 6 tuần,
+/// `chapter_create` của gói đặc tả 13/12/2026).
+const bool kWrChaptersVisible = true;
 
-const int kChapterMinEntries = 8;
+const int kChapterMinEntries = kWrChapterValidEntries;
 
 /// Số tuần tối thiểu kể từ lần khép trước (script `CHAPTER_MIN_WEEKS`).
-const int kChapterMinWeeks = 6;
+const int kChapterMinWeeks = kWrChapterMinWeeks;
 
 /// Một khối trong bản đọc chặng: một tình huống, số lần chặng này, số lần
 /// chặng trước (null ở chặng đầu tiên).
@@ -195,7 +199,8 @@ List<WrChapter> buildChapters(
   ]..sort((a, b) => chapterEpisodeTime(a)!.compareTo(chapterEpisodeTime(b)!));
   if (timed.length < kChapterMinEntries) return const [];
 
-  final spans = <({DateTime start, DateTime end, List<ReflectionEpisode> eps})>[];
+  final spans =
+      <({DateTime start, DateTime end, List<ReflectionEpisode> eps})>[];
   var i = 0;
   var start = chapterEpisodeTime(timed.first)!;
   const minSpan = Duration(days: kChapterMinWeeks * 7);
@@ -270,10 +275,7 @@ Map<String, int> _situationCounts(
 }
 
 /// Thứ tự ổn định: điểm cao trước, hoà thì theo mã.
-int _byScoreThenCode(
-  MapEntry<String, int> a,
-  MapEntry<String, int> b,
-) {
+int _byScoreThenCode(MapEntry<String, int> a, MapEntry<String, int> b) {
   final c = b.value.compareTo(a.value);
   return c != 0 ? c : a.key.compareTo(b.key);
 }
@@ -356,8 +358,18 @@ WrChapterItem? _steady(
 /// "Tháng 8 đến tháng 10" / "Tháng 11/2025 đến tháng 1/2026" / "Tháng 8".
 String chapterRangeLabel(DateTime start, DateTime end) {
   const en = [
-    'January', 'February', 'March', 'April', 'May', 'June', 'July',
-    'August', 'September', 'October', 'November', 'December',
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
   ];
   final s = start.toLocal();
   final e = end.toLocal();

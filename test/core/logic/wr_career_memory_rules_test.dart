@@ -217,8 +217,9 @@ void main() {
       expect(theme.text, contains('3'));
     });
 
-    test('hai lần thì chưa', () {
-      final stories = threeIn14().take(2).toList();
+    // Gói đặc tả 13/12/2026 (lỗi D2): ngưỡng lặp lại là 2 lần ở mọi chỗ.
+    test('một lần thì chưa', () {
+      final stories = threeIn14().take(1).toList();
       expect(
         themeForStory(
           story: stories.first,
@@ -862,9 +863,9 @@ void main() {
       expect(run(), run());
     });
 
-    test('KHÔNG hạ ngưỡng: dưới 3 lần trong 14 ngày thì im lặng', () {
+    test('KHÔNG hạ ngưỡng: dưới 2 lần trong 14 ngày thì im lặng', () {
       final stories = [
-        for (var i = 0; i < 2; i++)
+        for (var i = 0; i < 1; i++)
           _story(
             id: 'k$i',
             need: HumanNeed.ketNoi,
@@ -881,7 +882,6 @@ void main() {
     test('lượt ngoài cửa sổ 14 ngày không được tính vào ngưỡng', () {
       final stories = [
         _story(id: 'a', need: HumanNeed.ketNoi, at: _now),
-        _story(id: 'b', need: HumanNeed.ketNoi, at: _now),
         _story(
           id: 'cu',
           need: HumanNeed.ketNoi,

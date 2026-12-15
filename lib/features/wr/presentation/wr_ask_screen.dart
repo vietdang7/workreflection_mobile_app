@@ -92,7 +92,7 @@ class _WrAskScreenState extends ConsumerState<WrAskScreen> {
 
     // Xin phép TRƯỚC khi xoá ô nhập. Xoá trước rồi mới hỏi, mà người dùng bấm
     // "để sau", thì câu họ vừa gõ biến mất không lý do.
-    if (!await ensureAiConsent(context, ref)) return;
+    if (!await ensureAiConsent(context, ref, companion: true)) return;
 
     _controller.clear();
     setState(() {});

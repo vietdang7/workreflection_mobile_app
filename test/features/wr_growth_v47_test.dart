@@ -614,6 +614,7 @@ void main() {
 
     testWidgets(
       'đã cho phép AI: ba cách AI qua đối soát + câu hỏi vào bước 4',
+      skip: !kWrPracticeSuggestAiEnabled,
       (tester) async {
         final intel = FakeWrIntelligenceRepository();
         final suggest = _FakeSuggest(
@@ -654,30 +655,35 @@ void main() {
       },
     );
 
-    testWidgets('đã cho phép AI nhưng AI không trả gì: vẫn tạo bằng bộ luật', (
-      tester,
-    ) async {
-      final intel = FakeWrIntelligenceRepository();
-      final suggest = _FakeSuggest();
-      await _pumpTall(
-        tester,
-        _wrap(
-          _router('/wr/growth/add-theme'),
-          intel: intel,
-          consent: _granted,
-          suggest: suggest,
-        ),
-      );
-      await fillAndCreate(tester);
+    testWidgets(
+      'đã cho phép AI nhưng AI không trả gì: vẫn tạo bằng bộ luật',
+      skip: !kWrPracticeSuggestAiEnabled,
+      (tester) async {
+        final intel = FakeWrIntelligenceRepository();
+        final suggest = _FakeSuggest();
+        await _pumpTall(
+          tester,
+          _wrap(
+            _router('/wr/growth/add-theme'),
+            intel: intel,
+            consent: _granted,
+            suggest: suggest,
+          ),
+        );
+        await fillAndCreate(tester);
 
-      expect(suggest.calls, hasLength(1));
-      final call = intel.createUserThemeCalls.single;
-      expect(
-        call.theme.mentorOptions.map((o) => o.id),
-        buildUserThemeMentorOptions('C', tried: 'Im lặng chờ').map((o) => o.id),
-      );
-      expect(call.steps[3].content, isNot(contains('Gợi ý:')));
-    });
+        expect(suggest.calls, hasLength(1));
+        final call = intel.createUserThemeCalls.single;
+        expect(
+          call.theme.mentorOptions.map((o) => o.id),
+          buildUserThemeMentorOptions(
+            'C',
+            tried: 'Im lặng chờ',
+          ).map((o) => o.id),
+        );
+        expect(call.steps[3].content, isNot(contains('Gợi ý:')));
+      },
+    );
 
     testWidgets('đã từ chối AI: không gọi AI', (tester) async {
       final suggest = _FakeSuggest();

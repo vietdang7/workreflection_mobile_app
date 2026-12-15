@@ -6,6 +6,8 @@ import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/vn_date.dart';
 import '../../../core/logic/wr_display_name.dart';
 import '../../../core/logic/wr_home_surface.dart';
+import '../../../core/logic/wr_quick_capture.dart';
+import '../../../core/models/wr_episode.dart';
 import '../../../core/logic/wr_repeated_situations.dart';
 import '../../../core/models/checkin.dart';
 import '../../../core/theme/wr_text.dart';
@@ -294,10 +296,7 @@ class _CheckinQuestion extends ConsumerWidget {
 }
 
 class _CheckinTile extends ConsumerWidget {
-  const _CheckinTile({
-    required this.option,
-    required this.selected,
-  });
+  const _CheckinTile({required this.option, required this.selected});
 
   final CheckinOption option;
   final bool selected;
@@ -549,6 +548,12 @@ class _ForTodaySection extends ConsumerWidget {
       notices.add(_ContinueTodayCard(pending: pending));
     }
 
+    // Ghi nhanh đã lưu mà chưa gắn tình huống (bấm "Để sau").
+    final unlabeled = unlabeledQuickCaptures(episodes);
+    if (unlabeled.isNotEmpty) {
+      notices.add(_QuickLabelQueueCard(items: unlabeled));
+    }
+
     if (_shouldShowProfileNudge(ref)) {
       notices.add(const WrProfileNudgeCard());
     }
@@ -635,6 +640,63 @@ class _ForTodaySection extends ConsumerWidget {
     if (insights < kProfileNudgeInsightThreshold) return false;
     final experience = cc['total_work_experience'] as String?;
     return experience == null || experience.trim().isEmpty;
+  }
+}
+
+/// Hàng chờ ghi nhanh chưa gắn tình huống (rules/ai-layers.json: "dưới ngưỡng
+/// thì lưu không nhãn và vào hàng chờ"). Bấm là mở bước chọn tình huống cho
+/// ghi nhanh mới nhất.
+class _QuickLabelQueueCard extends StatelessWidget {
+  const _QuickLabelQueueCard({required this.items});
+
+  final List<ReflectionEpisode> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final first = items.first;
+    final n = items.length;
+    return WrCard(
+      key: const Key('wr_home_quick_queue'),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            wrKeepCompounds(
+              tr(
+                'Có $n ghi nhanh chưa gắn tình huống',
+                n == 1
+                    ? '1 quick note has no situation yet'
+                    : '$n quick notes have no situation yet',
+              ),
+            ),
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: WrTokens.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '“${quickCaptureText(first)}”',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 15,
+              height: 1.5,
+              color: WrTokens.textTitle,
+            ),
+          ),
+          const SizedBox(height: 12),
+          WrPillButton(
+            key: const Key('wr_home_quick_queue_open'),
+            label: tr('Gắn tình huống', 'Pick a situation'),
+            variant: WrPillVariant.coral,
+            onPressed: () => openQuickLabelSheet(context, first),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -871,10 +933,7 @@ class WrUnfinishedReflectionCard extends ConsumerWidget {
                   children: [
                     Text(
                       wrKeepCompounds(eyebrow),
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: WrTokens.textMuted,
-                      ),
+                      style: TextStyle(fontSize: 13, color: WrTokens.textMuted),
                     ),
                     const SizedBox(height: 6),
                     WrParagraph(
@@ -947,13 +1006,8 @@ class WrSystemNoticeCard extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      wrKeepCompounds(
-                        tr('Thử để ý hôm nay', 'Notice today'),
-                      ),
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: WrTokens.textMuted,
-                      ),
+                      wrKeepCompounds(tr('Thử để ý hôm nay', 'Notice today')),
+                      style: TextStyle(fontSize: 13, color: WrTokens.textMuted),
                     ),
                     const SizedBox(height: 6),
                     Text(

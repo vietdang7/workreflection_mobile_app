@@ -48,7 +48,6 @@ import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
 import 'package:workreflection_mobile/core/theme/wr_theme.dart'
     show wrColorScheme;
 import 'package:workreflection_mobile/core/theme/wr_tokens.dart';
-import 'package:workreflection_mobile/core/widgets/wr_ai_consent_sheet.dart';
 import 'package:workreflection_mobile/core/widgets/wr_app_background.dart';
 import 'package:workreflection_mobile/features/auth/data/auth_repository.dart';
 import 'package:workreflection_mobile/features/auth/guest_session.dart'
@@ -1254,11 +1253,11 @@ void main() {
           '34_sheet_nguoi-dong-hanh_gioi-thieu',
           '/home',
           consented: false,
-          act: (t, _) async {
-            final ctx = t.element(find.byType(WrHomeScreen));
-            // Mở không await vì hộp thoại chờ người dùng chọn.
+          act: (_, s) async {
+            // Màn giới thiệu Người đồng hành theo `aiIntro()` của v568 là
+            // /wr/ai-consent (WrAiConsentScreen), chưa đồng ý.
             // ignore: unawaited_futures
-            showWrAiConsentSheet(ctx);
+            s.router.push('/wr/ai-consent');
           },
         );
       });

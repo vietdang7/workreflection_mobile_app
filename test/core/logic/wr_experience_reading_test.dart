@@ -63,11 +63,16 @@ void main() {
       expect(l.blocked, isTrue);
     });
 
-    test('ngưỡng 3,8 / 2,6 trên thang 1–5', () {
-      // 4,4,4,3,4 → 3,8.
+    test('ngưỡng 4,2 / 2,6 trên thang 1–5 (condition_bands)', () {
+      // 4,4,4,5,4 → 4,2.
+      expect(
+        pillarCondLabel(_answers({4: 5}), SelfCheckPillar.s).text,
+        'Đang nâng đỡ bạn',
+      );
+      // 4,4,4,3,4 → 3,8: chưa tới 4,2.
       expect(
         pillarCondLabel(_answers({4: 3}), SelfCheckPillar.s).text,
-        'Đang nâng đỡ bạn',
+        'Nâng đỡ nhưng chưa đều',
       );
       // 4,3,3,3,4 → 3,4.
       expect(
@@ -259,7 +264,7 @@ void main() {
       'and adjustments get talked about, then dropped.',
     );
     expect(
-      pillarCondLabel(_answers({}), SelfCheckPillar.a).text,
+      pillarCondLabel(_answers({}, base: 5), SelfCheckPillar.a).text,
       'Supporting you',
     );
   });

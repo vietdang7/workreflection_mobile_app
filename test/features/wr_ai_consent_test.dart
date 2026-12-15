@@ -105,7 +105,9 @@ void main() {
       // web, không nằm trong `supabase/functions/` của repo này. Muốn soát lại
       // cho đủ thì quét theo điểm gọi trong `lib/` — `functions.invoke(` và các
       // URL ngoài — chứ đừng quét theo thư mục mã nguồn.
-      expect(kWrAiDataFlows.length, 7);
+      // 15/12/2026: bỏ "gợi ý khi tạo chủ đề" và "Bạn đang khó ở chỗ nào"
+      // (khách chốt không dùng AI ở hai chỗ này), còn năm luồng.
+      expect(kWrAiDataFlows.length, 5);
       for (final f in kWrAiDataFlows) {
         expect(f.trigger.trim(), isNotEmpty);
         expect(f.data.trim(), isNotEmpty);
@@ -116,7 +118,7 @@ void main() {
     test('JD/CV và tạo chủ đề nói rõ có loại bỏ thông tin nhận diện', () {
       // Câu hứa phải khớp `_shared/pii_redact.ts`, và KHÔNG được hứa quá: bộ
       // lọc là heuristic nên chữ phải là "nhận diện được".
-      for (final key in ['JD', 'chủ đề']) {
+      for (final key in ['JD']) {
         final f = kWrAiDataFlows.firstWhere((f) => f.trigger.contains(key));
         expect(f.data, contains('nhận diện được'));
         expect(f.data, isNot(contains('100%')));

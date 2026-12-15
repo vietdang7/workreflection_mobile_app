@@ -132,13 +132,11 @@ List<WrAiRecipient> get kWrAiRecipients => [
     name: 'DeepSeek',
     role: tr(
       'Mô hình AI duy nhất của app: trả lời trong phần Trò chuyện, viết phần '
-          'Diễn biến và phần Bạn đang khó ở chỗ nào, đọc tài liệu JD và CV, '
-          'gợi ý cách thực hành khi bạn tạo chủ đề, và viết phần nhận định của '
-          'Báo cáo khảo sát.',
-      'The app\'s only AI model: it replies in Chat, writes your story and '
-          'Where it is hard for you, reads your JD and CV documents, suggests '
-          'ways to practise when you create a theme, and writes the commentary '
-          'in the Survey report.',
+          'Diễn biến, đọc tài liệu JD và CV, và viết phần nhận định của Báo cáo '
+          'khảo sát.',
+      'The app\'s only AI model: it replies in Chat, writes your story, reads '
+          'your JD and CV documents, and writes the commentary in the Survey '
+          'report.',
     ),
     // KHÔNG phải `deepseek.com/privacy` — đường đó trả 404 (kiểm 07/09/2026).
     // Một liên kết chết ngay trong công bố quyền riêng tư còn tệ hơn không có.
@@ -199,22 +197,6 @@ List<WrAiDataFlow> get kWrAiDataFlows => [
   ),
   WrAiDataFlow(
     trigger: tr(
-      'Khi bạn tạo một chủ đề thực hành',
-      'When you create a practice theme',
-    ),
-    data: tr(
-      'Tên chủ đề, tình huống bạn đang gặp, điều bạn muốn khác đi và điều bạn '
-          'đã thử, sau khi bỏ các thông tin liên lạc nhận diện được. Dùng để gợi '
-          'ý ba cách làm và một câu hỏi cho lần sau.',
-      'The theme name, the situation you face, what you want to change and '
-          'what you already tried, after removing contact details it can '
-          'recognise. Used to suggest three ways to try and a question for '
-          'next time.',
-    ),
-    recipient: 'DeepSeek',
-  ),
-  WrAiDataFlow(
-    trigger: tr(
       'Khi phần mềm viết mục Diễn biến',
       'When the app writes your story',
     ),
@@ -226,24 +208,9 @@ List<WrAiDataFlow> get kWrAiDataFlows => [
     ),
     recipient: 'DeepSeek',
   ),
-  // `wr-experience-read` (15/10/2026). Cùng bên nhận và cùng loại dữ liệu với
-  // mục Diễn biến (tình huống đã ghi + dòng tự viết), nên không nâng
-  // [kWrAiDisclosureVersion]; nhưng vẫn khai riêng vì nó chạy ở một màn khác.
-  WrAiDataFlow(
-    trigger: tr(
-      'Khi phần mềm viết mục "Bạn đang khó ở chỗ nào"',
-      'When the app writes "Where it is hard for you"',
-    ),
-    data: tr(
-      'Những tình huống đang quay lại trong một nhóm trải nghiệm, số lần, và '
-          'các dòng bạn đã tự viết cho chúng. Việc này chạy tự động khi bạn mở '
-          'phần Trải nghiệm của bạn, không cần bạn bấm gì.',
-      'The situations that keep coming back in a group of experience, how '
-          'often, and the lines you wrote for them. This runs automatically '
-          'when you open Your experience, without you tapping anything.',
-    ),
-    recipient: 'DeepSeek',
-  ),
+  // `wr-experience-read` và `wr-practice-suggest`: app ngừng gọi từ
+  // 15/12/2026 (khách chốt bỏ AI ở hai chỗ này), nên không khai nữa. App gửi
+  // ít đi nên không cần nâng [kWrAiDisclosureVersion].
   WrAiDataFlow(
     trigger: tr(
       'Khi bạn bật nghe đọc thành tiếng',

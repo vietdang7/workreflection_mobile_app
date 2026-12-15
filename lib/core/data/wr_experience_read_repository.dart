@@ -11,6 +11,12 @@ import '../logic/wr_experience_reading.dart';
 
 const String kWrExperienceReadFunction = 'wr-experience-read';
 
+/// Khách chốt 15/12/2026: phần đọc "Bạn đang khó ở chỗ nào" không dùng AI nữa
+/// (bản miễn phí, chữ của người dùng không rời máy). Sau này thay bằng 22 mẫu
+/// câu "Điều nhận ra" sinh bằng luật. Hàm trên máy chủ giữ nguyên, app chỉ
+/// ngừng gọi.
+const bool kWrExperienceReadAiEnabled = false;
+
 abstract class WrExperienceReadRepository {
   /// Xin bản đọc cho các nhóm trong [pillars] (xem [difficultyRequest]).
   ///

@@ -31,6 +31,7 @@
 //     nên ở đây lọc theo 30 NGÀY LỊCH thật, đúng như dòng chú thích cuối màn.
 
 import '../l10n/wr_tr.dart';
+import 'wr_thresholds.dart';
 import '../models/wr_content.dart';
 import '../models/wr_episode.dart';
 import '../models/wr_intelligence.dart';
@@ -40,7 +41,7 @@ import 'wr_self_check_narrative.dart';
 import 'wr_self_check_questions.dart';
 
 /// Cửa sổ đối chiếu Pattern, tính bằng NGÀY LỊCH (§7).
-const int kScaPatternWindowDays = 30;
+const int kScaPatternWindowDays = kWrRepeatWindowDays;
 
 /// Chênh lệch điểm dưới mức này thì coi như không đổi (mockup: 0.15).
 const double kScaTrendEpsilon = 0.15;
@@ -117,10 +118,12 @@ ScaPillarStatus scaPillarStatus(double score) {
 }
 
 /// Ngưỡng "Đang hỗ trợ tốt" trên thang 1–5 (script: >=3 trên thang 0–4).
-const double kScaLevelHigh = 4.0;
+/// Gói đặc tả 13/12/2026: dải "nâng đỡ" bắt đầu từ [kWrBandNangDo].
+const double kScaLevelHigh = kWrBandNangDo;
 
 /// Ngưỡng "Ổn, còn dư địa" trên thang 1–5 (script: >=2 trên thang 0–4).
-const double kScaLevelMid = 3.0;
+/// Gói đặc tả 13/12/2026: dưới [kWrConditionWeak] là điều kiện yếu.
+const double kScaLevelMid = kWrConditionWeak;
 
 /// Tên ĐẦY ĐỦ của ba trụ, đúng màn Kết quả khảo sát và màn Xu hướng theo thời
 /// gian của script. Các màn khác dùng tên ngắn [SelfCheckPillar.displayName].

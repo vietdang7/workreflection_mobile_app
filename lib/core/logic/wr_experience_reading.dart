@@ -36,6 +36,7 @@
 // "Đôi khi" = 3 = còn thất thường, nên ở đây theo tài liệu.
 
 import '../l10n/wr_tr.dart';
+import 'wr_thresholds.dart';
 import '../models/wr_content.dart';
 import '../models/wr_episode.dart';
 import 'wr_career_health.dart' show pillarOfSituation, selfCheckDateLabel;
@@ -254,9 +255,10 @@ CondSplit condSplit(Map<String, dynamic> answers, SelfCheckPillar pillar) {
   return CondSplit(up: up, mid: mid, down: down);
 }
 
-/// Ngưỡng trung bình của nhãn nhóm (tài liệu §3, thang 1–5).
-const double kCondUpAvg = 3.8;
-const double kCondMidAvg = 2.6;
+/// Ngưỡng trung bình của nhãn nhóm, thang 1–5. Theo `condition_bands` của gói
+/// đặc tả 13/12/2026: từ 4.2 là nâng đỡ; dưới 2.6 là cản trở.
+const double kCondUpAvg = kWrBandNangDo;
+const double kCondMidAvg = kWrBandThatThuong;
 
 /// Nhãn của một nhóm: nói được đang nâng đỡ hay đang cản trở, và ở bao nhiêu
 /// điều. [tone] null = chưa đánh giá.
@@ -492,7 +494,7 @@ const int kBlockedChainMaxPhrases = 2;
 
 /// Khảo sát quá ngần này tháng thì coi là cũ: chỉ thêm một dòng nhắc, không
 /// xoá kết quả, không khoá phần đọc, không chấm đỏ, không thông báo đẩy.
-const int kSurveyStaleMonths = 3;
+const int kSurveyStaleMonths = kWrSurveyStaleMonths;
 
 bool surveyIsStale(DateTime takenAt, DateTime now) {
   final t = takenAt.toLocal();
@@ -560,7 +562,7 @@ String surveyLead(Map<String, dynamic> answers) {
 const int kExperienceMinReflections = 15;
 
 /// Sau "Chưa đúng lắm", chờ thêm chừng này lần nhìn lại mới đọc lại (§9).
-const int kRereadAfterReflections = 3;
+const int kRereadAfterReflections = kWrRereadAfterDisagree;
 
 enum OverviewCase { aligned, diverged, noBlock }
 

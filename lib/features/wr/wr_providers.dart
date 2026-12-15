@@ -360,6 +360,7 @@ final wrExperienceAiReadingProvider = FutureProvider<ExperienceAiReading>((
   ref.watch(appLocaleProvider);
   final userId = ref.watch(currentUserIdProvider);
   if (userId == null) return const ExperienceAiReading.none();
+  if (!kWrExperienceReadAiEnabled) return const ExperienceAiReading.none();
 
   final episodes = await ref.watch(wrEpisodeHistoryProvider.future);
   if (episodes.length < kExperienceMinReflections) {

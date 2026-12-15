@@ -827,17 +827,19 @@ void main() {
       expect(pillarStatusLabel(0), 'Chưa đánh giá');
       expect(pillarStatusLabel(1.8), 'Đang cản trở');
       expect(pillarStatusLabel(2.5), 'Đang cản trở');
-      expect(pillarStatusLabel(3.0), 'Nâng đỡ nhưng chưa đều');
-      expect(pillarStatusLabel(3.8), 'Nâng đỡ nhưng chưa đều');
-      expect(pillarStatusLabel(4.0), 'Đang nâng đỡ bạn');
+      // Ngưỡng theo condition_bands của gói đặc tả 13/12/2026: 4.2 / 3.4.
+      expect(pillarStatusLabel(3.0), 'Đang cản trở');
+      expect(pillarStatusLabel(3.4), 'Nâng đỡ nhưng chưa đều');
+      expect(pillarStatusLabel(4.0), 'Nâng đỡ nhưng chưa đều');
+      expect(pillarStatusLabel(4.2), 'Đang nâng đỡ bạn');
     });
 
     test('lấy thẳng từ ScaPillarStatus, không chép lại', () {
       for (final score in [1.0, 2.5, 3.0, 3.8, 4.6, 5.0]) {
         expect(pillarStatusLabel(score), scaPillarStatus(score).label);
       }
-      expect(pillarStatusIsReassuring(pillarStatusLabel(4.0)), isTrue);
-      expect(pillarStatusIsReassuring(pillarStatusLabel(3.99)), isFalse);
+      expect(pillarStatusIsReassuring(pillarStatusLabel(4.2)), isTrue);
+      expect(pillarStatusIsReassuring(pillarStatusLabel(4.19)), isFalse);
       expect(pillarStatusIsReassuring('Chưa đánh giá'), isFalse);
     });
 

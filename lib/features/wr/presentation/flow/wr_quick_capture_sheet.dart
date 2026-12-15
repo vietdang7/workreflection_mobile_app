@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../core/l10n/wr_tr.dart';
 import '../../../../core/logic/stt_service.dart';
@@ -10,8 +9,12 @@ import '../../../../core/widgets/pill_button.dart';
 import '../../../../core/widgets/wr_chip.dart';
 import '../../../../core/widgets/wr_paragraph.dart';
 import '../../../../core/widgets/wr_sheet.dart';
+import '../../../../core/logic/wr_quick_capture.dart';
+import '../../../../core/models/wr_content.dart';
+import '../../../../core/models/wr_episode.dart';
+import '../../../../core/widgets/wr_option_row.dart';
 import '../../../../core/widgets/wr_voice_field.dart';
-import '../../episode_flow_controller.dart';
+import '../../quick_capture_service.dart';
 import '../../wr_providers.dart';
 
 /// Mở tấm trượt Lưu lại khoảnh khắc (`04`) hoặc Ghi nhanh (`05`).
@@ -29,35 +32,28 @@ Future<void> openQuickCaptureSheet(
   );
 }
 
-/// Hàm duy nhất cho nút chính "Mang về Hôm nay" của tấm trượt Ghi nhanh / Lưu
-/// lại khoảnh khắc (mục 8.4).
-///
-/// Chưa tự viết đường lưu mới xuống DB (đợt sau sẽ nối tầng AI gắn nhãn D1):
-/// hiện chỉ đóng tấm trượt và mở luồng nhìn lại sẵn có.
-void openReflectionFromQuickCapture(
+/// Mở tấm trượt gắn tình huống cho một ghi nhanh đang ở hàng chờ (thẻ trên
+/// Hôm nay). Đi thẳng vào bước chọn tình huống.
+Future<void> openQuickLabelSheet(
   BuildContext context,
-  WidgetRef ref, {
-  required String note,
-  required List<String> tags,
-}) {
-  final checkin = ref.read(todayCheckinProvider).valueOrNull;
-  final router = GoRouter.of(context);
-  Navigator.of(context).pop();
-
-  ref.read(episodeFlowProvider.notifier).leave();
-  if (checkin != null) {
-    ref.read(pendingEnergyProvider.notifier).state = checkin.energy;
-    ref.read(pendingMoodProvider.notifier).state = checkin.mood;
-    router.push('/wr/flow/step');
-  } else {
-    router.push('/wr/flow/energy');
-  }
+  ReflectionEpisode episode,
+) {
+  return showWrSheet<void>(
+    context: context,
+    label: tr('Gắn tình huống', 'Pick a situation'),
+    closeLabel: tr('Để sau', 'Later'),
+    builder: (_) =>
+        _QuickCaptureSheetBody(voiceFirst: false, existing: episode),
+  );
 }
 
 class _QuickCaptureSheetBody extends ConsumerStatefulWidget {
-  const _QuickCaptureSheetBody({required this.voiceFirst});
+  const _QuickCaptureSheetBody({required this.voiceFirst, this.existing});
 
   final bool voiceFirst;
+
+  /// Ghi nhanh đã lưu, chưa gắn tình huống: mở thẳng bước chọn tình huống.
+  final ReflectionEpisode? existing;
 
   @override
   ConsumerState<_QuickCaptureSheetBody> createState() =>
@@ -67,18 +63,228 @@ class _QuickCaptureSheetBody extends ConsumerStatefulWidget {
 class _QuickCaptureSheetBodyState
     extends ConsumerState<_QuickCaptureSheetBody> {
   final _controller = TextEditingController();
-  final _selectedTags = <String>{};
+  final _selectedTags = <QuickTag>{};
+
+  /// Bước 2: danh sách tình huống đã xếp; null = đang ở bước viết.
+  List<WrSituation>? _ranked;
+  int _offset = 0;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final ep = widget.existing;
+    if (ep != null) {
+      _controller.text = quickCaptureText(ep);
+      _selectedTags.addAll(quickCaptureTags(ep));
+      WidgetsBinding.instance.addPostFrameCallback((_) => _toPick());
+    }
+  }
+
   bool _listening = false;
   String _voiceBase = '';
   String? _voiceError;
 
-  List<String> get _chips => [
-    tr('Họp', 'Meetings'),
-    tr('Thời hạn', 'Deadlines'),
-    tr('Đồng nghiệp / Sếp', 'Colleagues / Manager'),
-    tr('Mục tiêu mơ hồ', 'Unclear goals'),
-    tr('Việc làm được', 'Things going well'),
-  ];
+  static String _chipLabel(QuickTag t) => switch (t) {
+    QuickTag.meeting => tr('Họp', 'Meetings'),
+    QuickTag.deadline => tr('Thời hạn', 'Deadlines'),
+    QuickTag.people => tr('Đồng nghiệp / Sếp', 'Colleagues / Manager'),
+    QuickTag.goal => tr('Mục tiêu mơ hồ', 'Unclear goals'),
+    QuickTag.win => tr('Việc làm được', 'Things going well'),
+  };
+
+  /// Bấm "Mang về Hôm nay": cần ít nhất một dòng, rồi sang bước chọn tình
+  /// huống.
+  Future<void> _toPick() async {
+    if (_controller.text.trim().isEmpty) {
+      setState(
+        () => _error = tr(
+          'Viết một dòng ngắn là đủ.',
+          'One short line is enough.',
+        ),
+      );
+      return;
+    }
+    if (_listening) await _toggleVoice();
+    try {
+      final situations = await ref.read(wrSituationsProvider.future);
+      final episodes =
+          ref.read(wrEpisodeHistoryProvider).valueOrNull ?? const [];
+      final recent = <String, int>{};
+      for (final e in episodes) {
+        final c = e.situationCode;
+        if (c != null && c.isNotEmpty) recent[c] = (recent[c] ?? 0) + 1;
+      }
+      if (!mounted) return;
+      setState(() {
+        _error = null;
+        _offset = 0;
+        _ranked = rankQuickSituations(
+          text: _controller.text,
+          tags: _selectedTags,
+          situations: situations,
+          recentCounts: recent,
+        );
+      });
+    } catch (_) {
+      // Không tải được danh sách tình huống: vẫn lưu được, chưa gắn tình huống.
+      if (mounted) setState(() => _ranked = const []);
+    }
+  }
+
+  /// Lưu với tình huống [s], hoặc chưa gắn khi [s] null ("Để sau").
+  Future<void> _save(WrSituation? s) async {
+    if (_saving) return;
+    final existing = widget.existing;
+    if (existing != null && s == null) {
+      Navigator.of(context).pop();
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      final service = ref.read(quickCaptureServiceProvider);
+      if (existing != null) {
+        await service.label(existing, s!);
+      } else {
+        await service.save(
+          text: _controller.text,
+          tags: _selectedTags,
+          situation: s,
+        );
+      }
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      messenger?.showSnackBar(
+        SnackBar(
+          key: const Key('wr_quick_capture_saved'),
+          content: Text(
+            s == null
+                ? tr(
+                    'Đã lưu. Bạn gắn tình huống sau ở Hôm nay.',
+                    'Saved. You can pick a situation later on Today.',
+                  )
+                : tr(
+                    'Đã lưu vào hành trình của bạn.',
+                    'Saved to your journey.',
+                  ),
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = tr(
+          'Chưa lưu được. Bạn thử lại nhé.',
+          'Could not save yet. Please try again.',
+        );
+      });
+    }
+  }
+
+  Widget _buildPick(List<WrSituation> ranked) {
+    final page = ranked.skip(_offset).take(kQuickSuggestionCount).toList();
+    final hasMore = ranked.length > kQuickSuggestionCount;
+    return Column(
+      key: const Key('wr_quick_capture_pick'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          wrKeepCompounds(
+            tr(
+              'Chuyện này gần với điều nào nhất?',
+              'Which of these is it closest to?',
+            ),
+          ),
+          style: TextStyle(
+            fontFamily: WrText.serifFamily,
+            fontSize: 19,
+            fontWeight: FontWeight.w600,
+            color: WrTokens.textTitle,
+            height: 1.4,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          '“${_controller.text.trim()}”',
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 14,
+            height: 1.5,
+            color: WrTokens.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 14),
+        for (final s in page) ...[
+          WrOptionRow(
+            key: Key('wr_quick_pick_${s.code}'),
+            title: s.text,
+            onTap: _saving ? null : () => _save(s),
+          ),
+          const SizedBox(height: 10),
+        ],
+        if (hasMore)
+          TextButton(
+            key: const Key('wr_quick_capture_more'),
+            onPressed: _saving
+                ? null
+                : () => setState(() {
+                    _offset += kQuickSuggestionCount;
+                    if (_offset >= ranked.length) _offset = 0;
+                  }),
+            child: Text(
+              wrKeepCompounds(
+                tr('Xem tình huống khác →', 'Other situations →'),
+              ),
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: WrTokens.accentNavy,
+              ),
+            ),
+          ),
+        if (_error != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            wrKeepCompounds(_error!),
+            style: TextStyle(fontSize: 13, color: WrTokens.accentCoral),
+          ),
+        ],
+        const SizedBox(height: 8),
+        OutlinedButton(
+          key: const Key('wr_quick_capture_later'),
+          onPressed: _saving ? null : () => _save(null),
+          style: OutlinedButton.styleFrom(
+            backgroundColor: WrTokens.bgSubtle,
+            foregroundColor: WrTokens.textTitle,
+            minimumSize: const Size(double.infinity, 48),
+            side: BorderSide(color: WrTokens.borderControl),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+          child: Text(
+            wrKeepCompounds(
+              widget.existing != null
+                  ? tr('Để sau', 'Later')
+                  : tr(
+                      'Để sau, lưu chưa gắn tình huống',
+                      'Later, save without one',
+                    ),
+            ),
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+    );
+  }
 
   @override
   void dispose() {
@@ -123,7 +329,9 @@ class _QuickCaptureSheetBodyState
         onResult: (transcript, {required bool isFinal}) {
           if (!mounted) return;
           final spoken = transcript.trim();
-          _controller.text = _voiceBase.isEmpty ? spoken : '$_voiceBase $spoken';
+          _controller.text = _voiceBase.isEmpty
+              ? spoken
+              : '$_voiceBase $spoken';
           _controller.selection = TextSelection.collapsed(
             offset: _controller.text.length,
           );
@@ -137,6 +345,14 @@ class _QuickCaptureSheetBodyState
 
   @override
   Widget build(BuildContext context) {
+    final ranked = _ranked;
+    if (ranked != null) return _buildPick(ranked);
+    if (widget.existing != null) {
+      return const Padding(
+        padding: EdgeInsets.all(24),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -221,9 +437,9 @@ class _QuickCaptureSheetBodyState
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final tag in _chips)
+            for (final tag in QuickTag.values)
               WrChip(
-                label: tag,
+                label: _chipLabel(tag),
                 selected: _selectedTags.contains(tag),
                 onTap: () => setState(() {
                   if (!_selectedTags.remove(tag)) _selectedTags.add(tag);
@@ -236,13 +452,16 @@ class _QuickCaptureSheetBodyState
           key: const Key('wr_quick_capture_submit'),
           label: tr('Mang về Hôm nay', 'Bring back to Today'),
           variant: WrPillVariant.coral,
-          onPressed: () => openReflectionFromQuickCapture(
-            context,
-            ref,
-            note: _controller.text.trim(),
-            tags: _selectedTags.toList(),
-          ),
+          onPressed: _toPick,
         ),
+        if (_error != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            wrKeepCompounds(_error!),
+            key: const Key('wr_quick_capture_error'),
+            style: TextStyle(fontSize: 13, color: WrTokens.accentCoral),
+          ),
+        ],
       ],
     );
   }

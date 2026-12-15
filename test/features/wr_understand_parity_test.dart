@@ -306,22 +306,26 @@ void main() {
       expect(find.text('Premium'), findsNothing);
     });
 
-    testWidgets('đã khép chặng mà dòng chặng vẫn ẩn (họp khách 14/10)', (
-      tester,
-    ) async {
-      final h = _Harness(
-        premium: false,
-        episodes: _twoChapters(DateTime.now()),
-      );
-      await tester.pumpWidget(h.app('/wr/experience-interpret'));
-      await tester.pumpAndSettle();
+    // Khách chốt 15/12/2026: bật lại chặng. Test này giữ để ghi lại lịch sử,
+    // chỉ chạy khi chặng bị ẩn lần nữa.
+    testWidgets(
+      'đã khép chặng mà dòng chặng vẫn ẩn (họp khách 14/10)',
+      skip: kWrChaptersVisible,
+      (tester) async {
+        final h = _Harness(
+          premium: false,
+          episodes: _twoChapters(DateTime.now()),
+        );
+        await tester.pumpWidget(h.app('/wr/experience-interpret'));
+        await tester.pumpAndSettle();
 
-      expect(kWrChaptersVisible, isFalse);
-      expect(find.byKey(const Key('wr_exp_menu_chapter')), findsNothing);
-      expect(find.text('Nhìn lại chặng 2'), findsNothing);
-      // Chỉ còn dòng tổng hợp mang nhãn Premium.
-      expect(find.text('Premium'), findsOneWidget);
-    });
+        expect(kWrChaptersVisible, isFalse);
+        expect(find.byKey(const Key('wr_exp_menu_chapter')), findsNothing);
+        expect(find.text('Nhìn lại chặng 2'), findsNothing);
+        // Chỉ còn dòng tổng hợp mang nhãn Premium.
+        expect(find.text('Premium'), findsOneWidget);
+      },
+    );
 
     testWidgets('màn con có đầu màn riêng "Trải nghiệm của bạn" + tiêu đề', (
       tester,
@@ -405,29 +409,31 @@ void main() {
       _ep('S1-01', now.subtract(const Duration(days: 40))),
     ];
 
-    testWidgets('đã cho phép AI: khối "khó ở chỗ nào" + hai trích dẫn', (
-      tester,
-    ) async {
-      final h = _Harness(
-        premium: false,
-        episodes: twoStories(DateTime.now()),
-        consent: _granted,
-        ai: _aiC,
-      );
-      await tester.pumpWidget(h.app('/wr/experience-interpret?tab=1'));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'đã cho phép AI: khối "khó ở chỗ nào" + hai trích dẫn',
+      skip: !kWrExperienceReadAiEnabled,
+      (tester) async {
+        final h = _Harness(
+          premium: false,
+          episodes: twoStories(DateTime.now()),
+          consent: _granted,
+          ai: _aiC,
+        );
+        await tester.pumpWidget(h.app('/wr/experience-interpret?tab=1'));
+        await tester.pumpAndSettle();
 
-      expect(
-        find.byKey(const Key('wr_exp_reflect_difficulty')),
-        findsOneWidget,
-      );
-      expect(find.text('BẠN ĐANG KHÓ Ở CHỖ NÀO'), findsOneWidget);
-      expect(find.textContaining('lúc cần lên tiếng'), findsOneWidget);
-      expect(find.text('“Họp xong mới nghĩ ra”'), findsOneWidget);
-      expect(find.text('“Nói mà không ai nghe”'), findsOneWidget);
-      // Chỉ gửi nhóm đủ ngưỡng: Sự rõ ràng một lần thì không gửi.
-      expect(h.read.calls.single.map((r) => r['pillar']), ['c']);
-    });
+        expect(
+          find.byKey(const Key('wr_exp_reflect_difficulty')),
+          findsOneWidget,
+        );
+        expect(find.text('BẠN ĐANG KHÓ Ở CHỖ NÀO'), findsOneWidget);
+        expect(find.textContaining('lúc cần lên tiếng'), findsOneWidget);
+        expect(find.text('“Họp xong mới nghĩ ra”'), findsOneWidget);
+        expect(find.text('“Nói mà không ai nghe”'), findsOneWidget);
+        // Chỉ gửi nhóm đủ ngưỡng: Sự rõ ràng một lần thì không gửi.
+        expect(h.read.calls.single.map((r) => r['pillar']), ['c']);
+      },
+    );
 
     testWidgets('chưa trả lời xin phép: mời bấm, không gửi gì đi', (
       tester,
@@ -473,39 +479,43 @@ void main() {
       expect(find.text('15 / 16'), findsOneWidget);
     });
 
-    testWidgets('bấm một nhóm: từng chuyện, toàn bộ dòng tự viết, số lần đánh '
-        'dấu', (tester) async {
-      final h = _Harness(
-        premium: false,
-        episodes: twoStories(DateTime.now()),
-        consent: _granted,
-        ai: _aiC,
-      );
-      await tester.pumpWidget(h.app('/wr/experience-interpret?tab=1'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('wr_exp_reflect_row_c')));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'bấm một nhóm: từng chuyện, toàn bộ dòng tự viết, số lần đánh '
+      'dấu',
+      skip: !kWrExperienceReadAiEnabled,
+      (tester) async {
+        final h = _Harness(
+          premium: false,
+          episodes: twoStories(DateTime.now()),
+          consent: _granted,
+          ai: _aiC,
+        );
+        await tester.pumpWidget(h.app('/wr/experience-interpret?tab=1'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('wr_exp_reflect_row_c')));
+        await tester.pumpAndSettle();
 
-      expect(find.text('15 trong 16 lần nhìn lại'), findsOneWidget);
-      expect(
-        _textOf(tester, 'wr_exp_pillar_reflect_shape'),
-        contains('lúc cần lên tiếng'),
-      );
-      expect(find.text('9 lần'), findsOneWidget);
-      expect(find.text('6 lần'), findsOneWidget);
-      expect(find.text('Và 7 lần bạn chỉ đánh dấu.'), findsOneWidget);
-      expect(
-        find.text('Những lần này bạn chỉ đánh dấu, chưa viết thêm dòng nào.'),
-        findsOneWidget,
-      );
+        expect(find.text('15 trong 16 lần nhìn lại'), findsOneWidget);
+        expect(
+          _textOf(tester, 'wr_exp_pillar_reflect_shape'),
+          contains('lúc cần lên tiếng'),
+        );
+        expect(find.text('9 lần'), findsOneWidget);
+        expect(find.text('6 lần'), findsOneWidget);
+        expect(find.text('Và 7 lần bạn chỉ đánh dấu.'), findsOneWidget);
+        expect(
+          find.text('Những lần này bạn chỉ đánh dấu, chưa viết thêm dòng nào.'),
+          findsOneWidget,
+        );
 
-      await tester.ensureVisible(
-        find.byKey(const Key('wr_exp_pillar_reflect_grow')),
-      );
-      await tester.tap(find.byKey(const Key('wr_exp_pillar_reflect_grow')));
-      await tester.pumpAndSettle();
-      expect(find.text('GROWTH'), findsOneWidget);
-    });
+        await tester.ensureVisible(
+          find.byKey(const Key('wr_exp_pillar_reflect_grow')),
+        );
+        await tester.tap(find.byKey(const Key('wr_exp_pillar_reflect_grow')));
+        await tester.pumpAndSettle();
+        expect(find.text('GROWTH'), findsOneWidget);
+      },
+    );
 
     testWidgets('nhóm chưa có chuyện quay lại: nói chưa đủ để đọc hình dạng', (
       tester,
@@ -671,36 +681,40 @@ void main() {
       expect(find.text('CÁCH LÀM VIỆC'), findsOneWidget);
     });
 
-    testWidgets('lệch nhau: câu liên hệ dùng phần khó AI đã rút gọn', (
-      tester,
-    ) async {
-      final now = DateTime.now();
-      final h = _Harness(
-        premium: true,
-        episodes: _cHeavy(now),
-        history: [_check(now, answers: _demoAnswers)],
-        consent: _granted,
-        ai: _aiC,
-      );
-      await tester.pumpWidget(h.app('/wr/experience-interpret?tab=3'));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'lệch nhau: câu liên hệ dùng phần khó AI đã rút gọn',
+      skip: !kWrExperienceReadAiEnabled,
+      (tester) async {
+        final now = DateTime.now();
+        final h = _Harness(
+          premium: true,
+          episodes: _cHeavy(now),
+          history: [_check(now, answers: _demoAnswers)],
+          consent: _granted,
+          ai: _aiC,
+        );
+        await tester.pumpWidget(h.app('/wr/experience-interpret?tab=3'));
+        await tester.pumpAndSettle();
 
-      expect(
-        _textOf(tester, 'wr_exp_overview_link'),
-        contains(
-          'để nhìn lại, việc nói ra mà không đến nơi cũng khó tự nhẹ đi.',
-        ),
-      );
+        expect(
+          _textOf(tester, 'wr_exp_overview_link'),
+          contains(
+            'để nhìn lại, việc nói ra mà không đến nơi cũng khó tự nhẹ đi.',
+          ),
+        );
 
-      // Bấm "Chưa đúng lắm": mảnh đó lưu cùng bản đọc.
-      await tester.ensureVisible(find.byKey(const Key('wr_exp_overview_off')));
-      await tester.tap(find.byKey(const Key('wr_exp_overview_off')));
-      await tester.pumpAndSettle();
-      expect(
-        h.feedback.inserted.single.reading['hard_part'],
-        'việc nói ra mà không đến nơi',
-      );
-    });
+        // Bấm "Chưa đúng lắm": mảnh đó lưu cùng bản đọc.
+        await tester.ensureVisible(
+          find.byKey(const Key('wr_exp_overview_off')),
+        );
+        await tester.tap(find.byKey(const Key('wr_exp_overview_off')));
+        await tester.pumpAndSettle();
+        expect(
+          h.feedback.inserted.single.reading['hard_part'],
+          'việc nói ra mà không đến nơi',
+        );
+      },
+    );
 
     testWidgets('trùng nhau: hai phía cùng chỉ về một chỗ', (tester) async {
       final now = DateTime.now();
