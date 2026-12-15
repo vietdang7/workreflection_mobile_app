@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
+import 'package:workreflection_mobile/core/widgets/wr_title_text.dart'
+    show wrKeepTitleTail;
 import 'package:go_router/go_router.dart';
 import 'package:workreflection_mobile/core/data/wr_content_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_intelligence_repository.dart';
@@ -33,7 +35,6 @@ import '../support/fake_wr_mood_content_repository.dart';
 import '../support/fake_wr_user_action_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_user_action_repository.dart';
 import 'package:workreflection_mobile/core/models/wr_user_action.dart';
-import 'package:workreflection_mobile/core/widgets/wr_title_text.dart';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -405,7 +406,7 @@ void main() {
       await _pump(tester, _wrap());
 
       expect(
-        find.text(wrKeepTitleTail('Ngày hôm nay của bạn như thế nào?')),
+        find.text(wrKeepTitleTail('Hôm nay bạn thế nào?')),
         findsOneWidget,
       );
       expect(find.byKey(const Key('wr_home_system_notice')), findsNothing);
@@ -516,27 +517,23 @@ void main() {
 
       expect(find.byKey(const Key('wr_home_mood_content')), findsOneWidget);
       expect(find.text('Ba nhịp thở trước khi phản hồi'), findsOneWidget);
-      // Mockup Sprint 2: "Gợi ý khi căng thẳng · BÀI ĐỌC · 2 phút đọc", chữ
-      // thường ở phần đầu, không viết hoa cả dòng.
-      expect(
-        find.text('Gợi ý khi căng thẳng · HEALING AUDIO · 3 phút'),
-        findsOneWidget,
-      );
+      expect(find.text('Nghe cho lúc Căng thẳng'), findsOneWidget);
+      expect(find.text('0:00 / 3 phút'), findsOneWidget);
       // Không được lấy nhầm mục của cảm xúc khác.
       expect(find.text('Bài của vui'), findsNothing);
       expect(find.text('Bài thứ hai'), findsNothing);
     });
 
     testWidgets('nhãn thẻ đổi theo từng cảm xúc', (tester) async {
-      // Người vừa chọn "đang vui" mà thấy "Gợi ý khi căng thẳng" thì thẻ mất
+      // Người vừa chọn "đang vui" mà thấy "Nghe cho lúc Căng thẳng" thì thẻ mất
       // hết ý nghĩa.
       const expected = {
-        Mood.stressed: 'Gợi ý khi căng thẳng',
-        Mood.tired: 'Gợi ý khi mệt mỏi',
-        Mood.foggy: 'Gợi ý khi mọi thứ chưa rõ ràng',
-        Mood.outofsync: 'Gợi ý khi mọi thứ lệch nhau',
-        Mood.okay: 'Gợi ý cho hôm nay',
-        Mood.happy: 'Giữ lại cảm xúc này',
+        Mood.stressed: 'Căng thẳng',
+        Mood.tired: 'Mệt mỏi',
+        Mood.foggy: 'Mơ hồ',
+        Mood.outofsync: 'Lệch nhau',
+        Mood.okay: 'Khá ổn',
+        Mood.happy: 'Đang vui',
       };
 
       for (final entry in expected.entries) {
@@ -546,18 +543,16 @@ void main() {
 
         await _pump(tester, _wrap(moodContent: moodContent, repo: repo));
         expect(
-          find.textContaining('${entry.value} · '),
+          find.text('Nghe cho lúc ${entry.value}'),
           findsOneWidget,
           reason: 'sai nhãn cho ${entry.key.name}',
         );
       }
     });
 
-    testWidgets('thẻ Thư viện: không nhãn Nháp, không huy hiệu tai nghe', (
+    testWidgets('thẻ nghe audio gọn: không nhãn Nháp, có nút Nghe ngay', (
       tester,
     ) async {
-      // Mockup Sprint 2 chỉ báo nháp bằng dòng "Bản nháp, chưa biên tập chính
-      // thức" ở cuối màn đọc; thẻ ở Home không có nhãn hay huy hiệu nào.
       final repo = FakeWrRepository()..seedTodayCheckin(_checkin(Mood.okay));
       final moodContent = FakeWrMoodContentRepository()
         ..seedContent([
@@ -568,13 +563,11 @@ void main() {
 
       expect(find.byKey(const Key('wr_home_mood_content')), findsOneWidget);
       expect(find.text('Nháp'), findsNothing);
-      expect(find.byIcon(Icons.headphones_rounded), findsNothing);
-      // `.tlcard-img` cao 88.
+      expect(find.byIcon(Icons.headphones_outlined), findsOneWidget);
+      expect(find.byKey(const Key('wr_home_mood_listen')), findsOneWidget);
       expect(
-        tester
-            .getSize(find.byKey(const Key('wr_home_mood_content_image')))
-            .height,
-        88,
+        find.byKey(const Key('wr_home_mood_content_image')),
+        findsNothing,
       );
     });
 
@@ -590,7 +583,7 @@ void main() {
       expect(find.text('ĐỌC abc'), findsOneWidget);
     });
 
-    testWidgets('link Xem thêm mở màn Thư viện', (tester) async {
+    testWidgets('link Đọc góc nhìn mở màn đọc của mục đó', (tester) async {
       final repo = FakeWrRepository()..seedTodayCheckin(_checkin(Mood.happy));
       final moodContent = FakeWrMoodContentRepository()
         ..seedContent([fakeMoodContent(id: 'm1', mood: Mood.happy)]);
@@ -599,7 +592,7 @@ void main() {
       await tester.tap(find.byKey(const Key('wr_home_mood_library_link')));
       await tester.pumpAndSettle();
 
-      expect(find.text('THƯ VIỆN'), findsOneWidget);
+      expect(find.text('ĐỌC m1'), findsOneWidget);
     });
 
     group('Lần gần nhất bạn thấy như vậy', () {

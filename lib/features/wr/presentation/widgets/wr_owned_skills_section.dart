@@ -18,11 +18,11 @@ import '../../../../core/l10n/wr_tr.dart';
 import '../../../../core/logic/wr_owned_skill_match.dart';
 import '../../../../core/models/wr_intelligence.dart' show PracticeTheme;
 import '../../../../core/models/wr_owned_skill.dart';
-import '../../../../core/theme/wr_colors.dart';
+import '../../../../core/theme/wr_tokens.dart';
+import '../../../../core/widgets/wr_paragraph.dart';
 import '../../growth_providers.dart';
 import '../../owned_skill_providers.dart';
 import '../wr_owned_skill_sheet.dart' show ownedSkillFilePickerProvider;
-import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
 
 /// Tên mục suy từ tên file: bỏ đuôi, gạch nối / gạch dưới thành dấu cách.
 String ownedSkillTitleFromFileName(String fileName) {
@@ -113,7 +113,7 @@ class _WrOwnedSkillsSectionState extends ConsumerState<WrOwnedSkillsSection> {
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(
               wrKeepCompounds(tr('Xoá', 'Delete')),
-              style: const TextStyle(color: WrColors.destructive),
+              style: TextStyle(color: WrTokens.destructive),
             ),
           ),
         ],
@@ -156,9 +156,9 @@ class _WrOwnedSkillsSectionState extends ConsumerState<WrOwnedSkillsSection> {
                 'system knows your current skills and does not suggest them '
                 'again.',
           ),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14,
-            color: WrColors.text2,
+            color: WrTokens.textSecondary,
             height: 1.6,
           ),
         ),
@@ -173,11 +173,13 @@ class _WrOwnedSkillsSectionState extends ConsumerState<WrOwnedSkillsSection> {
           key: const Key('wr_work_info_owned_skill_add'),
           onPressed: _busy ? null : _upload,
           style: OutlinedButton.styleFrom(
-            foregroundColor: WrColors.navy,
+            backgroundColor: WrTokens.bgSubtle,
+            foregroundColor: WrTokens.textPrimary,
+            minimumSize: const Size(double.infinity, 44),
             padding: const EdgeInsets.symmetric(vertical: 11),
-            side: const BorderSide(color: WrColors.line),
+            side: BorderSide(color: WrTokens.borderControl),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(14),
             ),
           ),
           icon: _busy
@@ -193,7 +195,7 @@ class _WrOwnedSkillsSectionState extends ConsumerState<WrOwnedSkillsSection> {
                   ? tr('Đang tải lên…', 'Uploading…')
                   : tr('Tải lên chứng chỉ', 'Upload a certificate'),
             ),
-            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
           ),
         ),
         if (_error != null) ...[
@@ -201,7 +203,7 @@ class _WrOwnedSkillsSectionState extends ConsumerState<WrOwnedSkillsSection> {
           Text(
             wrKeepCompounds(_error!),
             key: const Key('wr_work_info_owned_skill_error'),
-            style: const TextStyle(fontSize: 13.5, color: WrColors.coral),
+            style: TextStyle(fontSize: 13.5, color: WrTokens.destructive),
           ),
         ],
       ],
@@ -228,23 +230,23 @@ class _OwnedSkillTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
       decoration: BoxDecoration(
-        color: WrColors.teal.withValues(alpha: 0.07),
-        borderRadius: BorderRadius.circular(11),
-        border: Border.all(color: WrColors.teal.withValues(alpha: 0.22)),
+        color: WrTokens.accentAquaSoft,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: WrTokens.borderControl),
       ),
       child: Row(
         children: [
-          Icon(_icon, size: 18, color: WrColors.teal),
+          Icon(_icon, size: 18, color: WrTokens.accentAquaText),
           const SizedBox(width: 9),
           Expanded(
             child: Text(
               wrKeepCompounds(skill.title),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
-                color: WrColors.navy,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: WrTokens.textTitle,
                 height: 1.35,
               ),
             ),
@@ -253,7 +255,7 @@ class _OwnedSkillTile extends StatelessWidget {
             key: Key('wr_owned_skill_delete_${skill.id}'),
             tooltip: tr('Xoá', 'Delete'),
             onPressed: onDelete,
-            icon: const Icon(Icons.close, size: 17, color: WrColors.muted),
+            icon: Icon(Icons.close, size: 17, color: WrTokens.textMuted),
           ),
         ],
       ),

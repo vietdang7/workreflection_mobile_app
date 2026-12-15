@@ -21,12 +21,12 @@ import 'package:go_router/go_router.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/models/checkin.dart';
 import '../../../core/models/wr_mood_content.dart';
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_text.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/eyebrow.dart';
-import '../../../core/widgets/wr_back_circle.dart';
 import '../../../core/widgets/wr_card.dart';
 import '../../../core/widgets/wr_hero_header.dart';
+import '../../../core/widgets/wr_pill_back.dart';
 import '../mood_content_providers.dart';
 import '../wr_providers.dart';
 import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
@@ -131,25 +131,24 @@ class _WrMoodLibraryScreenState extends ConsumerState<WrMoodLibraryScreen> {
                     bottom: 24 + MediaQuery.paddingOf(context).bottom,
                   ),
                   children: [
-                    // `.scr-body.rf .backrow { padding: 16px 22px 54px }`:
-                    // chỉ nút quay lại nằm trên dải ảnh, chữ bắt đầu dưới dải.
                     Padding(
                       padding: const EdgeInsets.fromLTRB(
-                        22,
-                        16,
-                        22,
+                        20,
+                        14,
+                        20,
                         kWrBandContentGap,
                       ),
                       child: Align(
                         alignment: Alignment.centerLeft,
-                        child: WrBackCircle(
+                        child: WrPillBack(
                           key: const Key('wr_mood_library_back'),
+                          label: tr('Hôm nay', 'Today'),
                           onTap: () => context.pop(),
                         ),
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(22, 18, 22, 14),
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -157,23 +156,24 @@ class _WrMoodLibraryScreenState extends ConsumerState<WrMoodLibraryScreen> {
                           const SizedBox(height: 6),
                           Text(
                             wrKeepCompounds(tr('Gợi ý cho bạn', 'Ideas for you')),
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w800,
-                              color: WrColors.navy,
+                            style: TextStyle(
+                              fontFamily: WrText.serifFamily,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w600,
+                              color: WrTokens.textTitle,
                               height: 1.3,
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 6),
                           Text(
                             wrKeepCompounds(tr(
                               'Chọn theo cảm xúc. Mỗi bài chỉ vài phút.',
                               'Pick by feeling. Each one takes a few minutes.',
                             )),
-                            style: const TextStyle(
-                              fontSize: 14,
-                              color: WrColors.text2,
-                              height: 1.5,
+                            style: TextStyle(
+                              fontSize: 15,
+                              color: WrTokens.textSecondary,
+                              height: 1.55,
                             ),
                           ),
                         ],
@@ -184,7 +184,7 @@ class _WrMoodLibraryScreenState extends ConsumerState<WrMoodLibraryScreen> {
                       onPick: (m) => setState(() => _picked = m),
                     ),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(22, 14, 22, 14),
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
                       child: Row(
                         children: [
                           _FilterSegment(
@@ -199,16 +199,16 @@ class _WrMoodLibraryScreenState extends ConsumerState<WrMoodLibraryScreen> {
                                   '${items.length == 1 ? 'idea' : 'ideas'}',
                             )),
                             key: const Key('wr_mood_library_count'),
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              color: WrColors.text3,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: WrTokens.textMuted,
                             ),
                           ),
                         ],
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 22),
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
                       child: items.isEmpty
                           ? Padding(
                               key: const Key('wr_mood_library_none'),
@@ -219,9 +219,9 @@ class _WrMoodLibraryScreenState extends ConsumerState<WrMoodLibraryScreen> {
                                   'No ideas of this kind for this feeling yet.',
                                 )),
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  color: WrColors.text2,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  color: WrTokens.textSecondary,
                                 ),
                               ),
                             )
@@ -241,10 +241,10 @@ class _WrMoodLibraryScreenState extends ConsumerState<WrMoodLibraryScreen> {
                                           k++
                                         ) ...[
                                           if (k > 1)
-                                            const Divider(
+                                            Divider(
                                               height: 1,
                                               thickness: 1,
-                                              color: WrColors.line,
+                                              color: WrTokens.divider,
                                             ),
                                           WrMoodContentRow(item: items[k]),
                                         ],
@@ -304,18 +304,21 @@ class _MoodChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final activeBg = WrTokens.accentNavy;
+    final activeFg = WrTokens.isDark ? WrTokens.bgApp : WrTokens.onDark;
+
     return GestureDetector(
       key: Key('wr_mood_chip_${mood.moodContentKey}'),
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
         decoration: BoxDecoration(
-          color: on ? WrColors.navy : WrColors.white.withValues(alpha: 0.85),
-          borderRadius: BorderRadius.circular(20),
+          color: on ? activeBg : WrTokens.bgCard,
+          borderRadius: BorderRadius.circular(999),
           border: Border.all(
-            color: on ? WrColors.navy : WrColors.navy.withValues(alpha: 0.14),
+            color: on ? activeBg : WrTokens.borderControl,
           ),
         ),
         child: Row(
@@ -335,7 +338,7 @@ class _MoodChip extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: on ? WrColors.cream : WrColors.navy,
+                color: on ? activeFg : WrTokens.textTitle,
               ),
             ),
           ],
@@ -357,8 +360,9 @@ class _FilterSegment extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
-        color: WrColors.navy.withValues(alpha: 0.06),
+        color: WrTokens.bgSubtle,
         borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: WrTokens.divider),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -375,23 +379,19 @@ class _FilterSegment extends StatelessWidget {
                 ),
                 decoration: f == value
                     ? BoxDecoration(
-                        color: WrColors.white,
+                        color: WrTokens.bgCard,
                         borderRadius: BorderRadius.circular(8),
-                        boxShadow: [
-                          BoxShadow(
-                            color: WrColors.navy.withValues(alpha: 0.12),
-                            blurRadius: 3,
-                            offset: const Offset(0, 1),
-                          ),
-                        ],
+                        boxShadow: WrTokens.shadowCard,
                       )
                     : null,
                 child: Text(
                   wrKeepCompounds(f.label),
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: f == value ? WrColors.navy : WrColors.text2,
+                    color: f == value
+                        ? WrTokens.textTitle
+                        : WrTokens.textSecondary,
                   ),
                 ),
               ),
@@ -411,19 +411,24 @@ class _FeaturedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final gradientColors = WrTokens.isDark
+        ? [WrTokens.bgSubtle, WrTokens.bgCard]
+        : [WrMoodPalette.of(mood)[0], WrTokens.bgCard];
+
     return GestureDetector(
       key: Key('wr_mood_featured_${item.id}'),
       behavior: HitTestBehavior.opaque,
       onTap: () => openMoodContent(context, item),
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: WrColors.navy.withValues(alpha: 0.08)),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: WrTokens.borderControl),
+          boxShadow: WrTokens.shadowCard,
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [WrMoodPalette.of(mood)[0], WrColors.white],
+            colors: gradientColors,
           ),
         ),
         child: Column(
@@ -431,13 +436,13 @@ class _FeaturedCard extends StatelessWidget {
           children: [
             WrEyebrow(tr('NÊN BẮT ĐẦU TỪ ĐÂY', 'START HERE')),
             const SizedBox(height: 6),
-            // `.serif` 16, đậm thường như mockup.
             Text(
               wrKeepCompounds(item.title),
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: WrText.serifFamily,
-                fontSize: 16,
-                color: WrColors.navy,
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: WrTokens.textTitle,
                 height: 1.4,
               ),
             ),
@@ -447,9 +452,9 @@ class _FeaturedCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     wrKeepCompounds(moodContentMeta(item)),
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      color: WrColors.text2,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: WrTokens.textSecondary,
                     ),
                   ),
                 ),
@@ -457,14 +462,14 @@ class _FeaturedCard extends StatelessWidget {
                 Container(
                   width: 30,
                   height: 30,
-                  decoration: const BoxDecoration(
-                    color: WrColors.coral,
+                  decoration: BoxDecoration(
+                    color: WrTokens.ctaBg,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.chevron_right_rounded,
                     size: 20,
-                    color: WrColors.white,
+                    color: WrTokens.ctaFg,
                   ),
                 ),
               ],
@@ -489,22 +494,22 @@ class WrMoodContentRow extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: () => openMoodContent(context, item),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
             Container(
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: WrColors.navy.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(11),
+                color: WrTokens.accentNavySoft,
+                borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
                 item.type == MoodContentType.audio
                     ? Icons.mic_none_outlined
                     : Icons.menu_book_outlined,
                 size: 19,
-                color: WrColors.navy,
+                color: WrTokens.accentNavy,
               ),
             ),
             const SizedBox(width: 12),
@@ -516,22 +521,25 @@ class WrMoodContentRow extends StatelessWidget {
                     wrKeepCompounds(item.title),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 14,
+                    style: TextStyle(
+                      fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: WrColors.navy,
+                      color: WrTokens.textTitle,
                       height: 1.4,
                     ),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     wrKeepCompounds(moodContentMeta(item)),
-                    style: const TextStyle(fontSize: 12, color: WrColors.text2),
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: WrTokens.textSecondary,
+                    ),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, size: 18, color: WrColors.text3),
+            Icon(Icons.chevron_right, size: 18, color: WrTokens.textMuted),
           ],
         ),
       ),
@@ -551,9 +559,10 @@ class _LibraryEmpty extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(22, 16, 22, 0),
-          child: WrBackCircle(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+          child: WrPillBack(
             key: const Key('wr_mood_library_back'),
+            label: tr('Hôm nay', 'Today'),
             onTap: onBack,
           ),
         ),
@@ -567,7 +576,7 @@ class _LibraryEmpty extends StatelessWidget {
                   'Nothing in the library yet.',
                 )),
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 15, color: WrColors.muted),
+                style: TextStyle(fontSize: 15, color: WrTokens.textMuted),
               ),
             ),
           ),

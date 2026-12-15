@@ -13,9 +13,13 @@ import 'package:go_router/go_router.dart';
 import '../../../core/data/wr_repository.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_career_profile.dart';
-import '../../../core/theme/wr_colors.dart';
-import '../wr_providers.dart';
+import '../../../core/theme/wr_tokens.dart';
+import '../../../core/widgets/eyebrow.dart';
+import '../../../core/widgets/wr_app_background.dart';
+import '../../../core/widgets/wr_option_row.dart';
 import '../../../core/widgets/wr_paragraph.dart';
+import '../../../core/widgets/wr_step_bars.dart';
+import '../wr_providers.dart';
 
 class WrCareerSetupScreen extends ConsumerStatefulWidget {
   const WrCareerSetupScreen({super.key, this.onDone});
@@ -145,193 +149,117 @@ class _WrCareerSetupScreenState extends ConsumerState<WrCareerSetupScreen> {
   @override
   Widget build(BuildContext context) {
     final (question, subtitle) = _questions[_step];
-    return Scaffold(
-      backgroundColor: WrColors.navy,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Progress dots
-            Padding(
-              padding: const EdgeInsets.fromLTRB(0, 8, 0, 16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < 3; i++)
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 300),
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      height: 4,
-                      width: i == _step ? 20 : 6,
-                      decoration: BoxDecoration(
-                        color: i == _step
-                            ? WrColors.coral
-                            : WrColors.white.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-
-            // Header
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    wrKeepCompounds(tr(
-                      'THIẾT LẬP HỒ SƠ · ${_step + 1}/3',
-                      'SETTING UP · ${_step + 1}/3',
-                    )),
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.8,
-                      color: WrColors.white.withValues(alpha: 0.4),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  WrParagraph(
-                    question,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      height: 1.45,
-                      color: WrColors.white,
-                    ),
-                    textAlign: TextAlign.start,
-                  ),
-                  const SizedBox(height: 6),
-                  WrParagraph(
-                    subtitle,
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      height: 1.6,
-                      color: WrColors.white.withValues(alpha: 0.45),
-                    ),
-                  ),
-                  if (_errorMsg != null) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      wrKeepCompounds(_errorMsg!),
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        color: WrColors.coral,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-
-            // Options
-            Expanded(
-              child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(22, 0, 22, 16),
-                itemCount: _options.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
-                itemBuilder: (context, i) {
-                  final opt = _options[i];
-                  final selected = _selected == opt;
-                  return _OptionTile(
-                    label: opt,
-                    selected: selected,
-                    onTap: _saving ? null : () => _select(opt),
-                  );
-                },
-              ),
-            ),
-
-            // Skip
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 0, 22, 20),
-              child: SizedBox(
-                width: double.infinity,
-                child: TextButton(
-                  onPressed: _saving ? null : _advance,
-                  child: Text(
-                    wrKeepCompounds(_step < 2
-                        ? tr('Bỏ qua bước này', 'Skip this step')
-                        : tr('Bỏ qua, vào app', 'Skip, go to the app')),
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      color: WrColors.white.withValues(alpha: 0.35),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _OptionTile extends StatelessWidget {
-  const _OptionTile({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            color: selected
-                ? WrColors.coral.withValues(alpha: 0.12)
-                : WrColors.white.withValues(alpha: 0.05),
-            border: Border.all(
-              width: 1.5,
-              color: selected
-                  ? WrColors.coral
-                  : WrColors.white.withValues(alpha: 0.15),
-            ),
-          ),
-          child: Row(
+    return WrAppBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+                child: WrStepBars(
+                  completedCount: _step + 1,
+                  totalSteps: 3,
+                  activeColor: WrTokens.ctaBg,
+                ),
+              ),
+
+              // Header
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    WrEyebrow(
+                      tr(
+                        'Thiết lập hồ sơ · ${_step + 1}/3',
+                        'Setting up · ${_step + 1}/3',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    WrParagraph(
+                      question,
+                      style: TextStyle(
+                        fontFamily: 'Lora',
+                        fontSize: 22,
+                        fontWeight: FontWeight.w600,
+                        height: 1.35,
+                        color: WrTokens.textTitle,
+                      ),
+                      textAlign: TextAlign.start,
+                    ),
+                    const SizedBox(height: 6),
+                    WrParagraph(
+                      subtitle,
+                      textAlign: TextAlign.start,
+                      style: TextStyle(
+                        fontSize: 15,
+                        height: 1.55,
+                        color: WrTokens.textSecondary,
+                      ),
+                    ),
+                    if (_errorMsg != null) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        wrKeepCompounds(_errorMsg!),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: WrTokens.destructive,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+
+              // Options
               Expanded(
-                child: Text(
-                  wrKeepCompounds(label),
-                  style: TextStyle(
-                    fontSize: 15.5,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
-                    color: selected
-                        ? WrColors.white
-                        : WrColors.white.withValues(alpha: 0.75),
+                child: ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                  itemCount: _options.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, i) {
+                    final opt = _options[i];
+                    final selected = _selected == opt;
+                    return WrOptionRow(
+                      title: opt,
+                      selected: selected,
+                      onTap: _saving ? null : () => _select(opt),
+                      trailing: selected
+                          ? Icon(
+                              Icons.check_circle_rounded,
+                              size: 20,
+                              color: WrTokens.accentAquaText,
+                            )
+                          : null,
+                    );
+                  },
+                ),
+              ),
+
+              // Skip
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: TextButton(
+                    onPressed: _saving ? null : _advance,
+                    child: Text(
+                      wrKeepCompounds(
+                        _step < 2
+                            ? tr('Bỏ qua bước này', 'Skip this step')
+                            : tr('Bỏ qua, vào app', 'Skip, go to the app'),
+                      ),
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: WrTokens.textMuted,
+                      ),
+                    ),
                   ),
                 ),
               ),
-              if (selected)
-                Container(
-                  width: 20,
-                  height: 20,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: WrColors.coral,
-                  ),
-                  child: const Icon(
-                    Icons.check,
-                    size: 12,
-                    color: WrColors.navy,
-                  ),
-                ),
             ],
           ),
         ),

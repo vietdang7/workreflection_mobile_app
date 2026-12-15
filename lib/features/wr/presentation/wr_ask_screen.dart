@@ -22,6 +22,8 @@
 // thay họ. Ở đây điều đó có nghĩa là màn chat không có đường ghi dữ liệu nào
 // ngoài chính bảng `wr_chat_messages`.
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -32,10 +34,10 @@ import '../../../core/logic/wr_chat_starters.dart';
 import '../../../core/logic/wr_chat_offer.dart' show calmMoodFor;
 import '../../../core/models/wr_chat.dart';
 import '../../../core/models/wr_mood_content.dart';
-import '../../../core/theme/wr_colors.dart';
-import '../../../core/widgets/wr_app_background.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/wr_card.dart';
 import '../../../core/widgets/wr_ai_consent_sheet.dart';
+import '../../../core/widgets/wr_sheet.dart';
 import '../../../core/widgets/wr_voice_field.dart';
 import '../chat_providers.dart';
 import '../wr_providers.dart';
@@ -123,151 +125,214 @@ class _WrAskScreenState extends ConsumerState<WrAskScreen> {
       if ((prev?.messages.length ?? 0) != next.messages.length) _scrollToEnd();
     });
 
-    return WrAppBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          surfaceTintColor: WrColors.white,
-          elevation: 0,
-          leading: IconButton(
-            key: const Key('wr_detail_back'),
-            tooltip: tr('Quay lại', 'Back'),
-            icon: const WrNavCircle.back(),
-            color: WrColors.navy,
-            onPressed: () => context.pop(),
-          ),
-          title: Text(
-            wrKeepCompounds(tr('Trò chuyện', 'Chat')),
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-              color: WrColors.navy,
+    final screenH = MediaQuery.sizeOf(context).height;
+    final viewInsets = MediaQuery.viewInsetsOf(context).bottom;
+    final safeTop = MediaQuery.viewPaddingOf(context).top;
+    final availH = math.max(
+      240.0,
+      math.min(screenH * 0.9, screenH - viewInsets - safeTop - 16),
+    );
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      resizeToAvoidBottomInset: false,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => Navigator.of(context).maybePop(),
             ),
           ),
-          actions: [
-            // Nút cuộc mới đứng RIÊNG ngoài menu, không nằm trong ba chấm: đây là
-            // hành động thường xuyên thứ hai ở màn này, sau việc gõ và gửi.
-            IconButton(
-              key: const Key('wr_chat_new'),
-              tooltip: tr('Cuộc trò chuyện mới', 'New conversation'),
-              icon: const Icon(Icons.add_comment_outlined, size: 20),
-              color: WrColors.navy,
-              onPressed: state.sending
-                  ? null
-                  : () {
-                      ref.read(wrChatControllerProvider.notifier).startNew();
-                      _controller.clear();
-                      setState(() {});
-                    },
-            ),
-            PopupMenuButton<String>(
-              key: const Key('wr_chat_menu'),
-              icon: const Icon(Icons.more_horiz, color: WrColors.navy),
-              onSelected: (value) {
-                if (value == 'conversations') _showConversations();
-                if (value == 'history') _showOldQuestions();
-                if (value == 'clear') _confirmClear();
-              },
-              itemBuilder: (_) => [
-                PopupMenuItem(
-                  value: 'conversations',
-                  child: Text(
-                    wrKeepCompounds(tr('Lịch sử trò chuyện', 'Chat history')),
-                  ),
-                ),
-                PopupMenuItem(
-                  value: 'history',
-                  child: Text(
-                    wrKeepCompounds(
-                      tr(
-                        'Câu hỏi đã gửi trước đây',
-                        'Questions you sent before',
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: WrSheetFrame(
+              avoidKeyboard: true,
+              scrollable: false,
+              showCloseButton: false,
+              contentPadding: EdgeInsets.zero,
+              maxHeightFactor: (availH / screenH).clamp(0.3, 0.9),
+              child: Column(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 12, 12),
+                    decoration: BoxDecoration(
+                      color: WrTokens.bgSubtle,
+                      border: Border(
+                        bottom: BorderSide(color: WrTokens.divider),
                       ),
                     ),
-                  ),
-                ),
-                PopupMenuItem(
-                  value: 'clear',
-                  child: Text(
-                    wrKeepCompounds(
-                      tr('Xoá cuộc trò chuyện này', 'Delete this conversation'),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        body: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: state.loading
-                    ? const Center(
-                        key: Key('wr_chat_loading'),
-                        child: SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 1.8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                wrKeepCompounds(
+                                  tr('Người đồng hành · AI', 'Companion · AI'),
+                                ),
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: WrTokens.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                wrKeepCompounds(tr('Trò chuyện', 'Chat')),
+                                style: TextStyle(
+                                  fontFamily: 'Lora',
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                  color: WrTokens.textTitle,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      )
-                    : state.isEmpty && !state.sending
-                    ? _EmptyState(
-                        starters: ref.watch(wrChatStartersProvider),
-                        onPick: (text) {
-                          _controller.text = text;
-                          setState(() {});
-                        },
-                      )
-                    : ListView(
-                        key: const Key('wr_chat_list'),
-                        controller: _scrollController,
-                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                        children: [
-                          for (final (i, m) in state.messages.indexed)
-                            _Bubble(
-                              message: m,
-                              lastUserText: _lastUserTextBefore(
-                                state.messages,
-                                i,
+                        // Nút cuộc mới đứng RIÊNG ngoài menu, không nằm trong ba chấm: đây là
+                        // hành động thường xuyên thứ hai ở màn này, sau việc gõ và gửi.
+                        IconButton(
+                          key: const Key('wr_chat_new'),
+                          tooltip: tr('Cuộc trò chuyện mới', 'New conversation'),
+                          icon: const Icon(Icons.add_comment_outlined, size: 20),
+                          color: WrTokens.textTitle,
+                          onPressed: state.sending
+                              ? null
+                              : () {
+                                  ref
+                                      .read(wrChatControllerProvider.notifier)
+                                      .startNew();
+                                  _controller.clear();
+                                  setState(() {});
+                                },
+                        ),
+                        PopupMenuButton<String>(
+                          key: const Key('wr_chat_menu'),
+                          icon: Icon(
+                            Icons.more_horiz,
+                            color: WrTokens.textTitle,
+                          ),
+                          onSelected: (value) {
+                            if (value == 'conversations') _showConversations();
+                            if (value == 'history') _showOldQuestions();
+                            if (value == 'clear') _confirmClear();
+                          },
+                          itemBuilder: (_) => [
+                            PopupMenuItem(
+                              value: 'conversations',
+                              child: Text(
+                                wrKeepCompounds(
+                                  tr('Lịch sử trò chuyện', 'Chat history'),
+                                ),
                               ),
                             ),
-                          if (state.sending) const _TypingBubble(),
-                        ],
-                      ),
+                            PopupMenuItem(
+                              value: 'history',
+                              child: Text(
+                                wrKeepCompounds(
+                                  tr(
+                                    'Câu hỏi đã gửi trước đây',
+                                    'Questions you sent before',
+                                  ),
+                                ),
+                              ),
+                            ),
+                            PopupMenuItem(
+                              value: 'clear',
+                              child: Text(
+                                wrKeepCompounds(
+                                  tr(
+                                    'Xoá cuộc trò chuyện này',
+                                    'Delete this conversation',
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        IconButton(
+                          key: const Key('wr_detail_back'),
+                          tooltip: tr('Đóng', 'Close'),
+                          icon: const WrNavCircle.close(),
+                          onPressed: () {
+                            final router = GoRouter.maybeOf(context);
+                            if (router != null && router.canPop()) {
+                              router.pop();
+                            } else {
+                              Navigator.of(context).maybePop();
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: state.loading
+                        ? const Center(
+                            key: Key('wr_chat_loading'),
+                            child: SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 1.8),
+                            ),
+                          )
+                        : state.isEmpty && !state.sending
+                        ? _EmptyState(
+                            starters: ref.watch(wrChatStartersProvider),
+                            onPick: (text) {
+                              _controller.text = text;
+                              setState(() {});
+                            },
+                          )
+                        : ListView(
+                            key: const Key('wr_chat_list'),
+                            controller: _scrollController,
+                            padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                            children: [
+                              for (final (i, m) in state.messages.indexed)
+                                _Bubble(
+                                  message: m,
+                                  lastUserText: _lastUserTextBefore(
+                                    state.messages,
+                                    i,
+                                  ),
+                                ),
+                              if (state.sending) const _TypingBubble(),
+                            ],
+                          ),
+                  ),
+                  if (state.error != null)
+                    _ErrorBar(
+                      message: state.error!,
+                      quotaExhausted: state.quotaExhausted,
+                    ),
+                  _Composer(
+                    controller: _controller,
+                    sending: state.sending,
+                    remaining: state.isPremium ? null : state.remaining,
+                    onChanged: () {
+                      ref.read(wrChatControllerProvider.notifier).dismissError();
+                      setState(() {});
+                    },
+                    onSend: _send,
+                  ),
+                ],
               ),
-              if (state.error != null)
-                _ErrorBar(
-                  message: state.error!,
-                  quotaExhausted: state.quotaExhausted,
-                ),
-              _Composer(
-                controller: _controller,
-                sending: state.sending,
-                remaining: state.isPremium ? null : state.remaining,
-                onChanged: () {
-                  ref.read(wrChatControllerProvider.notifier).dismissError();
-                  setState(() {});
-                },
-                onSend: _send,
-              ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
 
   /// Danh sách cuộc trò chuyện đã có.
   void _showConversations() {
-    showModalBottomSheet<void>(
+    showWrSheet<void>(
       context: context,
-      backgroundColor: WrColors.white,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
+      label: tr('LỊCH SỬ TRÒ CHUYỆN', 'CHAT HISTORY'),
+      closeLabel: tr('Đóng', 'Close'),
       builder: (_) => _ConversationsSheet(
         currentId: ref.read(wrChatControllerProvider).conversationId,
         onPick: (id) {
@@ -284,7 +349,7 @@ class _WrAskScreenState extends ConsumerState<WrAskScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: WrColors.white,
+        backgroundColor: WrTokens.bgCard,
         title: Text(
           wrKeepCompounds(
             tr('Xoá cuộc trò chuyện?', 'Delete this conversation?'),
@@ -297,7 +362,7 @@ class _WrAskScreenState extends ConsumerState<WrAskScreen> {
             'Every turn in it will be deleted and cannot be recovered. '
                 'Nothing you saved in your Journey is affected.',
           ),
-          style: TextStyle(height: 1.6),
+          style: const TextStyle(height: 1.6),
         ),
         actions: [
           TextButton(
@@ -309,7 +374,7 @@ class _WrAskScreenState extends ConsumerState<WrAskScreen> {
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(
               wrKeepCompounds(tr('Xoá', 'Delete')),
-              style: TextStyle(color: WrColors.coral),
+              style: TextStyle(color: WrTokens.accentCoral),
             ),
           ),
         ],
@@ -325,13 +390,10 @@ class _WrAskScreenState extends ConsumerState<WrAskScreen> {
   /// Không phải một màn riêng có đường dẫn: đây là phần lưu trữ để đọc lại, số
   /// người mở nó sẽ giảm dần về không khi những câu cuối cùng đã được trả lời.
   void _showOldQuestions() {
-    showModalBottomSheet<void>(
+    showWrSheet<void>(
       context: context,
-      backgroundColor: WrColors.white,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
+      label: tr('BẠN ĐÃ HỎI', 'YOU ASKED'),
+      closeLabel: tr('Đóng', 'Close'),
       builder: (_) => const _OldQuestionsSheet(),
     );
   }
@@ -397,21 +459,27 @@ class _Bubble extends StatelessWidget {
               ),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: isUser ? WrColors.navy : WrColors.white,
+                color: isUser ? WrTokens.accentNavy : WrTokens.bgCard,
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(18),
                   topRight: const Radius.circular(18),
                   bottomLeft: Radius.circular(isUser ? 18 : 6),
                   bottomRight: Radius.circular(isUser ? 6 : 18),
                 ),
-                border: Border.all(color: WrColors.line),
+                border: Border.all(
+                  color: isUser
+                      ? WrTokens.accentNavy
+                      : WrTokens.borderControl,
+                ),
               ),
               child: WrParagraph(
                 message.content,
                 style: TextStyle(
                   fontSize: 16,
                   height: 1.65,
-                  color: isUser ? WrColors.white : WrColors.dark,
+                  color: isUser
+                      ? (WrTokens.isDark ? WrTokens.bgApp : WrTokens.onDark)
+                      : WrTokens.textPrimary,
                 ),
                 // Bong bóng chỉ rộng 78% màn: căn đều ở đây giãn chữ thành khe
                 // hở, rõ nhất ở tiếng Anh với cỡ chữ hệ thống lớn ("question
@@ -438,13 +506,10 @@ class _ReportLink extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: TextButton.icon(
         key: const Key('wr_chat_report'),
-        onPressed: () => showModalBottomSheet<void>(
+        onPressed: () => showWrSheet<void>(
           context: context,
-          backgroundColor: WrColors.white,
-          isScrollControlled: true,
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-          ),
+          label: tr('Báo cáo', 'Report'),
+          closeLabel: tr('Đóng', 'Close'),
           builder: (_) => _ReportSheet(message: message),
         ),
         icon: const Icon(Icons.outlined_flag, size: 16),
@@ -453,7 +518,7 @@ class _ReportLink extends StatelessWidget {
           style: const TextStyle(fontSize: 14),
         ),
         style: TextButton.styleFrom(
-          foregroundColor: WrColors.text3,
+          foregroundColor: WrTokens.textMuted,
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           minimumSize: const Size(0, 36),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -526,122 +591,118 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          16,
-          20,
-          16 + MediaQuery.of(context).viewInsets.bottom,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          wrKeepCompounds(
+            tr('Báo cáo câu trả lời này', 'Report this answer'),
+          ),
+          style: TextStyle(
+            fontFamily: 'Lora',
+            fontSize: 19,
+            fontWeight: FontWeight.w600,
+            color: WrTokens.textTitle,
+          ),
         ),
-        child: SingleChildScrollView(
+        const SizedBox(height: 6),
+        WrParagraph(
+          tr(
+            'Câu trả lời do AI tạo ra. Nếu thấy không phù hợp, bạn chọn '
+                'lý do để đội ngũ xem lại.',
+            'This answer was generated by AI. If it seems inappropriate, '
+                'pick a reason so our team can review it.',
+          ),
+          style: TextStyle(
+            fontSize: 15,
+            height: 1.55,
+            color: WrTokens.textSecondary,
+          ),
+          textAlign: TextAlign.start,
+        ),
+        const SizedBox(height: 8),
+        RadioGroup<WrAiReportReason>(
+          groupValue: _reason,
+          onChanged: (v) => setState(() => _reason = v),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                wrKeepCompounds(
-                  tr('Báo cáo câu trả lời này', 'Report this answer'),
-                ),
-                style: const TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w700,
-                  color: WrColors.navy,
-                ),
-              ),
-              const SizedBox(height: 6),
-              WrParagraph(
-                tr(
-                  'Câu trả lời do AI tạo ra. Nếu thấy không phù hợp, bạn chọn '
-                      'lý do để đội ngũ xem lại.',
-                  'This answer was generated by AI. If it seems inappropriate, '
-                      'pick a reason so our team can review it.',
-                ),
-                style: const TextStyle(
-                  fontSize: 15,
-                  height: 1.55,
-                  color: WrColors.text2,
-                ),
-                textAlign: TextAlign.start,
-              ),
-              const SizedBox(height: 8),
-              RadioGroup<WrAiReportReason>(
-                groupValue: _reason,
-                onChanged: (v) => setState(() => _reason = v),
-                child: Column(
-                  children: [
-                    for (final r in WrAiReportReason.values)
-                      RadioListTile<WrAiReportReason>(
-                        key: Key('wr_chat_report_${r.name}'),
-                        value: r,
-                        contentPadding: EdgeInsets.zero,
-                        dense: true,
-                        activeColor: WrColors.navy,
-                        title: Text(
-                          wrKeepCompounds(r.label),
-                          style: const TextStyle(
-                            fontSize: 16,
-                            color: WrColors.dark,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 4),
-              TextField(
-                key: const Key('wr_chat_report_note'),
-                controller: _note,
-                maxLength: 1000,
-                minLines: 2,
-                maxLines: 4,
-                decoration: InputDecoration(
-                  hintText: tr(
-                    'Ghi thêm (không bắt buộc)',
-                    'Add details (optional)',
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+              for (final r in WrAiReportReason.values)
+                RadioListTile<WrAiReportReason>(
+                  key: Key('wr_chat_report_${r.name}'),
+                  value: r,
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  activeColor: WrTokens.accentNavy,
+                  title: Text(
+                    wrKeepCompounds(r.label),
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: WrTokens.textPrimary,
+                    ),
                   ),
                 ),
-              ),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    _error!,
-                    style: const TextStyle(color: WrColors.destructive),
-                  ),
-                ),
-              FilledButton(
-                key: const Key('wr_chat_report_submit'),
-                onPressed: _reason == null || _sending ? null : _submit,
-                style: FilledButton.styleFrom(
-                  backgroundColor: WrColors.coral,
-                  foregroundColor: WrColors.navy,
-                  minimumSize: const Size.fromHeight(48),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                child: _sending
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(
-                        wrKeepCompounds(tr('Gửi báo cáo', 'Send report')),
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-              ),
             ],
           ),
         ),
-      ),
+        const SizedBox(height: 4),
+        TextField(
+          key: const Key('wr_chat_report_note'),
+          controller: _note,
+          maxLength: 1000,
+          minLines: 2,
+          maxLines: 4,
+          decoration: InputDecoration(
+            hintText: tr(
+              'Ghi thêm (không bắt buộc)',
+              'Add details (optional)',
+            ),
+            filled: true,
+            fillColor: WrTokens.bgSubtle,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: WrTokens.borderControl),
+            ),
+          ),
+        ),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              _error!,
+              style: TextStyle(color: WrTokens.destructive),
+            ),
+          ),
+        FilledButton(
+          key: const Key('wr_chat_report_submit'),
+          onPressed: _reason == null || _sending ? null : _submit,
+          style: FilledButton.styleFrom(
+            backgroundColor: WrTokens.ctaBg,
+            foregroundColor: WrTokens.ctaFg,
+            minimumSize: const Size.fromHeight(48),
+            side: BorderSide(color: WrTokens.accentCoralMotif),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+          child: _sending
+              ? SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: WrTokens.ctaFg,
+                  ),
+                )
+              : Text(
+                  wrKeepCompounds(tr('Gửi báo cáo', 'Send report')),
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+        ),
+      ],
     );
   }
 }
@@ -679,8 +740,8 @@ class _ActionButton extends ConsumerWidget {
           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
         style: OutlinedButton.styleFrom(
-          foregroundColor: WrColors.navy,
-          side: const BorderSide(color: WrColors.line),
+          foregroundColor: WrTokens.accentNavy,
+          side: BorderSide(color: WrTokens.borderControl),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
@@ -705,14 +766,14 @@ class _TypingBubble extends StatelessWidget {
             key: const Key('wr_chat_typing'),
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
             decoration: BoxDecoration(
-              color: WrColors.white,
+              color: WrTokens.bgCard,
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(18),
                 topRight: Radius.circular(18),
                 bottomLeft: Radius.circular(6),
                 bottomRight: Radius.circular(18),
               ),
-              border: Border.all(color: WrColors.line),
+              border: Border.all(color: WrTokens.borderControl),
             ),
             child: const SizedBox(
               width: 18,
@@ -736,8 +797,8 @@ class _Dot extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: 4,
     height: 4,
-    decoration: const BoxDecoration(
-      color: WrColors.muted,
+    decoration: BoxDecoration(
+      color: WrTokens.textMuted,
       shape: BoxShape.circle,
     ),
   );
@@ -763,7 +824,7 @@ class _EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       key: const Key('wr_chat_empty'),
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
       children: [
         Text(
           wrKeepCompounds(
@@ -773,14 +834,14 @@ class _EmptyState extends StatelessWidget {
             ),
           ),
           style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-            color: WrColors.navy,
+            fontFamily: 'Lora',
+            fontSize: 21,
+            fontWeight: FontWeight.w600,
+            color: WrTokens.textTitle,
             height: 1.35,
-            letterSpacing: -0.4,
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         WrParagraph(
           tr(
             'Một tình huống vừa xảy ra, một cảm giác khó gọi tên, hay một điều '
@@ -788,48 +849,46 @@ class _EmptyState extends StatelessWidget {
             'Something that just happened, a feeling you cannot quite name, or '
                 'something you want to understand about yourself. One line is enough.',
           ),
-          style: TextStyle(fontSize: 15.5, color: WrColors.muted, height: 1.75),
-          // Câu phụ ngắn: căn đều làm giãn chữ thành khe hở. Bản tiếng Anh ở
-          // cỡ chữ hệ thống lớn chỉ còn hai ba từ một dòng, hở thấy rõ (máy
-          // thật 07/10).
+          style: TextStyle(
+            fontSize: 15,
+            color: WrTokens.textSecondary,
+            height: 1.65,
+          ),
           textAlign: TextAlign.start,
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 20),
         for (final (i, s) in starters.indexed)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: InkWell(
-              // Khoá theo VỊ TRÍ, không theo `indexOf`. Gợi ý giờ dựng từ dữ
-              // liệu thật nên hai ô hoàn toàn có thể trùng chữ; `indexOf` trả
-              // về vị trí đầu tiên và hai ô sẽ mang cùng một khoá.
               key: Key('wr_chat_starter_$i'),
               onTap: () => onPick(s),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(18),
               child: WrCardMinimal(
                 child: Row(
                   children: [
                     Expanded(
                       child: Text(
                         wrKeepCompounds(s),
-                        style: const TextStyle(
-                          fontSize: 15.5,
-                          color: WrColors.dark,
+                        style: TextStyle(
+                          fontSize: 15,
+                          color: WrTokens.textPrimary,
                           height: 1.55,
                         ),
                       ),
                     ),
                     const SizedBox(width: 10),
-                    const Icon(
+                    Icon(
                       Icons.north_west,
                       size: 15,
-                      color: WrColors.muted,
+                      color: WrTokens.textMuted,
                     ),
                   ],
                 ),
               ),
             ),
           ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 14),
         // Mục 4.9 của system prompt: minh bạch về bản thân. Nói trước một lần ở
         // đây thay vì để trợ lý phải tự nhắc giữa cuộc trò chuyện.
         WrParagraph(
@@ -839,7 +898,11 @@ class _EmptyState extends StatelessWidget {
             'I am an AI assistant that helps you look back at work. I am not a '
                 'replacement for a therapist or a career adviser.',
           ),
-          style: TextStyle(fontSize: 14, color: WrColors.muted, height: 1.65),
+          style: TextStyle(
+            fontSize: 13.5,
+            color: WrTokens.textMuted,
+            height: 1.6,
+          ),
         ),
       ],
     );
@@ -864,17 +927,17 @@ class _ErrorBar extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(20, 0, 20, 8),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: WrColors.coral.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
+        color: WrTokens.accentCoralSoft,
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             wrKeepCompounds(message),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14.5,
-              color: WrColors.dark,
+              color: WrTokens.textPrimary,
               height: 1.6,
             ),
           ),
@@ -895,7 +958,7 @@ class _ErrorBar extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14.5,
                   fontWeight: FontWeight.w600,
-                  color: WrColors.navy,
+                  color: WrTokens.accentNavy,
                 ),
               ),
             ),
@@ -935,14 +998,13 @@ class _Composer extends StatelessWidget {
     return Container(
       padding: EdgeInsets.fromLTRB(
         20,
-        8,
+        10,
         20,
-        // Đẩy lên trên bàn phím khi bàn phím mở, để ô soạn không bị che.
-        12 + MediaQuery.of(context).viewInsets.bottom,
+        12 + MediaQuery.viewPaddingOf(context).bottom,
       ),
-      decoration: const BoxDecoration(
-        color: WrColors.white,
-        border: Border(top: BorderSide(color: WrColors.line, width: 1)),
+      decoration: BoxDecoration(
+        color: WrTokens.bgCard,
+        border: Border(top: BorderSide(color: WrTokens.divider, width: 1)),
       ),
       child: Column(
         children: [
@@ -981,7 +1043,7 @@ class _Composer extends StatelessWidget {
                       ),
               ),
               key: const Key('wr_chat_quota_hint'),
-              style: const TextStyle(fontSize: 13, color: WrColors.text3),
+              style: TextStyle(fontSize: 13, color: WrTokens.textMuted),
             ),
           ],
         ],
@@ -1012,8 +1074,8 @@ class _SendButton extends StatelessWidget {
         height: 46,
         child: Material(
           color: enabled
-              ? WrColors.navy
-              : WrColors.navy.withValues(alpha: 0.25),
+              ? WrTokens.ctaBg
+              : WrTokens.bgSubtle,
           shape: const CircleBorder(),
           child: InkWell(
             key: const Key('wr_ask_send'),
@@ -1021,18 +1083,18 @@ class _SendButton extends StatelessWidget {
             onTap: enabled ? onTap : null,
             child: Center(
               child: sending
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 15,
                       height: 15,
                       child: CircularProgressIndicator(
-                        color: WrColors.white,
+                        color: WrTokens.ctaFg,
                         strokeWidth: 1.6,
                       ),
                     )
-                  : const Icon(
+                  : Icon(
                       Icons.arrow_upward,
                       size: 19,
-                      color: WrColors.white,
+                      color: enabled ? WrTokens.ctaFg : WrTokens.textMuted,
                     ),
             ),
           ),
@@ -1056,83 +1118,66 @@ class _ConversationsSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(wrConversationsProvider);
 
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              wrKeepCompounds(tr('LỊCH SỬ TRÒ CHUYỆN', 'CHAT HISTORY')),
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.55,
-                color: WrColors.muted,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        async.when(
+          loading: () => const Padding(
+            padding: EdgeInsets.symmetric(vertical: 28),
+            child: Center(
+              child: SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 1.6),
               ),
             ),
-            const SizedBox(height: 14),
-            async.when(
-              loading: () => const Padding(
-                padding: EdgeInsets.symmetric(vertical: 28),
-                child: Center(
-                  child: SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 1.6),
-                  ),
+          ),
+          error: (_, __) => Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              wrKeepCompounds(
+                tr(
+                  'Chưa đọc được lịch sử. Bạn thử lại sau nhé.',
+                  'Could not load the history. Please try again later.',
                 ),
               ),
-              error: (_, __) => Padding(
-                padding: EdgeInsets.only(bottom: 12),
-                child: Text(
-                  wrKeepCompounds(
-                    tr(
-                      'Chưa đọc được lịch sử. Bạn thử lại sau nhé.',
-                      'Could not load the history. Please try again later.',
-                    ),
-                  ),
-                  style: TextStyle(fontSize: 15.5, color: WrColors.muted),
-                ),
-              ),
-              data: (items) => items.isEmpty
-                  ? Padding(
-                      key: Key('wr_chat_conversations_empty'),
-                      padding: EdgeInsets.only(bottom: 12),
-                      child: Text(
-                        wrKeepCompounds(
-                          tr(
-                            'Chưa có cuộc trò chuyện nào được lưu.',
-                            'No conversations saved yet.',
-                          ),
-                        ),
-                        style: TextStyle(
-                          fontSize: 15.5,
-                          color: WrColors.muted,
-                          height: 1.65,
-                        ),
-                      ),
-                    )
-                  : Flexible(
-                      child: ListView.separated(
-                        shrinkWrap: true,
-                        itemCount: items.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 10),
-                        itemBuilder: (_, i) {
-                          final c = items[i];
-                          return _ConversationRow(
-                            conversation: c,
-                            isCurrent: c.id == currentId,
-                            onTap: () => onPick(c.id),
-                          );
-                        },
-                      ),
-                    ),
+              style: TextStyle(fontSize: 15.5, color: WrTokens.textSecondary),
             ),
-          ],
+          ),
+          data: (items) => items.isEmpty
+              ? Padding(
+                  key: const Key('wr_chat_conversations_empty'),
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    wrKeepCompounds(
+                      tr(
+                        'Chưa có cuộc trò chuyện nào được lưu.',
+                        'No conversations saved yet.',
+                      ),
+                    ),
+                    style: TextStyle(
+                      fontSize: 15.5,
+                      color: WrTokens.textSecondary,
+                      height: 1.65,
+                    ),
+                  ),
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < items.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 10),
+                      _ConversationRow(
+                        conversation: items[i],
+                        isCurrent: items[i].id == currentId,
+                        onTap: () => onPick(items[i].id),
+                      ),
+                    ],
+                  ],
+                ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -1156,7 +1201,7 @@ class _ConversationRow extends StatelessWidget {
       // Cuộc đang mở thì không cho chạm: chạm vào sẽ tải lại đúng thứ đang xem
       // và nháy màn hình một cái vì không lý do gì.
       onTap: isCurrent ? null : onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(18),
       child: WrCardMinimal(
         child: Row(
           children: [
@@ -1171,7 +1216,9 @@ class _ConversationRow extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      color: isCurrent ? WrColors.muted : WrColors.navy,
+                      color: isCurrent
+                          ? WrTokens.textMuted
+                          : WrTokens.textTitle,
                       height: 1.5,
                     ),
                   ),
@@ -1187,9 +1234,9 @@ class _ConversationRow extends StatelessWidget {
                             '${isCurrent ? '  ·  open' : ''}',
                       ),
                     ),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13.5,
-                      color: WrColors.muted,
+                      color: WrTokens.textMuted,
                     ),
                   ),
                 ],
@@ -1197,7 +1244,7 @@ class _ConversationRow extends StatelessWidget {
             ),
             if (!isCurrent) ...[
               const SizedBox(width: 10),
-              const Icon(Icons.chevron_right, size: 18, color: WrColors.muted),
+              Icon(Icons.chevron_right, size: 18, color: WrTokens.textMuted),
             ],
           ],
         ),
@@ -1218,56 +1265,34 @@ class _OldQuestionsSheet extends ConsumerWidget {
     final history =
         ref.watch(wrCareerQuestionsProvider).valueOrNull ?? const [];
 
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              wrKeepCompounds(tr('BẠN ĐÃ HỎI', 'YOU ASKED')),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (history.isEmpty)
+          Padding(
+            key: const Key('wr_ask_history_empty'),
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              wrKeepCompounds(
+                tr(
+                  'Bạn chưa gửi câu hỏi nào theo cách cũ.',
+                  'You have not sent any questions the old way.',
+                ),
+              ),
               style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.55,
-                color: WrColors.muted,
+                fontSize: 15.5,
+                color: WrTokens.textSecondary,
+                height: 1.65,
               ),
             ),
-            const SizedBox(height: 14),
-            if (history.isEmpty)
-              Padding(
-                key: Key('wr_ask_history_empty'),
-                padding: EdgeInsets.only(bottom: 12),
-                child: Text(
-                  wrKeepCompounds(
-                    tr(
-                      'Bạn chưa gửi câu hỏi nào theo cách cũ.',
-                      'You have not sent any questions the old way.',
-                    ),
-                  ),
-                  style: TextStyle(
-                    fontSize: 15.5,
-                    color: WrColors.muted,
-                    height: 1.65,
-                  ),
-                ),
-              )
-            else
-              Flexible(
-                child: ListView(
-                  shrinkWrap: true,
-                  children: [
-                    for (final q in history) ...[
-                      _QuestionRow(question: q),
-                      if (q != history.last) const SizedBox(height: 16),
-                    ],
-                  ],
-                ),
-              ),
+          )
+        else
+          for (final q in history) ...[
+            _QuestionRow(question: q),
+            if (q != history.last) const SizedBox(height: 16),
           ],
-        ),
-      ),
+      ],
     );
   }
 }
@@ -1293,15 +1318,15 @@ class _QuestionRow extends StatelessWidget {
                   '${at.day.toString().padLeft(2, '0')}/'
                   '${at.month.toString().padLeft(2, '0')}',
                 ),
-                style: const TextStyle(fontSize: 13.5, color: WrColors.muted),
+                style: TextStyle(fontSize: 13.5, color: WrTokens.textMuted),
               ),
             ),
           WrTitleText(
             question.question,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16.5,
               fontWeight: FontWeight.w600,
-              color: WrColors.navy,
+              color: WrTokens.textTitle,
               height: 1.5,
             ),
           ),
@@ -1313,7 +1338,9 @@ class _QuestionRow extends StatelessWidget {
             style: TextStyle(
               fontSize: 15,
               height: 1.7,
-              color: question.isAnswered ? WrColors.dark : WrColors.muted,
+              color: question.isAnswered
+                  ? WrTokens.textPrimary
+                  : WrTokens.textMuted,
               fontStyle: question.isAnswered
                   ? FontStyle.normal
                   : FontStyle.italic,

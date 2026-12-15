@@ -23,10 +23,11 @@ import 'package:go_router/go_router.dart';
 import '../../../core/data/wr_repository.dart';
 import '../../../core/data/wr_work_context_repository.dart';
 import '../../../core/l10n/wr_tr.dart';
-import '../../../core/theme/wr_colors.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/wr_card.dart';
 import '../../../core/widgets/wr_hero_header.dart';
 import '../../../core/widgets/wr_paragraph.dart';
+import '../../../core/widgets/wr_pill_back.dart';
 import '../wr_providers.dart';
 import 'widgets/wr_owned_skills_section.dart';
 
@@ -236,11 +237,22 @@ class _WrWorkInfoScreenState extends ConsumerState<WrWorkInfoScreen> {
           surfaceTintColor: Colors.transparent,
           scrolledUnderElevation: 0,
           elevation: 0,
-          foregroundColor: WrColors.navy,
+          automaticallyImplyLeading: false,
+          titleSpacing: 16,
+          title: Row(
+            children: [
+              Flexible(
+                child: WrPillBack(
+                  label: tr('Quay lại', 'Back'),
+                  onTap: () => Navigator.of(context).maybePop(),
+                ),
+              ),
+            ],
+          ),
         ),
         body: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(22, 6, 22, 40),
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 40),
             children: [
               Text(
                 wrKeepCompounds(
@@ -249,21 +261,22 @@ class _WrWorkInfoScreenState extends ConsumerState<WrWorkInfoScreen> {
                     'FOR MORE ACCURATE SUGGESTIONS',
                   ),
                 ),
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.8,
-                  color: WrColors.eyebrow,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.6,
+                  color: WrTokens.textSecondary,
                 ),
               ),
               const SizedBox(height: 6),
               Text(
                 wrKeepCompounds(tr('Bối cảnh công việc', 'Work context')),
                 key: const Key('wr_work_info_title'),
-                style: const TextStyle(
+                style: TextStyle(
+                  fontFamily: 'Lora',
                   fontSize: 24,
-                  fontWeight: FontWeight.w800,
-                  color: WrColors.navy,
+                  fontWeight: FontWeight.w600,
+                  color: WrTokens.textTitle,
                   height: 1.3,
                 ),
               ),
@@ -276,10 +289,10 @@ class _WrWorkInfoScreenState extends ConsumerState<WrWorkInfoScreen> {
                   'Share a few lines about your current role. From this, the '
                       'practice exercises are shaped closer to your work.',
                 ),
-                style: const TextStyle(
-                  fontSize: 14.5,
-                  height: 1.6,
-                  color: WrColors.text2,
+                style: TextStyle(
+                  fontSize: 15,
+                  height: 1.55,
+                  color: WrTokens.textSecondary,
                 ),
               ),
               const SizedBox(height: 18),
@@ -293,11 +306,11 @@ class _WrWorkInfoScreenState extends ConsumerState<WrWorkInfoScreen> {
                   children: [
                     Text(
                       wrKeepCompounds(tr('VAI TRÒ', 'ROLE')),
-                      style: const TextStyle(
-                        fontSize: 11.5,
+                      style: TextStyle(
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.7,
-                        color: WrColors.navy,
+                        color: WrTokens.textTitle,
                       ),
                     ),
                     for (final f in WrWorkContextField.values)
@@ -324,9 +337,9 @@ class _WrWorkInfoScreenState extends ConsumerState<WrWorkInfoScreen> {
                       const SizedBox(height: 8),
                       Text(
                         wrKeepCompounds(_error!),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13.5,
-                          color: WrColors.coral,
+                          color: WrTokens.destructive,
                         ),
                       ),
                     ],
@@ -334,7 +347,7 @@ class _WrWorkInfoScreenState extends ConsumerState<WrWorkInfoScreen> {
                     ElevatedButton(
                       key: const Key('wr_work_info_save'),
                       onPressed: _busy ? null : _saveAll,
-                      style: _primaryStyle,
+                      style: _primaryStyle(),
                       child: Text(
                         wrKeepCompounds(
                           _busy
@@ -342,8 +355,8 @@ class _WrWorkInfoScreenState extends ConsumerState<WrWorkInfoScreen> {
                               : tr('Lưu', 'Save'),
                         ),
                         style: const TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -357,8 +370,6 @@ class _WrWorkInfoScreenState extends ConsumerState<WrWorkInfoScreen> {
               const SizedBox(height: 20),
 
               // ── 3. CHỨNG CHỈ, KHOÁ HỌC ĐÃ CÓ ───────────────────────────
-              // Họp khách 14/10: chỉ một nút tải file thay cho form nhiều ô.
-              // Người dùng 15/10: thẻ riêng, không chung thẻ Tài liệu.
               const _OwnedSkillsCard(),
             ],
           ),
@@ -368,32 +379,35 @@ class _WrWorkInfoScreenState extends ConsumerState<WrWorkInfoScreen> {
   }
 }
 
-final ButtonStyle _primaryStyle = ElevatedButton.styleFrom(
-  backgroundColor: WrColors.coral,
-  foregroundColor: WrColors.navy,
-  padding: const EdgeInsets.symmetric(vertical: 11),
-  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+ButtonStyle _primaryStyle() => ElevatedButton.styleFrom(
+  backgroundColor: WrTokens.ctaBg,
+  foregroundColor: WrTokens.ctaFg,
+  minimumSize: const Size(0, 44),
+  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(14),
+    side: BorderSide(color: WrTokens.accentCoralMotif),
+  ),
   elevation: 0,
 );
 
-final ButtonStyle _ghostStyle = OutlinedButton.styleFrom(
-  foregroundColor: WrColors.navy,
-  padding: const EdgeInsets.symmetric(vertical: 11),
-  side: const BorderSide(color: WrColors.line),
-  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+ButtonStyle _ghostStyle() => OutlinedButton.styleFrom(
+  backgroundColor: WrTokens.bgSubtle,
+  foregroundColor: WrTokens.textPrimary,
+  minimumSize: const Size(0, 44),
+  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+  side: BorderSide(color: WrTokens.borderControl),
+  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
 );
 
-const _tealAction = TextStyle(
-  fontSize: 12.5,
-  fontWeight: FontWeight.w700,
-  color: WrColors.pillTealText,
+TextStyle _tealActionStyle() => TextStyle(
+  fontSize: 13,
+  fontWeight: FontWeight.w600,
+  color: WrTokens.accentAquaText,
 );
 
-const _tinyMuted = TextStyle(
-  fontSize: 12.5,
-  color: WrColors.text3,
-  height: 1.5,
-);
+TextStyle _tinyMutedStyle() =>
+    TextStyle(fontSize: 13, color: WrTokens.textMuted, height: 1.5);
 
 /// Một trường của khối VAI TRÒ — `field(key)` trong script.
 class _RoleField extends StatelessWidget {
@@ -444,7 +458,7 @@ class _RoleField extends StatelessWidget {
       decoration: BoxDecoration(
         border: isLast
             ? null
-            : const Border(bottom: BorderSide(color: WrColors.lineSoft)),
+            : Border(bottom: BorderSide(color: WrTokens.divider)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -455,11 +469,11 @@ class _RoleField extends StatelessWidget {
               Expanded(
                 child: Text(
                   wrKeepCompounds(copy.label),
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
                     letterSpacing: 0.3,
-                    color: WrColors.navy,
+                    color: WrTokens.textTitle,
                   ),
                 ),
               ),
@@ -476,7 +490,7 @@ class _RoleField extends StatelessWidget {
                             ? tr('Điều chỉnh', 'Adjust')
                             : tr('Thêm', 'Add'),
                       ),
-                      style: _tealAction,
+                      style: _tealActionStyle(),
                     ),
                   ),
                 ),
@@ -484,14 +498,14 @@ class _RoleField extends StatelessWidget {
           ),
           if (editing) ...[
             const SizedBox(height: 3),
-            Text(wrKeepCompounds(copy.hint), style: _tinyMuted),
+            Text(wrKeepCompounds(copy.hint), style: _tinyMutedStyle()),
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               decoration: BoxDecoration(
-                color: WrColors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: WrColors.line),
+                color: WrTokens.bgSubtle,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: WrTokens.borderControl),
               ),
               child: TextField(
                 key: Key('wr_work_info_input_$key'),
@@ -499,17 +513,17 @@ class _RoleField extends StatelessWidget {
                 autofocus: true,
                 minLines: 5,
                 maxLines: 10,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
-                  color: WrColors.navy,
+                  color: WrTokens.textPrimary,
                   height: 1.6,
                 ),
                 decoration: InputDecoration(
                   border: InputBorder.none,
                   hintText: copy.placeholder,
-                  hintStyle: const TextStyle(
+                  hintStyle: TextStyle(
                     fontSize: 14,
-                    color: WrColors.text3,
+                    color: WrTokens.textMuted,
                     height: 1.6,
                   ),
                 ),
@@ -526,7 +540,7 @@ class _RoleField extends StatelessWidget {
                         'over it.',
                   ),
                 ),
-                style: _tinyMuted,
+                style: _tinyMutedStyle(),
               ),
             ],
             const SizedBox(height: 9),
@@ -536,12 +550,12 @@ class _RoleField extends StatelessWidget {
                   child: ElevatedButton(
                     key: Key('wr_work_info_record_$key'),
                     onPressed: busy ? null : onSave,
-                    style: _primaryStyle,
+                    style: _primaryStyle(),
                     child: Text(
                       wrKeepCompounds(tr('Ghi lại', 'Record')),
                       style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -551,11 +565,11 @@ class _RoleField extends StatelessWidget {
                   child: OutlinedButton(
                     key: Key('wr_work_info_cancel_$key'),
                     onPressed: busy ? null : onCancel,
-                    style: _ghostStyle,
+                    style: _ghostStyle(),
                     child: Text(
                       wrKeepCompounds(tr('Bỏ qua', 'Skip')),
                       style: const TextStyle(
-                        fontSize: 13.5,
+                        fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -568,9 +582,9 @@ class _RoleField extends StatelessWidget {
             WrParagraph(
               curText,
               key: Key('wr_work_info_current_$key'),
-              style: const TextStyle(
-                fontSize: 14.5,
-                color: WrColors.navy,
+              style: TextStyle(
+                fontSize: 15,
+                color: WrTokens.textPrimary,
                 height: 1.55,
               ),
               textAlign: TextAlign.start,
@@ -584,16 +598,16 @@ class _RoleField extends StatelessWidget {
                     'Updated ${workContextDateLabel(cur.createdAt)}',
                   ),
                 ),
-                style: _tinyMuted,
+                style: _tinyMutedStyle(),
               ),
             ],
           ] else ...[
             const SizedBox(height: 5),
             Text(
               wrKeepCompounds(copy.hint),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
-                color: WrColors.text2,
+                color: WrTokens.textSecondary,
                 height: 1.5,
               ),
             ),
@@ -604,9 +618,9 @@ class _RoleField extends StatelessWidget {
               Container(
                 key: Key('wr_work_info_history_$key'),
                 padding: const EdgeInsets.only(left: 11),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   border: Border(
-                    left: BorderSide(color: WrColors.lineSoft, width: 2),
+                    left: BorderSide(color: WrTokens.divider, width: 2),
                   ),
                 ),
                 child: Column(
@@ -622,14 +636,14 @@ class _RoleField extends StatelessWidget {
                               wrKeepCompounds(
                                 workContextDateLabel(h.createdAt),
                               ),
-                              style: _tinyMuted,
+                              style: _tinyMutedStyle(),
                             ),
                             const SizedBox(height: 1),
                             WrParagraph(
                               h.value,
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                color: WrColors.text2,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: WrTokens.textSecondary,
                                 height: 1.5,
                               ),
                               textAlign: TextAlign.start,
@@ -648,7 +662,7 @@ class _RoleField extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 2),
                   child: Text(
                     wrKeepCompounds(tr('Thu gọn', 'Collapse')),
-                    style: _tealAction,
+                    style: _tealActionStyle(),
                   ),
                 ),
               ),
@@ -666,7 +680,7 @@ class _RoleField extends StatelessWidget {
                         '${older.length} earlier updates ›',
                       ),
                     ),
-                    style: _tealAction,
+                    style: _tealActionStyle(),
                   ),
                 ),
               ),
@@ -696,11 +710,11 @@ class _DocumentsCard extends ConsumerWidget {
         children: [
           Text(
             wrKeepCompounds(tr('TÀI LIỆU', 'DOCUMENTS')),
-            style: const TextStyle(
-              fontSize: 11.5,
+            style: TextStyle(
+              fontSize: 12,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.7,
-              color: WrColors.navy,
+              color: WrTokens.textTitle,
             ),
           ),
           const SizedBox(height: 7),
@@ -711,9 +725,9 @@ class _DocumentsCard extends ConsumerWidget {
               'Upload a job description (JD) so the suggestions stay closer to '
                   'the work you really do.',
             ),
-            style: const TextStyle(
-              fontSize: 14,
-              color: WrColors.text2,
+            style: TextStyle(
+              fontSize: 14.5,
+              color: WrTokens.textSecondary,
               height: 1.6,
             ),
           ),
@@ -721,7 +735,7 @@ class _DocumentsCard extends ConsumerWidget {
           if (fileName != null)
             InkWell(
               key: const Key('wr_work_info_context_docs_row'),
-              borderRadius: BorderRadius.circular(11),
+              borderRadius: BorderRadius.circular(14),
               onTap: () => context.push('/wr/context-docs'),
               child: Container(
                 padding: const EdgeInsets.symmetric(
@@ -729,18 +743,16 @@ class _DocumentsCard extends ConsumerWidget {
                   vertical: 10,
                 ),
                 decoration: BoxDecoration(
-                  color: WrColors.teal.withValues(alpha: 0.07),
-                  borderRadius: BorderRadius.circular(11),
-                  border: Border.all(
-                    color: WrColors.teal.withValues(alpha: 0.22),
-                  ),
+                  color: WrTokens.accentAquaSoft,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: WrTokens.borderControl),
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.description_outlined,
                       size: 18,
-                      color: WrColors.teal,
+                      color: WrTokens.accentAquaText,
                     ),
                     const SizedBox(width: 9),
                     Expanded(
@@ -751,24 +763,24 @@ class _DocumentsCard extends ConsumerWidget {
                             wrKeepCompounds(fileName),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                              color: WrColors.navy,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: WrTokens.textTitle,
                             ),
                           ),
                           const SizedBox(height: 1),
                           Text(
                             wrKeepCompounds(tr('Đã đính kèm', 'Attached')),
-                            style: _tinyMuted,
+                            style: _tinyMutedStyle(),
                           ),
                         ],
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.chevron_right,
                       size: 18,
-                      color: WrColors.text3,
+                      color: WrTokens.textMuted,
                     ),
                   ],
                 ),
@@ -778,26 +790,26 @@ class _DocumentsCard extends ConsumerWidget {
             OutlinedButton(
               key: const Key('wr_work_info_context_docs_row'),
               onPressed: () => context.push('/wr/context-docs'),
-              style: _ghostStyle,
+              style: _ghostStyle(),
               child: Text(
                 wrKeepCompounds(tr('Đính kèm tài liệu', 'Attach a document')),
                 style: const TextStyle(
-                  fontSize: 13.5,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),
               ),
             ),
           const SizedBox(height: 15),
-          Container(height: 1, color: WrColors.lineSoft),
+          Container(height: 1, color: WrTokens.divider),
           const SizedBox(height: 13),
           WrParagraph(
             tr(
               'Nếu bạn chưa có JD, hãy cùng phác thảo theo gợi ý.',
               'If you do not have a JD yet, sketch one with the prompts.',
             ),
-            style: const TextStyle(
-              fontSize: 14,
-              color: WrColors.text2,
+            style: TextStyle(
+              fontSize: 14.5,
+              color: WrTokens.textSecondary,
               height: 1.6,
             ),
           ),
@@ -805,13 +817,13 @@ class _DocumentsCard extends ConsumerWidget {
           OutlinedButton(
             key: const Key('wr_work_info_jd_builder_card'),
             onPressed: () => context.push('/wr/jd-builder'),
-            style: _ghostStyle,
+            style: _ghostStyle(),
             child: Text(
               wrKeepCompounds(
                 tr('Phác thảo theo gợi ý', 'Sketch with prompts'),
               ),
               style: const TextStyle(
-                fontSize: 13.5,
+                fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -838,11 +850,11 @@ class _OwnedSkillsCard extends StatelessWidget {
             wrKeepCompounds(
               tr('CHỨNG CHỈ, KHOÁ HỌC ĐÃ CÓ', 'CERTIFICATES AND COURSES'),
             ),
-            style: const TextStyle(
-              fontSize: 11.5,
+            style: TextStyle(
+              fontSize: 12,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.7,
-              color: WrColors.navy,
+              color: WrTokens.textTitle,
             ),
           ),
           const SizedBox(height: 7),

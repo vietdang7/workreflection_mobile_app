@@ -147,7 +147,7 @@ void main() {
     await tester.pump(kPaymentPollInterval);
     await tester.pump();
 
-    await tester.pageBack();
+    await tester.tap(find.byKey(const Key('wr_sheet_close')));
     await tester.pumpAndSettle();
 
     expect(find.text('TRANG GỐC'), findsOneWidget);
@@ -160,7 +160,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await _goToPayment(tester);
-    await tester.pageBack();
+    await tester.tap(find.byKey(const Key('wr_sheet_close')));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('wr_paywall_cta')), findsOneWidget);

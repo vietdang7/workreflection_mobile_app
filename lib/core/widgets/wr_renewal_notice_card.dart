@@ -1,12 +1,3 @@
-// Thẻ nhắc trước khi kỳ thuê bao App Store kết thúc.
-//
-// Khách chốt 08/09/2026: gói tự động gia hạn, "nhưng phải thông báo nếu gần hết
-// hạn". Toàn bộ phần quyết định NÓI GÌ nằm ở `wr_iap_renewal.dart`; file này
-// chỉ vẽ.
-//
-// Thẻ tự biến mất khi không có gì để nói — nên chỗ nào cần cũng đặt được, không
-// phải hỏi trước xem người dùng có thuê bao hay không.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -15,15 +6,9 @@ import '../../features/wr/iap_providers.dart';
 import '../l10n/wr_tr.dart';
 import '../logic/wr_iap_catalog.dart';
 import '../logic/wr_iap_renewal.dart';
-import '../theme/wr_colors.dart';
-import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
-
-// Nút quản lý gói mở thẳng trang thuê bao của kho
-// ([WrIapStore.manageSubscriptionsUrl]) chứ không hướng dẫn "vào Cài đặt → chạm
-// tên bạn → …": một đường dẫn bấm được luôn thì người ta bấm, còn một lộ trình
-// bốn bước thì người ta bỏ. Việc huỷ nằm hoàn toàn trong hệ thống của kho — app
-// không chặn được và cũng không cần biết kết quả ngay, kho sẽ báo qua
-// `wr-apple-notifications` / `wr-google-notifications`.
+import '../theme/wr_tokens.dart';
+import 'wr_list_card.dart';
+import 'wr_paragraph.dart';
 
 class WrRenewalNoticeCard extends ConsumerWidget {
   const WrRenewalNoticeCard({super.key});
@@ -33,43 +18,42 @@ class WrRenewalNoticeCard extends ConsumerWidget {
     final notice = ref.watch(wrRenewalNoticeProvider);
     if (notice == null) return const SizedBox.shrink();
 
-    // Sắp mất quyền thì viền coral cho nổi; sắp bị trừ tiền thì là tin bình
-    // thường, dùng viền mảnh như mọi thẻ khác. Doạ người ta bằng màu ở một việc
-    // họ đã đồng ý từ đầu là làm mòn chính màu đó.
     final urgent = notice.kind == WrRenewalKind.willEnd;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Container(
         decoration: BoxDecoration(
-          color: WrColors.white,
-          borderRadius: BorderRadius.circular(20),
+          color: WrTokens.bgCard,
+          borderRadius: BorderRadius.circular(kWrCardRadius),
           border: Border.all(
-            color: urgent ? WrColors.coral : WrColors.line,
+            color: urgent ? WrTokens.accentCoralMotif : WrTokens.borderControl,
             width: urgent ? 1.4 : 1,
           ),
+          boxShadow: WrTokens.shadowCard,
         ),
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               wrKeepCompounds(notice.title),
               key: const Key('wr_renewal_notice_title'),
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-                color: WrColors.navy,
+              style: TextStyle(
+                fontFamily: 'Lora',
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: WrTokens.textTitle,
                 height: 1.4,
               ),
             ),
             const SizedBox(height: 6),
             Text(
               wrKeepCompounds(notice.body),
-              style: const TextStyle(
-                fontSize: 13,
-                color: WrColors.text2,
-                height: 1.6,
+              style: TextStyle(
+                fontSize: 15,
+                color: WrTokens.textSecondary,
+                height: 1.55,
               ),
             ),
             const SizedBox(height: 12),
@@ -80,10 +64,10 @@ class WrRenewalNoticeCard extends ConsumerWidget {
                 wrKeepCompounds(
                   tr('Quản lý gói đăng ký', 'Manage subscription'),
                 ),
-                style: const TextStyle(
-                  fontSize: 13,
+                style: TextStyle(
+                  fontSize: 15,
                   fontWeight: FontWeight.w600,
-                  color: WrColors.pillTealText,
+                  color: WrTokens.accentNavy,
                   decoration: TextDecoration.underline,
                 ),
               ),
@@ -96,8 +80,6 @@ class WrRenewalNoticeCard extends ConsumerWidget {
 }
 
 /// Mở trang quản lý thuê bao của kho đang bán (App Store hoặc Google Play).
-///
-/// Dùng chung cho thẻ nhắc gia hạn ở màn Tôi và trang Bản Premium.
 Future<void> openWrManageSubscriptions(BuildContext context) async {
   var opened = false;
   try {

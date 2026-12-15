@@ -5,8 +5,8 @@ import 'package:intl/intl.dart';
 import '../../../core/l10n/l10n_ext.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/models/timeline_event.dart';
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_theme.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../l10n/app_localizations.dart';
 import '../journey_providers.dart';
@@ -102,7 +102,7 @@ class _StoryQuoteBlock extends ConsumerWidget {
               wrKeepCompounds(l10n.journeyCaption(now.month, now.year)),
               style: WrTextStyles.body.copyWith(
                 fontSize: 13.5,
-                color: WrColors.muted,
+                color: WrTokens.textMuted,
               ),
             ),
           ],
@@ -190,9 +190,17 @@ class _TimelineItem extends StatelessWidget {
 
   Color get _dotColor {
     return switch (event.eventType) {
-      TimelineEventType.milestone => WrColors.teal,
-      TimelineEventType.story => WrColors.coral,
-      TimelineEventType.theme => WrColors.navy,
+      TimelineEventType.milestone => WrTokens.accentAqua,
+      TimelineEventType.story => WrTokens.accentCoralMotif,
+      TimelineEventType.theme => WrTokens.accentNavy,
+    };
+  }
+
+  Color get _labelColor {
+    return switch (event.eventType) {
+      TimelineEventType.milestone => WrTokens.accentAquaText,
+      TimelineEventType.story => WrTokens.accentCoral,
+      TimelineEventType.theme => WrTokens.accentNavy,
     };
   }
 
@@ -238,7 +246,7 @@ class _TimelineItem extends StatelessWidget {
                 Container(
                   width: 1,
                   height: 60,
-                  color: WrColors.navy.withValues(alpha: 0.1),
+                  color: WrTokens.divider,
                 ),
               ],
             ),
@@ -253,7 +261,7 @@ class _TimelineItem extends StatelessWidget {
                   wrKeepCompounds(dateStr),
                   style: WrTextStyles.body.copyWith(
                     fontSize: 13.5,
-                    color: WrColors.muted,
+                    color: WrTokens.textMuted,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -268,7 +276,7 @@ class _TimelineItem extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
-                    color: dotColor,
+                    color: _labelColor,
                     letterSpacing: 0.03 * 11,
                   ),
                 ),

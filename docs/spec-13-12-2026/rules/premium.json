@@ -1,0 +1,44 @@
+{
+  "_doc": "Ranh gioi Premium.",
+  "principle": "Du lieu cua chinh nguoi dung thi mien phi va o lai may. Dien giai cua he thong khi dat hai nguon canh nhau va theo doi thay doi theo thoi gian thi tinh phi.",
+  "levels": [
+    {
+      "level": 1,
+      "name": "Ket qua du lieu",
+      "tier": "free",
+      "generated_by": "rule",
+      "content": "ma tran, so tieu cau phan, phan bo bon o, ket qua khao sat"
+    },
+    {
+      "level": 2,
+      "name": "Dieu nhan ra",
+      "tier": "free",
+      "generated_by": "rule + template",
+      "content": "nhan dinh ngan, nhat quan, co can cu",
+      "note": "KHONG goi AI. AI khong duoc thanh dieu kien bat buoc de nguoi dung hieu du lieu cua chinh ho."
+    },
+    {
+      "level": 3,
+      "name": "Viet cau tong hop",
+      "tier": "premium",
+      "generated_by": "ai",
+      "content": "cau tam the, tong quan, dong thoi gian, ghi chu chang"
+    }
+  ],
+  "ui_rule": "Cap 2 va cap 3 phai hien ra nhu hai muc cua cung mot viec, khong phai hai khoi ngang hang.",
+  "free_limits": {
+    "active_practice_themes": 2
+  },
+  "premium_only": [
+    "Hieu minh · Tong quan",
+    "Ky uc nghe nghiep",
+    "Dien bien theo chang",
+    "Cau tam the"
+  ],
+  "always_free": [
+    "Diem lap lai",
+    "Ket qua khao sat dieu kien lam viec",
+    "Bon o rieng le cua Hanh trinh",
+    "Dieu nhan ra"
+  ]
+}

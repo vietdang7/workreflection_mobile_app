@@ -11,8 +11,11 @@ import 'package:go_router/go_router.dart';
 import 'package:workreflection_mobile/core/data/wr_content_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_intelligence_repository.dart';
 import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
+import 'package:workreflection_mobile/core/widgets/wr_list_more.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_growth_screen.dart';
+import 'package:workreflection_mobile/features/wr/presentation/wr_growth_themes_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_practice_theme_screen.dart';
+import 'package:workreflection_mobile/features/wr/presentation/wr_stance_keep_screen.dart';
 import 'package:workreflection_mobile/features/wr/wr_providers.dart';
 import 'package:workreflection_mobile/l10n/app_localizations.dart';
 
@@ -112,16 +115,6 @@ Future<void> _pumpLarge(WidgetTester tester, Widget widget) async {
   await tester.pumpAndSettle();
 }
 
-/// Mọi dòng chủ đề trong khối "Đang làm quen" của tab Phát triển (script
-/// Sprint 2 `rowLearn`: tên, "Bước n / 4" hoặc "Chưa bắt đầu", bốn vạch).
-final Finder _themeRows = find.byWidgetPredicate(
-  (w) =>
-      w.key is ValueKey<String> &&
-      (w.key! as ValueKey<String>).value.startsWith('wr_growth_theme_row_'),
-);
-
-Key _row(String id) => Key('wr_growth_theme_row_$id');
-
 /// Mọi nút "Tôi đã thử bước này" trên màn chủ đề.
 final Finder _stepDoneButtons = find.byWidgetPredicate(
   (w) =>
@@ -214,9 +207,6 @@ void main() {
   // ───────────────────────────────────────────────────────────────────────────
 
   group('Tab Phát triển — danh sách chủ đề', () {
-    Finder inRow(String id, String text) =>
-        find.descendant(of: find.byKey(_row(id)), matching: find.text(text));
-
     testWidgets('hiện đủ MỌI chủ đề đang thực hành, không riêng chủ đề đầu', (
       tester,
     ) async {
@@ -226,21 +216,21 @@ void main() {
         _enroll('pt-rhythm'),
       ]);
 
-      await _pumpLarge(tester, _wrap(const WrGrowthScreen(), intel: intel));
+      await _pumpLarge(
+        tester,
+        _wrap(const WrGrowthThemesScreen(), intel: intel),
+      );
 
-      expect(find.text('ĐANG LÀM QUEN'), findsOneWidget);
-      expect(find.byKey(_row('pt-voice')), findsOneWidget);
-      expect(find.byKey(_row('pt-rhythm')), findsOneWidget);
-      // Script `rowLearn`: "Bước ${d+1} / 4" là bước ĐANG LÀM; chưa xong bước
-      // nào thì "Chưa bắt đầu".
-      expect(inRow('pt-voice', 'Bước 2 / 4'), findsOneWidget);
-      expect(inRow('pt-rhythm', 'Chưa bắt đầu'), findsOneWidget);
+      expect(find.text('Đang làm quen'), findsNWidgets(2));
+      expect(find.text('Dám lên tiếng'), findsOneWidget);
+      expect(find.text('Nhịp làm việc ổn định'), findsOneWidget);
+      expect(find.text('1/4 bước'), findsOneWidget);
+      expect(find.text('0/4 bước'), findsOneWidget);
     });
 
     testWidgets('hai chủ đề trùng tên chỉ hiện một dòng', (tester) async {
       // Thư viện thật có `pt-voice` (đời đầu) và `pt-c2` cùng tên "Dám lên
-      // tiếng". Ghi danh cả hai thì hai dòng hiện y hệt nhau, và vì bộ đếm nhận
-      // sự kiện theo tên nên tiến độ cũng luôn trùng khít.
+      // tiếng". Ở tab Phát triển, thẻ đang thực hành lọc trùng theo tên.
       final intel = FakeWrIntelligenceRepository();
       intel.seedPracticeThemes([
         _theme('pt-voice', 'Dám lên tiếng'),
@@ -258,12 +248,12 @@ void main() {
 
       expect(find.text('Dám lên tiếng'), findsOneWidget);
       // Giữ chủ đề mới hơn — nội dung bước của nó là bản đang dùng.
-      expect(find.byKey(_row('pt-c2')), findsOneWidget);
-      expect(find.byKey(_row('pt-voice')), findsNothing);
+      expect(find.byKey(const Key('wr_growth_active_pt-c2')), findsOneWidget);
+      expect(find.byKey(const Key('wr_growth_active_pt-voice')), findsNothing);
     });
 
-    // Script Sprint 2: hết bốn bước KHÔNG tự khép; chủ đề chỉ rời "Đang làm
-    // quen" khi người dùng bấm "Đưa vào phần duy trì" (completed_at).
+    // Script Sprint 2: hết bốn bước KHÔNG tự khép; chủ đề chỉ rời phần
+    // đang làm quen khi người dùng bấm "Đưa vào phần duy trì" (completed_at).
     testWidgets('đi hết bốn bước mà chưa đưa vào duy trì thì vẫn ở Đang làm '
         'quen, mời "Hết một vòng · Đưa vào phần duy trì"', (tester) async {
       final intel = _twoThemes();
@@ -275,15 +265,13 @@ void main() {
       ]);
 
       await _pumpLarge(tester, _wrap(const WrGrowthScreen(), intel: intel));
+      expect(find.byKey(const Key('wr_growth_active_pt-voice')), findsOneWidget);
 
-      // Máy thật 13/10: "Bước 4 / 4" không nói cho người dùng biết còn một
-      // lần bấm nữa mới sang Đang duy trì.
-      expect(
-        inRow('pt-voice', 'Hết một vòng · Đưa vào phần duy trì ›'),
-        findsOneWidget,
-      );
-      expect(inRow('pt-voice', 'Bước 4 / 4'), findsNothing);
-      expect(find.byKey(const Key('wr_growth_keeping')), findsNothing);
+      await tester.tap(find.byKey(const Key('wr_growth_continue_step')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('wr_practice_round_done')), findsOneWidget);
+      expect(find.text('Đưa vào phần duy trì'), findsOneWidget);
     });
 
     testWidgets('chủ đề đã đưa vào duy trì rời Đang làm quen, sang Đang duy '
@@ -299,18 +287,18 @@ void main() {
       ]);
 
       await _pumpLarge(tester, _wrap(const WrGrowthScreen(), intel: intel));
+      expect(find.byKey(const Key('wr_growth_active_pt-voice')), findsNothing);
+      expect(find.byKey(const Key('wr_growth_active_pt-rhythm')), findsOneWidget);
 
-      expect(find.byKey(_row('pt-voice')), findsNothing);
-      expect(find.byKey(_row('pt-rhythm')), findsOneWidget);
-      expect(find.byKey(const Key('wr_growth_keeping')), findsOneWidget);
-      expect(find.byKey(const Key('wr_keep_row_pt-voice')), findsOneWidget);
-      // Khối duy trì nằm DƯỚI khối đang làm quen (thứ tự script).
-      expect(
-        tester.getTopLeft(find.byKey(_row('pt-rhythm'))).dy,
-        lessThan(
-          tester.getTopLeft(find.byKey(const Key('wr_keep_row_pt-voice'))).dy,
-        ),
+      await _pumpLarge(
+        tester,
+        _wrap(const WrGrowthThemesScreen(), intel: intel),
       );
+      expect(find.text('Đang duy trì'), findsOneWidget);
+      expect(find.text('Đang làm quen'), findsOneWidget);
+
+      await _pumpLarge(tester, _wrap(const WrStanceKeepScreen(), intel: intel));
+      expect(find.byKey(const Key('wr_keep_row_pt-voice')), findsOneWidget);
     });
 
     // Yêu cầu khách 2026-08-04: hiện HẾT chủ đề, dài quá thì bỏ vào "Xem thêm",
@@ -322,74 +310,89 @@ void main() {
         _enroll('pt-rhythm', startedAt: DateTime(2026, 8, 1)),
       ]);
 
-      await _pumpLarge(tester, _wrap(const WrGrowthScreen(), intel: intel));
+      await _pumpLarge(
+        tester,
+        _wrap(const WrGrowthThemesScreen(), intel: intel),
+      );
 
-      final moiNhat = tester.getTopLeft(find.byKey(_row('pt-rhythm')));
-      final cuHon = tester.getTopLeft(find.byKey(_row('pt-voice')));
+      final moiNhat = tester.getTopLeft(find.text('Nhịp làm việc ổn định'));
+      final cuHon = tester.getTopLeft(find.text('Dám lên tiếng'));
       expect(moiNhat.dy, lessThan(cuHon.dy));
     });
 
     testWidgets(
-      'quá $kGrowthThemesPreview chủ đề thì phần dôi nằm sau Xem thêm',
+      'quá $kWrListMax chủ đề thì phần dôi nằm sau Xem thêm',
       (tester) async {
         final intel = FakeWrIntelligenceRepository();
-        final ids = ['pt-1', 'pt-2', 'pt-3', 'pt-4', 'pt-5'];
+        final ids = ['pt-1', 'pt-2', 'pt-3', 'pt-4', 'pt-5', 'pt-6'];
         intel.seedPracticeThemes([
           for (final id in ids) _theme(id, 'Chủ đề $id'),
         ]);
         for (final id in ids) {
           intel.seedPracticeSteps(id, [_step('$id-1', id, 1, 'Nhận diện')]);
         }
-        // pt-5 mới nhất, pt-1 cũ nhất.
+        // pt-6 mới nhất, pt-1 cũ nhất.
         intel.seedEnrollments([
           for (var i = 0; i < ids.length; i++)
             _enroll(ids[i], startedAt: DateTime(2026, 7, i + 1)),
         ]);
 
-        await _pumpLarge(tester, _wrap(const WrGrowthScreen(), intel: intel));
+        await _pumpLarge(
+          tester,
+          _wrap(const WrGrowthThemesScreen(), intel: intel),
+        );
 
-        // Ba dòng mới nhất hiện sẵn, hai dòng cũ nhất nằm sau nút.
-        expect(find.byKey(_row('pt-5')), findsOneWidget);
-        expect(find.byKey(_row('pt-3')), findsOneWidget);
-        expect(find.byKey(_row('pt-2')), findsNothing);
-        expect(find.byKey(_row('pt-1')), findsNothing);
-        // Script `actShowLearn`: "Xem thêm ${Math.min(3,moreLearn)} chủ đề".
-        expect(find.text('Xem thêm 2 chủ đề'), findsOneWidget);
+        // 5 dòng mới nhất hiện sẵn, dòng cũ nhất nằm sau nút.
+        expect(find.text('Chủ đề pt-6'), findsOneWidget);
+        expect(find.text('Chủ đề pt-2'), findsOneWidget);
+        expect(find.text('Chủ đề pt-1'), findsNothing);
+        expect(find.text('Xem thêm 1 chủ đề nữa'), findsOneWidget);
 
-        await tester.tap(find.byKey(const Key('wr_growth_learn_more')));
+        await tester.tap(find.byType(WrListMoreButton));
         await tester.pumpAndSettle();
 
-        // Không có chủ đề nào bị cắt mất — bấm là ra đủ cả năm.
+        // Không có chủ đề nào bị cắt mất — bấm là ra đủ cả 6.
         for (final id in ids) {
           expect(
-            find.byKey(_row(id)),
+            find.text('Chủ đề $id'),
             findsOneWidget,
             reason: '$id phải hiện sau khi xổ',
           );
         }
-        expect(find.byKey(const Key('wr_growth_learn_more')), findsNothing);
+        expect(find.text('Thu gọn'), findsOneWidget);
       },
     );
 
-    testWidgets('đúng $kGrowthThemesPreview chủ đề thì không có nút Xem thêm', (
+    testWidgets('đúng $kWrListMax chủ đề thì không có nút Xem thêm', (
       tester,
     ) async {
-      final intel = _twoThemes();
-      intel.seedEnrollments([_enroll('pt-voice'), _enroll('pt-rhythm')]);
+      final intel = FakeWrIntelligenceRepository();
+      final ids = ['pt-1', 'pt-2', 'pt-3', 'pt-4', 'pt-5'];
+      intel.seedPracticeThemes([for (final id in ids) _theme(id, 'Chủ đề $id')]);
+      for (final id in ids) {
+        intel.seedPracticeSteps(id, [_step('$id-1', id, 1, 'Nhận diện')]);
+      }
+      intel.seedEnrollments([for (final id in ids) _enroll(id)]);
 
-      await _pumpLarge(tester, _wrap(const WrGrowthScreen(), intel: intel));
+      await _pumpLarge(
+        tester,
+        _wrap(const WrGrowthThemesScreen(), intel: intel),
+      );
 
-      expect(_themeRows, findsNWidgets(2));
-      expect(find.byKey(const Key('wr_growth_learn_more')), findsNothing);
+      expect(find.text('Đang làm quen'), findsNWidgets(5));
+      expect(find.byType(WrListMoreButton), findsNothing);
     });
 
     testWidgets('bấm dòng chủ đề mở màn chủ đề đó', (tester) async {
       final intel = _twoThemes();
       intel.seedEnrollments([_enroll('pt-rhythm')]);
 
-      await _pumpLarge(tester, _wrap(const WrGrowthScreen(), intel: intel));
+      await _pumpLarge(
+        tester,
+        _wrap(const WrGrowthThemesScreen(), intel: intel),
+      );
 
-      await tester.tap(find.byKey(_row('pt-rhythm')));
+      await tester.tap(find.text('Nhịp làm việc ổn định'));
       await tester.pumpAndSettle();
 
       expect(find.byType(WrPracticeThemeScreen), findsOneWidget);
@@ -405,17 +408,20 @@ void main() {
     });
 
     // Script Sprint 2 bỏ thẻ quota trên tab. Trần Free vẫn giữ: hết chỗ thì
-    // lối "Chủ đề chưa có trong thư viện" dẫn sang paywall thay vì màn thêm.
+    // lối "+ Tự thêm chủ đề" dẫn sang paywall thay vì màn thêm.
     testWidgets('Free hết 2/2 chỗ: dòng thêm chủ đề dẫn sang paywall', (
       tester,
     ) async {
       final intel = _twoThemes();
       intel.seedEnrollments([_enroll('pt-voice'), _enroll('pt-rhythm')]);
 
-      await _pumpLarge(tester, _wrap(const WrGrowthScreen(), intel: intel));
+      await _pumpLarge(
+        tester,
+        _wrap(const WrGrowthThemesScreen(), intel: intel),
+      );
 
-      expect(find.text('Chủ đề chưa có trong thư viện'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('wr_growth_add_theme')));
+      expect(find.text('+ Tự thêm chủ đề'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('wr_themes_add_button')));
       await tester.pumpAndSettle();
       expect(find.text('Paywall practice_limit'), findsOneWidget);
     });
@@ -424,9 +430,12 @@ void main() {
       final intel = _twoThemes();
       intel.seedEnrollments([_enroll('pt-voice')]);
 
-      await _pumpLarge(tester, _wrap(const WrGrowthScreen(), intel: intel));
+      await _pumpLarge(
+        tester,
+        _wrap(const WrGrowthThemesScreen(), intel: intel),
+      );
 
-      await tester.tap(find.byKey(const Key('wr_growth_add_theme')));
+      await tester.tap(find.byKey(const Key('wr_themes_add_button')));
       await tester.pumpAndSettle();
       expect(find.text('AddTheme'), findsOneWidget);
     });
@@ -440,10 +449,13 @@ void main() {
         WrEntitlementRecord(userId: 'u1', plan: WrPlan.premium),
       );
 
-      await _pumpLarge(tester, _wrap(const WrGrowthScreen(), intel: intel));
+      await _pumpLarge(
+        tester,
+        _wrap(const WrGrowthThemesScreen(), intel: intel),
+      );
 
       expect(find.textContaining('Free:'), findsNothing);
-      await tester.tap(find.byKey(const Key('wr_growth_add_theme')));
+      await tester.tap(find.byKey(const Key('wr_themes_add_button')));
       await tester.pumpAndSettle();
       expect(find.text('AddTheme'), findsOneWidget);
     });
@@ -460,10 +472,13 @@ void main() {
         WrEntitlementRecord(userId: 'u1', plan: WrPlan.premium),
       );
 
-      await _pumpLarge(tester, _wrap(const WrGrowthScreen(), intel: intel));
+      await _pumpLarge(
+        tester,
+        _wrap(const WrGrowthThemesScreen(), intel: intel),
+      );
 
-      expect(find.byKey(_row('pt-voice')), findsOneWidget);
-      expect(find.byKey(_row('pt-rhythm')), findsNothing);
+      expect(find.text('Dám lên tiếng'), findsOneWidget);
+      expect(find.byKey(const Key('wr_growth_theme_pt-rhythm')), findsNothing);
     });
 
     testWidgets('chưa ghi danh chủ đề nào: không mời chủ đề thư viện '
@@ -474,9 +489,8 @@ void main() {
 
       await _pumpLarge(tester, _wrap(const WrGrowthScreen(), intel: intel));
 
-      expect(_themeRows, findsNothing);
-      expect(find.text('Chưa bắt đầu'), findsNothing);
-      expect(find.text('ĐANG LÀM QUEN'), findsNothing);
+      expect(find.byKey(const Key('wr_growth_empty_active')), findsOneWidget);
+      expect(find.text('Đang làm quen'), findsNothing);
       expect(find.byKey(const Key('wr_growth_learn_more')), findsNothing);
     });
 
@@ -488,8 +502,8 @@ void main() {
         _wrap(const WrGrowthScreen(), intel: FakeWrIntelligenceRepository()),
       );
 
-      expect(_themeRows, findsNothing);
-      expect(find.text('ĐANG LÀM QUEN'), findsNothing);
+      expect(find.byKey(const Key('wr_growth_empty_active')), findsOneWidget);
+      expect(find.text('Đang làm quen'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -501,9 +515,8 @@ void main() {
 
       await _pumpLarge(tester, _wrap(const WrGrowthScreen(), intel: intel));
 
-      // Không dòng rỗng, không văng lỗi, không dựng khối "Đang làm quen" trống.
-      expect(_themeRows, findsNothing);
-      expect(find.text('ĐANG LÀM QUEN'), findsNothing);
+      expect(find.byKey(const Key('wr_growth_empty_active')), findsOneWidget);
+      expect(find.text('Đang làm quen'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   });

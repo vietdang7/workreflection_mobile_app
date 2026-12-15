@@ -19,8 +19,10 @@ import '../../../core/data/coaching_repository.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/coaching_schedule_logic.dart';
 import '../../../core/models/coaching_models.dart';
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_theme.dart';
+import '../../../core/theme/wr_tokens.dart';
+import '../../../core/widgets/pill_button.dart';
+import '../../../core/widgets/wr_card.dart';
 import '../../../l10n/app_localizations.dart';
 import '../coaching_providers.dart';
 import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
@@ -173,20 +175,20 @@ class _CoachingScheduleScreenState
 
     // If loading show spinner; if not found show error.
     if (bookingAsync.isLoading) {
-      return const Scaffold(
-        backgroundColor: WrColors.pageBg,
-        body: Center(child: CircularProgressIndicator()),
+      return Scaffold(
+        backgroundColor: WrTokens.bgApp,
+        body: const Center(child: CircularProgressIndicator()),
       );
     }
 
     if (booking == null) {
       return Scaffold(
-        backgroundColor: WrColors.pageBg,
+        backgroundColor: WrTokens.bgApp,
         appBar: AppBar(
-          backgroundColor: WrColors.pageBg,
+          backgroundColor: WrTokens.bgApp,
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back, color: WrColors.navy),
+            icon: Icon(Icons.arrow_back, color: WrTokens.accentNavy),
             onPressed: () => context.pop(),
           ),
         ),
@@ -201,12 +203,12 @@ class _CoachingScheduleScreenState
     final monthLabel = _monthName(l10n, _month);
 
     return Scaffold(
-      backgroundColor: WrColors.pageBg,
+      backgroundColor: WrTokens.bgApp,
       appBar: AppBar(
-        backgroundColor: WrColors.pageBg,
+        backgroundColor: WrTokens.bgApp,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: WrColors.navy),
+          icon: Icon(Icons.arrow_back, color: WrTokens.accentNavy),
           onPressed: () => context.pop(),
         ),
         title: Text(wrKeepCompounds(l10n.coachSchedTitle), style: WrTextStyles.hMedium),
@@ -258,7 +260,7 @@ class _CoachingScheduleScreenState
                               wrKeepCompounds(d),
                               textAlign: TextAlign.center,
                               style: WrTextStyles.body.copyWith(
-                                color: WrColors.muted,
+                                color: WrTokens.textMuted,
                                 fontSize: 13.5,
                               ),
                             ),
@@ -286,7 +288,7 @@ class _CoachingScheduleScreenState
                         child: Container(
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? WrColors.coral
+                                ? WrTokens.ctaBg
                                 : Colors.transparent,
                             borderRadius: BorderRadius.circular(8),
                           ),
@@ -297,10 +299,10 @@ class _CoachingScheduleScreenState
                               fontSize: 14.5,
                               fontWeight: FontWeight.w500,
                               color: !cell.isSelectable
-                                  ? WrColors.muted.withValues(alpha: 0.4)
+                                  ? WrTokens.textMuted.withValues(alpha: 0.4)
                                   : isSelected
-                                  ? WrColors.white
-                                  : WrColors.navy,
+                                  ? WrTokens.ctaFg
+                                  : WrTokens.textTitle,
                             ),
                           ),
                         ),
@@ -311,7 +313,7 @@ class _CoachingScheduleScreenState
                     const SizedBox(height: 8),
                     Text(
                       wrKeepCompounds('${l10n.coachSchedSelectedDate} ${_selectedDate!.split('-').reversed.join('/')}'),
-                      style: WrTextStyles.body.copyWith(color: WrColors.muted),
+                      style: WrTextStyles.body.copyWith(color: WrTokens.textSecondary),
                     ),
                   ],
                 ],
@@ -337,17 +339,23 @@ class _CoachingScheduleScreenState
                     onTap: () => setState(() => _selectedTime = slot),
                     child: Container(
                       decoration: BoxDecoration(
-                        color: isSelected ? WrColors.coral : WrColors.white,
+                        color: isSelected ? WrTokens.ctaBg : WrTokens.bgCard,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: WrColors.line),
+                        border: Border.all(
+                          color: isSelected
+                              ? WrTokens.accentCoralMotif
+                              : WrTokens.borderControl,
+                        ),
                       ),
                       alignment: Alignment.center,
                       child: Text(
                         wrKeepCompounds(slot),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15.5,
                           fontWeight: FontWeight.w600,
-                          color: WrColors.navy,
+                          color: isSelected
+                              ? WrTokens.ctaFg
+                              : WrTokens.textTitle,
                         ),
                       ),
                     ),
@@ -367,14 +375,20 @@ class _CoachingScheduleScreenState
                 maxLines: 3,
                 decoration: InputDecoration(
                   hintText: l10n.coachSchedNotesHint,
-                  hintStyle: WrTextStyles.body.copyWith(color: WrColors.muted),
+                  hintStyle: WrTextStyles.body.copyWith(color: WrTokens.textMuted),
+                  filled: true,
+                  fillColor: WrTokens.bgSubtle,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: WrColors.line),
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: WrTokens.borderControl),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: WrTokens.borderControl),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: WrColors.coral),
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: WrTokens.accentCoralMotif),
                   ),
                   contentPadding: const EdgeInsets.all(12),
                 ),
@@ -384,36 +398,12 @@ class _CoachingScheduleScreenState
             const SizedBox(height: 24),
 
             // --- Submit button ---
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: ElevatedButton(
-                key: const Key('scheduleSubmitBtn'),
-                onPressed: _saving ? null : _submit,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: WrColors.coral,
-                  foregroundColor: WrColors.navy,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                child: _saving
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: WrColors.white,
-                        ),
-                      )
-                    : Text(
-                        wrKeepCompounds(l10n.coachSchedSubmit),
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-              ),
+            WrPillButton(
+              key: const Key('scheduleSubmitBtn'),
+              label: l10n.coachSchedSubmit,
+              onPressed: _saving ? null : _submit,
+              variant: WrPillVariant.coral,
+              isLoading: _saving,
             ),
 
             const SizedBox(height: 24),
@@ -459,13 +449,13 @@ class _SessionInfo extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: WrColors.navy.withValues(alpha: 0.07),
+        color: WrTokens.accentNavySoft,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
         wrKeepCompounds(l10n.coachSessionOf(n, total)),
         style: WrTextStyles.body.copyWith(
-          color: WrColors.navy,
+          color: WrTokens.accentNavy,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -490,26 +480,14 @@ class _SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return WrCard(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: WrColors.white,
-        border: Border.all(color: WrColors.line),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: WrColors.navy.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(icon, size: 18, color: WrColors.coral),
+              Icon(icon, size: 18, color: WrTokens.accentCoral),
               const SizedBox(width: 8),
               Text(wrKeepCompounds(title), style: WrTextStyles.hMedium),
             ],

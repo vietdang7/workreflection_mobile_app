@@ -1,12 +1,11 @@
-// Nền dùng chung của mockup v47 (M0): hero, dải cảm xúc, thẻ chuẩn. Ảnh hero
-// và dải theo mockup v55 Watercolor (09/10).
+// Nền dùng chung của mockup v568: hero, dải cảm xúc, thẻ chuẩn.
 
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workreflection_mobile/core/logic/wr_ai_voice.dart';
-import 'package:workreflection_mobile/core/theme/wr_colors.dart';
+import 'package:workreflection_mobile/core/theme/wr_tokens.dart';
 import 'package:workreflection_mobile/core/widgets/wr_app_background.dart';
 import 'package:workreflection_mobile/core/widgets/wr_card.dart';
 import 'package:workreflection_mobile/core/widgets/wr_detail_scaffold.dart';
@@ -23,8 +22,12 @@ Widget _host(Widget child, {double top = 0}) => MaterialApp(
 );
 
 void main() {
+  setUp(() {
+    WrTokens.setBrightness(Brightness.light);
+  });
+
   group('ảnh hero', () {
-    test('đủ 6 ảnh v55 trên đĩa và pubspec khai báo thư mục', () {
+    test('đủ ảnh tab, band và auth.webp trên đĩa và pubspec khai báo thư mục', () {
       final paths = <String>{
         for (final a in WrHeroArt.values) a.asset,
         for (final m in WrMoodPalette.moods) WrReflectBand.assetFor(m),
@@ -33,6 +36,7 @@ void main() {
       for (final p in paths) {
         expect(File(p).existsSync(), isTrue, reason: p);
       }
+      expect(File(WrHeroArt.authAsset).existsSync(), isTrue);
       expect(
         File('pubspec.yaml').readAsStringSync(),
         contains('- assets/images/hero/'),
@@ -73,7 +77,7 @@ void main() {
   });
 
   group('WrHeroHeader', () {
-    testWidgets('cao 208 cộng thanh trạng thái, chữ bắt đầu ngay dưới', (
+    testWidgets('cao 224 cộng thanh trạng thái, bản compact cao 184 + top', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -88,11 +92,22 @@ void main() {
           top: 24,
         ),
       );
-      expect(tester.getSize(find.byKey(const Key('hero'))).height, 232);
+      expect(tester.getSize(find.byKey(const Key('hero'))).height, 248);
       expect(find.text('HIỂU MÌNH'), findsOneWidget);
       expect(find.text('Những điều đang lặp lại'), findsOneWidget);
-      // Tiêu đề nằm sát mép trên: 24 thanh trạng thái + 8 lề + eyebrow.
-      expect(tester.getTopLeft(find.text('HIỂU MÌNH')).dy, 32);
+
+      await tester.pumpWidget(
+        _host(
+          WrHeroHeader.compact(
+            key: const Key('hero_compact'),
+            art: WrHeroArt.understand,
+            eyebrow: 'Hiểu mình',
+            title: 'Điểm lặp lại',
+          ),
+          top: 24,
+        ),
+      );
+      expect(tester.getSize(find.byKey(const Key('hero_compact'))).height, 208);
     });
 
     testWidgets('chữ 1.15 (máy khách): không tràn, hero cao theo chữ', (
@@ -124,7 +139,7 @@ void main() {
         );
         expect(tester.takeException(), isNull, reason: 'width $width');
         final hero = tester.getRect(find.byKey(const Key('hero')));
-        expect(hero.height, greaterThanOrEqualTo(208 + 47));
+        expect(hero.height, greaterThanOrEqualTo(224 + 47));
         final subtitle = tester.getRect(
           find.textContaining('Dừng lại một chút'),
         );
@@ -132,7 +147,7 @@ void main() {
       }
     });
 
-    testWidgets('Home: chữ navy, mô tả đậm .94, không quầng màu', (
+    testWidgets('Home: chữ textTitle, mô tả textSecondary, không quầng màu', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -145,9 +160,9 @@ void main() {
         ),
       );
       final title = tester.widget<Text>(find.text('Chào Yumi'));
-      expect(title.style!.color, WrColors.navy);
+      expect(title.style!.color, WrTokens.textTitle);
       final copy = tester.widget<Text>(find.text('Dừng lại một chút.'));
-      expect(copy.style!.color, const Color(0xF02C335D));
+      expect(copy.style!.color, WrTokens.textSecondary);
       final backdrop = tester.widget<WrHeroBackdrop>(
         find.byType(WrHeroBackdrop),
       );
@@ -155,7 +170,7 @@ void main() {
       expect(backdrop.landscapeTint, isFalse);
     });
 
-    testWidgets('eyebrow trên hero dùng màu .74', (tester) async {
+    testWidgets('eyebrow trên hero dùng màu textTitle', (tester) async {
       await tester.pumpWidget(
         _host(
           WrHeroHeader.inner(
@@ -166,7 +181,7 @@ void main() {
         ),
       );
       final eyebrow = tester.widget<Text>(find.text('PHÁT TRIỂN'));
-      expect(eyebrow.style!.color, WrColors.eyebrow);
+      expect(eyebrow.style!.color, WrTokens.textTitle);
     });
   });
 
@@ -226,14 +241,14 @@ void main() {
   });
 
   group('WrCard', () {
-    testWidgets('thẻ thường bo 18, viền line', (tester) async {
+    testWidgets('thẻ thường bo 18, viền borderControl', (tester) async {
       await tester.pumpWidget(_host(const WrCard(child: Text('a'))));
       final box = tester.widget<Container>(
         find.ancestor(of: find.text('a'), matching: find.byType(Container)),
       );
       final deco = box.decoration! as BoxDecoration;
       expect(deco.borderRadius, BorderRadius.circular(18));
-      expect((deco.border! as Border).top.color, WrColors.line);
+      expect((deco.border! as Border).top.color, WrTokens.borderControl);
     });
 
     testWidgets('thẻ nét đứt vẫn bấm được', (tester) async {
@@ -247,7 +262,7 @@ void main() {
       expect(taps, 1);
     });
 
-    testWidgets('WrMentorCard: chọn thì viền coral', (tester) async {
+    testWidgets('WrMentorCard: chọn thì viền accentCoralMotif', (tester) async {
       await tester.pumpWidget(
         _host(const WrMentorCard(selected: true, child: Text('c'))),
       );
@@ -255,7 +270,7 @@ void main() {
         find.byType(AnimatedContainer),
       );
       final deco = box.decoration! as BoxDecoration;
-      expect((deco.border! as Border).top.color, WrColors.coral);
+      expect((deco.border! as Border).top.color, WrTokens.accentCoralMotif);
     });
   });
 

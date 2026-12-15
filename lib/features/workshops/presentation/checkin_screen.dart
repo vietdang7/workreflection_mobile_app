@@ -9,8 +9,9 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../../core/data/workshop_repository.dart';
 import '../../../core/logic/checkin_rules.dart';
 import '../../../core/models/workshop_models.dart';
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_theme.dart';
+import '../../../core/theme/wr_tokens.dart';
+import '../../../core/widgets/pill_button.dart';
 import '../../../l10n/app_localizations.dart';
 import '../workshops_providers.dart';
 import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
@@ -176,9 +177,9 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
     final scannerEnabled = ref.watch(checkinScannerEnabledProvider);
 
     return Scaffold(
-      backgroundColor: WrColors.pageBg,
+      backgroundColor: WrTokens.bgApp,
       appBar: AppBar(
-        backgroundColor: WrColors.pageBg,
+        backgroundColor: WrTokens.bgApp,
         elevation: 0,
         title: Text(wrKeepCompounds(l10n.wsCheckinTitle), style: WrTextStyles.hMedium),
       ),
@@ -214,7 +215,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
             // Hint text.
             Text(
               wrKeepCompounds(l10n.wsCheckinScanHint),
-              style: WrTextStyles.hMedium.copyWith(color: WrColors.dark),
+              style: WrTextStyles.hMedium.copyWith(color: WrTokens.textPrimary),
               textAlign: TextAlign.center,
             ),
 
@@ -223,7 +224,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
             // Manual entry label.
             Text(
               wrKeepCompounds(l10n.wsCheckinManualLabel),
-              style: const TextStyle(color: Colors.grey),
+              style: TextStyle(color: WrTokens.textMuted),
             ),
 
             const SizedBox(height: 8),
@@ -231,8 +232,17 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
             // Manual entry field.
             TextField(
               controller: _controller,
-              decoration: const InputDecoration(
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: WrTokens.bgSubtle,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: WrTokens.borderControl),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: WrTokens.borderControl),
+                ),
                 hintText: 'AB12CD34',
               ),
               textCapitalization: TextCapitalization.characters,
@@ -242,15 +252,12 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
             const SizedBox(height: 16),
 
             // Submit button.
-            ElevatedButton(
+            WrPillButton(
+              label: l10n.wsCheckinSubmit,
               onPressed: _processing
                   ? null
                   : () => _handleCode(_controller.text),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: WrColors.coral,
-                foregroundColor: WrColors.navy,
-              ),
-              child: Text(wrKeepCompounds(l10n.wsCheckinSubmit)),
+              variant: WrPillVariant.coral,
             ),
 
             const SizedBox(height: 16),
@@ -260,7 +267,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
               Text(
                 wrKeepCompounds(_errorMessage!),
                 key: const Key('checkin_error'),
-                style: const TextStyle(color: Colors.red),
+                style: TextStyle(color: WrTokens.destructive),
                 textAlign: TextAlign.center,
               ),
 
@@ -270,7 +277,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
                 wrKeepCompounds(l10n.wsCheckinSuccess),
                 key: const Key('checkin_success'),
                 style: TextStyle(
-                  color: Colors.green.shade700,
+                  color: WrTokens.success,
                   fontWeight: FontWeight.bold,
                 ),
                 textAlign: TextAlign.center,

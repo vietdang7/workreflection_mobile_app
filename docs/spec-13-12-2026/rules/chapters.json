@@ -1,0 +1,42 @@
+{
+  "_doc": "May trang thai chang o tab Hanh trinh. Dieu kien TAO chang tach khoi dieu kien CHUYEN chang.",
+  "states": [
+    {
+      "id": "no_data",
+      "name": "Chua co du lieu",
+      "when": "chua co ghi nhan hop le nao",
+      "shows": "trang thai khoi dau, giai thich hanh trinh se hinh thanh khi co du ghi nhan",
+      "shows_chapter": false
+    },
+    {
+      "id": "accumulating",
+      "name": "Dang tich luy",
+      "when": "da co ghi nhan hop le, chua du nguong tao chang",
+      "shows": "so ghi nhan da co va dieu kien con thieu",
+      "shows_chapter": false
+    },
+    {
+      "id": "open",
+      "name": "Chang dang mo",
+      "when": "du 8 ghi nhan hop le trai trong toi thieu 6 tuan",
+      "shows": "chang hien tai; ghi chu chang do tang viet cau sinh, chi o Premium",
+      "shows_chapter": true
+    },
+    {
+      "id": "switched",
+      "name": "Chang moi",
+      "when": "tieu cau phan chiem uu the moi giu on dinh qua 3 ghi nhan hop le lien tiep",
+      "shows": "chang truoc dong lai va vao Ky uc nghe nghiep; chang moi tro thanh chang dang mo",
+      "shows_chapter": true
+    }
+  ],
+  "first_chapter": "Tao ngay khi dat nguong du lieu toi thieu, KHONG cho co thay doi.",
+  "if_not_enough": "Giu chang hien tai.",
+  "purpose_of_3": "Tranh de vai ghi nhan bat thuong lam he thong tach chang qua som.",
+  "forbidden": [
+    "Sinh chang khi chua co du lieu",
+    "Hien cac chang giong nhau cho moi nguoi dung",
+    "Du lieu chang viet cung trong code"
+  ],
+  "retired_rule": "'12 ghi nhan trai tren 8 tuan' cho dong thoi gian da bi bo ngay 13/12/2026."
+}

@@ -16,8 +16,8 @@ import 'package:intl/intl.dart';
 
 import '../../../core/data/coaching_repository.dart';
 import '../../../core/models/coaching_models.dart';
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_theme.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/wr_card.dart';
@@ -43,26 +43,26 @@ class _CoachingScreenState extends ConsumerState<CoachingScreen> {
     final coachesAsync = ref.watch(coachesProvider);
 
     return Scaffold(
-      backgroundColor: WrColors.pageBg,
+      backgroundColor: WrTokens.bgApp,
       appBar: AppBar(
-        backgroundColor: WrColors.pageBg,
+        backgroundColor: WrTokens.bgApp,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: WrColors.navy),
+          icon: Icon(Icons.arrow_back, color: WrTokens.accentNavy),
           onPressed: () => context.pop(),
         ),
         title: Text(wrKeepCompounds(l10n.coachTitle), style: WrTextStyles.hMedium),
         actions: [
           TextButton.icon(
             key: const Key('coachViewMyBtn'),
-            icon: const Icon(
+            icon: Icon(
               Icons.calendar_today_outlined,
               size: 16,
-              color: WrColors.navy,
+              color: WrTokens.accentNavy,
             ),
             label: Text(
               wrKeepCompounds(l10n.coachViewMy),
-              style: const TextStyle(color: WrColors.navy),
+              style: TextStyle(color: WrTokens.accentNavy),
             ),
             onPressed: () => context.push('/coaching/sessions'),
           ),
@@ -227,17 +227,20 @@ class _AudienceToggle extends StatelessWidget {
     required ValueChanged<String?> onChanged,
   }) {
     final isSelected = selected == value;
+    final selectedFg = WrTokens.isDark ? WrTokens.bgApp : WrTokens.onDark;
     return ChoiceChip(
       label: Text(wrKeepCompounds(label)),
       selected: isSelected,
       onSelected: (_) => onChanged(isSelected ? null : value),
-      selectedColor: WrColors.navy,
+      selectedColor: WrTokens.accentNavy,
       labelStyle: TextStyle(
-        color: isSelected ? WrColors.white : WrColors.dark,
+        color: isSelected ? selectedFg : WrTokens.textPrimary,
         fontWeight: FontWeight.w600,
       ),
-      backgroundColor: WrColors.navy.withValues(alpha: 0.08),
-      side: BorderSide.none,
+      backgroundColor: WrTokens.bgSubtle,
+      side: BorderSide(
+        color: isSelected ? WrTokens.accentNavy : WrTokens.borderControl,
+      ),
       shape: const StadiumBorder(),
     );
   }
@@ -354,7 +357,7 @@ class _PackageCardState extends ConsumerState<_PackageCard> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('• ', style: TextStyle(color: WrColors.muted)),
+                    Text('• ', style: TextStyle(color: WrTokens.textMuted)),
                     Expanded(child: Text(wrKeepCompounds(f), style: WrTextStyles.body)),
                   ],
                 ),
@@ -366,7 +369,7 @@ class _PackageCardState extends ConsumerState<_PackageCard> {
           // Price
           Text(
             wrKeepCompounds(pkg.isFree ? l10n.wsFree : _formatPrice(pkg.price, pkg.currency)),
-            style: WrTextStyles.hMedium.copyWith(color: WrColors.navy),
+            style: WrTextStyles.hMedium.copyWith(color: WrTokens.textTitle),
           ),
           const SizedBox(height: 16),
 
@@ -408,15 +411,15 @@ class _CoachRow extends StatelessWidget {
         // Avatar
         CircleAvatar(
           radius: 28,
-          backgroundColor: WrColors.navy.withValues(alpha: 0.1),
+          backgroundColor: WrTokens.accentNavySoft,
           backgroundImage: c.avatarUrl != null
               ? NetworkImage(c.avatarUrl!)
               : null,
           child: c.avatarUrl == null
               ? Text(
                   wrKeepCompounds(c.initials),
-                  style: const TextStyle(
-                    color: WrColors.navy,
+                  style: TextStyle(
+                    color: WrTokens.accentNavy,
                     fontWeight: FontWeight.w700,
                     fontSize: 16,
                   ),
@@ -439,14 +442,14 @@ class _CoachRow extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   wrKeepCompounds(c.specializations.join(' · ')),
-                  style: WrTextStyles.body.copyWith(color: WrColors.muted),
+                  style: WrTextStyles.body.copyWith(color: WrTokens.textSecondary),
                 ),
               ],
               if (c.experienceYears != null) ...[
                 const SizedBox(height: 4),
                 Text(
                   wrKeepCompounds(l10n.coachYearsExp(c.experienceYears!)),
-                  style: WrTextStyles.body.copyWith(color: WrColors.muted),
+                  style: WrTextStyles.body.copyWith(color: WrTokens.textSecondary),
                 ),
               ],
             ],
@@ -480,24 +483,24 @@ class _ReviewsSection extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: WrColors.teal.withValues(alpha: 0.1),
+                color: WrTokens.accentAquaSoft,
                 borderRadius: BorderRadius.circular(100),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.star_rounded,
                     size: 14,
-                    color: WrColors.pillTealText,
+                    color: WrTokens.accentAquaText,
                   ),
                   const SizedBox(width: 4),
                   Text(
                     wrKeepCompounds('$avg/5.0'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
-                      color: WrColors.pillTealText,
+                      color: WrTokens.accentAquaText,
                     ),
                   ),
                 ],
@@ -527,13 +530,8 @@ class _ReviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return WrCard(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: WrColors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: WrColors.line),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -545,7 +543,7 @@ class _ReviewCard extends StatelessWidget {
                     ? Icons.star_rounded
                     : Icons.star_outline_rounded,
                 size: 16,
-                color: WrColors.teal,
+                color: WrTokens.accentAqua,
               );
             }),
           ),
@@ -561,15 +559,15 @@ class _ReviewCard extends StatelessWidget {
             children: [
               CircleAvatar(
                 radius: 12,
-                backgroundColor: WrColors.navy.withValues(alpha: 0.1),
+                backgroundColor: WrTokens.accentNavySoft,
                 child: Text(
                   wrKeepCompounds(review.reviewerName.isNotEmpty
                       ? review.reviewerName[0].toUpperCase()
                       : '?'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
-                    color: WrColors.navy,
+                    color: WrTokens.accentNavy,
                   ),
                 ),
               ),
@@ -600,7 +598,7 @@ class _ErrorCard extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.error_outline, color: WrColors.coral, size: 48),
+          Icon(Icons.error_outline, color: WrTokens.accentCoral, size: 48),
           const SizedBox(height: 16),
           TextButton(
             onPressed: onRetry,

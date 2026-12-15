@@ -22,14 +22,13 @@ import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_flow_error.dart';
 import '../../../core/logic/wr_practice_v47.dart';
 import '../../../core/models/wr_intelligence.dart';
-import '../../../core/theme/wr_colors.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/eyebrow.dart';
-import '../../../core/widgets/wr_back_circle.dart';
 import '../../../core/widgets/wr_ai_consent_sheet.dart';
 import '../../../core/widgets/wr_card.dart';
 import '../../../core/widgets/wr_paragraph.dart';
+import '../../../core/widgets/wr_sheet.dart';
 import '../../../core/widgets/wr_voice_field.dart';
-import '../../../core/widgets/wr_hero_header.dart';
 import '../growth_providers.dart';
 import '../wr_providers.dart';
 
@@ -181,251 +180,230 @@ class _WrAddPracticeThemeScreenState
 
   @override
   Widget build(BuildContext context) {
-    return WrInnerBandBackdrop(
-      art: WrHeroArt.act,
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.only(bottom: 30),
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(22, 16, 22, 0),
-                child: Row(
-                  children: [
-                    WrBackCircle(
-                      key: const Key('wr_add_theme_back'),
-                      onTap: () => context.pop(),
-                    ),
-                    const Spacer(),
-                    WrCloseCircle(
-                      key: const Key('wr_add_theme_close'),
-                      onTap: () => context.pop(),
-                    ),
-                  ],
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: WrSheetFrame(
+        avoidKeyboard: true,
+        label: tr('Tự thêm chủ đề', 'Add a theme'),
+        closeLabel: tr('Đóng', 'Close'),
+        onClose: () => Navigator.of(context).maybePop(),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 8),
+            WrEyebrow(tr('Chủ đề của bạn', 'Your theme')),
+            const SizedBox(height: 6),
+            Text(
+              wrKeepWords(
+                tr(
+                  'Bạn muốn thêm chủ đề nào?',
+                  'Which theme would you like to add?',
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(22, 14, 22, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    WrEyebrow(tr('CHỦ ĐỀ CỦA BẠN', 'YOUR THEME')),
-                    const SizedBox(height: 6),
-                    // wrKeepWords: không để "nào?" rớt một mình (máy thật 09/10).
-                    Text(
-                      wrKeepWords(
-                        tr(
-                          'Bạn muốn thêm chủ đề nào?',
-                          'Which theme would you like to add?',
-                        ),
-                      ),
-                      style: const TextStyle(
-                        fontSize: 21,
-                        fontWeight: FontWeight.w700,
-                        color: WrColors.navy,
-                        height: 1.45,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      wrKeepCompounds(
-                        tr(
-                          'Không cần gọi tên thật chính xác. Chỉ cần kể đủ để hệ '
-                              'thống hiểu bạn đang gặp chuyện gì và muốn điều gì '
-                              'khác đi.',
-                          'No need to name it exactly. Just say enough for the app '
-                              'to understand what is happening and what you want '
-                              'to change.',
-                        ),
-                      ),
-                      style: _muted,
-                    ),
-                  ],
+              style: TextStyle(
+                fontFamily: 'Lora',
+                fontSize: 21,
+                fontWeight: FontWeight.w600,
+                color: WrTokens.textTitle,
+                height: 1.35,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              wrKeepCompounds(
+                tr(
+                  'Không cần gọi tên thật chính xác. Chỉ cần kể đủ để hệ '
+                      'thống hiểu bạn đang gặp chuyện gì và muốn điều gì '
+                      'khác đi.',
+                  'No need to name it exactly. Just say enough for the app '
+                      'to understand what is happening and what you want '
+                      'to change.',
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(22, 20, 22, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _Question(
-                      eyebrow: tr('01 · CHỦ ĐỀ', '01 · THEME'),
-                      label: tr(
-                        'Bạn gọi chuyện này là gì?',
-                        'What do you call this?',
-                      ),
-                      field: WrVoiceField(
-                        fieldKey: const Key('wr_add_theme_name'),
-                        controller: _name,
-                        hintText: tr(
-                          'Ví dụ: Phản hồi hiệu quả',
-                          'For example: Giving useful feedback',
-                        ),
-                        minLines: 1,
-                        maxLines: 2,
-                        onChanged: () => setState(() {}),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    _Question(
-                      eyebrow: tr('02 · TÌNH HUỐNG', '02 · SITUATION'),
-                      label: tr('Điều gì đang xảy ra?', 'What is happening?'),
-                      hint: tr(
-                        'Một tình huống thật gần đây sẽ giúp gợi ý bám sát hơn.',
-                        'A real recent situation helps the suggestions fit.',
-                      ),
-                      field: WrVoiceField(
-                        fieldKey: const Key('wr_add_theme_situation'),
-                        controller: _situation,
-                        hintText: tr(
-                          'Ví dụ: Mỗi khi cần góp ý cho đồng nghiệp, tôi thường '
-                              'vòng vo...',
-                          'For example: Whenever I need to give a colleague '
-                              'feedback, I beat around the bush...',
-                        ),
-                        minLines: 3,
-                        maxLines: 6,
-                        onChanged: () => setState(() {}),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    _Question(
-                      eyebrow: tr('03 · ĐIỀU BẠN MUỐN', '03 · WHAT YOU WANT'),
-                      label: tr(
-                        'Bạn muốn điều gì khác đi?',
-                        'What do you want to be different?',
-                      ),
-                      hint: tr(
-                        'Viết về thay đổi bạn muốn thấy ở cách mình hành động, '
-                            'không cần đặt thành mục tiêu lớn.',
-                        'Write about the change you want in how you act. It '
-                            'does not need to be a big goal.',
-                      ),
-                      field: WrVoiceField(
-                        fieldKey: const Key('wr_add_theme_goal'),
-                        controller: _goal,
-                        hintText: tr(
-                          'Ví dụ: Tôi muốn nói rõ hơn mà không làm người kia '
-                              'phòng thủ...',
-                          'For example: I want to be clearer without making the '
-                              'other person defensive...',
-                        ),
-                        minLines: 3,
-                        maxLines: 6,
-                        onChanged: () => setState(() {}),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    _Question(
-                      eyebrow: tr('04 · ĐÃ THỬ', '04 · ALREADY TRIED'),
-                      label: tr('Bạn đã thử gì rồi?', 'What have you tried?'),
-                      hint: tr(
-                        'Không bắt buộc. Thông tin này giúp gợi ý không lặp lại '
-                            'đúng cách bạn đã thử trước đó.',
-                        'Optional. It helps the suggestions avoid repeating what '
-                            'you already tried.',
-                      ),
-                      field: WrVoiceField(
-                        fieldKey: const Key('wr_add_theme_tried'),
-                        controller: _tried,
-                        hintText: tr(
-                          'Ví dụ: Tôi đã thử góp ý ngay trong cuộc họp nhưng...',
-                          'For example: I tried giving feedback right in the '
-                              'meeting but...',
-                        ),
-                        minLines: 3,
-                        maxLines: 5,
-                        onChanged: () => setState(() {}),
-                      ),
-                    ),
-                    if (_error != null) ...[
-                      const SizedBox(height: 14),
-                      Text(
-                        wrKeepCompounds(_error!),
-                        key: const Key('wr_add_theme_error'),
-                        style: const TextStyle(
-                          fontSize: 14.5,
-                          color: WrColors.coral,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 18),
-                    FilledButton(
-                      key: const Key('wr_add_theme_create'),
-                      onPressed: _valid && !_busy ? _create : null,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: WrColors.coral,
-                        foregroundColor: WrColors.navy,
-                        disabledBackgroundColor: WrColors.line,
-                        disabledForegroundColor: WrColors.text3,
-                        minimumSize: const Size.fromHeight(50),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      child: _busy
-                          ? Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: WrColors.navy,
-                                  ),
-                                ),
-                                if (_thinking) ...[
-                                  const SizedBox(width: 10),
-                                  Flexible(
-                                    child: Text(
-                                      wrKeepCompounds(
-                                        tr(
-                                          'Đang phân tích tình huống của bạn...',
-                                          'Reading your situation...',
-                                        ),
-                                      ),
-                                      key: const Key('wr_add_theme_thinking'),
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w600,
-                                        color: WrColors.navy,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            )
-                          : Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  wrKeepCompounds(
-                                    tr('Tạo chủ đề', 'Create theme'),
-                                  ),
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                const Icon(Icons.arrow_forward, size: 16),
-                              ],
-                            ),
-                    ),
-                  ],
+              style: TextStyle(
+                fontSize: 14.5,
+                color: WrTokens.textSecondary,
+                height: 1.55,
+              ),
+            ),
+            const SizedBox(height: 16),
+            _Question(
+              eyebrow: tr('01 · CHỦ ĐỀ', '01 · THEME'),
+              label: tr(
+                'Bạn gọi chuyện này là gì?',
+                'What do you call this?',
+              ),
+              field: WrVoiceField(
+                fieldKey: const Key('wr_add_theme_name'),
+                controller: _name,
+                hintText: tr(
+                  'Ví dụ: Phản hồi hiệu quả',
+                  'For example: Giving useful feedback',
+                ),
+                minLines: 1,
+                maxLines: 2,
+                onChanged: () => setState(() {}),
+              ),
+            ),
+            const SizedBox(height: 10),
+            _Question(
+              eyebrow: tr('02 · TÌNH HUỐNG', '02 · SITUATION'),
+              label: tr('Điều gì đang xảy ra?', 'What is happening?'),
+              hint: tr(
+                'Một tình huống thật gần đây sẽ giúp gợi ý bám sát hơn.',
+                'A real recent situation helps the suggestions fit.',
+              ),
+              field: WrVoiceField(
+                fieldKey: const Key('wr_add_theme_situation'),
+                controller: _situation,
+                hintText: tr(
+                  'Ví dụ: Mỗi khi cần góp ý cho đồng nghiệp, tôi thường '
+                      'vòng vo...',
+                  'For example: Whenever I need to give a colleague '
+                      'feedback, I beat around the bush...',
+                ),
+                minLines: 3,
+                maxLines: 6,
+                onChanged: () => setState(() {}),
+              ),
+            ),
+            const SizedBox(height: 10),
+            _Question(
+              eyebrow: tr('03 · ĐIỀU BẠN MUỐN', '03 · WHAT YOU WANT'),
+              label: tr(
+                'Bạn muốn điều gì khác đi?',
+                'What do you want to be different?',
+              ),
+              hint: tr(
+                'Viết về thay đổi bạn muốn thấy ở cách mình hành động, '
+                    'không cần đặt thành mục tiêu lớn.',
+                'Write about the change you want in how you act. It '
+                    'does not need to be a big goal.',
+              ),
+              field: WrVoiceField(
+                fieldKey: const Key('wr_add_theme_goal'),
+                controller: _goal,
+                hintText: tr(
+                  'Ví dụ: Tôi muốn nói rõ hơn mà không làm người kia '
+                      'phòng thủ...',
+                  'For example: I want to be clearer without making the '
+                      'other person defensive...',
+                ),
+                minLines: 3,
+                maxLines: 6,
+                onChanged: () => setState(() {}),
+              ),
+            ),
+            const SizedBox(height: 10),
+            _Question(
+              eyebrow: tr('04 · ĐÃ THỬ', '04 · ALREADY TRIED'),
+              label: tr('Bạn đã thử gì rồi?', 'What have you tried?'),
+              hint: tr(
+                'Không bắt buộc. Thông tin này giúp gợi ý không lặp lại '
+                    'đúng cách bạn đã thử trước đó.',
+                'Optional. It helps the suggestions avoid repeating what '
+                    'you already tried.',
+              ),
+              field: WrVoiceField(
+                fieldKey: const Key('wr_add_theme_tried'),
+                controller: _tried,
+                hintText: tr(
+                  'Ví dụ: Tôi đã thử góp ý ngay trong cuộc họp nhưng...',
+                  'For example: I tried giving feedback right in the '
+                      'meeting but...',
+                ),
+                minLines: 3,
+                maxLines: 5,
+                onChanged: () => setState(() {}),
+              ),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 14),
+              Text(
+                wrKeepCompounds(_error!),
+                key: const Key('wr_add_theme_error'),
+                style: TextStyle(
+                  fontSize: 14.5,
+                  color: WrTokens.destructive,
                 ),
               ),
             ],
-          ),
+            const SizedBox(height: 18),
+            FilledButton(
+              key: const Key('wr_add_theme_create'),
+              onPressed: _valid && !_busy ? _create : null,
+              style: FilledButton.styleFrom(
+                backgroundColor: WrTokens.ctaBg,
+                foregroundColor: WrTokens.ctaFg,
+                disabledBackgroundColor: WrTokens.ctaBg.withValues(alpha: 0.4),
+                disabledForegroundColor: WrTokens.ctaFg.withValues(alpha: 0.55),
+                minimumSize: const Size.fromHeight(48),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(
+                    color: _valid && !_busy
+                        ? WrTokens.accentCoralMotif
+                        : WrTokens.accentCoralMotif.withValues(alpha: 0.4),
+                  ),
+                ),
+              ),
+              child: _busy
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: WrTokens.ctaFg,
+                          ),
+                        ),
+                        if (_thinking) ...[
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: Text(
+                              wrKeepCompounds(
+                                tr(
+                                  'Đang phân tích tình huống của bạn...',
+                                  'Reading your situation...',
+                                ),
+                              ),
+                              key: const Key('wr_add_theme_thinking'),
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: WrTokens.ctaFg,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    )
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          wrKeepCompounds(tr('Tạo chủ đề', 'Create theme')),
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        const Icon(Icons.arrow_forward, size: 16),
+                      ],
+                    ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// Một câu hỏi trong thẻ (`.card.card-pad` + eyebrow + nhãn đậm + gợi ý).
+/// Một câu hỏi trong thẻ.
 class _Question extends StatelessWidget {
   const _Question({
     required this.eyebrow,
@@ -449,17 +427,17 @@ class _Question extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             wrKeepCompounds(label),
-            style: const TextStyle(
-              fontSize: 14.5,
-              fontWeight: FontWeight.w700,
-              color: WrColors.navy,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: WrTokens.textTitle,
             ),
           ),
           SizedBox(height: hint == null ? 6 : 3),
           if (hint != null) ...[
             Text(
               wrKeepCompounds(hint!),
-              style: const TextStyle(fontSize: 12.5, color: WrColors.text3),
+              style: TextStyle(fontSize: 13, color: WrTokens.textMuted),
             ),
             const SizedBox(height: 7),
           ],
@@ -469,6 +447,3 @@ class _Question extends StatelessWidget {
     );
   }
 }
-
-/// `.muted` (12.5px) +1.5.
-const _muted = TextStyle(fontSize: 14, color: WrColors.text2, height: 1.6);

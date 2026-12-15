@@ -24,7 +24,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../core/l10n/wr_tr.dart';
-import '../../../core/theme/wr_colors.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../video_report/data/video_audio_controller.dart';
 import '../../video_report/presentation/video_subtitle_overlay.dart';
 import '../intro_video_providers.dart';
@@ -318,9 +318,10 @@ class _WrIntroVideoSheetState extends ConsumerState<WrIntroVideoSheet>
 
   @override
   Widget build(BuildContext context) {
+    final frameBg = WrTokens.isDark ? WrTokens.bgApp : WrTokens.textTitle;
     return Scaffold(
       key: const Key('intro_video_sheet'),
-      backgroundColor: WrColors.navy,
+      backgroundColor: frameBg,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -364,7 +365,7 @@ class _WrIntroVideoSheetState extends ConsumerState<WrIntroVideoSheet>
           IconButton(
             key: const Key('intro_video_close'),
             tooltip: tr('Đóng', 'Close'),
-            icon: const Icon(Icons.close, color: WrColors.white),
+            icon: Icon(Icons.close, color: WrTokens.onDark),
             onPressed: _close,
           ),
           const Spacer(),
@@ -373,8 +374,8 @@ class _WrIntroVideoSheetState extends ConsumerState<WrIntroVideoSheet>
               key: Key(_muted ? 'intro_video_unmute' : 'intro_video_mute'),
               onPressed: _toggleMute,
               style: TextButton.styleFrom(
-                foregroundColor: WrColors.navy,
-                backgroundColor: _muted ? WrColors.coral : WrColors.white,
+                foregroundColor: _muted ? WrTokens.ctaFg : WrTokens.textTitle,
+                backgroundColor: _muted ? WrTokens.ctaBg : WrTokens.bgCard,
                 shape: const StadiumBorder(),
                 padding: const EdgeInsets.symmetric(horizontal: 14),
               ),
@@ -395,23 +396,25 @@ class _WrIntroVideoSheetState extends ConsumerState<WrIntroVideoSheet>
   Widget _stage() {
     switch (_phase) {
       case _Phase.loading:
-        return const ColoredBox(
-          color: WrColors.pageBg,
-          child: Center(child: CircularProgressIndicator(color: WrColors.navy)),
+        return ColoredBox(
+          color: WrTokens.bgApp,
+          child: Center(
+            child: CircularProgressIndicator(color: WrTokens.accentNavy),
+          ),
         );
       case _Phase.error:
         return ColoredBox(
-          color: WrColors.pageBg,
+          color: WrTokens.bgApp,
           child: Center(
             child: Padding(
               padding: const EdgeInsets.all(28),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.videocam_off_outlined,
                     size: 40,
-                    color: WrColors.text3,
+                    color: WrTokens.textMuted,
                   ),
                   const SizedBox(height: 14),
                   Text(
@@ -423,9 +426,9 @@ class _WrIntroVideoSheetState extends ConsumerState<WrIntroVideoSheet>
                     )),
                     key: const Key('intro_video_error'),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16,
-                      color: WrColors.dark,
+                      color: WrTokens.textPrimary,
                       height: 1.5,
                     ),
                   ),
@@ -433,8 +436,8 @@ class _WrIntroVideoSheetState extends ConsumerState<WrIntroVideoSheet>
                   OutlinedButton(
                     onPressed: _close,
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: WrColors.navy,
-                      side: const BorderSide(color: WrColors.navy),
+                      foregroundColor: WrTokens.accentNavy,
+                      side: BorderSide(color: WrTokens.accentNavy),
                       shape: const StadiumBorder(),
                     ),
                     child: Text(wrKeepCompounds(tr('Đóng', 'Close'))),
@@ -469,14 +472,14 @@ class _WrIntroVideoSheetState extends ConsumerState<WrIntroVideoSheet>
                   Center(
                     child: Container(
                       padding: const EdgeInsets.all(12),
-                      decoration: const BoxDecoration(
-                        color: Color(0x66000000),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.4),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.play_arrow_rounded,
                         size: 52,
-                        color: WrColors.white,
+                        color: WrTokens.onDark,
                       ),
                     ),
                   ),
@@ -522,7 +525,7 @@ class _WrIntroVideoSheetState extends ConsumerState<WrIntroVideoSheet>
           IconButton(
             key: const Key('intro_video_play'),
             iconSize: 40,
-            color: WrColors.white,
+            color: WrTokens.onDark,
             tooltip: playing
                 ? tr('Tạm dừng', 'Pause')
                 : (_ended ? tr('Xem lại', 'Replay') : tr('Phát', 'Play')),
@@ -583,9 +586,9 @@ class _VideoProgressBar extends StatelessWidget {
               trackHeight: 4,
               thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
               overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
-              activeTrackColor: WrColors.coral,
-              inactiveTrackColor: WrColors.white.withValues(alpha: 0.25),
-              thumbColor: WrColors.coral,
+              activeTrackColor: WrTokens.ctaBg,
+              inactiveTrackColor: WrTokens.onDark.withValues(alpha: 0.25),
+              thumbColor: WrTokens.ctaBg,
             ),
             child: Slider(
               value: ratio,
@@ -599,8 +602,8 @@ class _VideoProgressBar extends StatelessWidget {
         const SizedBox(width: 8),
         Text(
           '${_format(pos)} / ${_format(dur)}',
-          style: const TextStyle(
-            color: WrColors.white,
+          style: TextStyle(
+            color: WrTokens.onDark,
             fontSize: 12,
             fontWeight: FontWeight.w600,
           ),
@@ -636,8 +639,8 @@ class _SceneProgress extends StatelessWidget {
                     ((positionMs - t.scenes[i].startMs) /
                             t.scenes[i].durationMs)
                         .clamp(0.0, 1.0),
-                backgroundColor: WrColors.white.withValues(alpha: 0.25),
-                color: WrColors.coral,
+                backgroundColor: WrTokens.onDark.withValues(alpha: 0.25),
+                color: WrTokens.ctaBg,
               ),
             ),
           ),

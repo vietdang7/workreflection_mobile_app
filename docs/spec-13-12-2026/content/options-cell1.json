@@ -1,0 +1,222 @@
+{
+  "_doc": "Lua chon phep thu cho O 1 (nhu cau cao, dieu kien yeu). Khoa theo tieu cau phan. P/N/GEN la bo du phong cho hai nhom ngoai khung SCA va truong hop chung.",
+  "_fields": {
+    "t": "tieu de lua chon",
+    "f": "cau dan",
+    "x": "danh doi"
+  },
+  "_voice": {
+    "t": "system",
+    "f": "system",
+    "x": "system"
+  },
+  "count": 36,
+  "sets": {
+    "S1": [
+      {
+        "t": "Hỏi ai là người chốt",
+        "f": "Nhiều người cùng liên quan tới một việc.",
+        "x": "Có thể lộ ra điều nhóm chưa thống nhất."
+      },
+      {
+        "t": "Hỏi thế nào là xong",
+        "f": "Bạn không biết thế nào là làm tốt.",
+        "x": "Phải nêu ra khi việc đã bắt đầu."
+      },
+      {
+        "t": "Chọn điểm cần làm rõ",
+        "f": "Chưa chắc đây là mẫu hình lặp lại.",
+        "x": "Sự mơ hồ còn kéo dài thêm."
+      }
+    ],
+    "S2": [
+      {
+        "t": "Hỏi người đã làm trước",
+        "f": "Việc này từng có người làm qua.",
+        "x": "Phải chờ họ có thời gian."
+      },
+      {
+        "t": "Hẹn trước cách làm thử",
+        "f": "Việc chưa có tiền lệ trong nhóm.",
+        "x": "Cách làm đầu tiên có thể phải sửa."
+      },
+      {
+        "t": "Ghi lại cách mình đã làm",
+        "f": "Chưa có ai để hỏi lúc này.",
+        "x": "Lần này vẫn phải tự đoán."
+      }
+    ],
+    "S3": [
+      {
+        "t": "Hỏi nên theo kênh nào",
+        "f": "Bạn biết tin muộn hơn người khác.",
+        "x": "Phải thừa nhận mình đang thiếu thông tin."
+      },
+      {
+        "t": "Gửi lại bản tóm tắt",
+        "f": "Cuộc trao đổi không có ai ghi lại.",
+        "x": "Tốn thêm vài phút sau mỗi buổi."
+      },
+      {
+        "t": "Xác nhận trước khi làm theo",
+        "f": "Tin đến từ nguồn không chính thức.",
+        "x": "Việc của bạn chậm lại một nhịp."
+      }
+    ],
+    "C1": [
+      {
+        "t": "Thử một cam kết nhỏ",
+        "f": "Bạn đang phải kiểm tra lại liên tục.",
+        "x": "Phải nói ra điều trước nay vẫn ngầm hiểu."
+      },
+      {
+        "t": "Hỏi lại thời điểm dự kiến",
+        "f": "Một cam kết đang ảnh hưởng tới việc của bạn.",
+        "x": "Có thể bị hiểu là đang giục."
+      },
+      {
+        "t": "Chờ thêm một lần nữa",
+        "f": "Mới xảy ra một lần, chưa thành mẫu hình.",
+        "x": "Bạn vẫn phải tự gánh lần này."
+      }
+    ],
+    "C2": [
+      {
+        "t": "Nêu một ý đã chuẩn bị",
+        "f": "Bạn có quan sát và muốn góp tiếng.",
+        "x": "Ý kiến có thể bị phản biện ngay."
+      },
+      {
+        "t": "Gửi ý qua kênh riêng",
+        "f": "Nói trực tiếp chưa thuận tiện lúc này.",
+        "x": "Không có phản hồi ngay trong buổi."
+      },
+      {
+        "t": "Chưa nói lần này",
+        "f": "Bối cảnh chưa đủ an toàn để lên tiếng.",
+        "x": "Điều cần nói vẫn còn đó."
+      }
+    ],
+    "C3": [
+      {
+        "t": "Hỏi lại cho rõ trước",
+        "f": "Bạn chưa chắc mình hiểu đúng ý người kia.",
+        "x": "Cuộc trao đổi dài thêm."
+      },
+      {
+        "t": "Kể lại điều mình quan sát",
+        "f": "Bạn muốn góp ý mà sợ thành nhận xét về người.",
+        "x": "Phải tách dữ kiện khỏi cảm nhận trước khi nói."
+      },
+      {
+        "t": "Xin thời gian cho một ý",
+        "f": "Điều quan trọng chưa được đưa ra bàn.",
+        "x": "Có thể bị dồn sang buổi sau."
+      }
+    ],
+    "A1": [
+      {
+        "t": "Hỏi phần việc nối vào đâu",
+        "f": "Bạn không thấy việc mình nối vào mục tiêu nào.",
+        "x": "Câu trả lời có thể cũng chưa rõ."
+      },
+      {
+        "t": "Tìm người dùng kết quả",
+        "f": "Bạn không biết việc mình đi tới đâu.",
+        "x": "Phải lần theo vài khâu mới tới."
+      },
+      {
+        "t": "Hỏi lý do khi hướng đổi",
+        "f": "Mục tiêu vừa đổi mà chưa ai giải thích.",
+        "x": "Phải nêu ra giữa lúc nhóm đang gấp."
+      }
+    ],
+    "A2": [
+      {
+        "t": "Hẹn một mốc trao đổi tiến độ",
+        "f": "Việc dồn vào một lúc rồi lại trống.",
+        "x": "Thêm một buổi ngắn vào lịch."
+      },
+      {
+        "t": "Đặt hai lịch cạnh nhau",
+        "f": "Bên phối hợp chạy theo nhịp khác bạn.",
+        "x": "Phải chủ động đi hỏi trước."
+      },
+      {
+        "t": "Hỏi mốc bắt đầu chung",
+        "f": "Việc mới mà mỗi người khởi động một lúc.",
+        "x": "Phải hỏi trước khi rời cuộc họp."
+      }
+    ],
+    "A3": [
+      {
+        "t": "Tìm điểm chung giữa các lần",
+        "f": "Cùng một chuyện đã lặp lại vài lần.",
+        "x": "Phải nhớ lại cả những lần trước."
+      },
+      {
+        "t": "Dừng mười phút cuối ngày",
+        "f": "Ngày trôi qua mà không đọng lại gì.",
+        "x": "Lấy mất mười phút mỗi ngày."
+      },
+      {
+        "t": "Hỏi về buổi nhìn lại",
+        "f": "Dự án xong mà nhóm chưa cùng nhìn lại.",
+        "x": "Phải chờ người phụ trách xếp lịch."
+      }
+    ],
+    "A4": [
+      {
+        "t": "Chọn một điểm để cải thiện",
+        "f": "Bạn muốn làm tốt hơn mà chưa biết bắt đầu đâu.",
+        "x": "Mỗi lần chỉ nâng được một điểm."
+      },
+      {
+        "t": "Áp dụng một bài học",
+        "f": "Bạn có bài học mà chưa dùng tới.",
+        "x": "Phải chờ đúng tình huống mới thử được."
+      },
+      {
+        "t": "Hỏi điều chỉnh đã tới đâu",
+        "f": "Điều đã thống nhất mà chưa thấy ai theo dõi.",
+        "x": "Có thể bị hiểu là đang truy việc."
+      }
+    ],
+    "P": [
+      {
+        "t": "Giữ lại điều này",
+        "f": "Bạn muốn nhớ lại nó về sau.",
+        "x": "Không cần làm gì thêm."
+      },
+      {
+        "t": "Ghi điều đã giúp được",
+        "f": "Bạn muốn lặp lại được lần sau.",
+        "x": "Mất thêm một phút để viết."
+      }
+    ],
+    "GEN": [
+      {
+        "t": "Quan sát thêm một lần",
+        "f": "Chưa chắc đây là mẫu hình lặp lại.",
+        "x": "Sự mơ hồ còn kéo dài thêm."
+      },
+      {
+        "t": "Hỏi lại cho rõ trước",
+        "f": "Bạn chưa chắc mình hiểu đúng tình hình.",
+        "x": "Cuộc trao đổi dài thêm."
+      }
+    ],
+    "N": [
+      {
+        "t": "Để ngỏ thêm một thời gian",
+        "f": "Câu hỏi này cần thời gian mới rõ.",
+        "x": "Chưa có câu trả lời ngay."
+      },
+      {
+        "t": "Viết một câu hỏi muốn hiểu",
+        "f": "Bạn muốn gọi tên điều đang băn khoăn.",
+        "x": "Phải nhìn vào phần chưa rõ."
+      }
+    ]
+  }
+}

@@ -6,8 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/models/survey_models.dart';
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_theme.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/progress_track.dart';
 import '../../../core/widgets/wr_card.dart';
@@ -84,12 +84,12 @@ class EsiAnalysisScreen extends ConsumerWidget {
     final reportAsync = ref.watch(_reportForEsiProvider(reportId));
 
     return Scaffold(
-      backgroundColor: WrColors.pageBg,
+      backgroundColor: WrTokens.bgApp,
       appBar: AppBar(
-        backgroundColor: WrColors.pageBg,
+        backgroundColor: WrTokens.bgApp,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: WrColors.navy),
+          icon: Icon(Icons.arrow_back, color: WrTokens.accentNavy),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(wrKeepCompounds(l10n.esiAnalysisTitle), style: WrTextStyles.hMedium),
@@ -214,7 +214,7 @@ class _EsiAnalysisBody extends ConsumerWidget {
                 const SizedBox(height: 12),
                 Text(wrKeepCompounds(esi.toStringAsFixed(1)), style: WrTextStyles.hLarge),
                 const SizedBox(height: 8),
-                WrProgressTrack(value: esi / 5.0, color: WrColors.teal),
+                WrProgressTrack(value: esi / 5.0, color: WrTokens.accentAqua),
               ],
             ),
           ),
@@ -237,7 +237,7 @@ class _EsiAnalysisBody extends ConsumerWidget {
                       wrKeepCompounds('${l10n.esiAnalysisEnpsPromoter}: ${breakdown.promoters} · '
                       '${l10n.esiAnalysisEnpsPassive}: ${breakdown.passives} · '
                       '${l10n.esiAnalysisEnpsDetractor}: ${breakdown.detractors}'),
-                      style: WrTextStyles.body.copyWith(color: WrColors.muted),
+                      style: WrTextStyles.body.copyWith(color: WrTokens.textMuted),
                     ),
                   ],
                 ],
@@ -314,11 +314,11 @@ class _PillarCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           if (score != null)
-            WrProgressTrack(value: score! / 5.0, color: WrColors.teal)
+            WrProgressTrack(value: score! / 5.0, color: WrTokens.accentAqua)
           else
             Text(
               wrKeepCompounds(l10n.esiAnalysisNoData),
-              style: WrTextStyles.body.copyWith(color: WrColors.muted),
+              style: WrTextStyles.body.copyWith(color: WrTokens.textMuted),
             ),
         ],
       ),

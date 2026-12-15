@@ -10,8 +10,8 @@ import '../../../core/logic/survey_scoring.dart';
 import '../../../core/models/ai_personalization_models.dart';
 import '../../../core/models/survey_models.dart';
 import '../../../core/pdf/report_pdf_builder.dart';
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_theme.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/progress_track.dart';
@@ -145,9 +145,9 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
         reportAsync.valueOrNull != null && narrativesAsync.valueOrNull != null;
 
     return Scaffold(
-      backgroundColor: WrColors.pageBg,
+      backgroundColor: WrTokens.bgApp,
       appBar: AppBar(
-        backgroundColor: WrColors.pageBg,
+        backgroundColor: WrTokens.bgApp,
         elevation: 0,
         leading: IconButton(
           icon: const WrNavCircle.close(),
@@ -157,22 +157,22 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
         actions: [
           if (canExport)
             _isExporting
-                ? const Padding(
-                    padding: EdgeInsets.all(14),
+                ? Padding(
+                    padding: const EdgeInsets.all(14),
                     child: SizedBox(
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: WrColors.coral,
+                        color: WrTokens.accentCoral,
                       ),
                     ),
                   )
                 : IconButton(
                     key: const Key('report_pdf_export'),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.share_outlined,
-                      color: WrColors.navy,
+                      color: WrTokens.accentNavy,
                     ),
                     tooltip: l10n.reportPdfExport,
                     onPressed: () =>
@@ -412,19 +412,32 @@ class _ScoreLevelBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final (label, color) = switch (level) {
-      ScoreLevel.high => (l10n.reportScoreLevelHigh, WrColors.teal),
-      ScoreLevel.good => (l10n.reportScoreLevelGood, WrColors.navy),
-      ScoreLevel.warning => (l10n.reportScoreLevelWarning, WrColors.coral),
+    final (label, bg, fg) = switch (level) {
+      ScoreLevel.high => (
+        l10n.reportScoreLevelHigh,
+        WrTokens.accentAquaSoft,
+        WrTokens.accentAquaText,
+      ),
+      ScoreLevel.good => (
+        l10n.reportScoreLevelGood,
+        WrTokens.accentNavySoft,
+        WrTokens.accentNavy,
+      ),
+      ScoreLevel.warning => (
+        l10n.reportScoreLevelWarning,
+        WrTokens.accentCoralSoft,
+        WrTokens.accentCoral,
+      ),
       ScoreLevel.critical => (
         l10n.reportScoreLevelCritical,
-        WrColors.destructive,
+        WrTokens.destructive.withValues(alpha: 0.12),
+        WrTokens.destructive,
       ),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
+        color: bg,
         borderRadius: BorderRadius.circular(100),
       ),
       child: Text(
@@ -432,7 +445,7 @@ class _ScoreLevelBadge extends StatelessWidget {
         style: TextStyle(
           fontSize: 14.5,
           fontWeight: FontWeight.w700,
-          color: color,
+          color: fg,
         ),
       ),
     );
@@ -482,7 +495,7 @@ class _LayerCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          WrProgressTrack(value: score / 5.0, color: WrColors.navy),
+          WrProgressTrack(value: score / 5.0, color: WrTokens.accentNavy),
           if (_narrativeText != null) ...[
             const SizedBox(height: 10),
             Text(wrKeepCompounds(_narrativeText!), style: WrTextStyles.body),
@@ -545,20 +558,20 @@ class _BottleneckCard extends StatelessWidget {
               fontSize: 12.5,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.55,
-              color: WrColors.white.withValues(alpha: 0.6),
+              color: WrTokens.onDark.withValues(alpha: 0.7),
             ),
           ),
           const SizedBox(height: 12),
           Text(
             wrKeepCompounds(_layerLabel(report.bottleneckLayer)),
-            style: WrTextStyles.hLarge.copyWith(color: WrColors.white),
+            style: WrTextStyles.hLarge.copyWith(color: WrTokens.onDark),
           ),
           if (_narrativeText != null) ...[
             const SizedBox(height: 10),
             Text(
               wrKeepCompounds(_narrativeText!),
               style: WrTextStyles.body.copyWith(
-                color: WrColors.white.withValues(alpha: 0.8),
+                color: WrTokens.onDark.withValues(alpha: 0.85),
               ),
             ),
           ],
@@ -589,7 +602,7 @@ class _EsiCard extends StatelessWidget {
           const SizedBox(height: 12),
           Text(wrKeepCompounds(esi.toStringAsFixed(1)), style: WrTextStyles.hLarge),
           const SizedBox(height: 8),
-          WrProgressTrack(value: esi / 5.0, color: WrColors.teal),
+          WrProgressTrack(value: esi / 5.0, color: WrTokens.accentAqua),
           const SizedBox(height: 12),
           Align(
             alignment: Alignment.centerRight,
@@ -656,15 +669,12 @@ class _PremiumUpsellCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: WrColors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: WrColors.line),
+      child: WrCard(
+        padding: const EdgeInsets.all(20),
+        child: Text(wrKeepCompounds(l10n.reportPremiumUpsell), style: WrTextStyles.body),
       ),
-      child: Text(wrKeepCompounds(l10n.reportPremiumUpsell), style: WrTextStyles.body),
     );
   }
 }
@@ -704,7 +714,7 @@ class _ScaRadarPainter extends CustomPainter {
     final gridPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.8
-      ..color = WrColors.line;
+      ..color = WrTokens.borderControl;
 
     for (int level = 1; level <= 5; level++) {
       final r = level / 5.0;
@@ -724,7 +734,7 @@ class _ScaRadarPainter extends CustomPainter {
     final axisPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.8
-      ..color = WrColors.line;
+      ..color = WrTokens.borderControl;
 
     for (int i = 0; i < 3; i++) {
       final tip = axisPoint(i, 1.0);
@@ -738,13 +748,13 @@ class _ScaRadarPainter extends CustomPainter {
 
     final fillPaint = Paint()
       ..style = PaintingStyle.fill
-      ..color = WrColors.coral.withValues(alpha: 0.15);
+      ..color = WrTokens.accentCoralMotif.withValues(alpha: 0.18);
 
     final strokePaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.5
       ..strokeJoin = StrokeJoin.round
-      ..color = WrColors.coral;
+      ..color = WrTokens.accentCoralMotif;
 
     final dataPath = Path()
       ..moveTo(sP.dx, sP.dy)
@@ -758,7 +768,7 @@ class _ScaRadarPainter extends CustomPainter {
     // --- Data point circles ---
     final dotPaint = Paint()
       ..style = PaintingStyle.fill
-      ..color = WrColors.coral;
+      ..color = WrTokens.accentCoralMotif;
 
     for (final pt in [sP, cP, aP]) {
       canvas.drawCircle(pt, 5, dotPaint);
@@ -867,19 +877,19 @@ class _AiPersonalizedPremiumSection extends ConsumerWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const SizedBox(
+            SizedBox(
               width: 16,
               height: 16,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: WrColors.coral,
+                color: WrTokens.accentCoral,
               ),
             ),
             const SizedBox(width: 10),
             Text(
               wrKeepCompounds(l10n.reportAiPersonalizingLabel),
               style: WrTextStyles.body.copyWith(
-                color: WrColors.dark.withValues(alpha: 0.6),
+                color: WrTokens.textSecondary,
               ),
             ),
           ],
@@ -941,19 +951,19 @@ class _AiPersonalizedPremiumSection extends ConsumerWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const SizedBox(
+            SizedBox(
               width: 16,
               height: 16,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: WrColors.coral,
+                color: WrTokens.accentCoral,
               ),
             ),
             const SizedBox(width: 10),
             Text(
               wrKeepCompounds(l10n.reportAiPersonalizingLabel),
               style: WrTextStyles.body.copyWith(
-                color: WrColors.dark.withValues(alpha: 0.6),
+                color: WrTokens.textSecondary,
               ),
             ),
           ],
@@ -1120,19 +1130,19 @@ class ScaRadarChart extends StatelessWidget {
                       Text(
                         wrKeepCompounds(l10n.reportLayerStructure),
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
-                          color: WrColors.dark,
+                          color: WrTokens.textPrimary,
                         ),
                       ),
                       Text(
                         wrKeepCompounds(structure.toStringAsFixed(1)),
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w500,
-                          color: WrColors.coral,
+                          color: WrTokens.accentCoral,
                         ),
                       ),
                     ],
@@ -1147,18 +1157,18 @@ class ScaRadarChart extends StatelessWidget {
                     children: [
                       Text(
                         wrKeepCompounds(l10n.reportLayerCulture),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
-                          color: WrColors.dark,
+                          color: WrTokens.textPrimary,
                         ),
                       ),
                       Text(
                         wrKeepCompounds(culture.toStringAsFixed(1)),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w500,
-                          color: WrColors.coral,
+                          color: WrTokens.accentCoral,
                         ),
                       ),
                     ],
@@ -1173,18 +1183,18 @@ class ScaRadarChart extends StatelessWidget {
                     children: [
                       Text(
                         wrKeepCompounds(l10n.reportLayerActivity),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
-                          color: WrColors.dark,
+                          color: WrTokens.textPrimary,
                         ),
                       ),
                       Text(
                         wrKeepCompounds(activity.toStringAsFixed(1)),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w500,
-                          color: WrColors.coral,
+                          color: WrTokens.accentCoral,
                         ),
                       ),
                     ],

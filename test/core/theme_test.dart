@@ -1,127 +1,124 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:workreflection_mobile/core/theme/wr_colors.dart';
+import 'package:workreflection_mobile/core/theme/wr_palette.dart';
 import 'package:workreflection_mobile/core/theme/wr_theme.dart';
+import 'package:workreflection_mobile/core/theme/wr_tokens.dart';
 
 void main() {
-  group('WrColors', () {
-    test('navy is #093774', () {
-      expect(WrColors.navy, const Color(0xFF093774));
+  tearDown(() {
+    WrTokens.setBrightness(Brightness.light);
+  });
+
+  group('WrPalette', () {
+    test('light palette uses v568 tokens', () {
+      expect(WrPalette.light.bgApp, const Color(0xFFFBF3EA));
+      expect(WrPalette.light.bgCard, const Color(0xFFFFFDF9));
+      expect(WrPalette.light.bgSubtle, const Color(0xFFF4EAE0));
+      expect(WrPalette.light.textTitle, const Color(0xFF1B3563));
+      expect(WrPalette.light.textPrimary, const Color(0xFF22305A));
+      expect(WrPalette.light.textSecondary, const Color(0xFF4D5778));
+      expect(WrPalette.light.textMuted, const Color(0xFF58617F));
+      expect(WrPalette.light.ctaBg, const Color(0xFFEB8375));
+      expect(WrPalette.light.ctaFg, const Color(0xFF3D1814));
+      expect(WrPalette.light.accentAqua, const Color(0xFF85CED1));
+      expect(WrPalette.light.destructive, const Color(0xFFFF3B30));
     });
 
-    test('coral is #FF6859', () {
-      expect(WrColors.coral, const Color(0xFFFF6859));
-    });
-
-    test('teal is #15B5B0', () {
-      expect(WrColors.teal, const Color(0xFF15B5B0));
-    });
-
-    test('cream is #FFF3E6', () {
-      expect(WrColors.cream, const Color(0xFFFFF3E6));
-    });
-
-    test('dark is #2C335D', () {
-      expect(WrColors.dark, const Color(0xFF2C335D));
-    });
-
-    // Spec §01b: chữ phụ không được là xám trung tính, phải là Deep Space pha
-    // alpha (--text-2). #8A95A3 cũ là lỗi. Script Sprint 2 nâng .72 → .76.
-    test('muted is text-2 rgba(44,51,93,0.76)', () {
-      expect(WrColors.muted, const Color(0xC22C335D));
-      expect(WrColors.muted, WrColors.text2);
-    });
-
-    test('text-3 is rgba(44,51,93,0.74)', () {
-      expect(WrColors.text3, const Color(0xBD2C335D));
-    });
-
-    test('white is #FFFFFF', () {
-      expect(WrColors.white, const Color(0xFFFFFFFF));
-    });
-
-    test('destructive is #FF3B30', () {
-      expect(WrColors.destructive, const Color(0xFFFF3B30));
+    test('dark palette uses v568 dark tokens', () {
+      expect(WrPalette.dark.brightness, Brightness.dark);
+      expect(WrPalette.dark.bgApp, const Color(0xFF1B2038));
+      expect(WrPalette.dark.bgCard, const Color(0xFF252C4C));
+      expect(WrPalette.dark.textTitle, const Color(0xFFFFF3E6));
+      expect(WrPalette.dark.ctaBg, const Color(0xFFEB8375));
+      expect(WrPalette.dark.ctaFg, const Color(0xFF3D1814));
     });
   });
 
   // wrColorScheme() is a pure function — no font loading — safe to test without
   // the Flutter binding or GoogleFonts config.
   group('wrColorScheme', () {
-    test('primary color is navy', () {
-      expect(wrColorScheme().primary, WrColors.navy);
+    test('light primary/secondary/tertiary/surface follow WrPalette.light', () {
+      final scheme = wrColorScheme();
+      expect(scheme.brightness, Brightness.light);
+      expect(scheme.primary, WrPalette.light.accentNavy);
+      expect(scheme.secondary, WrPalette.light.ctaBg);
+      expect(scheme.tertiary, WrPalette.light.accentAqua);
+      expect(scheme.surface, WrPalette.light.bgCard);
     });
 
-    test('secondary color is coral', () {
-      expect(wrColorScheme().secondary, WrColors.coral);
-    });
-
-    test('tertiary color is teal', () {
-      expect(wrColorScheme().tertiary, WrColors.teal);
-    });
-
-    test('surface is white', () {
-      expect(wrColorScheme().surface, WrColors.white);
+    test('dark primary/secondary/tertiary/surface follow WrPalette.dark', () {
+      final scheme = wrColorScheme(brightness: Brightness.dark);
+      expect(scheme.brightness, Brightness.dark);
+      expect(scheme.primary, WrPalette.dark.accentNavy);
+      expect(scheme.secondary, WrPalette.dark.ctaBg);
+      expect(scheme.tertiary, WrPalette.dark.accentAqua);
+      expect(scheme.surface, WrPalette.dark.bgCard);
     });
   });
 
   group('wrTheme', () {
-    // Brand identity mới (04/8): nền toàn màn hình là xám #F4F4F6, thay nền kem
-    // #FBF9F5 cũ. Trắng thuần làm thẻ trắng chìm mất, đây là lỗi cũ đã sửa —
-    // giữ chốt để không quay lại.
-    testWidgets('scaffold background is grey, not pure white', (tester) async {
-      expect(wrTheme().scaffoldBackgroundColor, WrColors.pageBg);
-      expect(wrTheme().scaffoldBackgroundColor, const Color(0xFFF4F4F6));
+    testWidgets('scaffold background follows WrPalette light/dark', (
+      tester,
+    ) async {
+      expect(wrTheme().scaffoldBackgroundColor, WrPalette.light.bgApp);
+      expect(
+        wrTheme(brightness: Brightness.dark).scaffoldBackgroundColor,
+        WrPalette.dark.bgApp,
+      );
+      expect(wrTheme(isWatercolor: true).scaffoldBackgroundColor, Colors.transparent);
     });
   });
 
   group('WrTextStyles', () {
-    test('eyebrow is 12.5px weight 700 text-3', () {
+    test('eyebrow is 13px weight 600 textSecondary', () {
       final style = WrTextStyles.eyebrow;
-      expect(style.fontSize, 12.5);
-      expect(style.fontWeight, FontWeight.w700);
-      expect(style.color, WrColors.text3);
+      expect(style.fontSize, 13);
+      expect(style.fontWeight, FontWeight.w600);
+      expect(style.color, WrTokens.textSecondary);
     });
 
-    test('hLarge is 22px weight 700 navy', () {
+    test('hLarge is 22px weight 700 textTitle', () {
       final style = WrTextStyles.hLarge;
       expect(style.fontSize, 22);
       expect(style.fontWeight, FontWeight.w700);
-      expect(style.color, WrColors.navy);
+      expect(style.color, WrTokens.textTitle);
     });
 
-    test('hMedium is 16px weight 600 dark', () {
+    test('hMedium is 16px weight 600 textPrimary', () {
       final style = WrTextStyles.hMedium;
       expect(style.fontSize, 16);
       expect(style.fontWeight, FontWeight.w600);
-      expect(style.color, WrColors.dark);
+      expect(style.color, WrTokens.textPrimary);
     });
 
-    test('body is 15.5px height 1.5', () {
+    test('body is 15px height 1.55 textPrimary', () {
       final style = WrTextStyles.body;
-      expect(style.fontSize, 15.5);
-      expect(style.height, 1.5);
+      expect(style.fontSize, 15);
+      expect(style.height, 1.55);
+      expect(style.color, WrTokens.textPrimary);
     });
 
-    test('insightQuote is 20px italic navy height 1.45', () {
+    test('insightQuote is 17px Lora italic textTitle height 1.55', () {
       final style = WrTextStyles.insightQuote;
-      expect(style.fontSize, 20);
+      expect(style.fontFamily, 'Lora');
+      expect(style.fontSize, 17);
       expect(style.fontStyle, FontStyle.italic);
-      expect(style.color, WrColors.navy);
-      expect(style.height, 1.45);
+      expect(style.color, WrTokens.textTitle);
+      expect(style.height, 1.55);
     });
 
-    test('dateTitle is 32px weight 800 navy', () {
+    test('dateTitle is 24px Lora weight 600 textTitle', () {
       final style = WrTextStyles.dateTitle;
-      expect(style.fontSize, 32);
-      expect(style.fontWeight, FontWeight.w800);
-      expect(style.color, WrColors.navy);
+      expect(style.fontFamily, 'Lora');
+      expect(style.fontSize, 24);
+      expect(style.fontWeight, FontWeight.w600);
+      expect(style.color, WrTokens.textTitle);
     });
 
-    test('greeting is 15.5px muted', () {
+    test('greeting is 15px textSecondary', () {
       final style = WrTextStyles.greeting;
-      expect(style.fontSize, 15.5);
-      expect(style.color, WrColors.muted);
+      expect(style.fontSize, 15);
+      expect(style.color, WrTokens.textSecondary);
     });
   });
 }

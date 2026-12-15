@@ -1,0 +1,25 @@
+{
+  "_doc": "Bon buoc cua mot chu de thuc hanh.",
+  "_voice": {
+    "0": "system",
+    "1": "system"
+  },
+  "items": [
+    [
+      "Nhận diện",
+      "Quan sát một tình huống thật. Bạn để ý thấy gì?"
+    ],
+    [
+      "Phần của tôi",
+      "Điều gì thuộc quyền quyết định của bạn, điều gì thì chưa?"
+    ],
+    [
+      "Chọn một cách",
+      "Bạn đã thử cách nào, và điều gì xảy ra sau đó?"
+    ],
+    [
+      "Câu hỏi cho lần sau",
+      "Điều gì đã khác đi, và lần tới bạn muốn điều chỉnh gì?"
+    ]
+  ]
+}

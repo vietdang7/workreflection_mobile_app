@@ -23,8 +23,8 @@ import '../../../../core/l10n/wr_tr.dart';
 import '../../../../core/logic/wr_flow_error.dart';
 import '../../../../core/logic/wr_reflect_v47.dart';
 import '../../../../core/models/wr_episode.dart';
-import '../../../../core/theme/wr_colors.dart';
 import '../../../../core/theme/wr_text.dart';
+import '../../../../core/theme/wr_tokens.dart';
 import '../../../../core/widgets/eyebrow.dart';
 import '../../../../core/widgets/wr_card.dart';
 import '../../../../core/widgets/wr_paragraph.dart';
@@ -157,21 +157,21 @@ class _WrCommitScreenState extends ConsumerState<WrCommitScreen> {
           if (seen != null && seen.isNotEmpty) ...[
             Container(
               key: const Key('wr_commit_seen'),
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
-                color: WrColors.coral.withValues(alpha: 0.055),
-                borderRadius: BorderRadius.circular(18),
+                color: WrTokens.accentCoralSoft,
+                borderRadius: BorderRadius.circular(14),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  WrEyebrow(kTakeAwaySeen, color: WrColors.pillCoralText),
+                  WrEyebrow(kTakeAwaySeen, color: WrTokens.accentCoral),
                   const SizedBox(height: 6),
                   WrParagraph(
                     '“$seen”',
                     style: WrText.serifQuote(
                       fontSize: 15,
-                      color: WrColors.navy,
+                      color: WrTokens.textTitle,
                     ),
                     textAlign: TextAlign.start,
                   ),
@@ -196,35 +196,33 @@ class _WrCommitScreenState extends ConsumerState<WrCommitScreen> {
                 children: [
                   WrParagraph(
                     options[i].title,
-                    style: const TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w700,
-                      color: WrColors.navy,
-                      height: 1.42,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: WrTokens.textTitle,
+                      height: 1.4,
                     ),
                     textAlign: TextAlign.start,
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 5),
                   WrParagraph(
                     options[i].desc,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      color: WrColors.text2,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: WrTokens.textSecondary,
                       height: 1.5,
                     ),
                     textAlign: TextAlign.start,
                   ),
-                  // Mockup v47 `.rf-mentor-pick`: thẻ đang chọn nói rõ là
-                  // đã chọn, và bấm Lưu là giữ lại.
                   if (!_writing && _picked == options[i].id) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     Text(
                       wrKeepCompounds(tr('Đã chọn · lưu lại', 'Picked · save it')),
                       key: Key('wr_choice_picked_$i'),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: WrColors.coral,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: WrTokens.accentCoral,
                       ),
                     ),
                   ],
@@ -260,7 +258,7 @@ class _WrCommitScreenState extends ConsumerState<WrCommitScreen> {
             const SizedBox(height: 16),
             Text(
               wrKeepCompounds(_error!),
-              style: const TextStyle(fontSize: 14.5, color: WrColors.coral),
+              style: TextStyle(fontSize: 14.5, color: WrTokens.accentCoral),
             ),
           ],
         ],

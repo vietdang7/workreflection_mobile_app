@@ -1,11 +1,12 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/l10n/l10n_ext.dart';
-import '../../../core/theme/wr_colors.dart';
-import '../../../core/theme/wr_theme.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/pill_button.dart';
-import '../../../core/widgets/wr_card.dart';
+import '../../../core/widgets/wr_hero_header.dart';
 import '../../../core/data/seed_service.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../onboarding/onboarding_state.dart' show onboardingCheckinProvider;
@@ -169,20 +170,20 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     return InputDecoration(
       labelText: label,
       filled: true,
-      fillColor: WrColors.pageBg,
-      prefixIcon: Icon(icon, size: 20, color: WrColors.text3),
+      fillColor: WrTokens.bgSubtle,
+      prefixIcon: Icon(icon, size: 20, color: WrTokens.textMuted),
       suffixIcon: suffixIcon,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-      labelStyle: const TextStyle(color: WrColors.text2, fontSize: 15.5),
-      floatingLabelStyle: const TextStyle(
-        color: WrColors.navy,
+      labelStyle: TextStyle(color: WrTokens.textSecondary, fontSize: 15),
+      floatingLabelStyle: TextStyle(
+        color: WrTokens.accentNavy,
         fontWeight: FontWeight.w600,
       ),
-      border: border(WrColors.line, 1),
-      enabledBorder: border(WrColors.line, 1),
-      focusedBorder: border(WrColors.navy, 1.6),
-      errorBorder: border(WrColors.destructive, 1),
-      focusedErrorBorder: border(WrColors.destructive, 1.6),
+      border: border(WrTokens.borderControl, 1),
+      enabledBorder: border(WrTokens.borderControl, 1),
+      focusedBorder: border(WrTokens.accentNavy, 1.6),
+      errorBorder: border(WrTokens.destructive, 1),
+      focusedErrorBorder: border(WrTokens.destructive, 1.6),
     );
   }
 
@@ -191,258 +192,346 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final l10n = context.l10n;
 
     return Scaffold(
-      backgroundColor: WrColors.pageBg,
-      body: SafeArea(
-        // Khối đăng nhập/đăng ký canh giữa theo chiều dọc thay vì dồn lên đỉnh
-        // rồi bỏ trống nửa dưới màn hình. [LayoutBuilder] + `minHeight` giữ
-        // được cả hai: canh giữa khi còn chỗ, cuộn được khi bàn phím bật lên.
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: constraints.maxHeight - 48,
-                ),
-                child: Center(
+      backgroundColor: WrTokens.bgApp,
+      body: Stack(
+        children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: MediaQuery.sizeOf(context).height * 0.72,
+            child: WrHeroBackdrop(
+              asset: WrHeroArt.authAsset,
+              alignment: const Alignment(0, -0.35),
+              overlay: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  WrTokens.bgApp.withValues(alpha: 0.04),
+                  WrTokens.bgApp.withValues(alpha: 0.12),
+                  WrTokens.bgApp.withValues(alpha: 0.65),
+                  WrTokens.bgApp,
+                ],
+                stops: const [0, 0.45, 0.80, 1],
+              ),
+            ),
+          ),
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
                   child: ConstrainedBox(
-                    // Trên máy tablet/màn rộng, form kéo hết bề ngang sẽ loãng.
-                    constraints: const BoxConstraints(maxWidth: 420),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const Center(child: WrLogo(width: 240)),
-                          const SizedBox(height: 22),
-                          Text(
-                            wrKeepCompounds(_isLogin
-                                ? l10n.authLoginTitle
-                                : l10n.authRegisterTitle),
-                            textAlign: TextAlign.center,
-                            style: WrTextStyles.hLarge.copyWith(fontSize: 26),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            wrKeepCompounds(_isLogin
-                                ? l10n.authLoginSubtitle
-                                : l10n.authRegisterSubtitle),
-                            textAlign: TextAlign.center,
-                            style: WrTextStyles.body.copyWith(
-                              fontSize: 14.5,
-                              color: WrColors.text2,
-                            ),
-                          ),
-                          const SizedBox(height: 22),
-
-                          WrCardMinimal(
-                            padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                // Name field (register only)
-                                if (!_isLogin) ...[
-                                  TextFormField(
-                                    controller: _nameCtrl,
-                                    textInputAction: TextInputAction.next,
-                                    decoration: _fieldDecoration(
-                                      label: l10n.authNameLabel,
-                                      icon: Icons.person_outline,
-                                    ),
-                                    validator: (v) =>
-                                        (v == null || v.trim().isEmpty)
-                                        ? l10n.authValidatorName
-                                        : null,
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight - 38,
+                    ),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 420),
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const Align(
+                                alignment: Alignment.centerLeft,
+                                child: WrLogo(width: 205),
+                              ),
+                              const SizedBox(height: 28),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(22),
+                                child: BackdropFilter(
+                                  filter: ImageFilter.blur(
+                                    sigmaX: 12,
+                                    sigmaY: 12,
                                   ),
-                                  const SizedBox(height: 14),
-                                ],
-
-                                // Email field
-                                TextFormField(
-                                  controller: _emailCtrl,
-                                  keyboardType: TextInputType.emailAddress,
-                                  textInputAction: TextInputAction.next,
-                                  decoration: _fieldDecoration(
-                                    label: l10n.authEmailLabel,
-                                    icon: Icons.mail_outline,
-                                  ),
-                                  validator: (v) {
-                                    if (v == null || v.trim().isEmpty) {
-                                      return l10n.authValidatorEmail;
-                                    }
-                                    if (!v.trim().contains('@')) {
-                                      return l10n.authValidatorEmailFormat;
-                                    }
-                                    return null;
-                                  },
-                                ),
-                                const SizedBox(height: 14),
-
-                                // Password field
-                                TextFormField(
-                                  controller: _passwordCtrl,
-                                  obscureText: _obscurePassword,
-                                  textInputAction: TextInputAction.done,
-                                  onFieldSubmitted: (_) {
-                                    if (!_isLoading) _submit();
-                                  },
-                                  decoration: _fieldDecoration(
-                                    label: l10n.authPasswordLabel,
-                                    icon: Icons.lock_outline,
-                                    suffixIcon: IconButton(
-                                      key: const Key('auth_password_toggle'),
-                                      icon: Icon(
-                                        _obscurePassword
-                                            ? Icons.visibility_outlined
-                                            : Icons.visibility_off_outlined,
-                                        size: 20,
-                                        color: WrColors.text3,
-                                      ),
-                                      tooltip: _obscurePassword
-                                          ? l10n.authPasswordShow
-                                          : l10n.authPasswordHide,
-                                      onPressed: () => setState(
-                                        () => _obscurePassword =
-                                            !_obscurePassword,
-                                      ),
-                                    ),
-                                  ),
-                                  validator: (v) {
-                                    if (v == null || v.isEmpty) {
-                                      return l10n.authValidatorPassword;
-                                    }
-                                    if (v.length < 6) {
-                                      return l10n
-                                          .authValidatorPasswordMinLength;
-                                    }
-                                    return null;
-                                  },
-                                ),
-
-                                // Forgot password link (login mode only)
-                                if (_isLogin)
-                                  Align(
-                                    alignment: Alignment.centerRight,
-                                    child: TextButton(
-                                      key: const Key(
-                                        'auth_forgot_password_btn',
-                                      ),
-                                      style: TextButton.styleFrom(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 8,
-                                        ),
-                                        minimumSize: const Size(0, 36),
-                                        tapTargetSize:
-                                            MaterialTapTargetSize.shrinkWrap,
-                                      ),
-                                      onPressed: () =>
-                                          _showForgotPasswordDialog(context),
-                                      child: Text(
-                                        wrKeepCompounds(l10n.authForgotPassword),
-                                        style: const TextStyle(
-                                          color: WrColors.coral,
-                                          fontSize: 14.5,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-
-                                // Inline error
-                                if (_errorMessage != null) ...[
-                                  SizedBox(height: _isLogin ? 8 : 16),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 10,
-                                    ),
+                                  child: Container(
                                     decoration: BoxDecoration(
-                                      color: WrColors.destructive.withValues(
-                                        alpha: 0.08,
+                                      color: WrTokens.authGlass,
+                                      borderRadius: BorderRadius.circular(22),
+                                      border: Border.all(
+                                        color: WrTokens.borderControl,
                                       ),
-                                      borderRadius: BorderRadius.circular(12),
+                                      boxShadow: WrTokens.shadowCard,
                                     ),
-                                    child: Row(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      20,
+                                      22,
+                                      20,
+                                      22,
+                                    ),
+                                    child: Column(
                                       crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+                                          CrossAxisAlignment.stretch,
                                       children: [
-                                        const Icon(
-                                          Icons.error_outline,
-                                          size: 18,
-                                          color: WrColors.destructive,
+                                        Text(
+                                          wrKeepCompounds(
+                                            _isLogin
+                                                ? l10n.authLoginTitle
+                                                : l10n.authRegisterTitle,
+                                          ),
+                                          style: TextStyle(
+                                            fontFamily: 'Lora',
+                                            fontSize: 24,
+                                            fontWeight: FontWeight.w600,
+                                            color: WrTokens.textTitle,
+                                            height: 1.32,
+                                          ),
                                         ),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: Text(
-                                            wrKeepCompounds(_errorMessage!),
-                                            style: const TextStyle(
-                                              color: WrColors.destructive,
-                                              fontSize: 14.5,
-                                              height: 1.35,
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          wrKeepCompounds(
+                                            _isLogin
+                                                ? l10n.authLoginSubtitle
+                                                : l10n.authRegisterSubtitle,
+                                          ),
+                                          style: TextStyle(
+                                            fontSize: 14.5,
+                                            color: WrTokens.textSecondary,
+                                            height: 1.5,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 18),
+                                        // Name field (register only)
+                                        if (!_isLogin) ...[
+                                          TextFormField(
+                                            controller: _nameCtrl,
+                                            textInputAction:
+                                                TextInputAction.next,
+                                            decoration: _fieldDecoration(
+                                              label: l10n.authNameLabel,
+                                              icon: Icons.person_outline,
+                                            ),
+                                            validator: (v) =>
+                                                (v == null || v.trim().isEmpty)
+                                                ? l10n.authValidatorName
+                                                : null,
+                                          ),
+                                          const SizedBox(height: 12),
+                                        ],
+
+                                        // Email field
+                                        TextFormField(
+                                          controller: _emailCtrl,
+                                          keyboardType:
+                                              TextInputType.emailAddress,
+                                          textInputAction: TextInputAction.next,
+                                          decoration: _fieldDecoration(
+                                            label: l10n.authEmailLabel,
+                                            icon: Icons.mail_outline,
+                                          ),
+                                          validator: (v) {
+                                            if (v == null || v.trim().isEmpty) {
+                                              return l10n.authValidatorEmail;
+                                            }
+                                            if (!v.trim().contains('@')) {
+                                              return l10n
+                                                  .authValidatorEmailFormat;
+                                            }
+                                            return null;
+                                          },
+                                        ),
+                                        const SizedBox(height: 12),
+
+                                        // Password field
+                                        TextFormField(
+                                          controller: _passwordCtrl,
+                                          obscureText: _obscurePassword,
+                                          textInputAction: TextInputAction.done,
+                                          onFieldSubmitted: (_) {
+                                            if (!_isLoading) _submit();
+                                          },
+                                          decoration: _fieldDecoration(
+                                            label: l10n.authPasswordLabel,
+                                            icon: Icons.lock_outline,
+                                            suffixIcon: IconButton(
+                                              key: const Key(
+                                                'auth_password_toggle',
+                                              ),
+                                              icon: Icon(
+                                                _obscurePassword
+                                                    ? Icons.visibility_outlined
+                                                    : Icons
+                                                          .visibility_off_outlined,
+                                                size: 20,
+                                                color: WrTokens.textMuted,
+                                              ),
+                                              tooltip: _obscurePassword
+                                                  ? l10n.authPasswordShow
+                                                  : l10n.authPasswordHide,
+                                              onPressed: () => setState(
+                                                () => _obscurePassword =
+                                                    !_obscurePassword,
+                                              ),
                                             ),
                                           ),
+                                          validator: (v) {
+                                            if (v == null || v.isEmpty) {
+                                              return l10n.authValidatorPassword;
+                                            }
+                                            if (v.length < 6) {
+                                              return l10n
+                                                  .authValidatorPasswordMinLength;
+                                            }
+                                            return null;
+                                          },
+                                        ),
+
+                                        // Forgot password link (login mode only)
+                                        if (_isLogin)
+                                          Align(
+                                            alignment: Alignment.centerRight,
+                                            child: TextButton(
+                                              key: const Key(
+                                                'auth_forgot_password_btn',
+                                              ),
+                                              style: TextButton.styleFrom(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 8,
+                                                    ),
+                                                minimumSize: const Size(0, 36),
+                                                tapTargetSize:
+                                                    MaterialTapTargetSize
+                                                        .shrinkWrap,
+                                              ),
+                                              onPressed: () =>
+                                                  _showForgotPasswordDialog(
+                                                    context,
+                                                  ),
+                                              child: Text(
+                                                wrKeepCompounds(
+                                                  l10n.authForgotPassword,
+                                                ),
+                                                style: TextStyle(
+                                                  color: WrTokens.accentCoral,
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+
+                                        // Inline error
+                                        if (_errorMessage != null) ...[
+                                          SizedBox(height: _isLogin ? 8 : 16),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 12,
+                                              vertical: 10,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: WrTokens.destructive
+                                                  .withValues(alpha: 0.1),
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                            ),
+                                            child: Row(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Icon(
+                                                  Icons.error_outline,
+                                                  size: 18,
+                                                  color: WrTokens.destructive,
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Expanded(
+                                                  child: Text(
+                                                    wrKeepCompounds(
+                                                      _errorMessage!,
+                                                    ),
+                                                    style: TextStyle(
+                                                      color:
+                                                          WrTokens.destructive,
+                                                      fontSize: 14.5,
+                                                      height: 1.35,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+
+                                        SizedBox(
+                                          height:
+                                              _isLogin && _errorMessage == null
+                                              ? 12
+                                              : 20,
+                                        ),
+
+                                        // Submit button
+                                        WrPillButton(
+                                          label: _isLogin
+                                              ? l10n.authLoginBtn
+                                              : l10n.authRegisterBtn,
+                                          onPressed: _isLoading
+                                              ? null
+                                              : _submit,
+                                          variant: WrPillVariant.coral,
+                                          isLoading: _isLoading,
                                         ),
                                       ],
                                     ),
                                   ),
-                                ],
-
-                                SizedBox(
-                                  height: _isLogin && _errorMessage == null
-                                      ? 12
-                                      : 20,
-                                ),
-
-                                // Submit button
-                                WrPillButton(
-                                  label: _isLogin
-                                      ? l10n.authLoginBtn
-                                      : l10n.authRegisterBtn,
-                                  onPressed: _isLoading ? null : _submit,
-                                  variant: WrPillVariant.coral,
-                                  isLoading: _isLoading,
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          const SizedBox(height: 10),
-
-                          // Mode switch link
-                          Center(
-                            child: TextButton(
-                              onPressed: () {
-                                setState(() {
-                                  _isLogin = !_isLogin;
-                                  _errorMessage = null;
-                                });
-                              },
-                              child: Text(
-                                wrKeepCompounds(_isLogin
-                                    ? l10n.authSwitchToRegister
-                                    : l10n.authSwitchToLogin),
-                                style: const TextStyle(
-                                  color: WrColors.coral,
-                                  fontSize: 15.5,
-                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
-                            ),
+
+                              const SizedBox(height: 12),
+
+                              // Mode switch card
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: WrTokens.authGlassSoft,
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(
+                                    color: WrTokens.borderControl,
+                                  ),
+                                ),
+                                child: TextButton(
+                                  onPressed: () {
+                                    setState(() {
+                                      _isLogin = !_isLogin;
+                                      _errorMessage = null;
+                                    });
+                                  },
+                                  style: TextButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 14,
+                                      horizontal: 16,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    wrKeepCompounds(
+                                      _isLogin
+                                          ? l10n.authSwitchToRegister
+                                          : l10n.authSwitchToLogin,
+                                    ),
+                                    style: TextStyle(
+                                      color: WrTokens.accentNavy,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              // Đăng nhập Google tạm gỡ khỏi UI (chưa xử lý
+                              // deep-link OAuth). authRepository.signInWithGoogle()
+                              // vẫn giữ nguyên để bật lại sau.
+                            ],
                           ),
-                          // Đăng nhập Google tạm gỡ khỏi UI (chưa xử lý
-                          // deep-link OAuth). authRepository.signInWithGoogle()
-                          // vẫn giữ nguyên để bật lại sau.
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ),
-            );
-          },
-        ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -509,7 +598,7 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
           onPressed: _submit,
           child: Text(
             wrKeepCompounds(l10n.authForgotPasswordSubmit),
-            style: const TextStyle(color: WrColors.coral),
+            style: TextStyle(color: WrTokens.accentCoral),
           ),
         ),
       ],

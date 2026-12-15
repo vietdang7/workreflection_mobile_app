@@ -20,11 +20,13 @@ import '../../../core/logic/wr_career_memory_rules.dart' show kMilestoneBehavior
 import '../../../core/logic/wr_chapters.dart';
 import '../../../core/logic/wr_entitlement.dart';
 import '../../../core/models/wr_content.dart';
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_text.dart';
+import '../../../core/theme/wr_tokens.dart';
+import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/wr_card.dart';
 import '../../../core/widgets/wr_detail_scaffold.dart';
 import '../../../core/widgets/wr_hero_header.dart';
+import '../../../core/widgets/wr_motif.dart';
 import '../../../core/widgets/wr_paragraph.dart';
 import '../wr_providers.dart';
 
@@ -138,6 +140,7 @@ class _WrChapterReadScreenState extends ConsumerState<WrChapterReadScreen> {
     if (chapters.isEmpty) {
       return WrDetailScaffold(
         art: WrHeroArt.understand,
+        backLabel: tr('Hành trình', 'Journey'),
         eyebrow: tr('Diễn giải', 'Reading'),
         title: tr('Chưa có chặng nào', 'No chapter yet'),
         children: [
@@ -165,6 +168,7 @@ class _WrChapterReadScreenState extends ConsumerState<WrChapterReadScreen> {
 
     return WrDetailScaffold(
       art: WrHeroArt.understand,
+      backLabel: tr('Hành trình', 'Journey'),
       eyebrow: chapter.label,
       title: chapter.range,
       children: premium ? _read(chapter) : _locked(chapter),
@@ -186,70 +190,88 @@ class _WrChapterReadScreenState extends ConsumerState<WrChapterReadScreen> {
       style: _para,
     ),
     const SizedBox(height: 16),
-    WrCardNavy(
+    WrCard(
       key: const Key('wr_chapter_read_locked'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: EdgeInsets.zero,
+      child: Stack(
         children: [
-          Row(
-            children: [
-              const Icon(Icons.auto_awesome, color: WrColors.coral, size: 16),
-              const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: WrColors.coral,
-                  borderRadius: BorderRadius.circular(12),
+          const WrMotif(kind: WrMotifKind.arcs, small: true),
+          Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.auto_awesome,
+                      color: WrTokens.accentCoral,
+                      size: 16,
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: WrTokens.ctaBg,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        'Premium',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: WrTokens.ctaFg,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                child: const Text(
-                  'Premium',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: WrColors.navy,
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.only(right: 48),
+                  child: Text(
+                    wrKeepCompounds(
+                      tr(
+                        'Mở khoá bản đọc theo chặng',
+                        'Unlock the chapter reading',
+                      ),
+                    ),
+                    style: TextStyle(
+                      fontFamily: 'Lora',
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      color: WrTokens.textTitle,
+                      height: 1.35,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            wrKeepCompounds(tr('Mở khoá bản đọc theo chặng', 'Unlock the chapter reading')),
-            style: const TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-              color: WrColors.cream,
-            ),
-          ),
-          const SizedBox(height: 7),
-          Text(
-            wrKeepCompounds(tr(
-              'Phần “đã thôi lặp lại” chỉ xuất hiện khi có từ hai chặng trở lên. '
-                  'Đây là thứ chỉ thời gian mới tạo ra được.',
-              'The “no longer repeating” part only appears once there are two '
-                  'chapters or more. It is something only time can create.',
-            )),
-            style: TextStyle(
-              fontSize: 13.5,
-              color: WrColors.cream.withValues(alpha: 0.72),
-              height: 1.6,
-            ),
-          ),
-          const SizedBox(height: 13),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              key: const Key('wr_chapter_read_unlock'),
-              onPressed: () => context.push('/wr/paywall?trigger=sca_deep'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: WrColors.coral,
-                foregroundColor: WrColors.navy,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                const SizedBox(height: 7),
+                Text(
+                  wrKeepCompounds(
+                    tr(
+                      'Phần “đã thôi lặp lại” chỉ xuất hiện khi có từ hai chặng trở lên. '
+                          'Đây là thứ chỉ thời gian mới tạo ra được.',
+                      'The “no longer repeating” part only appears once there are two '
+                          'chapters or more. It is something only time can create.',
+                    ),
+                  ),
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: WrTokens.textSecondary,
+                    height: 1.55,
+                  ),
                 ),
-              ),
-              child: Text(wrKeepCompounds(tr('Mở khoá', 'Unlock'))),
+                const SizedBox(height: 14),
+                WrPillButton(
+                  key: const Key('wr_chapter_read_unlock'),
+                  label: tr('Mở khoá', 'Unlock'),
+                  variant: WrPillVariant.coral,
+                  onPressed: () => context.push('/wr/paywall?trigger=sca_deep'),
+                ),
+              ],
             ),
           ),
         ],
@@ -263,7 +285,7 @@ class _WrChapterReadScreenState extends ConsumerState<WrChapterReadScreen> {
         _ChapterGroupTile(
           key: const Key('wr_chapter_rose'),
           label: tr('MỚI NỔI LÊN', 'NEWLY SURFACED'),
-          color: WrColors.pillCoralText,
+          color: WrTokens.accentCoral,
           title: r.title,
           detail: r.previousCount == null
               ? tr('${r.count} lần trong chặng này', '${r.count} times in this chapter')
@@ -276,7 +298,7 @@ class _WrChapterReadScreenState extends ConsumerState<WrChapterReadScreen> {
         _ChapterGroupTile(
           key: const Key('wr_chapter_faded'),
           label: tr('ĐÃ THÔI LẶP LẠI', 'NO LONGER REPEATING'),
-          color: WrColors.pillTealText,
+          color: WrTokens.accentAquaText,
           title: f.title,
           detail: tr(
             '${f.count} lần, chặng trước ${f.previousCount} lần',
@@ -287,7 +309,7 @@ class _WrChapterReadScreenState extends ConsumerState<WrChapterReadScreen> {
         _ChapterGroupTile(
           key: const Key('wr_chapter_steady'),
           label: tr('VẪN VẬY', 'STILL THE SAME'),
-          color: WrColors.text3,
+          color: WrTokens.textMuted,
           title: s.title,
           detail: tr(
             '${s.count} lần, không đổi nhiều',
@@ -304,7 +326,7 @@ class _WrChapterReadScreenState extends ConsumerState<WrChapterReadScreen> {
           '${c.entries} look-backs in this chapter',
         )),
         key: const Key('wr_chapter_entries'),
-        style: const TextStyle(fontSize: 13, color: WrColors.text3),
+        style: TextStyle(fontSize: 13, color: WrTokens.textMuted),
       ),
       const SizedBox(height: 11),
       WrParagraph(c.lead, textAlign: TextAlign.start, style: _lead),
@@ -316,7 +338,7 @@ class _WrChapterReadScreenState extends ConsumerState<WrChapterReadScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (var i = 0; i < blocks.length; i++) ...[
-                if (i > 0) const Divider(height: 1, color: WrColors.lineSoft),
+                if (i > 0) Divider(height: 1, color: WrTokens.divider),
                 blocks[i],
               ],
             ],
@@ -332,19 +354,19 @@ class _WrChapterReadScreenState extends ConsumerState<WrChapterReadScreen> {
             key: const Key('wr_chapter_answer_saved'),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: WrColors.teal.withValues(alpha: 0.07),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: WrColors.teal.withValues(alpha: 0.22)),
+              color: WrTokens.accentAquaSoft,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: WrTokens.borderControl),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   wrKeepCompounds(tr('ĐÃ GHI VÀO HÀNH TRÌNH', 'SAVED TO YOUR JOURNEY')),
-                  style: const TextStyle(
-                    fontSize: 11.5,
+                  style: TextStyle(
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w700,
-                    color: WrColors.pillTealText,
+                    color: WrTokens.accentAquaText,
                     letterSpacing: 0.6,
                   ),
                 ),
@@ -378,17 +400,17 @@ class _WrChapterReadScreenState extends ConsumerState<WrChapterReadScreen> {
               children: [
                 Text(
                   wrKeepCompounds(tr('MỘT CÂU HỎI CHO BẠN', 'A QUESTION FOR YOU')),
-                  style: const TextStyle(
-                    fontSize: 11.5,
+                  style: TextStyle(
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w700,
-                    color: WrColors.pillTealText,
+                    color: WrTokens.accentAquaText,
                     letterSpacing: 0.6,
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   wrKeepCompounds(ask),
-                  style: WrText.serifQuote(fontSize: 15.5, color: WrColors.navy),
+                  style: WrText.serifQuote(fontSize: 15.5, color: WrTokens.textTitle),
                 ),
                 const SizedBox(height: 13),
                 Row(
@@ -419,9 +441,9 @@ class _WrChapterReadScreenState extends ConsumerState<WrChapterReadScreen> {
                   Text(
                     wrKeepCompounds(e),
                     key: const Key('wr_chapter_answer_error'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13.5,
-                      color: WrColors.pillCoralText,
+                      color: WrTokens.destructive,
                     ),
                   ),
                 ],
@@ -433,13 +455,14 @@ class _WrChapterReadScreenState extends ConsumerState<WrChapterReadScreen> {
   }
 }
 
-const _lead = TextStyle(
+TextStyle get _lead => TextStyle(
   fontSize: 16,
   fontWeight: FontWeight.w600,
-  color: WrColors.navy,
+  color: WrTokens.textTitle,
   height: 1.55,
 );
-const _para = TextStyle(fontSize: 14.5, color: WrColors.muted, height: 1.65);
+TextStyle get _para =>
+    TextStyle(fontSize: 15, color: WrTokens.textSecondary, height: 1.55);
 
 class _AnswerButton extends StatelessWidget {
   const _AnswerButton({super.key, required this.label, required this.onTap});
@@ -452,15 +475,18 @@ class _AnswerButton extends StatelessWidget {
     return OutlinedButton(
       onPressed: onTap,
       style: OutlinedButton.styleFrom(
-        side: const BorderSide(color: Color(0x40093774), width: 1.5),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        backgroundColor: WrTokens.bgSubtle,
+        foregroundColor: WrTokens.textPrimary,
+        minimumSize: const Size(0, 44),
+        side: BorderSide(color: WrTokens.borderControl),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       child: Text(
         wrKeepCompounds(label),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 13,
-          fontWeight: FontWeight.w700,
-          color: WrColors.navy,
+          fontWeight: FontWeight.w600,
+          color: WrTokens.textPrimary,
         ),
       ),
     );
@@ -491,7 +517,7 @@ class _ChapterGroupTile extends StatelessWidget {
           Text(
             wrKeepCompounds(label),
             style: TextStyle(
-              fontSize: 11.5,
+              fontSize: 12,
               fontWeight: FontWeight.w700,
               color: color,
               letterSpacing: 0.6,
@@ -500,17 +526,18 @@ class _ChapterGroupTile extends StatelessWidget {
           const SizedBox(height: 5),
           Text(
             wrKeepCompounds(title),
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: WrColors.navy,
+            style: TextStyle(
+              fontFamily: 'Lora',
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: WrTokens.textTitle,
               height: 1.4,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             wrKeepCompounds(detail),
-            style: const TextStyle(fontSize: 12.5, color: WrColors.text3),
+            style: TextStyle(fontSize: 13, color: WrTokens.textMuted),
           ),
         ],
       ),

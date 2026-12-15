@@ -5,8 +5,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/logic/profile_options.dart';
 import '../../../core/models/survey_models.dart';
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_theme.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../core/data/wr_repository.dart';
@@ -119,9 +119,9 @@ class _SurveyIntroScreenState extends ConsumerState<SurveyIntroScreen> {
     }
 
     return Scaffold(
-      backgroundColor: WrColors.pageBg,
+      backgroundColor: WrTokens.bgApp,
       appBar: AppBar(
-        backgroundColor: WrColors.pageBg,
+        backgroundColor: WrTokens.bgApp,
         elevation: 0,
         leading: IconButton(
           icon: const WrNavCircle.close(),
@@ -130,8 +130,8 @@ class _SurveyIntroScreenState extends ConsumerState<SurveyIntroScreen> {
       ),
       body: SafeArea(
         child: ccAsync.isLoading
-            ? const Center(
-                child: CircularProgressIndicator(color: WrColors.coral),
+            ? Center(
+                child: CircularProgressIndicator(color: WrTokens.accentCoral),
               )
             : SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -275,8 +275,8 @@ class _BadgeChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: isPremium
-            ? WrColors.teal.withValues(alpha: 0.12)
-            : WrColors.navy.withValues(alpha: 0.08),
+            ? WrTokens.accentAquaSoft
+            : WrTokens.accentNavySoft,
         borderRadius: BorderRadius.circular(100),
       ),
       child: Text(
@@ -284,7 +284,7 @@ class _BadgeChip extends StatelessWidget {
         style: TextStyle(
           fontSize: 12.5,
           fontWeight: FontWeight.w700,
-          color: isPremium ? WrColors.pillTealText : WrColors.navy,
+          color: isPremium ? WrTokens.accentAquaText : WrTokens.accentNavy,
           letterSpacing: 0.5,
         ),
       ),
@@ -315,31 +315,33 @@ class _DropdownField<T> extends StatelessWidget {
         Text(
           wrKeepCompounds(label),
           style: WrTextStyles.body.copyWith(
-            color: WrColors.muted,
+            color: WrTokens.textMuted,
             fontSize: 13.5,
           ),
         ),
         const SizedBox(height: 6),
         Container(
           decoration: BoxDecoration(
-            border: Border.all(color: WrColors.navy.withValues(alpha: 0.15)),
-            borderRadius: BorderRadius.circular(12),
+            color: WrTokens.bgSubtle,
+            border: Border.all(color: WrTokens.borderControl),
+            borderRadius: BorderRadius.circular(14),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<T>(
               isExpanded: true,
+              dropdownColor: WrTokens.bgCard,
               value: value,
               hint: Text(
                 wrKeepCompounds(hint),
-                style: WrTextStyles.body.copyWith(color: WrColors.muted),
+                style: WrTextStyles.body.copyWith(color: WrTokens.textMuted),
               ),
               items: items,
               onChanged: onChanged,
               style: WrTextStyles.body,
-              icon: const Icon(
+              icon: Icon(
                 Icons.keyboard_arrow_down,
-                color: WrColors.muted,
+                color: WrTokens.textMuted,
               ),
             ),
           ),

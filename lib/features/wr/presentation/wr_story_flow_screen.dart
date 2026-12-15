@@ -8,7 +8,8 @@ import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_career_profile.dart';
 import '../../../core/models/wr_content.dart';
 import '../../../core/models/wr_intelligence.dart';
-import '../../../core/theme/wr_colors.dart';
+import '../../../core/theme/wr_tokens.dart';
+import '../../../core/widgets/pill_button.dart';
 import '../wr_providers.dart';
 import '../../../core/widgets/wr_paragraph.dart';
 import 'package:workreflection_mobile/core/widgets/wr_back_circle.dart';
@@ -199,7 +200,7 @@ class _WrStoryFlowScreenState extends ConsumerState<WrStoryFlowScreen> {
     }
 
     return Scaffold(
-      backgroundColor: WrColors.pageBg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [
@@ -224,16 +225,16 @@ class _WrStoryFlowScreenState extends ConsumerState<WrStoryFlowScreen> {
                       children: [
                         LinearProgressIndicator(
                           value: _progress,
-                          backgroundColor: WrColors.line,
-                          color: WrColors.navy,
-                          minHeight: 3,
+                          backgroundColor: WrTokens.bgSubtle,
+                          color: WrTokens.accentAquaText,
+                          minHeight: 4,
                         ),
                         const SizedBox(height: 4),
                         Text(
                           wrKeepCompounds(_phaseLabel),
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            color: WrColors.text3,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: WrTokens.textMuted,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -317,28 +318,18 @@ class _PhaseStory extends StatelessWidget {
       children: [
         Text(
           wrKeepCompounds('"${story.storyContent}"'),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
             fontStyle: FontStyle.italic,
-            color: WrColors.dark,
+            color: WrTokens.textPrimary,
             height: 1.7,
           ),
         ),
         const SizedBox(height: 32),
-        ElevatedButton(
+        WrPillButton(
+          label: tr('Tôi cũng từng như vậy', 'I have been there too'),
+          variant: WrPillVariant.coral,
           onPressed: onResonates,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: WrColors.navy,
-            foregroundColor: WrColors.white,
-            minimumSize: const Size.fromHeight(48),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
-          child: Text(
-            wrKeepCompounds(tr('Tôi cũng từng như vậy', 'I have been there too')),
-            style: TextStyle(fontWeight: FontWeight.w600),
-          ),
         ),
         const SizedBox(height: 12),
         TextButton(
@@ -348,7 +339,7 @@ class _PhaseStory extends StatelessWidget {
               'Câu chuyện này không quen với tôi',
               'This story is not familiar to me',
             )),
-            style: TextStyle(color: WrColors.muted),
+            style: TextStyle(color: WrTokens.textSecondary),
           ),
         ),
       ],
@@ -369,10 +360,10 @@ class _PhaseAha extends StatelessWidget {
         if (story.ahaMessage != null)
           WrParagraph(
             story.ahaMessage!,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w700,
-              color: WrColors.dark,
+              color: WrTokens.textTitle,
               height: 1.5,
             ),
           ),
@@ -381,37 +372,27 @@ class _PhaseAha extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              border: const Border(
-                left: BorderSide(color: WrColors.coral, width: 3),
+              border: Border(
+                left: BorderSide(color: WrTokens.accentCoralMotif, width: 3),
               ),
-              color: WrColors.navy.withValues(alpha: 0.04),
-              borderRadius: BorderRadius.circular(8),
+              color: WrTokens.accentCoralSoft,
+              borderRadius: BorderRadius.circular(14),
             ),
             child: WrParagraph(
               story.selfReflection!,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15.5,
-                color: WrColors.muted,
+                color: WrTokens.textSecondary,
                 height: 1.6,
               ),
             ),
           ),
         ],
         const SizedBox(height: 32),
-        ElevatedButton(
+        WrPillButton(
+          label: tr('Tiếp tục', 'Continue'),
+          variant: WrPillVariant.coral,
           onPressed: onContinue,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: WrColors.navy,
-            foregroundColor: WrColors.white,
-            minimumSize: const Size.fromHeight(48),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
-          child: Text(
-            wrKeepCompounds(tr('Tiếp tục', 'Continue')),
-            style: TextStyle(fontWeight: FontWeight.w600),
-          ),
         ),
       ],
     );
@@ -435,7 +416,7 @@ class _PhaseConfidence extends StatelessWidget {
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w700,
-            color: WrColors.dark,
+            color: WrTokens.textTitle,
             height: 1.4,
           ),
         ),
@@ -471,16 +452,16 @@ class _ConfidenceOption extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: WrColors.white,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0x1A2C335D)),
+          color: WrTokens.bgCard,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: WrTokens.borderControl),
         ),
         child: Text(
           wrKeepCompounds(label),
-          style: const TextStyle(
-            fontSize: 16.5,
+          style: TextStyle(
+            fontSize: 16,
             fontWeight: FontWeight.w500,
-            color: WrColors.dark,
+            color: WrTokens.textPrimary,
           ),
         ),
       ),
@@ -525,10 +506,10 @@ class _PhaseReflectionState extends State<_PhaseReflection> {
         WrParagraph(
           question,
           textAlign: TextAlign.start,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w700,
-            color: WrColors.dark,
+            color: WrTokens.textTitle,
             height: 1.4,
           ),
         ),
@@ -536,41 +517,37 @@ class _PhaseReflectionState extends State<_PhaseReflection> {
         TextField(
           controller: _ctrl,
           maxLines: 5,
+          style: TextStyle(color: WrTokens.textPrimary, fontSize: 15),
           decoration: InputDecoration(
             hintText: tr(
               'Viết suy nghĩ của bạn...',
               'Write what you are thinking...',
             ),
+            hintStyle: TextStyle(color: WrTokens.textMuted),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: Color(0x1A2C335D)),
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: WrTokens.borderControl),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: WrTokens.borderControl),
             ),
             filled: true,
-            fillColor: WrColors.white,
+            fillColor: WrTokens.bgSubtle,
           ),
         ),
         const SizedBox(height: 16),
-        ElevatedButton(
+        WrPillButton(
+          label: tr('Lưu và tiếp tục', 'Save and continue'),
+          variant: WrPillVariant.coral,
           onPressed: () => widget.onSave(_ctrl.text),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: WrColors.navy,
-            foregroundColor: WrColors.white,
-            minimumSize: const Size.fromHeight(48),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
-          child: Text(
-            wrKeepCompounds(tr('Lưu và tiếp tục', 'Save and continue')),
-            style: TextStyle(fontWeight: FontWeight.w600),
-          ),
         ),
         const SizedBox(height: 10),
         TextButton(
           onPressed: widget.onSkip,
           child: Text(
             wrKeepCompounds(tr('Bỏ qua', 'Skip')),
-            style: TextStyle(color: WrColors.muted),
+            style: TextStyle(color: WrTokens.textSecondary),
           ),
         ),
       ],
@@ -597,41 +574,31 @@ class _PhasePractice extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: WrColors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0x1A2C335D)),
+              color: WrTokens.bgCard,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: WrTokens.borderControl),
             ),
             child: Text(
               wrKeepCompounds(story.practiceAction!),
-              style: const TextStyle(
-                fontSize: 16.5,
-                color: WrColors.dark,
+              style: TextStyle(
+                fontSize: 16,
+                color: WrTokens.textPrimary,
                 height: 1.5,
               ),
             ),
           ),
         const SizedBox(height: 24),
-        ElevatedButton(
+        WrPillButton(
+          label: tr('Thêm vào lịch thực hành', 'Add to my practice schedule'),
+          variant: WrPillVariant.coral,
           onPressed: onAdd,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: WrColors.navy,
-            foregroundColor: WrColors.white,
-            minimumSize: const Size.fromHeight(48),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
-          child: Text(
-            wrKeepCompounds(tr('Thêm vào lịch thực hành', 'Add to my practice schedule')),
-            style: TextStyle(fontWeight: FontWeight.w600),
-          ),
         ),
         const SizedBox(height: 10),
         TextButton(
           onPressed: onSkip,
           child: Text(
             wrKeepCompounds(tr('Lần này bỏ qua', 'Skip this time')),
-            style: TextStyle(color: WrColors.muted),
+            style: TextStyle(color: WrTokens.textSecondary),
           ),
         ),
       ],
@@ -665,7 +632,7 @@ class _PhaseMemory extends StatelessWidget {
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w700,
-            color: WrColors.dark,
+            color: WrTokens.textTitle,
             height: 1.4,
           ),
         ),
@@ -703,17 +670,17 @@ class _MemoryTypeBtn extends StatelessWidget {
       child: Container(
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: WrColors.white,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0x1A2C335D)),
+          color: WrTokens.bgCard,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: WrTokens.borderControl),
         ),
         child: Text(
           wrKeepCompounds(label),
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14.5,
             fontWeight: FontWeight.w600,
-            color: WrColors.dark,
+            color: WrTokens.textTitle,
           ),
         ),
       ),

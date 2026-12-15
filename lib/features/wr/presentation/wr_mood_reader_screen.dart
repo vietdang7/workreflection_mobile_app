@@ -27,14 +27,15 @@ import 'package:just_audio/just_audio.dart';
 import '../../../core/data/ausynclab_tts_service.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_ai_voice.dart';
+import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/wr_ai_consent_sheet.dart';
-import '../../../core/widgets/wr_app_background.dart';
 import '../../../core/models/checkin.dart' show Mood;
 import '../../../core/models/wr_mood_content.dart';
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_text.dart';
-import '../../../core/widgets/wr_back_circle.dart';
+import '../../../core/theme/wr_tokens.dart';
+import '../../../core/widgets/wr_card.dart';
 import '../../../core/widgets/wr_hero_header.dart';
+import '../../../core/widgets/wr_pill_back.dart';
 import '../mood_content_providers.dart';
 import 'wr_mood_library_screen.dart' show kWrBandContentGap, moodContentMeta;
 import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
@@ -155,9 +156,9 @@ class _ReaderBodyState extends State<_ReaderBody> {
                 // Chữ bắt đầu dưới dải ảnh như màn Thư viện: 16 + nút 32 +
                 // [kWrBandContentGap] + 18 = 118.
                 padding: EdgeInsets.fromLTRB(
-                  22,
-                  top + 16 + 32 + kWrBandContentGap + 18,
-                  22,
+                  20,
+                  top + 14 + 42 + kWrBandContentGap + 12,
+                  20,
                   24,
                 ),
                 children: [
@@ -168,25 +169,24 @@ class _ReaderBodyState extends State<_ReaderBody> {
                       Flexible(
                         child: Text(
                           wrKeepCompounds(moodContentMeta(item)),
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            color: WrColors.text3,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: WrTokens.textMuted,
                           ),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
-                  // `.h1.serif { font-weight: 400; font-size: 21px }`.
                   Text(
                     wrKeepCompounds(item.title),
                     key: const Key('wr_mood_reader_title'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: WrText.serifFamily,
-                      fontSize: 21,
-                      fontWeight: FontWeight.w400,
-                      color: WrColors.navy,
-                      height: 1.4,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w600,
+                      color: WrTokens.textTitle,
+                      height: 1.38,
                     ),
                   ),
                   const SizedBox(height: 18),
@@ -194,19 +194,16 @@ class _ReaderBodyState extends State<_ReaderBody> {
                     _AudioPlayerBlock(item: item),
                     const SizedBox(height: 18),
                   ],
-                  // Chữ to và giãn (khách 2026-07-29: "đọc bị tức mắt"): lời
-                  // dẫn 17.5, thân bài 16 giãn 1.85 — lớn hơn mockup một bậc
-                  // theo quy ước cỡ chữ của app.
                   if (parts.lead != null)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 18),
                       child: Text(
                         wrKeepCompounds(parts.lead!),
                         key: const Key('wr_mood_reader_lead'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 17.5,
                           fontWeight: FontWeight.w500,
-                          color: WrColors.navy,
+                          color: WrTokens.textTitle,
                           height: 1.65,
                         ),
                       ),
@@ -216,16 +213,14 @@ class _ReaderBodyState extends State<_ReaderBody> {
                       padding: const EdgeInsets.only(bottom: 16),
                       child: Text(
                         wrKeepCompounds(p),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
-                          color: WrColors.text2,
-                          height: 1.85,
+                          color: WrTokens.textSecondary,
+                          height: 1.8,
                         ),
                       ),
                     ),
                   if (parts.ask != null) _AskBlock(question: parts.ask!),
-                  // §8.2: nội dung còn nháp thì nói thẳng, đừng để người dùng
-                  // tưởng đây là bản chính thức.
                   if (item.placeholder) ...[
                     const SizedBox(height: 18),
                     Center(
@@ -236,19 +231,14 @@ class _ReaderBodyState extends State<_ReaderBody> {
                         )),
                         key: const Key('wr_mood_draft_notice'),
                         style: TextStyle(
-                          fontSize: 12.5,
-                          color: WrColors.text3.withValues(alpha: 0.85),
+                          fontSize: 13,
+                          color: WrTokens.textMuted,
                         ),
                       ),
                     ),
                   ],
                 ],
               ),
-              // ── Thanh ghim ───────────────────────────────────────────────
-              //
-              // Khách 2026-07-29: "nó chỉ đẩy cái nội dung lên thôi và nó giữ
-              // lại cái header". Nút lùi luôn ở đó; cuộn qua tiêu đề thì thanh
-              // phủ nền và hiện tên bài thu nhỏ.
               AnimatedBuilder(
                 animation: _scroll,
                 builder: (context, _) {
@@ -256,27 +246,21 @@ class _ReaderBodyState extends State<_ReaderBody> {
                   final t = (offset / 60).clamp(0.0, 1.0);
                   return Container(
                     key: const Key('wr_mood_reader_header'),
-                    height: top + _barHeight,
-                    padding: EdgeInsets.fromLTRB(22, top, 22, 0),
+                    height: top + _barHeight + 8,
+                    padding: EdgeInsets.fromLTRB(20, top, 20, 0),
                     decoration: BoxDecoration(
-                      color:
-                          (WrBackgroundScope.of(context)
-                                  ? WrColors.creamBg
-                                  : WrColors.pageBg)
-                              .withValues(alpha: t),
+                      color: WrTokens.bgApp.withValues(alpha: t),
                       border: Border(
                         bottom: BorderSide(
-                          color: WrColors.line.withValues(alpha: t),
+                          color: WrTokens.divider.withValues(alpha: t),
                         ),
                       ),
                     ),
                     child: Row(
                       children: [
-                        // Mockup: nút lùi luôn về Thư viện
-                        // (`setState({screen:'contentLibrary'})`), kể cả khi
-                        // bài được mở từ thẻ ở Home.
-                        WrBackCircle(
+                        WrPillBack(
                           key: const Key('wr_mood_reader_back'),
+                          label: tr('Thư viện', 'Library'),
                           onTap: _toLibrary,
                         ),
                         const SizedBox(width: 12),
@@ -287,10 +271,10 @@ class _ReaderBodyState extends State<_ReaderBody> {
                               wrKeepCompounds(item.title),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: WrColors.navy,
+                                fontWeight: FontWeight.w600,
+                                color: WrTokens.textTitle,
                               ),
                             ),
                           ),
@@ -303,37 +287,17 @@ class _ReaderBodyState extends State<_ReaderBody> {
             ],
           ),
         ),
-        // `.rf-cta`
         SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(22, 8, 22, 16),
-            child: SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                key: const Key('wr_mood_reader_done'),
-                onPressed: _toLibrary,
-                style: FilledButton.styleFrom(
-                  backgroundColor: WrColors.coral,
-                  foregroundColor: WrColors.navy,
-                  minimumSize: const Size.fromHeight(50),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                child: Text(
-                  // Bài nghe thì "nghe bài khác" (lỗi máy thật 10/10).
-                  wrKeepCompounds(
-                    item.type == MoodContentType.audio
-                        ? tr('Xong, nghe bài khác', 'Done, listen to another')
-                        : tr('Xong, đọc bài khác', 'Done, read another'),
-                  ),
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+            child: WrPillButton(
+              key: const Key('wr_mood_reader_done'),
+              label: item.type == MoodContentType.audio
+                  ? tr('Xong, nghe bài khác', 'Done, listen to another')
+                  : tr('Xong, đọc bài khác', 'Done, read another'),
+              variant: WrPillVariant.coral,
+              onPressed: _toLibrary,
             ),
           ),
         ),
@@ -351,11 +315,11 @@ class _MoodChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
       decoration: BoxDecoration(
-        color: WrColors.white.withValues(alpha: 0.75),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: WrColors.navy.withValues(alpha: 0.1)),
+        color: WrTokens.bgCard.withValues(alpha: 0.85),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: WrTokens.borderControl),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -371,10 +335,10 @@ class _MoodChip extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             wrKeepCompounds(moodLabel(mood)),
-            style: const TextStyle(
-              fontSize: 12.5,
+            style: TextStyle(
+              fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: WrColors.navy,
+              color: WrTokens.textTitle,
             ),
           ),
         ],
@@ -396,26 +360,30 @@ class _AskBlock extends StatelessWidget {
       margin: const EdgeInsets.only(top: 6),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: WrColors.coral.withValues(alpha: 0.06),
+        color: WrTokens.accentCoralSoft,
         borderRadius: const BorderRadius.horizontal(right: Radius.circular(14)),
-        border: const Border(left: BorderSide(color: WrColors.coral, width: 3)),
+        border: Border(
+          left: BorderSide(color: WrTokens.accentCoralMotif, width: 3),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            wrKeepCompounds(tr('CÂU HỎI ĐỂ MANG THEO', 'A QUESTION TO TAKE WITH YOU')),
-            style: const TextStyle(
-              fontSize: 11.5,
+            wrKeepCompounds(
+              tr('CÂU HỎI ĐỂ MANG THEO', 'A QUESTION TO TAKE WITH YOU'),
+            ),
+            style: TextStyle(
+              fontSize: 12,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.6,
-              color: WrColors.pillCoralText,
+              color: WrTokens.accentCoral,
             ),
           ),
           const SizedBox(height: 6),
           Text(
             wrKeepCompounds(question),
-            style: WrText.serifQuote(fontSize: 16, color: WrColors.navy),
+            style: WrText.serifQuote(fontSize: 16, color: WrTokens.textTitle),
           ),
         ],
       ),
@@ -436,23 +404,49 @@ class _AskBlock extends StatelessWidget {
 // nút này là lối thoát cho bài chưa kịp dựng, không phải quy trình chính.
 // ---------------------------------------------------------------------------
 
-class _AudioPlayerBlock extends ConsumerStatefulWidget {
+class _AudioPlayerBlock extends StatelessWidget {
   const _AudioPlayerBlock({required this.item});
 
   final MoodContent item;
 
   @override
-  ConsumerState<_AudioPlayerBlock> createState() => _AudioPlayerBlockState();
+  Widget build(BuildContext context) {
+    return WrMoodAudioPlayer(item: item);
+  }
 }
 
-class _AudioPlayerBlockState extends ConsumerState<_AudioPlayerBlock> {
+/// Khối trình phát audio dùng chung cho màn đọc cảm xúc và thẻ nghe trên Home
+/// (`02_hom-nay_da-chon-cam-xuc.webp`).
+class WrMoodAudioPlayer extends ConsumerStatefulWidget {
+  const WrMoodAudioPlayer({
+    super.key,
+    required this.item,
+    this.compact = false,
+    this.mood,
+    this.onReadMore,
+  });
+
+  final MoodContent item;
+  final bool compact;
+  final Mood? mood;
+  final VoidCallback? onReadMore;
+
+  @override
+  ConsumerState<WrMoodAudioPlayer> createState() => _WrMoodAudioPlayerState();
+}
+
+class _WrMoodAudioPlayerState extends ConsumerState<WrMoodAudioPlayer> {
   /// Tạo muộn: hàm dựng của [AudioPlayer] chạm platform channel, mà màn này
   /// được dựng trong widget test không có nền tảng thật.
   AudioPlayer? _player;
   StreamSubscription<PlayerState>? _playerState;
+  StreamSubscription<Duration>? _positionSub;
+  StreamSubscription<Duration?>? _durationSub;
 
   String? _url;
   bool _busy = false;
+  Duration _position = Duration.zero;
+  Duration? _duration;
 
   /// Đang gọi TTS dựng bản thu, khác với đang tải một bản thu có sẵn — hai
   /// việc chờ khác nhau thì dòng trạng thái phải nói khác nhau.
@@ -466,8 +460,28 @@ class _AudioPlayerBlockState extends ConsumerState<_AudioPlayerBlock> {
   }
 
   @override
+  void didUpdateWidget(covariant WrMoodAudioPlayer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.item.id != widget.item.id) {
+      _playerState?.cancel();
+      _positionSub?.cancel();
+      _durationSub?.cancel();
+      _player?.dispose();
+      _player = null;
+      _position = Duration.zero;
+      _duration = null;
+      _error = null;
+      _busy = false;
+      _synthesizing = false;
+      _url = widget.item.hasAudio ? widget.item.audioUrl : null;
+    }
+  }
+
+  @override
   void dispose() {
     _playerState?.cancel();
+    _positionSub?.cancel();
+    _durationSub?.cancel();
     _player?.dispose();
     super.dispose();
   }
@@ -483,8 +497,15 @@ class _AudioPlayerBlockState extends ConsumerState<_AudioPlayerBlock> {
       if (state.processingState == ProcessingState.completed) {
         await player.pause();
         await player.seek(Duration.zero);
+        if (mounted) setState(() => _position = Duration.zero);
       }
       if (mounted) setState(() {});
+    });
+    _positionSub = player.positionStream.listen((pos) {
+      if (mounted) setState(() => _position = pos);
+    });
+    _durationSub = player.durationStream.listen((dur) {
+      if (mounted) setState(() => _duration = dur);
     });
     return player;
   }
@@ -501,7 +522,12 @@ class _AudioPlayerBlockState extends ConsumerState<_AudioPlayerBlock> {
     // nhưng lần đầu thì có, và người dùng cần biết trước lần đầu đó.
     // Giọng AI đang tắt (mockup v47, khách 06/10): bài chưa có bản thu thì
     // không dựng tại chỗ nữa.
-    if (_url == null && !kAiVoiceEnabled) return;
+    if (_url == null && !kAiVoiceEnabled) {
+      if (widget.compact && widget.onReadMore != null) {
+        widget.onReadMore!();
+      }
+      return;
+    }
     if (_url == null && !await ensureAiConsent(context, ref)) return;
 
     setState(() {
@@ -548,18 +574,23 @@ class _AudioPlayerBlockState extends ConsumerState<_AudioPlayerBlock> {
     }
   }
 
+  String _formatMmSs(Duration d) {
+    final totalSecs = d.inSeconds;
+    final mins = totalSecs ~/ 60;
+    final secs = (totalSecs % 60).toString().padLeft(2, '0');
+    return '$mins:$secs';
+  }
+
   @override
   Widget build(BuildContext context) {
     final playing = _player?.playing ?? false;
+    if (widget.compact) {
+      return _buildCompact(playing);
+    }
 
-    return Container(
+    return WrCard(
       key: const Key('wr_mood_audio_player'),
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 26),
-      decoration: BoxDecoration(
-        color: WrColors.navy,
-        borderRadius: BorderRadius.circular(18),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
       child: Column(
         children: [
           GestureDetector(
@@ -570,50 +601,216 @@ class _AudioPlayerBlockState extends ConsumerState<_AudioPlayerBlock> {
               width: 60,
               height: 60,
               decoration: BoxDecoration(
-                color: WrColors.white.withValues(alpha: 0.12),
+                color: WrTokens.ctaBg,
                 shape: BoxShape.circle,
               ),
               child: _busy
-                  ? const Padding(
-                      padding: EdgeInsets.all(19),
+                  ? Padding(
+                      padding: const EdgeInsets.all(19),
                       child: CircularProgressIndicator(
-                        color: WrColors.cream,
+                        color: WrTokens.ctaFg,
                         strokeWidth: 2,
                       ),
                     )
                   : Icon(
                       playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
                       size: 32,
-                      color: WrColors.cream,
+                      color: WrTokens.ctaFg,
                     ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           Text(
-            wrKeepCompounds(_error ??
-                (_synthesizing
-                    ? tr(
-                        'Đang dựng bản thu bằng giọng đọc AI…',
-                        'Building the recording with the AI voice…',
-                      )
-                    : _busy
-                    ? tr('Đang tải bản thu…', 'Loading the recording…')
-                    : _url != null
-                    ? widget.item.durationLabel
-                    : kAiVoiceEnabled
-                    ? tr('Nghe bằng giọng đọc AI', 'Listen with the AI voice')
-                    : tr(
-                        'Bản thu đang được chuẩn bị.',
-                        'The recording is on its way.',
-                      ))),
+            wrKeepCompounds(
+              _error ??
+                  (_synthesizing
+                      ? tr(
+                          'Đang dựng bản thu bằng giọng đọc AI…',
+                          'Building the recording with the AI voice…',
+                        )
+                      : _busy
+                      ? tr('Đang tải bản thu…', 'Loading the recording…')
+                      : _url != null
+                      ? widget.item.durationLabel
+                      : kAiVoiceEnabled
+                      ? tr('Nghe bằng giọng đọc AI', 'Listen with the AI voice')
+                      : tr(
+                          'Bản thu đang được chuẩn bị.',
+                          'The recording is on its way.',
+                        )),
+            ),
             key: const Key('wr_mood_audio_status'),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 14,
               height: 1.6,
               color: _error != null
-                  ? WrColors.coral
-                  : WrColors.cream.withValues(alpha: 0.7),
+                  ? WrTokens.accentCoral
+                  : WrTokens.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCompact(bool playing) {
+    final mood = widget.mood ?? widget.item.mood;
+    final total = _duration;
+    final progress = (total != null && total.inMilliseconds > 0)
+        ? (_position.inMilliseconds / total.inMilliseconds).clamp(0.0, 1.0)
+        : 0.0;
+    final timeText = total != null
+        ? '${_formatMmSs(_position)} / ${_formatMmSs(total)}'
+        : '${_formatMmSs(_position)} / ${widget.item.durationLabel}';
+
+    final buttonLabel = _busy
+        ? tr('Đang tải…', 'Loading…')
+        : playing
+        ? tr('Tạm dừng', 'Pause')
+        : _position > Duration.zero
+        ? tr('Nghe tiếp', 'Resume')
+        : tr('Nghe ngay', 'Listen now');
+
+    return WrCard(
+      key: const Key('wr_home_mood_content_card'),
+      padding: const EdgeInsets.all(18),
+      onTap: widget.onReadMore,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.headphones_outlined,
+                size: 20,
+                color: WrTokens.accentNavy,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  wrKeepCompounds(
+                    tr(
+                      'Nghe cho lúc ${moodLabel(mood)}',
+                      'Listen for ${moodLabel(mood)}',
+                    ),
+                  ),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: WrTokens.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            wrKeepCompounds(widget.item.title),
+            style: TextStyle(
+              fontFamily: WrText.serifFamily,
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              color: WrTokens.textTitle,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            height: 7,
+            decoration: BoxDecoration(
+              color: WrTokens.bgSubtle,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FractionallySizedBox(
+                widthFactor: progress,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: WrTokens.ctaBg,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  wrKeepCompounds(
+                    _error ?? timeText,
+                  ),
+                  key: const Key('wr_home_mood_content_meta'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: _error != null
+                        ? WrTokens.accentCoral
+                        : WrTokens.textMuted,
+                  ),
+                ),
+              ),
+              if (widget.onReadMore != null) ...[
+                const SizedBox(width: 12),
+                GestureDetector(
+                  key: const Key('wr_home_mood_library_link'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: widget.onReadMore,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Text(
+                      wrKeepCompounds(
+                        tr('Đọc góc nhìn ›', 'Read perspective ›'),
+                      ),
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: WrTokens.accentNavy,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              key: const Key('wr_home_mood_listen'),
+              onPressed: _toggle,
+              style: FilledButton.styleFrom(
+                backgroundColor: WrTokens.ctaBg,
+                foregroundColor: WrTokens.ctaFg,
+                minimumSize: const Size(double.infinity, 48),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                side: BorderSide(color: WrTokens.accentCoralMotif),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                elevation: 0,
+              ),
+              icon: Icon(
+                playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                size: 20,
+                color: WrTokens.ctaFg,
+              ),
+              label: Text(
+                wrKeepCompounds(buttonLabel),
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: WrTokens.ctaFg,
+                ),
+              ),
             ),
           ),
         ],
@@ -629,11 +826,13 @@ class _ReaderMissing extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 40),
+        padding: const EdgeInsets.symmetric(horizontal: 40),
         child: Text(
-          wrKeepCompounds(tr('Không mở được nội dung này.', 'Could not open this content.')),
+          wrKeepCompounds(
+            tr('Không mở được nội dung này.', 'Could not open this content.'),
+          ),
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 15, color: WrColors.muted),
+          style: TextStyle(fontSize: 15, color: WrTokens.textMuted),
         ),
       ),
     );

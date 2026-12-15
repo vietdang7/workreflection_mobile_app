@@ -1,17 +1,8 @@
 import 'package:flutter/material.dart';
-import '../theme/wr_colors.dart';
-import 'wr_app_background.dart';
 
-// Hệ thẻ dùng chung cho cả bốn tab. Brand identity mới, chốt với khách
-// 2026-08-04, thay hệ kem-cam của bản 2026-07-30:
-//
-// Nền màn là XÁM #F4F4F6, thẻ nội dung là TRẮNG viền mảnh `--line`, thẻ
-// "đọc chậm" vẫn là NAVY. Kem #FFF3E6 trở lại đúng một vai duy nhất của spec
-// §01: CHỮ trên nền navy. Không còn mảng kem nào làm nền.
-//
-// ⚠ Không dựng lại thẻ kem cho một màn lẻ, và không thêm đổ bóng. Nền xám là
-//   thứ làm thẻ trắng nổi lên; một màn đổi mặt phẳng là màn đó lệch hẳn khỏi
-//   ba màn kia — đúng lỗi khách đã báo với hệ cũ.
+import '../theme/wr_tokens.dart';
+import 'wr_app_background.dart';
+import 'wr_list_card.dart';
 
 class WrCardMinimal extends StatelessWidget {
   const WrCardMinimal({super.key, required this.child, this.padding});
@@ -21,10 +12,10 @@ class WrCardMinimal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isPaper = WrBackgroundScope.of(context);
+    final isPaper = WrBackgroundScope.of(context) && !WrTokens.isDark;
     return Container(
       decoration: BoxDecoration(
-        color: WrColors.white,
+        color: WrTokens.bgCard,
         image: isPaper
             ? const DecorationImage(
                 image: AssetImage('assets/images/paper_card.webp'),
@@ -33,24 +24,18 @@ class WrCardMinimal extends StatelessWidget {
                 alignment: Alignment.topLeft,
               )
             : null,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: WrColors.line),
+        borderRadius: BorderRadius.circular(kWrCardRadius),
+        border: Border.all(color: WrTokens.borderControl),
+        boxShadow: WrTokens.shadowCard,
       ),
-      padding: padding ?? const EdgeInsets.all(20),
+      padding: padding ?? const EdgeInsets.all(18),
       child: child,
     );
   }
 }
 
-/// Thẻ navy: cùng khuôn [WrCardMinimal] nhưng đảo màu — nền navy, chữ kem.
-///
-/// Navy dành cho MỘT loại nội dung: câu để đọc chậm về chính người dùng —
-/// "Hệ thống nhận ra", "Insight gần nhất", diễn biến theo thời gian, lời mời
-/// Trà Chiều. Thẻ kem là thứ để LÀM. Màu ở đây phân biệt hai giọng đó, nên đừng
-/// đổi thẻ sang navy chỉ vì muốn nó nổi hơn.
-///
-/// Không phải [WrCardDark]: thẻ đó vẽ thêm một vòng tròn trang trí ở góc, chỉ
-/// đúng cho khối "hệ thống" của bản thiết kế cũ.
+/// Thẻ nền đậm dùng cho câu trích / "Hệ thống nhận ra" ở các màn chưa chuyển
+/// sang bố cục mới; giữ nền tối tương phản với chữ `onDark` ở cả hai chế độ.
 class WrCardNavy extends StatelessWidget {
   const WrCardNavy({super.key, required this.child, this.padding});
 
@@ -60,14 +45,16 @@ class WrCardNavy extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      // Thẻ luôn chiếm hết bề ngang khối chứa nó: một thẻ navy co lại theo chữ
-      // sẽ lệch cạnh với thẻ kem ngay bên trên nó.
       width: double.infinity,
       decoration: BoxDecoration(
-        color: WrColors.navy,
-        borderRadius: BorderRadius.circular(20),
+        color: WrTokens.isDark ? WrTokens.bgCard : WrTokens.textTitle,
+        borderRadius: BorderRadius.circular(kWrCardRadius),
+        border: WrTokens.isDark
+            ? Border.all(color: WrTokens.borderControl)
+            : null,
+        boxShadow: WrTokens.shadowCard,
       ),
-      padding: padding ?? const EdgeInsets.all(20),
+      padding: padding ?? const EdgeInsets.all(18),
       child: child,
     );
   }
@@ -81,17 +68,21 @@ class WrCardDark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bg = WrTokens.isDark ? WrTokens.bgCard : WrTokens.textTitle;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(kWrCardRadius),
       child: Container(
         decoration: BoxDecoration(
-          color: WrColors.navy,
-          borderRadius: BorderRadius.circular(20),
+          color: bg,
+          borderRadius: BorderRadius.circular(kWrCardRadius),
+          border: WrTokens.isDark
+              ? Border.all(color: WrTokens.borderControl)
+              : null,
+          boxShadow: WrTokens.shadowCard,
         ),
-        padding: padding ?? const EdgeInsets.all(20),
+        padding: padding ?? const EdgeInsets.all(18),
         child: Stack(
           children: [
-            // Decorative circle top-right (mirrors .card-system::before)
             Positioned(
               top: -30,
               right: -30,
@@ -100,7 +91,7 @@ class WrCardDark extends StatelessWidget {
                 height: 120,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: WrColors.white.withValues(alpha: 0.05),
+                  color: WrTokens.onDark.withValues(alpha: 0.05),
                 ),
               ),
             ),
@@ -112,26 +103,23 @@ class WrCardDark extends StatelessWidget {
   }
 }
 
-/// Thẻ chuẩn của mockup v47 (`.card` + `.card-pad`).
-///
-/// Khách 06/10: mọi danh sách đều nằm trong thẻ. Đây là thẻ dùng chung cho các
-/// màn làm lại theo v47. [WrCardMinimal] giữ nguyên bo 20 / lề 20 cho các màn
-/// chưa chuyển, vì nó đang nằm ở hàng chục màn khác.
+/// Thẻ chuẩn (`.card` trong `design-tokens.md` §5):
+/// nền `bgCard`, viền 1 `borderControl`, bo 18, bóng `shadowCard`, đệm trong 18.
 class WrCard extends StatelessWidget {
   const WrCard({
     super.key,
     required this.child,
     this.padding = kPadding,
     this.dashed = false,
-    this.color = WrColors.white,
+    this.color,
     this.onTap,
   });
 
   /// `.card { border-radius: 18px }`
-  static const kRadius = 18.0;
+  static const kRadius = kWrCardRadius;
 
-  /// `.card-pad { padding: 16px 18px }`
-  static const kPadding = EdgeInsets.symmetric(horizontal: 18, vertical: 16);
+  /// `.card { padding: 18px }` (`design-tokens.md` §5)
+  static const kPadding = EdgeInsets.all(18);
 
   /// `.card + .card { margin-top: 12px }`
   static const kGap = 12.0;
@@ -145,15 +133,17 @@ class WrCard extends StatelessWidget {
   /// Viền nét đứt: thẻ "Tự thêm", thẻ hết lượt, thẻ "Điều khác".
   final bool dashed;
 
-  final Color color;
+  /// Màu nền tuỳ chọn; mặc định `WrTokens.bgCard`.
+  final Color? color;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final isPaper = WrBackgroundScope.of(context);
-    final isWhiteCard =
-        color == WrColors.white || color == const Color(0xFFFFFFFF);
-    final hasPaperTexture = isPaper && isWhiteCard;
+    final effectiveColor = color ?? WrTokens.bgCard;
+    final isPaper = WrBackgroundScope.of(context) && !WrTokens.isDark;
+    final isCardSurface =
+        color == null || color == WrTokens.bgCard || color == Colors.white;
+    final hasPaperTexture = isPaper && isCardSurface;
     const radius = BorderRadius.all(Radius.circular(kRadius));
     Widget body = Padding(padding: padding, child: child);
     if (onTap != null) {
@@ -164,15 +154,15 @@ class WrCard extends StatelessWidget {
     }
     if (dashed) {
       return CustomPaint(
-        foregroundPainter: const WrDashedRRectPainter(
-          color: WrColors.line,
+        foregroundPainter: WrDashedRRectPainter(
+          color: WrTokens.borderControl,
           radius: kRadius,
         ),
         child: ClipRRect(
           borderRadius: radius,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: color,
+              color: effectiveColor,
               image: hasPaperTexture
                   ? const DecorationImage(
                       image: AssetImage('assets/images/paper_card.webp'),
@@ -190,7 +180,7 @@ class WrCard extends StatelessWidget {
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: color,
+        color: effectiveColor,
         image: hasPaperTexture
             ? const DecorationImage(
                 image: AssetImage('assets/images/paper_card.webp'),
@@ -200,22 +190,15 @@ class WrCard extends StatelessWidget {
               )
             : null,
         borderRadius: radius,
-        border: Border.all(color: WrColors.line),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A093774),
-            blurRadius: 10,
-            offset: Offset(0, 3),
-          ),
-        ],
+        border: Border.all(color: WrTokens.borderControl),
+        boxShadow: WrTokens.shadowCard,
       ),
       child: body,
     );
   }
 }
 
-/// Thẻ lựa chọn (`.rf-mentor-card`): viền đậm hơn thẻ thường, chọn thì viền
-/// coral và nền ửng coral.
+/// Thẻ lựa chọn: viền nhấn khi chọn, nền `accentCoralSoft` khi chọn.
 class WrMentorCard extends StatelessWidget {
   const WrMentorCard({
     super.key,
@@ -230,8 +213,8 @@ class WrMentorCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isPaper = WrBackgroundScope.of(context);
-    const radius = BorderRadius.all(Radius.circular(16));
+    final isPaper = WrBackgroundScope.of(context) && !WrTokens.isDark;
+    const radius = BorderRadius.all(Radius.circular(kWrCardRadius));
     return Semantics(
       selected: selected,
       button: onTap != null,
@@ -239,13 +222,8 @@ class WrMentorCard extends StatelessWidget {
         duration: const Duration(milliseconds: 150),
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: selected
-              ? Color.alphaBlend(
-                  WrColors.coral.withValues(alpha: 0.045),
-                  WrColors.white,
-                )
-              : WrColors.white,
-          image: isPaper
+          color: selected ? WrTokens.accentCoralSoft : WrTokens.bgCard,
+          image: isPaper && !selected
               ? const DecorationImage(
                   image: AssetImage('assets/images/paper_card.webp'),
                   repeat: ImageRepeat.repeat,
@@ -255,7 +233,9 @@ class WrMentorCard extends StatelessWidget {
               : null,
           borderRadius: radius,
           border: Border.all(
-            color: selected ? WrColors.coral : const Color(0x1F093774),
+            color: selected
+                ? WrTokens.accentCoralMotif
+                : WrTokens.borderControl,
             width: 1.5,
           ),
         ),
@@ -279,7 +259,6 @@ class WrDashedRRectPainter extends CustomPainter {
   final Color color;
   final double radius;
 
-  // Chrome vẽ `border: 1px dashed` thành gạch ~3px, hở ~3px.
   static const _dash = 4.0;
   static const _gap = 3.0;
 

@@ -11,7 +11,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/logic/wr_skill_formation.dart';
-import '../../../core/theme/wr_colors.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../video_report/presentation/scenes/video_scene_frame.dart';
 import '../intro_video_script.dart';
 import 'wr_logo.dart';
@@ -36,7 +36,7 @@ class IntroSceneView extends StatelessWidget {
   Widget build(BuildContext context) {
     return VideoSceneFrame(
       progress: progress,
-      colors: const [WrColors.pageBg, WrColors.white],
+      colors: [WrTokens.bgApp, WrTokens.bgCard],
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 72),
       child: FittedBox(
         fit: BoxFit.scaleDown,
@@ -109,10 +109,10 @@ class _Title extends StatelessWidget {
     return Text(
       wrKeepCompounds(text),
       textAlign: TextAlign.center,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 24,
         fontWeight: FontWeight.w800,
-        color: WrColors.navy,
+        color: WrTokens.textTitle,
         height: 1.25,
       ),
     );
@@ -130,19 +130,13 @@ class _Card extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
       decoration: BoxDecoration(
-        color: WrColors.white,
-        borderRadius: BorderRadius.circular(16),
+        color: WrTokens.bgCard,
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: highlight ? WrColors.coral : WrColors.line,
+          color: highlight ? WrTokens.accentCoralMotif : WrTokens.borderControl,
           width: highlight ? 1.6 : 1,
         ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0F093774),
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ],
+        boxShadow: WrTokens.shadowCard,
       ),
       child: child,
     );
@@ -170,24 +164,31 @@ class _TabChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final activeFg = WrTokens.isDark ? WrTokens.bgApp : WrTokens.onDark;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: active ? WrColors.navy : WrColors.white,
+        color: active ? WrTokens.accentNavy : WrTokens.bgCard,
         borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: active ? WrColors.navy : WrColors.line),
+        border: Border.all(
+          color: active ? WrTokens.accentNavy : WrTokens.borderControl,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 17, color: active ? WrColors.white : WrColors.navy),
+          Icon(
+            icon,
+            size: 17,
+            color: active ? activeFg : WrTokens.textTitle,
+          ),
           const SizedBox(width: 6),
           Text(
             wrKeepCompounds(label),
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: active ? WrColors.white : WrColors.navy,
+              color: active ? activeFg : WrTokens.textTitle,
             ),
           ),
         ],
@@ -206,14 +207,14 @@ class _NumberDot extends StatelessWidget {
       width: 28,
       height: 28,
       alignment: Alignment.center,
-      decoration: const BoxDecoration(
-        color: WrColors.navy,
+      decoration: BoxDecoration(
+        color: WrTokens.accentNavy,
         shape: BoxShape.circle,
       ),
       child: Text(
         wrKeepCompounds('$n'),
-        style: const TextStyle(
-          color: WrColors.white,
+        style: TextStyle(
+          color: WrTokens.isDark ? WrTokens.bgApp : WrTokens.onDark,
           fontWeight: FontWeight.w700,
           fontSize: 14,
         ),
@@ -244,10 +245,10 @@ class _Welcome extends StatelessWidget {
           child: Text(
             wrKeepCompounds(kIntroWelcomeTagline),
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w300,
-              color: WrColors.navy,
+              color: WrTokens.textTitle,
             ),
           ),
         ),
@@ -307,17 +308,19 @@ class _Reflect extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: picked && i == 1
-                        ? WrColors.coral.withValues(alpha: 0.12)
-                        : WrColors.white,
+                        ? WrTokens.accentCoralSoft
+                        : WrTokens.bgCard,
                     borderRadius: BorderRadius.circular(99),
                     border: Border.all(
-                      color: picked && i == 1 ? WrColors.coral : WrColors.line,
+                      color: picked && i == 1
+                          ? WrTokens.accentCoralMotif
+                          : WrTokens.borderControl,
                       width: picked && i == 1 ? 1.6 : 1,
                     ),
                   ),
                   child: Text(
                     wrKeepCompounds(moods[i]),
-                    style: const TextStyle(fontSize: 14, color: WrColors.dark),
+                    style: TextStyle(fontSize: 14, color: WrTokens.textPrimary),
                   ),
                 ),
               ),
@@ -341,10 +344,10 @@ class _Reflect extends StatelessWidget {
                     Expanded(
                       child: Text(
                         wrKeepCompounds(steps[i]),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15.5,
                           fontWeight: FontWeight.w600,
-                          color: WrColors.navy,
+                          color: WrTokens.textTitle,
                         ),
                       ),
                     ),
@@ -380,7 +383,7 @@ class _Understand extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           wrKeepCompounds(kIntroExampleLabel),
-          style: const TextStyle(fontSize: 13, color: WrColors.text3),
+          style: TextStyle(fontSize: 13, color: WrTokens.textMuted),
         ),
         const SizedBox(height: 16),
         for (var i = 0; i < loops.length; i++)
@@ -392,14 +395,14 @@ class _Understand extends StatelessWidget {
               child: _Card(
                 child: Row(
                   children: [
-                    const Icon(Icons.loop, size: 20, color: WrColors.teal),
+                    Icon(Icons.loop, size: 20, color: WrTokens.accentAquaText),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         wrKeepCompounds(loops[i]),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
-                          color: WrColors.dark,
+                          color: WrTokens.textPrimary,
                           height: 1.3,
                         ),
                       ),
@@ -412,15 +415,15 @@ class _Understand extends StatelessWidget {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: WrColors.navy.withValues(alpha: 0.08),
+                        color: WrTokens.bgSubtle,
                         borderRadius: BorderRadius.circular(99),
                       ),
                       child: Text(
                         wrKeepCompounds('×${(1 + (_counts[i] - 1) * _phase(progress, 0.2 + i * 0.15, 0.75)).round()}'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: WrColors.navy,
+                          color: WrTokens.textTitle,
                         ),
                       ),
                     ),
@@ -464,10 +467,10 @@ class _Grow extends StatelessWidget {
               children: [
                 Text(
                   wrKeepCompounds(kIntroGrowTheme),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
-                    color: WrColors.navy,
+                    color: WrTokens.textTitle,
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -482,17 +485,23 @@ class _Grow extends StatelessWidget {
                           height: 26,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: i < filled ? WrColors.teal : WrColors.white,
+                            color: i < filled
+                                ? WrTokens.accentAquaText
+                                : WrTokens.bgCard,
                             border: Border.all(
-                              color: i < filled ? WrColors.teal : WrColors.line,
+                              color: i < filled
+                                  ? WrTokens.accentAquaText
+                                  : WrTokens.borderControl,
                               width: 1.5,
                             ),
                           ),
                           child: i < filled
-                              ? const Icon(
+                              ? Icon(
                                   Icons.check,
                                   size: 16,
-                                  color: WrColors.white,
+                                  color: WrTokens.isDark
+                                      ? WrTokens.bgApp
+                                      : WrTokens.onDark,
                                 )
                               : null,
                         ),
@@ -509,25 +518,25 @@ class _Grow extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
             decoration: BoxDecoration(
-              color: WrColors.teal.withValues(alpha: 0.12),
+              color: WrTokens.accentAquaSoft,
               borderRadius: BorderRadius.circular(99),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.verified_outlined,
                   size: 18,
-                  color: WrColors.pillTealText,
+                  color: WrTokens.accentAquaText,
                 ),
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
                     wrKeepCompounds(kIntroGrowSkill),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: WrColors.pillTealText,
+                      color: WrTokens.accentAquaText,
                     ),
                   ),
                 ),
@@ -561,13 +570,13 @@ class _Assistant extends StatelessWidget {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: WrColors.coral,
+                color: WrTokens.ctaBg,
                 borderRadius: BorderRadius.circular(11),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.chat_bubble_outline_rounded,
                 size: 19,
-                color: WrColors.white,
+                color: WrTokens.ctaFg,
               ),
             ),
             const SizedBox(width: 10),
@@ -579,9 +588,9 @@ class _Assistant extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
           decoration: BoxDecoration(
-            color: WrColors.pageBg,
+            color: WrTokens.bgApp,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: WrColors.line),
+            border: Border.all(color: WrTokens.borderControl),
           ),
           child: Column(
             children: [
@@ -619,14 +628,14 @@ class _Assistant extends StatelessWidget {
                   child: Container(
                     width: 46,
                     height: 46,
-                    decoration: const BoxDecoration(
-                      color: WrColors.coral,
+                    decoration: BoxDecoration(
+                      color: WrTokens.ctaBg,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.chat_bubble_outline_rounded,
                       size: 21,
-                      color: WrColors.white,
+                      color: WrTokens.ctaFg,
                     ),
                   ),
                 ),
@@ -653,21 +662,22 @@ class _Bubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final mineFg = WrTokens.isDark ? WrTokens.bgApp : WrTokens.onDark;
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 250),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: mine ? WrColors.navy : WrColors.white,
+          color: mine ? WrTokens.accentNavy : WrTokens.bgCard,
           borderRadius: BorderRadius.circular(16),
-          border: mine ? null : Border.all(color: WrColors.line),
+          border: mine ? null : Border.all(color: WrTokens.borderControl),
         ),
         child: Text(
           wrKeepCompounds(text),
           style: TextStyle(
             fontSize: 14.5,
             height: 1.35,
-            color: mine ? WrColors.white : WrColors.dark,
+            color: mine ? mineFg : WrTokens.textPrimary,
           ),
         ),
       ),
@@ -714,10 +724,10 @@ class _Closing extends StatelessWidget {
           child: Text(
             wrKeepCompounds(kIntroClosingLine),
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w700,
-              color: WrColors.navy,
+              color: WrTokens.textTitle,
             ),
           ),
         ),

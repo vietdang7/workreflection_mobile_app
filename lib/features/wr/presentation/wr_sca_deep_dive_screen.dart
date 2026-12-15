@@ -20,10 +20,16 @@ import '../../../core/logic/wr_repeated_situations.dart';
 import '../../../core/logic/wr_sca_deep_dive.dart';
 import '../../../core/logic/vn_date.dart';
 import '../../../core/models/wr_intelligence.dart';
-import '../../../core/theme/wr_colors.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/eyebrow.dart';
-import '../../../core/widgets/wr_paragraph.dart';
+import '../../../core/widgets/pill_button.dart';
+import '../../../core/widgets/wr_app_background.dart';
+import '../../../core/widgets/wr_card.dart';
+import '../../../core/widgets/wr_empty_card.dart';
 import '../../../core/widgets/wr_hero_header.dart';
+import '../../../core/widgets/wr_paragraph.dart';
+import '../../../core/widgets/wr_pill_back.dart';
+import '../../../core/widgets/wr_profile_avatar.dart';
 import '../wr_providers.dart';
 import '../../../core/logic/wr_self_check_questions.dart';
 import 'wr_discover_screen.dart'
@@ -69,24 +75,59 @@ class WrScaDeepDiveScreen extends ConsumerWidget {
     final entitlement =
         ref.watch(wrEntitlementProvider).valueOrNull ??
         WrEntitlement(plan: WrPlan.free);
+    final unlocked = entitlement.canUseFeature(
+      WrPremiumFeature.selfCheckDeepDive,
+    );
+    final topPad = MediaQuery.paddingOf(context).top;
 
-    return WrInnerBandBackdrop(
-      art: WrHeroArt.understand,
+    return WrAppBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          surfaceTintColor: Colors.transparent,
-          scrolledUnderElevation: 0,
-          elevation: 0,
-          foregroundColor: WrColors.navy,
-          // Không đặt tiêu đề trên thanh: script chỉ có nút quay lại, tiêu đề
-          // "Xu hướng theo thời gian" nằm trong thân màn.
-        ),
-        body: SafeArea(
-          child: entitlement.canUseFeature(WrPremiumFeature.selfCheckDeepDive)
-              ? const _Body()
-              : const _Locked(),
+        body: Column(
+          children: [
+            Stack(
+              children: [
+                WrHeroHeader.compact(
+                  art: WrHeroArt.understand,
+                  title: tr('Góc nhìn tổng thể', 'Overall picture'),
+                  subtitle: tr(
+                    'Từ phía bạn, hay từ cách công việc được tổ chức?',
+                    'From your side, or from how work is organised?',
+                  ),
+                ),
+                Positioned(
+                  top: topPad + 8,
+                  left: 20,
+                  right: 20,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Flexible(
+                        child: WrPillBack(
+                          label: tr('Hiểu mình', 'Understand'),
+                          onTap: () {
+                            final router = GoRouter.maybeOf(context);
+                            if (router != null && router.canPop()) {
+                              router.pop();
+                            } else if (router != null) {
+                              router.go('/wr/discover');
+                            } else {
+                              Navigator.of(context).maybePop();
+                            }
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      const WrProfileAvatar(),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            Expanded(
+              child: unlocked ? const _Body() : const _Locked(),
+            ),
+          ],
         ),
       ),
     );
@@ -101,36 +142,60 @@ class _Locked extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       key: const Key('wr_sca_deep_dive_locked'),
-      padding: const EdgeInsets.fromLTRB(22, 12, 22, 32),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       children: [
-        const WrEyebrow('PREMIUM'),
-        const SizedBox(height: 10),
-        WrParagraph(
-          tr(
-            'Phần này đọc kỹ từng mặt theo khoảng điểm của bạn, so với những lần '
-                'tự soi trước, và đối chiếu với những tình huống bạn hay gặp khi nhìn '
-                'lại.',
-            'This reads each side closely against your score band, sets it beside '
-                'your earlier surveys, and compares it with the situations you '
-                'meet most when looking back.',
-          ),
-          style: TextStyle(fontSize: 16.5, height: 1.65, color: WrColors.muted),
-        ),
-        const SizedBox(height: 18),
-        ElevatedButton(
-          onPressed: () => context.push('/wr/paywall?trigger=sca_deep'),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: WrColors.dark,
-            foregroundColor: WrColors.white,
-            minimumSize: const Size.fromHeight(50),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            elevation: 0,
-          ),
-          child: Text(
-            wrKeepCompounds(tr('Mở diễn giải sâu', 'Open the deep reading')),
-            style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600),
+        WrCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const WrEyebrow('PREMIUM'),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: WrTokens.accentNavySoft,
+                      borderRadius: BorderRadius.circular(100),
+                    ),
+                    child: Text(
+                      'Premium',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: WrTokens.accentNavy,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              WrParagraph(
+                tr(
+                  'Phần này đọc kỹ từng mặt theo khoảng điểm của bạn, so với '
+                      'những lần tự soi trước, và đối chiếu với những tình huống '
+                      'bạn hay gặp khi nhìn lại.',
+                  'This reads each side closely against your score band, sets '
+                      'it beside your earlier surveys, and compares it with '
+                      'the situations you meet most when looking back.',
+                ),
+                textAlign: TextAlign.start,
+                style: TextStyle(
+                  fontSize: 15,
+                  height: 1.6,
+                  color: WrTokens.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 16),
+              WrPillButton(
+                variant: WrPillVariant.coral,
+                label: tr('Mở diễn giải sâu', 'Open the deep reading'),
+                onPressed: () => context.push('/wr/paywall?trigger=sca_deep'),
+              ),
+            ],
           ),
         ),
       ],
@@ -273,10 +338,10 @@ class _BodyState extends ConsumerState<_Body> {
             wrKeepCompounds(scaDeepDiveFootnote(previous)),
             key: const Key('wr_sca_deep_dive_footnote'),
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               height: 1.55,
-              color: WrColors.text3,
+              color: WrTokens.textMuted,
             ),
           ),
           const SizedBox(height: 28),
@@ -301,10 +366,10 @@ class _BodyState extends ConsumerState<_Body> {
           WrParagraph(
             stale,
             key: const Key('wr_deep_stale_self_check'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               height: 1.6,
-              color: WrColors.text3,
+              color: WrTokens.textMuted,
             ),
           ),
         ],
@@ -348,10 +413,10 @@ class _BodyState extends ConsumerState<_Body> {
               _polished(t, allowed: true),
               key: const Key('wr_deep_trend'),
               textAlign: TextAlign.start,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 height: 1.7,
-                color: WrColors.muted,
+                color: WrTokens.textSecondary,
               ),
             ),
           if (content.realSelfCheckTrendText case final String t) ...[
@@ -360,10 +425,10 @@ class _BodyState extends ConsumerState<_Body> {
               _polished(t, allowed: true),
               key: const Key('wr_deep_self_check_trend'),
               textAlign: TextAlign.start,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 height: 1.7,
-                color: WrColors.muted,
+                color: WrTokens.textSecondary,
               ),
             ),
           ],
@@ -399,52 +464,31 @@ class _BodyState extends ConsumerState<_Body> {
             ),
             key: const Key('wr_deep_no_self_check_yet'),
             textAlign: TextAlign.start,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13.5,
               height: 1.45,
-              color: WrColors.text3,
+              color: WrTokens.textMuted,
             ),
           ),
           const SizedBox(height: 14),
-          ElevatedButton(
+          WrPillButton(
             key: const Key('wr_sca_deep_dive_start_self_check'),
+            variant: WrPillVariant.coral,
+            label: tr('Làm khảo sát', 'Take the survey'),
             onPressed: () => context.push('/wr/self-check'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: WrColors.dark,
-              foregroundColor: WrColors.white,
-              minimumSize: const Size.fromHeight(50),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              elevation: 0,
-            ),
-            child: Text(
-              wrKeepCompounds(tr('Làm khảo sát', 'Take the survey')),
-              style: const TextStyle(
-                fontSize: 16.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
           ),
         ],
 
-        // ── 5 · Dòng cho những tầng còn đang chờ ────────────────────────
-        //
-        // Trước 15/09/2026 chỗ này bị ép `maxLines: 1` + ellipsis cho gọn.
-        // Khách phản hồi câu bị cắt cụt, đọc không hiểu gì ("câu gần cuối ở
-        // màn hình diễn giải bị mất chữ không đọc được"), và chốt là muốn đọc
-        // đủ câu chứ không cần gọn một dòng. Hai yêu cầu đó loại trừ nhau, đây
-        // là vế được chọn — đừng kẹp lại nếu không có yêu cầu mới từ khách.
         if (waitingLine case final String line) ...[
           const SizedBox(height: 22),
           WrParagraph(
             line,
             key: const Key('wr_deep_waiting_line'),
             textAlign: TextAlign.start,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13.5,
               height: 1.55,
-              color: WrColors.text3,
+              color: WrTokens.textMuted,
             ),
           ),
         ],
@@ -455,10 +499,10 @@ class _BodyState extends ConsumerState<_Body> {
             wrKeepCompounds(scaDeepDiveFootnote(previous)),
             key: const Key('wr_sca_deep_dive_footnote'),
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13.5,
               height: 1.55,
-              color: WrColors.text3,
+              color: WrTokens.textMuted,
             ),
           ),
         ],
@@ -480,27 +524,27 @@ class _ScriptTrendHeader extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
           decoration: BoxDecoration(
-            color: WrColors.coral.withValues(alpha: 0.14),
+            color: WrTokens.accentCoralSoft,
             borderRadius: BorderRadius.circular(100),
           ),
-          child: const Text(
+          child: Text(
             'Premium',
             style: TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
-              color: WrColors.pillCoralText,
+              color: WrTokens.accentCoral,
             ),
           ),
         ),
         const SizedBox(height: 10),
         Text(
           wrKeepCompounds(tr('Xu hướng theo thời gian', 'Trends over time')),
-          style: const TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.w700,
-            color: WrColors.navy,
+          style: TextStyle(
+            fontFamily: 'Lora',
+            fontSize: 22,
+            fontWeight: FontWeight.w600,
+            color: WrTokens.textTitle,
             height: 1.3,
-            letterSpacing: -0.5,
           ),
         ),
         const SizedBox(height: 6),
@@ -512,10 +556,10 @@ class _ScriptTrendHeader extends StatelessWidget {
                 'against what keeps repeating in your look-backs.',
           ),
           textAlign: TextAlign.start,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 15,
             height: 1.65,
-            color: WrColors.muted,
+            color: WrTokens.textSecondary,
           ),
         ),
       ],
@@ -534,40 +578,23 @@ class _ScriptPillarCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = data.pillar;
-    final code = switch (p) {
-      SelfCheckPillar.s => 'S',
-      SelfCheckPillar.c => 'C',
-      SelfCheckPillar.a => 'A',
-    };
     final trend = data.trendText;
-    return Container(
+    return WrCard(
       key: Key('wr_sca_trend_card_${p.name}'),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: WrColors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: WrColors.line),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
+              // Chấm màu theo nhóm. Không hiện chữ S/C/A: đặc tả cấm đưa mã
+              // nhóm ra màn hình.
               Container(
-                width: 30,
-                height: 30,
-                alignment: Alignment.center,
+                width: 12,
+                height: 12,
                 decoration: BoxDecoration(
                   color: scriptPillarColor(p),
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: Text(
-                  wrKeepCompounds(code),
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: WrColors.white,
-                  ),
+                  shape: BoxShape.circle,
                 ),
               ),
               const SizedBox(width: 10),
@@ -577,10 +604,10 @@ class _ScriptPillarCard extends StatelessWidget {
                   children: [
                     Text(
                       wrKeepCompounds(scaPillarFullName(p)),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: WrColors.navy,
+                        color: WrTokens.textTitle,
                         height: 1.35,
                       ),
                     ),
@@ -604,27 +631,27 @@ class _ScriptPillarCard extends StatelessWidget {
               trend,
               key: Key('wr_sca_trend_line_${p.name}'),
               textAlign: TextAlign.start,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14.5,
                 height: 1.55,
-                color: WrColors.muted,
+                color: WrTokens.textSecondary,
               ),
             ),
           ],
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.only(top: 8),
-            decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: WrColors.lineSoft)),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: WrTokens.divider)),
             ),
             child: WrParagraph(
               patternText,
               key: Key('wr_sca_pattern_line_${p.name}'),
               textAlign: TextAlign.start,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14.5,
                 height: 1.55,
-                color: WrColors.muted,
+                color: WrTokens.textSecondary,
               ),
             ),
           ),
@@ -646,24 +673,20 @@ class _LeadCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return WrCard(
       key: const Key('wr_deep_lead'),
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: WrColors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: WrColors.line),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (highlight) ...[
             Text(
-              wrKeepCompounds(tr('Khoảng lệch đáng chú ý', 'A gap worth noticing')),
+              wrKeepCompounds(
+                tr('Khoảng lệch đáng chú ý', 'A gap worth noticing'),
+              ),
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: WrColors.teal,
+                color: WrTokens.accentAquaText,
               ),
             ),
             const SizedBox(height: 8),
@@ -671,10 +694,10 @@ class _LeadCard extends StatelessWidget {
           WrParagraph(
             text,
             textAlign: TextAlign.start,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
               height: 1.75,
-              color: WrColors.navy,
+              color: WrTokens.textTitle,
             ),
           ),
         ],
@@ -691,35 +714,27 @@ class _Empty extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       key: const Key('wr_sca_deep_dive_empty'),
-      padding: const EdgeInsets.fromLTRB(22, 12, 22, 32),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       children: [
-        WrParagraph(
-          tr(
-            'Phần này đọc từ kết quả khảo sát điều kiện làm việc của bạn, mà bạn '
-                'thì chưa làm lần '
-                'nào. Trả lời 15 câu một lượt, rồi quay lại đây.',
-            'This reads from your conditions survey results, and you have not taken it '
-                'yet. Answer the 15 questions in one go, then come back here.',
+        WrEmptyCard(
+          eyebrow: tr('Từ điều kiện quanh bạn', 'From the conditions around you'),
+          body: tr(
+            'Phần này đọc từ kết quả khảo sát điều kiện làm việc của bạn, mà '
+                'bạn thì chưa làm lần nào. Trả lời ${kSelfCheckQuestions.length} '
+                'câu một lượt, rồi quay lại đây.',
+            'This reads from your conditions survey results, and you have not '
+                'taken it yet. Answer the ${kSelfCheckQuestions.length} '
+                'questions in one go, then come back here.',
           ),
-          style: TextStyle(fontSize: 16.5, height: 1.65, color: WrColors.muted),
+          subtle: false,
         ),
-        const SizedBox(height: 18),
-        ElevatedButton(
+        // Một nút duy nhất (trước đây thẻ có nút riêng nên hiện hai lần).
+        const SizedBox(height: 12),
+        WrPillButton(
           key: const Key('wr_sca_deep_dive_start_self_check'),
+          variant: WrPillVariant.coral,
+          label: tr('Làm khảo sát', 'Take the survey'),
           onPressed: () => context.push('/wr/self-check'),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: WrColors.dark,
-            foregroundColor: WrColors.white,
-            minimumSize: const Size.fromHeight(50),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            elevation: 0,
-          ),
-          child: Text(
-            wrKeepCompounds(tr('Làm khảo sát', 'Take the survey')),
-            style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600),
-          ),
         ),
       ],
     );
@@ -757,20 +772,16 @@ class _PillarCard extends StatelessWidget {
 
   // Cùng bảng màu với ba thanh điểm ở màn Kết quả Self-Check.
   Color get _accent => switch (data.pillar.name) {
-    's' => const Color(0xFF5B8CC9),
-    'c' => WrColors.teal,
-    _ => const Color(0xFF5E7A5A),
+    's' => WrTokens.accentNavy,
+    'c' => WrTokens.accentAqua,
+    _ => WrTokens.accentCoralMotif,
   };
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return WrCard(
       key: Key('wr_sca_deep_dive_pillar_${data.pillar.name}'),
-      decoration: BoxDecoration(
-        color: WrColors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: WrColors.line),
-      ),
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -797,10 +808,10 @@ class _PillarCard extends StatelessWidget {
                     child: WrParagraph(
                       data.pillarName,
                       textAlign: TextAlign.start,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16.5,
                         fontWeight: FontWeight.w600,
-                        color: WrColors.navy,
+                        color: WrTokens.textTitle,
                         height: 1.3,
                       ),
                     ),
@@ -814,16 +825,16 @@ class _PillarCard extends StatelessWidget {
                             '${situations.length} situations',
                           )),
                     key: Key('wr_deep_pillar_count_${data.pillar.name}'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13.5,
-                      color: WrColors.muted,
+                      color: WrTokens.textSecondary,
                     ),
                   ),
                   const SizedBox(width: 6),
                   Icon(
                     expanded ? Icons.expand_less : Icons.expand_more,
                     size: 20,
-                    color: WrColors.muted,
+                    color: WrTokens.textMuted,
                   ),
                 ],
               ),
@@ -842,14 +853,14 @@ class _PillarCard extends StatelessWidget {
                     data.trendText ?? kScaNoTrendText,
                     key: Key('wr_sca_deep_dive_trend_${data.pillar.name}'),
                     textAlign: TextAlign.start,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14.5,
                       height: 1.6,
-                      color: WrColors.muted,
+                      color: WrTokens.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 10),
-                  const Divider(height: 1, color: WrColors.line),
+                  Divider(height: 1, color: WrTokens.divider),
                   const SizedBox(height: 10),
 
                   // Tình huống cụ thể của trụ này (§7 lưu ý cho dev: "phải thêm
@@ -864,10 +875,10 @@ class _PillarCard extends StatelessWidget {
                       ),
                       key: Key('wr_deep_pillar_empty_${data.pillar.name}'),
                       textAlign: TextAlign.start,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14.5,
                         height: 1.6,
-                        color: WrColors.muted,
+                        color: WrTokens.textSecondary,
                       ),
                     )
                   else
@@ -882,20 +893,20 @@ class _PillarCard extends StatelessWidget {
                                 s.label,
                                 key: Key('wr_deep_pillar_sit_${s.code}'),
                                 textAlign: TextAlign.start,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 14.5,
                                   height: 1.5,
-                                  color: WrColors.navy,
+                                  color: WrTokens.textTitle,
                                 ),
                               ),
                             ),
                             const SizedBox(width: 10),
                             Text(
                               wrKeepCompounds(tr('${s.count} lần', '${s.count}×')),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w600,
-                                color: WrColors.muted,
+                                color: WrTokens.textSecondary,
                               ),
                             ),
                           ],

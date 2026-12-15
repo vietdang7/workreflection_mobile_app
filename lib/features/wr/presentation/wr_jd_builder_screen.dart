@@ -27,10 +27,10 @@ import '../../../core/data/wr_jd_repository.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_jd_builder.dart';
 import '../../../core/models/wr_jd_draft.dart';
-import '../../../core/theme/wr_colors.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/wr_paragraph.dart';
-import '../../../core/widgets/wr_hero_header.dart';
+import '../../../core/widgets/wr_sheet.dart';
 import '../wr_providers.dart';
 
 /// Bản JD đang có. Null = chưa từng mở màn này.
@@ -145,147 +145,134 @@ class _WrJdBuilderScreenState extends ConsumerState<WrJdBuilderScreen> {
     }
 
     if (!_seeded) {
-      return const Scaffold(
-        backgroundColor: WrColors.pageBg,
-        body: Center(child: CircularProgressIndicator()),
+      return Align(
+        alignment: Alignment.bottomCenter,
+        child: WrSheetFrame(
+          label: tr('Cùng tạo JD của bạn', 'Let us build your JD'),
+          closeLabel: tr('Đóng', 'Close'),
+          onClose: () => Navigator.of(context).maybePop(),
+          child: const Padding(
+            padding: EdgeInsets.symmetric(vertical: 48),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+        ),
       );
     }
 
     final day = _current;
     final isLast = day.number >= kJdDayCount;
 
-    return WrInnerBandBackdrop(
-      art: WrHeroArt.act,
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          surfaceTintColor: Colors.transparent,
-          scrolledUnderElevation: 0,
-          elevation: 0,
-          foregroundColor: WrColors.navy,
-          title: Text(
-            wrKeepCompounds(tr('Cùng tạo JD của bạn', 'Let us build your JD')),
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-              color: WrColors.navy,
-            ),
-          ),
-        ),
-        body: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(22, 4, 22, 24),
-                  children: [
-                    WrEyebrow(day.eyebrow.toUpperCase()),
-                    const SizedBox(height: 8),
-                    Text(
-                      wrKeepCompounds(day.title),
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w700,
-                        color: WrColors.navy,
-                        height: 1.25,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    _ProgressBar(
-                      current: day.number,
-                      completed: _completed,
-                      onTap: (n) => setState(() => _day = n),
-                    ),
-                    const SizedBox(height: 20),
-                    if (day.intro != null) ...[
-                      WrParagraph(
-                        day.intro!,
-                        style: const TextStyle(
-                          fontSize: 14.5,
-                          height: 1.65,
-                          color: WrColors.muted,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                    ],
-                    for (final f in day.fields) ...[
-                      _Field(
-                        field: f,
-                        controller: _controllerFor(f.column, null),
-                      ),
-                      const SizedBox(height: 22),
-                    ],
-                    if (isLast) _CompletionBanner(),
-                    if (_error != null) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        wrKeepCompounds(_error!),
-                        key: const Key('wr_jd_error'),
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          color: WrColors.coral,
-                        ),
-                      ),
-                    ],
-                  ],
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: WrSheetFrame(
+        avoidKeyboard: true,
+        label: tr('Cùng tạo JD của bạn', 'Let us build your JD'),
+        closeLabel: tr('Đóng', 'Close'),
+        onClose: () => Navigator.of(context).maybePop(),
+        footer: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ElevatedButton(
+              key: const Key('wr_jd_primary'),
+              onPressed: _busy ? null : () => _save(markDayDone: true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: WrTokens.ctaBg,
+                foregroundColor: WrTokens.ctaFg,
+                disabledBackgroundColor: WrTokens.ctaBg.withValues(alpha: 0.4),
+                disabledForegroundColor: WrTokens.ctaFg.withValues(alpha: 0.55),
+                minimumSize: const Size.fromHeight(48),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(color: WrTokens.accentCoralMotif),
+                ),
+                elevation: 0,
+              ),
+              child: Text(
+                wrKeepCompounds(
+                  isLast
+                      ? tr(
+                          'Hoàn tất, lưu vào hồ sơ',
+                          'Finish and save to my profile',
+                        )
+                      : tr('Lưu và tiếp tục', 'Save and continue'),
+                ),
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(22, 0, 22, 16),
-                child: Column(
-                  children: [
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        key: const Key('wr_jd_primary'),
-                        onPressed: _busy
-                            ? null
-                            : () => _save(markDayDone: true),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: WrColors.navy,
-                          foregroundColor: WrColors.white,
-                          disabledBackgroundColor: WrColors.line,
-                          minimumSize: const Size.fromHeight(52),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          elevation: 0,
-                        ),
-                        child: Text(
-                          wrKeepCompounds(isLast
-                              ? tr(
-                                  'Hoàn tất, lưu vào hồ sơ',
-                                  'Finish and save to my profile',
-                                )
-                              : tr('Lưu và tiếp tục', 'Save and continue')),
-                          style: const TextStyle(
-                            fontSize: 16.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                    TextButton(
-                      key: const Key('wr_jd_pause'),
-                      onPressed: _busy ? null : _pauseAndLeave,
-                      child: Text(
-                        wrKeepCompounds(tr(
-                          'Dừng ở đây, làm tiếp sau',
-                          'Stop here, carry on later',
-                        )),
-                        style: TextStyle(
-                          fontSize: 15.5,
-                          color: WrColors.muted,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ],
+            ),
+            const SizedBox(height: 4),
+            TextButton(
+              key: const Key('wr_jd_pause'),
+              onPressed: _busy ? null : _pauseAndLeave,
+              child: Text(
+                wrKeepCompounds(
+                  tr(
+                    'Dừng ở đây, làm tiếp sau',
+                    'Stop here, carry on later',
+                  ),
                 ),
+                style: TextStyle(
+                  fontSize: 15,
+                  color: WrTokens.textMuted,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 8),
+            WrEyebrow(day.eyebrow.toUpperCase()),
+            const SizedBox(height: 8),
+            Text(
+              wrKeepCompounds(day.title),
+              style: TextStyle(
+                fontFamily: 'Lora',
+                fontSize: 22,
+                fontWeight: FontWeight.w600,
+                color: WrTokens.textTitle,
+                height: 1.3,
+              ),
+            ),
+            const SizedBox(height: 14),
+            _ProgressBar(
+              current: day.number,
+              completed: _completed,
+              onTap: (n) => setState(() => _day = n),
+            ),
+            const SizedBox(height: 16),
+            if (day.intro != null) ...[
+              WrParagraph(
+                day.intro!,
+                textAlign: TextAlign.start,
+                style: TextStyle(
+                  fontSize: 15,
+                  height: 1.55,
+                  color: WrTokens.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+            for (final f in day.fields) ...[
+              _Field(field: f, controller: _controllerFor(f.column, null)),
+              const SizedBox(height: 18),
+            ],
+            if (isLast) _CompletionBanner(),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                wrKeepCompounds(_error!),
+                key: const Key('wr_jd_error'),
+                style: TextStyle(fontSize: 13.5, color: WrTokens.destructive),
               ),
             ],
-          ),
+          ],
         ),
       ),
     );
@@ -331,9 +318,9 @@ class _ProgressBar extends StatelessWidget {
                     height: 4,
                     decoration: BoxDecoration(
                       color: n <= current
-                          ? WrColors.coral
-                          : WrColors.navy.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(2),
+                          ? WrTokens.accentCoralMotif
+                          : WrTokens.bgSubtle,
+                      borderRadius: BorderRadius.circular(6),
                     ),
                   ),
                 ),
@@ -363,8 +350,8 @@ class _Field extends StatelessWidget {
           field.label,
           style: TextStyle(
             fontSize: isLine ? 13.5 : 17,
-            fontWeight: isLine ? FontWeight.w700 : FontWeight.w600,
-            color: WrColors.navy,
+            fontWeight: isLine ? FontWeight.w600 : FontWeight.w600,
+            color: WrTokens.textTitle,
             height: 1.4,
           ),
           textAlign: TextAlign.start,
@@ -374,14 +361,14 @@ class _Field extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              color: WrColors.coral.withValues(alpha: 0.06),
-              borderRadius: BorderRadius.circular(12),
+              color: WrTokens.accentCoralSoft,
+              borderRadius: BorderRadius.circular(14),
             ),
             child: WrParagraph(
               field.guide!,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13.5,
-                color: WrColors.navy,
+                color: WrTokens.textPrimary,
                 height: 1.55,
               ),
               textAlign: TextAlign.start,
@@ -392,15 +379,17 @@ class _Field extends StatelessWidget {
         if (field.example != null) ...[
           Container(
             padding: const EdgeInsets.only(left: 10),
-            decoration: const BoxDecoration(
-              border: Border(left: BorderSide(color: WrColors.line, width: 2)),
+            decoration: BoxDecoration(
+              border: Border(
+                left: BorderSide(color: WrTokens.borderControl, width: 2),
+              ),
             ),
             child: WrParagraph(
               tr('VD: ${field.example!}', 'e.g. ${field.example!}'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontStyle: FontStyle.italic,
-                color: WrColors.text3,
+                color: WrTokens.textMuted,
                 height: 1.5,
               ),
               textAlign: TextAlign.start,
@@ -414,9 +403,9 @@ class _Field extends StatelessWidget {
             vertical: isLine ? 2 : 6,
           ),
           decoration: BoxDecoration(
-            color: WrColors.white,
+            color: WrTokens.bgSubtle,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: WrColors.line),
+            border: Border.all(color: WrTokens.borderControl),
           ),
           child: TextField(
             key: Key('wr_jd_field_${field.column}'),
@@ -431,17 +420,17 @@ class _Field extends StatelessWidget {
               WrJdFieldKind.paragraph => 6,
               WrJdFieldKind.list => 10,
             },
-            style: const TextStyle(
-              fontSize: 16,
-              color: WrColors.navy,
+            style: TextStyle(
+              fontSize: 15,
+              color: WrTokens.textPrimary,
               height: 1.55,
             ),
             decoration: InputDecoration(
               border: InputBorder.none,
               hintText: field.hint,
-              hintStyle: const TextStyle(
+              hintStyle: TextStyle(
                 fontSize: 15,
-                color: WrColors.muted,
+                color: WrTokens.textMuted,
                 height: 1.5,
               ),
             ),
@@ -462,8 +451,9 @@ class _CompletionBanner extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
       decoration: BoxDecoration(
-        color: WrColors.navy,
+        color: WrTokens.accentAquaSoft,
         borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: WrTokens.borderControl),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -474,7 +464,7 @@ class _CompletionBanner extends StatelessWidget {
               fontSize: 12.5,
               fontWeight: FontWeight.w700,
               letterSpacing: 1.2,
-              color: WrColors.cream.withValues(alpha: 0.55),
+              color: WrTokens.accentAquaText,
             ),
           ),
           const SizedBox(height: 8),
@@ -483,7 +473,7 @@ class _CompletionBanner extends StatelessWidget {
             style: TextStyle(
               fontSize: 15,
               fontStyle: FontStyle.italic,
-              color: WrColors.cream,
+              color: WrTokens.textPrimary,
               height: 1.6,
             ),
             textAlign: TextAlign.start,

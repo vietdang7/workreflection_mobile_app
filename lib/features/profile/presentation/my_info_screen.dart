@@ -19,10 +19,9 @@ import 'package:go_router/go_router.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_my_info.dart';
 import '../../../core/logic/profile_options.dart';
-import '../../../core/theme/wr_colors.dart';
-import '../../../core/widgets/eyebrow.dart';
-import '../../../core/widgets/wr_app_background.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/wr_card.dart';
+import '../../../core/widgets/wr_sheet.dart';
 import '../../../l10n/app_localizations.dart';
 import '../profile_providers.dart';
 import '../../../core/widgets/wr_paragraph.dart';
@@ -61,154 +60,134 @@ class _MyInfoScreenState extends ConsumerState<MyInfoScreen> {
     final filled = myInfoFilledCount(fields, read);
     final groups = myInfoGroups(fields);
 
-    return WrAppBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 40),
-          children: [
-            if (GoRouter.maybeOf(context) != null && context.canPop())
-              GestureDetector(
-                key: const Key('my_info_back'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () => context.pop(),
-                child: Padding(
-                  padding: EdgeInsets.only(bottom: 10),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.arrow_back_ios_new,
-                        size: 14,
-                        color: WrColors.muted,
-                      ),
-                      SizedBox(width: 6),
-                      Text(
-                        wrKeepCompounds(tr('Quay lại', 'Back')),
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w500,
-                          color: WrColors.muted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            WrEyebrow(tr('HỒ SƠ', 'PROFILE')),
-            const SizedBox(height: 8),
-            Text(
-              wrKeepCompounds(tr('Thông tin của bạn', 'Your details')),
-              style: TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.w800,
-                color: WrColors.navy,
-                height: 1.25,
-              ),
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      resizeToAvoidBottomInset: false,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => Navigator.of(context).maybePop(),
             ),
-            const SizedBox(height: 8),
-            WrParagraph(
-              tr(
-                'Tổng hợp toàn bộ bối cảnh cá nhân, môi trường và công việc của '
-                    'bạn. Bạn có thể kiểm tra hoặc cập nhật lại bất cứ lúc nào tại đây.',
-                'Everything about you, your environment and your work in one place. '
-                    'Check or update it here any time.',
-              ),
-              style: TextStyle(
-                fontSize: 14.5,
-                color: WrColors.text2,
-                height: 1.6,
-              ),
-            ),
-            const SizedBox(height: 12),
-            // Lý do người dùng nên điền, nói bằng lợi ích chứ không bằng bổn
-            // phận. Đây là chỗ duy nhất trong màn dùng sắc teal — một điểm
-            // nhấn, đúng brand identity 04/8.
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: WrColors.teal.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(11),
-              ),
-              // Khách 09/09/2026 (§13.2): bỏ biểu tượng ✦ ở đầu dòng. Ô vẫn
-              // giữ nền teal nhạt — đó mới là thứ tách nó khỏi chữ xung quanh.
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: WrSheetFrame(
+              avoidKeyboard: true,
+              label: tr('Thông tin của bạn', 'Your details'),
+              closeLabel: tr('Xong', 'Done'),
+              onClose: () => Navigator.of(context).maybePop(),
+              contentPadding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: WrParagraph(
-                      tr(
-                        'Thông tin càng sát thực tế, trợ lý AI càng đưa ra những '
-                            'tư vấn "may đo" chính xác cho bối cảnh của bạn',
-                        'The closer this is to reality, the more the AI assistant can '
-                            'tailor what it says to your situation',
-                      ),
+                  WrParagraph(
+                    tr(
+                      'Tổng hợp toàn bộ bối cảnh cá nhân, môi trường và công việc của '
+                          'bạn. Bạn có thể kiểm tra hoặc cập nhật lại bất cứ lúc nào tại đây.',
+                      'Everything about you, your environment and your work in one place. '
+                          'Check or update it here any time.',
+                    ),
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      color: WrTokens.textSecondary,
+                      height: 1.6,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: WrTokens.accentAquaSoft,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: WrParagraph(
+                            tr(
+                              'Thông tin càng sát thực tế, trợ lý AI càng đưa ra những '
+                                  'tư vấn "may đo" chính xác cho bối cảnh của bạn',
+                              'The closer this is to reality, the more the AI assistant can '
+                                  'tailor what it says to your situation',
+                            ),
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              height: 1.5,
+                              color: WrTokens.accentAquaText,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  for (final group in groups) ...[
+                    const SizedBox(height: 20),
+                    Text(
+                      wrKeepCompounds(group),
                       style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        height: 1.5,
-                        color: WrColors.pillTealText,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: WrTokens.textMuted,
                       ),
+                    ),
+                    const SizedBox(height: 8),
+                    _GroupCard(
+                      fields: fields.where((f) => f.group == group).toList(),
+                      read: read,
+                      expanded: _expanded,
+                      onToggle: (column) => setState(
+                        () => _expanded = _expanded == column ? null : column,
+                      ),
+                      onPick: _pick,
+                    ),
+                  ],
+                  const SizedBox(height: 20),
+                  Text(
+                    wrKeepCompounds(
+                      tr('Công việc hiện tại (chi tiết)', 'Current role (details)'),
+                    ),
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: WrTokens.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  _WorkInfoRow(
+                    hasRoleText: (profile?.roleText ?? '').isNotEmpty,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    wrKeepCompounds(tr(
+                      '$filled/${fields.length} mục đã điền. Tất cả đều tuỳ chọn, sửa '
+                          'lại bất cứ lúc nào.',
+                      '$filled/${fields.length} filled in. All optional, editable any '
+                          'time.',
+                    )),
+                    key: const Key('my_info_filled_count'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: WrTokens.textMuted,
+                      height: 1.6,
                     ),
                   ),
                 ],
               ),
             ),
-            for (final group in groups) ...[
-              const SizedBox(height: 20),
-              Text(
-                wrKeepCompounds(group),
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: WrColors.text3,
-                ),
-              ),
-              const SizedBox(height: 8),
-              _GroupCard(
-                fields: fields.where((f) => f.group == group).toList(),
-                read: read,
-                expanded: _expanded,
-                onToggle: (column) => setState(
-                  () => _expanded = _expanded == column ? null : column,
-                ),
-                onPick: _pick,
-              ),
-            ],
-            const SizedBox(height: 20),
-            Text(
-              wrKeepCompounds(tr('Công việc hiện tại (chi tiết)', 'Current role (details)')),
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-                color: WrColors.text3,
-              ),
-            ),
-            const SizedBox(height: 8),
-            _WorkInfoRow(hasRoleText: (profile?.roleText ?? '').isNotEmpty),
-            const SizedBox(height: 16),
-            Text(
-              wrKeepCompounds(tr(
-                '$filled/${fields.length} mục đã điền. Tất cả đều tuỳ chọn, sửa '
-                    'lại bất cứ lúc nào.',
-                '$filled/${fields.length} filled in. All optional, editable any '
-                    'time.',
-              )),
-              key: const Key('my_info_filled_count'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 13,
-                color: WrColors.text3,
-                height: 1.6,
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
-    ),
-  );
-}
+    );
+  }
 
   Future<void> _pick(MyInfoField field, String value) async {
     setState(() => _expanded = null);
@@ -296,8 +275,8 @@ class _FieldRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: showDivider
-          ? const BoxDecoration(
-              border: Border(bottom: BorderSide(color: WrColors.lineSoft)),
+          ? BoxDecoration(
+              border: Border(bottom: BorderSide(color: WrTokens.divider)),
             )
           : null,
       child: Column(
@@ -312,25 +291,25 @@ class _FieldRow extends StatelessWidget {
                 Expanded(
                   child: Text(
                     wrKeepCompounds(field.label),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14.5,
-                      color: WrColors.navy,
+                      color: WrTokens.textTitle,
                     ),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Flexible(
                   child: Text(
-                    wrKeepCompounds(// "Chưa có" chứ không phải để trống: một dòng trống trông
-                    // như lỗi tải, còn chữ này nói rõ đây là chỗ chờ người dùng.
-                    label ?? tr('Chưa có', 'Not set')),
+                    wrKeepCompounds(label ?? tr('Chưa có', 'Not set')),
                     textAlign: TextAlign.right,
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: label == null
                           ? FontWeight.w400
                           : FontWeight.w600,
-                      color: label == null ? WrColors.text3 : WrColors.navy,
+                      color: label == null
+                          ? WrTokens.textMuted
+                          : WrTokens.textTitle,
                     ),
                   ),
                 ),
@@ -338,7 +317,7 @@ class _FieldRow extends StatelessWidget {
                 Icon(
                   open ? Icons.expand_less : Icons.chevron_right,
                   size: 18,
-                  color: WrColors.text3,
+                  color: WrTokens.textMuted,
                 ),
               ],
             ),
@@ -360,8 +339,6 @@ class _FieldRow extends StatelessWidget {
   }
 }
 
-/// Ô lựa chọn — cùng khuôn với ô chọn ở luồng phản tư: nền trắng viền mảnh, ô
-/// đang chọn tô đặc coral và chữ vẫn NAVY (spec §03).
 class _OptionTile extends StatelessWidget {
   const _OptionTile({
     required this.option,
@@ -383,16 +360,20 @@ class _OptionTile extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: selected ? WrColors.coral : WrColors.pageBg,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: WrColors.line),
+          color: selected ? WrTokens.ctaBg : WrTokens.bgSubtle,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: selected
+                ? WrTokens.accentCoralMotif
+                : WrTokens.borderControl,
+          ),
         ),
         child: Text(
           wrKeepCompounds(option.label),
           style: TextStyle(
             fontSize: 14,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: WrColors.navy,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            color: selected ? WrTokens.ctaFg : WrTokens.textPrimary,
           ),
         ),
       ),
@@ -400,8 +381,6 @@ class _OptionTile extends StatelessWidget {
   }
 }
 
-/// Lối sang màn Thông tin công việc — vai trò tự viết và JD/CV. Để nguyên ở màn
-/// riêng vì nó có ô nhập chữ và tải tệp, không rút được thành một danh sách chọn.
 class _WorkInfoRow extends StatelessWidget {
   const _WorkInfoRow({required this.hasRoleText});
 
@@ -421,7 +400,7 @@ class _WorkInfoRow extends StatelessWidget {
                 children: [
                   Text(
                     wrKeepCompounds(tr('Vai trò, và JD hoặc CV', 'Role, and JD or CV')),
-                    style: TextStyle(fontSize: 14.5, color: WrColors.navy),
+                    style: TextStyle(fontSize: 14.5, color: WrTokens.textTitle),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -431,16 +410,16 @@ class _WorkInfoRow extends StatelessWidget {
                             'Added, tap to view or edit',
                           )
                         : tr('Chưa có, chạm để thêm', 'Not added, tap to add')),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
-                      color: WrColors.text3,
+                      color: WrTokens.textMuted,
                       height: 1.5,
                     ),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, size: 18, color: WrColors.text3),
+            Icon(Icons.chevron_right, size: 18, color: WrTokens.textMuted),
           ],
         ),
       );

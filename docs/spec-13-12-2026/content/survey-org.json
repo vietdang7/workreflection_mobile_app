@@ -1,0 +1,95 @@
+{
+  "_doc": "Khao sat to chuc. Tuy chon, dung ngoai ma tran. Chot 13/12/2026: giu bo 13 cau trong app, ngan hang cau hoi phai cap nhat theo bo nay.",
+  "_voice": {
+    "text": "system"
+  },
+  "count": 13,
+  "items": [
+    {
+      "id": 1,
+      "area": "compensation",
+      "text": "Thu nhập hiện tại tương xứng với khối lượng và trách nhiệm công việc của bạn."
+    },
+    {
+      "id": 2,
+      "area": "compensation",
+      "text": "Cách tính lương, thưởng ở nơi bạn làm việc được nói rõ và bạn hiểu được."
+    },
+    {
+      "id": 3,
+      "area": "compensation",
+      "text": "Các phúc lợi ngoài lương đáp ứng được những gì bạn thực sự cần."
+    },
+    {
+      "id": 4,
+      "area": "growth",
+      "text": "Bạn thấy rõ bản thân có thể đi tiếp tới đâu ở nơi này."
+    },
+    {
+      "id": 5,
+      "area": "growth",
+      "text": "Bạn được giao những việc giúp bản thân giỏi lên, không chỉ làm mãi việc quen tay."
+    },
+    {
+      "id": 6,
+      "area": "growth",
+      "text": "Nơi bạn làm việc có đầu tư thời gian hoặc chi phí cho việc học của nhân sự."
+    },
+    {
+      "id": 7,
+      "area": "growth",
+      "text": "Bạn nhận được phản hồi đủ cụ thể để biết bản thân cần điều chỉnh gì."
+    },
+    {
+      "id": 8,
+      "area": "fairness",
+      "text": "Việc đánh giá kết quả ở đây dựa trên công việc thật, không dựa vào quan hệ."
+    },
+    {
+      "id": 9,
+      "area": "fairness",
+      "text": "Cơ hội tốt được mở ra cho mọi người theo cùng một cách."
+    },
+    {
+      "id": 10,
+      "area": "fairness",
+      "text": "Khi có quyết định ảnh hưởng tới bạn, bạn được biết lý do đằng sau."
+    },
+    {
+      "id": 11,
+      "area": "support",
+      "text": "Bạn có đủ công cụ, thông tin và thời gian để làm tốt việc của bạn."
+    },
+    {
+      "id": 12,
+      "area": "support",
+      "text": "Khi bạn gặp khó, quản lý trực tiếp thực sự hỗ trợ được bạn."
+    },
+    {
+      "id": 13,
+      "area": "support",
+      "text": "Khối lượng công việc của bạn ở mức có thể duy trì lâu dài."
+    }
+  ],
+  "scale": [
+    "Hoàn toàn không đồng ý",
+    "Không đồng ý",
+    "Trung lập",
+    "Đồng ý",
+    "Hoàn toàn đồng ý"
+  ],
+  "benchmark": {
+    "compensation": 2.1,
+    "growth": 2.6,
+    "fairness": 2.4,
+    "support": 2.8,
+    "enps": 6.4
+  },
+  "enps": {
+    "question": "Mức sẵn lòng giới thiệu nơi bạn làm việc",
+    "range": [
+      0,
+      10
+    ]
+  }
+}

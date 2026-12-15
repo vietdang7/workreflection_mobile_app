@@ -42,6 +42,7 @@ import 'package:workreflection_mobile/features/wr/presentation/flow/wr_step_scre
 import 'package:workreflection_mobile/features/wr/presentation/wr_discover_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_growth_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_home_screen.dart';
+import 'package:workreflection_mobile/features/wr/presentation/wr_pattern_detail_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_patterns_screen.dart';
 import 'package:workreflection_mobile/features/wr/wr_providers.dart';
 import 'package:workreflection_mobile/l10n/app_localizations.dart';
@@ -177,8 +178,9 @@ class _Stage {
         ),
       GoRoute(
         path: '/wr/pattern/:code',
-        builder: (_, s) =>
-            Scaffold(body: Text('pattern ${s.pathParameters['code']}')),
+        builder: (_, s) => WrPatternDetailScreen(
+          situationCode: s.pathParameters['code'] ?? '',
+        ),
       ),
     ],
   );
@@ -209,15 +211,14 @@ class _Stage {
     router.go('/home');
     await tester.pumpAndSettle();
 
-    // 1 · check-in "căng thẳng" → thẳng vào bước chọn tình huống. Đã check-in
-    // hôm nay thì lưới thu thành dòng "Hôm nay bạn … · Đổi" (v47): bấm Đổi
-    // để mở lại lưới.
-    final change = find.byKey(const Key('wr_home_mood_change'));
-    if (change.evaluate().isNotEmpty) {
-      await tester.tap(change);
-      await tester.pumpAndSettle();
-    }
+    // 1 · check-in "căng thẳng" → ở lại Home hiện thẻ audio, rồi bấm
+    // "Chiêm nghiệm sâu" để vào bước chọn tình huống (v568 ảnh 01, 02, 06).
     await tester.tap(find.byKey(const Key('wr_home_checkin_stress')));
+    await tester.pumpAndSettle();
+    final deep = find.byKey(const Key('wr_home_deep_reflect'));
+    await tester.ensureVisible(deep);
+    await tester.pumpAndSettle();
+    await tester.tap(deep);
     await tester.pumpAndSettle();
 
     // 2 · Bước 1/4 — CHỌN, không viết, rồi bấm "Tiếp tục" (v47: chạm chỉ
@@ -289,8 +290,7 @@ void main() {
     await stage.reflectOnce(tester, chip: only);
 
     // MỘT lần chưa tới ngưỡng (họp 26_1 hạ ngưỡng xuống 2): chưa lên bảng,
-    // nhưng phải nói rõ là đã ghi nhận — không được rơi về câu "sau vài lần
-    // nhìn lại" như thể app chưa thấy gì.
+    // nhưng mở Điểm lặp lại phải nói rõ đã ghi nhận chứ không báo rỗng.
     stage.router.go('/wr/discover');
     await tester.pumpAndSettle();
     expect(
@@ -298,9 +298,11 @@ void main() {
       findsNothing,
       reason: 'lặp 1 lần chưa đủ ngưỡng $kRepeatedSituationsMinCount',
     );
-    expect(find.byKey(const Key('wr_discover_patterns_empty')), findsNothing);
+    await tester.tap(find.text('1 · Điểm lặp lại'));
+    await tester.pumpAndSettle();
+    expect(find.byType(WrPatternsScreen), findsOneWidget);
     expect(
-      find.byKey(const Key('wr_discover_patterns_below_threshold')),
+      find.textContaining('Chưa điều nào trở lại đủ $kRepeatedSituationsMinCount lần'),
       findsOneWidget,
     );
 
@@ -322,45 +324,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(WrDiscoverScreen), findsOneWidget);
 
-    // "Tình huống lặp lại" đọc ra đúng tên và đúng SỐ LẦN (§4.3).
     expect(
-      find.byKey(const Key('wr_discover_patterns_below_threshold')),
-      findsNothing,
-      reason: 'đã lặp đủ 3 lần mà khối vẫn báo chưa tới ngưỡng',
+      find.descendant(
+        of: find.text('1 · Điểm lặp lại').evaluate().isNotEmpty
+            ? find.ancestor(
+                of: find.text('1 · Điểm lặp lại'),
+                matching: find.byType(Semantics),
+              ).first
+            : find.byType(WrDiscoverScreen),
+        matching: find.text('1'),
+      ),
+      findsOneWidget,
     );
-    // Thẻ "QUAY LẠI NHIỀU NHẤT" gọi đúng tên, đúng mẫu số (chữ script
-    // `${top.count} lần trong ${total} lần nhìn lại`).
-    expect(find.text('“$_situationText”'), findsOneWidget);
-    expect(find.text('3 lần trong 3 lần nhìn lại'), findsOneWidget);
 
-    // Chạm thẻ → màn "Những điều đang lặp lại" (script `screenRepeatList`):
-    // dòng tình huống + pill số lần.
-    final top = find.byKey(const Key('wr_discover_top_title'));
-    await tester.ensureVisible(top);
-    await tester.pumpAndSettle();
-    await tester.tap(top);
+    // Mở Điểm lặp lại → thấy đúng tình huống và số lần.
+    await tester.tap(find.text('1 · Điểm lặp lại'));
     await tester.pumpAndSettle();
     expect(find.byType(WrPatternsScreen), findsOneWidget);
     expect(find.text(_situationText), findsOneWidget);
     final row = find.byKey(const Key('wr_patterns_row_C2-01'));
     expect(
-      find.descendant(of: row, matching: find.text('3 lần')),
+      find.descendant(of: row, matching: find.textContaining('3 lần trong 30 ngày')),
       findsOneWidget,
     );
 
-    // Mở dòng ra: đúng ba lần, mỗi lần mang đúng câu đã gõ ở bước kể lại —
-    // chứng minh chữ người dùng viết chảy được tới tận đây.
+    // Chạm dòng → màn chi tiết Điểm lặp lại: đúng ba lần, mỗi lần mang đúng
+    // câu đã gõ ở bước kể lại — chứng minh chữ người dùng viết chảy được tới đây.
     await tester.ensureVisible(row);
     await tester.pumpAndSettle();
     await tester.tap(row);
     await tester.pumpAndSettle();
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('wr_patterns_row_log_C2-01')),
-        matching: find.text('“$_detailText”'),
-      ),
-      findsNWidgets(3),
-    );
+    expect(find.byType(WrPatternDetailScreen), findsOneWidget);
+    expect(find.text('3 lần trong 30 ngày qua'), findsOneWidget);
+    expect(find.text('“$_detailText”'), findsNWidgets(3));
 
     // ── Tab Phát triển ───────────────────────────────────────────────────
     stage.router.go('/wr/growth');
@@ -403,9 +399,12 @@ void main() {
     // bị loại khỏi bể — không phục hồi cơ chế neo cũ chỉ để ép lặp.
     stage.router.go('/home');
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('wr_home_mood_change')));
-    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('wr_home_checkin_stress')));
+    await tester.pumpAndSettle();
+    final deep = find.byKey(const Key('wr_home_deep_reflect'));
+    await tester.ensureVisible(deep);
+    await tester.pumpAndSettle();
+    await tester.tap(deep);
     await tester.pumpAndSettle();
     expect(
       find.byKey(Key('wr_situation_$chosen')),
@@ -430,8 +429,13 @@ void main() {
     stage.router.go('/wr/discover');
     await tester.pumpAndSettle();
 
-    // §4.3: rỗng thì hiển thị đúng trạng thái rỗng.
-    expect(find.byKey(const Key('wr_discover_patterns_empty')), findsOneWidget);
+    expect(find.text(_situationText), findsNothing);
+    await tester.tap(find.text('1 · Điểm lặp lại'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Sau vài lần nhìn lại có chọn tình huống'),
+      findsOneWidget,
+    );
     expect(find.text(_situationText), findsNothing);
   });
 }

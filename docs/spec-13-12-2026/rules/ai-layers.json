@@ -1,0 +1,79 @@
+{
+  "_doc": "Ba tang AI. Ranh gioi: AI chi gan nhan va viet chu. Moi phep tinh va ket luan chay bang luat.",
+  "invariant": "Hai nguoi dung co cung du lieu phai ra cung ket luan.",
+  "layers": [
+    {
+      "id": 1,
+      "name": "Gan nhan tinh huong",
+      "runs": "on_device",
+      "tier": "free",
+      "why_on_device": "Thu vien 81 tinh huong la bo tinh. Nhung san 81 vector, chi chay bo ma hoa tren thiet bi. Chu nguoi dung khong roi may.",
+      "input": "doan van ban nguoi dung vua viet, hoac ban phien am",
+      "output": {
+        "situation_id": "string",
+        "confidence": "0..1"
+      },
+      "does_not_output": "tieu cau phan. Anh xa tinh huong sang tieu cau phan la bang cung trong content/situations.json.",
+      "entry_points": [
+        "Ghi nhanh",
+        "Luu lai khoanh khac"
+      ],
+      "note": "Hai duong tren la MOT ham trong ban cu (openQuick roi saveQuick). Mot lan sua phu ca hai.",
+      "confirmation": "Khong bao gio gan nhan lang le. Tren nguong thi hien mot dong voi TEN tinh huong, mot cham de xac nhan, mot nut 'Khong phai' mo hai lua chon gan nhat. Duoi nguong thi luu khong nhan va vao hang cho.",
+      "transcription": "Uu tien bo nhan dang san co tren thiet bi. Chat luong khong dat thi chuyen may chu, kem loi xin phep RIENG cho viec gui ban ghi am."
+    },
+    {
+      "id": 2,
+      "name": "Doc JD",
+      "runs": "on_device",
+      "tier": "free",
+      "reuses": "cung mo hinh cua tang 1",
+      "input": "tep JD nguoi dung tai len, da xoa ten cong ty; email va so dien thoai xoa tu dong",
+      "output": {
+        "per_dimension_flag": [
+          "co_trong_jd",
+          "khong_co_trong_jd",
+          "chua_du_du_lieu"
+        ]
+      },
+      "scope": "Chi co nghia o 7 tieu cau phan thuoc Cau truc va Hoat dong. Ba tieu cau phan Van hoa luon nhan chua_du_du_lieu.",
+      "effect": "KHONG doi o ma tran. Chi tinh chinh phep thu duoc goi y: dieu kien chua duoc thiet ke can mot phep thu khac voi dieu kien da co ma chua toi tay.",
+      "optional": "Moi phep doc phai chay du khi nguoi dung khong tai JD."
+    },
+    {
+      "id": 3,
+      "name": "Viet cau tong hop",
+      "runs": "server",
+      "tier": "premium",
+      "consent": "Xin phep ro rang dung luc nguoi dung mua Premium. Khong gap vao dieu khoan chung.",
+      "input": "so da tinh tu luong luat, cong mot so doan trich nguyen van chu nguoi dung",
+      "does_not_receive": "du lieu tho de tu rut ra ket luan",
+      "output": "cau tieng Viet theo bon nhip trong voice/style.json",
+      "writes": [
+        {
+          "what": "Cau tam the",
+          "min_data": "3 lan thuc hanh, trai tren 2 chu de",
+          "settled": true
+        },
+        {
+          "what": "Tong quan",
+          "min_data": "khao sat du 20 cau VA it nhat 1 tieu cau phan dat nguong nhu cau",
+          "settled": false
+        },
+        {
+          "what": "Dong thoi gian va ghi chu chang",
+          "min_data": "it nhat mot chang da hinh thanh",
+          "settled": true
+        }
+      ],
+      "below_min": "De trong va noi ro la con it du lieu. Khong viet cau suy dien tu mot hai ghi nhan."
+    }
+  ],
+  "ai_must_not": [
+    "Xep o ma tran",
+    "Quyet dinh nguong lap lai",
+    "Chon phep thu",
+    "Cat chang",
+    "Sinh phep thu moi"
+  ]
+}

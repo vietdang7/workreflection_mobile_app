@@ -3,6 +3,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/wr_palette.dart';
 import '../../../core/widgets/wr_paragraph.dart';
 
 class VideoSubtitleOverlay extends StatelessWidget {
@@ -14,12 +15,12 @@ class VideoSubtitleOverlay extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      color: Colors.black.withValues(alpha: 0.55),
+      color: WrPalette.dark.bgNav.withValues(alpha: 0.72),
       child: WrParagraph(
         text,
         textAlign: TextAlign.center,
-        style: const TextStyle(
-          color: Colors.white,
+        style: TextStyle(
+          color: WrPalette.dark.onDark,
           fontSize: 16.5,
           height: 1.3,
         ),

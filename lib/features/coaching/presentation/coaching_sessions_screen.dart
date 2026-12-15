@@ -18,9 +18,10 @@ import 'package:intl/intl.dart';
 
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/models/coaching_models.dart';
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_theme.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/eyebrow.dart';
+import '../../../core/widgets/wr_card.dart';
 import '../../../l10n/app_localizations.dart';
 import '../coaching_providers.dart';
 import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
@@ -34,12 +35,12 @@ class CoachingSessionsScreen extends ConsumerWidget {
     final bookingsAsync = ref.watch(myBookingsProvider);
 
     return Scaffold(
-      backgroundColor: WrColors.pageBg,
+      backgroundColor: WrTokens.bgApp,
       appBar: AppBar(
-        backgroundColor: WrColors.pageBg,
+        backgroundColor: WrTokens.bgApp,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: WrColors.navy),
+          icon: Icon(Icons.arrow_back, color: WrTokens.accentNavy),
           onPressed: () => context.pop(),
         ),
         title: Text(wrKeepCompounds(l10n.coachMyTitle), style: WrTextStyles.hMedium),
@@ -132,13 +133,8 @@ class _SessionRow extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Container(
+      child: WrCard(
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: WrColors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: WrColors.line),
-        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -160,10 +156,10 @@ class _SessionRow extends StatelessWidget {
             if (b.status == 'scheduled') ...[
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.calendar_today_outlined,
                     size: 14,
-                    color: WrColors.muted,
+                    color: WrTokens.textSecondary,
                   ),
                   const SizedBox(width: 6),
                   Text(
@@ -181,19 +177,24 @@ class _SessionRow extends StatelessWidget {
                 width: double.infinity,
                 child: OutlinedButton.icon(
                   key: Key('scheduleBtn_${b.id}'),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.calendar_today_outlined,
                     size: 16,
-                    color: WrColors.coral,
+                    color: WrTokens.accentCoral,
                   ),
                   label: Text(
                     wrKeepCompounds(l10n.coachSchedButton),
-                    style: const TextStyle(color: WrColors.coral),
+                    style: TextStyle(
+                      color: WrTokens.accentCoral,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: WrColors.coral),
+                    backgroundColor: WrTokens.bgSubtle,
+                    minimumSize: const Size(0, 44),
+                    side: BorderSide(color: WrTokens.accentCoralMotif),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                   ),
                   onPressed: () => context.push('/coaching/schedule/${b.id}'),
@@ -217,12 +218,12 @@ class _SessionRow extends StatelessWidget {
                 },
                 child: Row(
                   children: [
-                    const Icon(Icons.link, size: 16, color: WrColors.navy),
+                    Icon(Icons.link, size: 16, color: WrTokens.accentNavy),
                     const SizedBox(width: 6),
                     Text(
                       wrKeepCompounds(l10n.coachMeetingLink),
                       style: WrTextStyles.body.copyWith(
-                        color: WrColors.navy,
+                        color: WrTokens.accentNavy,
                         decoration: TextDecoration.underline,
                       ),
                     ),
@@ -249,18 +250,34 @@ class _StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
-    final (label, color) = switch (status) {
-      'scheduled' => (l10n.coachScheduled, WrColors.teal),
-      'pending' => (l10n.coachPending, WrColors.navy),
-      'completed' => (l10n.coachCompleted, WrColors.muted),
-      'cancelled' => (l10n.coachCancelledStatus, WrColors.destructive),
-      _ => (status, WrColors.muted),
+    final (label, bg, fg) = switch (status) {
+      'scheduled' => (
+        l10n.coachScheduled,
+        WrTokens.accentAquaSoft,
+        WrTokens.accentAquaText,
+      ),
+      'pending' => (
+        l10n.coachPending,
+        WrTokens.accentNavySoft,
+        WrTokens.accentNavy,
+      ),
+      'completed' => (
+        l10n.coachCompleted,
+        WrTokens.bgSubtle,
+        WrTokens.textMuted,
+      ),
+      'cancelled' => (
+        l10n.coachCancelledStatus,
+        WrTokens.destructive.withValues(alpha: 0.12),
+        WrTokens.destructive,
+      ),
+      _ => (status, WrTokens.bgSubtle, WrTokens.textMuted),
     };
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
+        color: bg,
         borderRadius: BorderRadius.circular(100),
       ),
       child: Text(
@@ -268,7 +285,7 @@ class _StatusChip extends StatelessWidget {
         style: TextStyle(
           fontSize: 13.5,
           fontWeight: FontWeight.w600,
-          color: color,
+          color: fg,
         ),
       ),
     );
@@ -289,7 +306,7 @@ class _ErrorCard extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.error_outline, color: WrColors.coral, size: 48),
+          Icon(Icons.error_outline, color: WrTokens.accentCoral, size: 48),
           const SizedBox(height: 16),
           TextButton(
             onPressed: onRetry,

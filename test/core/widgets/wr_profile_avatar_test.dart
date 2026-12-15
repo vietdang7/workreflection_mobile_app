@@ -1,4 +1,4 @@
-// Avatar góc trên bốn tab — `.avatar` / `.avatar.premium` của mockup Sprint 2.
+// Avatar góc trên bốn tab — `.avatar` / `.avatar.premium` của mockup v568.
 // Run: flutter test test/core/widgets/wr_profile_avatar_test.dart
 
 import 'package:flutter/material.dart';
@@ -7,10 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workreflection_mobile/core/logic/wr_entitlement.dart';
 import 'package:workreflection_mobile/core/models/wr_intelligence.dart'
     show WrPlan;
-import 'package:workreflection_mobile/core/theme/wr_colors.dart';
+import 'package:workreflection_mobile/core/theme/wr_tokens.dart';
 import 'package:workreflection_mobile/core/widgets/wr_profile_avatar.dart';
 import 'package:workreflection_mobile/features/profile/profile_providers.dart';
-import 'package:workreflection_mobile/features/wr/wr_providers.dart';
+import 'package:workreflection_mobile/features/wr/wr_providers.dart' show wrEntitlementProvider;
 
 Widget _host(WrPlan plan, {String? avatarUrl}) => ProviderScope(
   overrides: [
@@ -40,24 +40,30 @@ BoxDecoration _decoration(WidgetTester tester) =>
         as BoxDecoration;
 
 void main() {
-  testWidgets('miễn phí: chữ cái đầu trên nền navy', (tester) async {
+  setUp(() {
+    WrTokens.setBrightness(Brightness.light);
+  });
+
+  testWidgets('miễn phí: chữ cái đầu trên nền accentNavy', (tester) async {
     await tester.pumpWidget(_host(WrPlan.free));
     await tester.pumpAndSettle();
 
     expect(find.text('YT'), findsOneWidget);
     expect(find.text('★'), findsNothing);
     expect(_decoration(tester).gradient, isNull);
-    expect(_decoration(tester).color, WrColors.navy);
+    expect(_decoration(tester).color, WrTokens.accentNavy);
   });
 
-  testWidgets('Premium: "★" trên nền chuyển navy → teal', (tester) async {
+  testWidgets('Premium: "★" trên nền chuyển accentNavy → accentAqua', (
+    tester,
+  ) async {
     await tester.pumpWidget(_host(WrPlan.premium));
     await tester.pumpAndSettle();
 
     expect(find.text('★'), findsOneWidget);
     expect(find.text('YT'), findsNothing);
     final gradient = _decoration(tester).gradient! as LinearGradient;
-    expect(gradient.colors, [WrColors.navy, WrColors.teal]);
+    expect(gradient.colors, [WrTokens.accentNavy, WrTokens.accentAqua]);
   });
 
   // Máy thật 13/10: người Premium đã cài ảnh mà avatar vẫn hiện "★". Script

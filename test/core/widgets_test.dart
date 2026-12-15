@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
-import 'package:workreflection_mobile/core/theme/wr_colors.dart';
-import 'package:workreflection_mobile/core/widgets/eyebrow.dart';
-import 'package:workreflection_mobile/core/widgets/wr_card.dart';
-import 'package:workreflection_mobile/core/widgets/progress_track.dart';
-import 'package:workreflection_mobile/core/widgets/pill_button.dart';
+import 'package:workreflection_mobile/core/theme/wr_tokens.dart';
 import 'package:workreflection_mobile/core/widgets/action_link.dart';
+import 'package:workreflection_mobile/core/widgets/eyebrow.dart';
+import 'package:workreflection_mobile/core/widgets/pill_button.dart';
+import 'package:workreflection_mobile/core/widgets/progress_track.dart';
 import 'package:workreflection_mobile/core/widgets/section_divider.dart';
+import 'package:workreflection_mobile/core/widgets/wr_card.dart';
 
 Widget wrap(Widget child) => MaterialApp(
   builder: wrTextScaleBuilder,
@@ -15,20 +15,21 @@ Widget wrap(Widget child) => MaterialApp(
 );
 
 void main() {
+  setUp(() {
+    WrTokens.setBrightness(Brightness.light);
+  });
+
   group('WrEyebrow', () {
     testWidgets('renders uppercase text', (tester) async {
       await tester.pumpWidget(wrap(const WrEyebrow('hello world')));
-      // Text should be uppercased
       expect(find.text('HELLO WORLD'), findsOneWidget);
     });
 
-    testWidgets('dùng màu .74 của mockup v55 (đủ tương phản 4.5:1)', (
-      tester,
-    ) async {
+    testWidgets('uses textSecondary and fontSize 12', (tester) async {
       await tester.pumpWidget(wrap(const WrEyebrow('test')));
       final text = tester.widget<Text>(find.byType(Text));
-      expect(text.style?.color, WrColors.eyebrow);
-      expect(text.style?.fontSize, 11.5);
+      expect(text.style?.color, WrTokens.textSecondary);
+      expect(text.style?.fontSize, 12);
     });
   });
 
@@ -40,22 +41,22 @@ void main() {
       expect(find.text('content'), findsOneWidget);
     });
 
-    // Brand identity 04/8: thẻ thường là TRẮNG viền mảnh trên nền xám, không
-    // còn là mảng kem. Kem chỉ còn dùng làm chữ trên nền navy.
-    testWidgets('has white background and hairline border', (tester) async {
+    testWidgets('has bgCard background, borderControl border, and shadowCard', (
+      tester,
+    ) async {
       await tester.pumpWidget(wrap(const WrCardMinimal(child: Text('x'))));
       final container = tester.widget<Container>(find.byType(Container).first);
       final decoration = container.decoration as BoxDecoration;
-      expect(decoration.color, WrColors.white);
-      expect(decoration.border, Border.all(color: WrColors.line));
-      expect(decoration.boxShadow, isNull);
+      expect(decoration.color, WrTokens.bgCard);
+      expect(decoration.border, Border.all(color: WrTokens.borderControl));
+      expect(decoration.boxShadow, WrTokens.shadowCard);
     });
 
-    testWidgets('has radius 20', (tester) async {
+    testWidgets('has radius 18', (tester) async {
       await tester.pumpWidget(wrap(const WrCardMinimal(child: Text('x'))));
       final container = tester.widget<Container>(find.byType(Container).first);
       final decoration = container.decoration as BoxDecoration;
-      expect((decoration.borderRadius as BorderRadius).topLeft.x, 20);
+      expect((decoration.borderRadius as BorderRadius).topLeft.x, 18);
     });
   });
 
@@ -67,25 +68,31 @@ void main() {
       expect(find.text('dark content'), findsOneWidget);
     });
 
-    testWidgets('has navy background', (tester) async {
+    testWidgets('has textTitle background in light mode and bgCard in dark mode', (
+      tester,
+    ) async {
       await tester.pumpWidget(wrap(const WrCardDark(child: Text('x'))));
-      final container = tester.widget<Container>(find.byType(Container).first);
-      final decoration = container.decoration as BoxDecoration;
-      expect(decoration.color, WrColors.navy);
+      final lightBox = tester.widget<Container>(find.byType(Container).first);
+      expect((lightBox.decoration as BoxDecoration).color, WrTokens.textTitle);
+
+      WrTokens.setBrightness(Brightness.dark);
+      await tester.pumpWidget(wrap(const WrCardDark(child: Text('x'))));
+      final darkBox = tester.widget<Container>(find.byType(Container).first);
+      expect((darkBox.decoration as BoxDecoration).color, WrTokens.bgCard);
     });
   });
 
   group('WrProgressTrack', () {
     testWidgets('renders without error', (tester) async {
       await tester.pumpWidget(
-        wrap(const WrProgressTrack(value: 0.5, color: WrColors.teal)),
+        wrap(WrProgressTrack(value: 0.5, color: WrTokens.accentAqua)),
       );
       expect(find.byType(WrProgressTrack), findsOneWidget);
     });
 
     testWidgets('clamps value between 0 and 1', (tester) async {
       await tester.pumpWidget(
-        wrap(const WrProgressTrack(value: 1.5, color: WrColors.coral)),
+        wrap(WrProgressTrack(value: 1.5, color: WrTokens.ctaBg)),
       );
       expect(find.byType(WrProgressTrack), findsOneWidget);
     });
@@ -108,17 +115,20 @@ void main() {
       expect(pressed, isTrue);
     });
 
-    testWidgets('navy variant uses navy color by default', (tester) async {
+    testWidgets('navy variant uses accentNavy color by default', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         wrap(WrPillButton(label: 'Navy', onPressed: () {})),
       );
       final btn = tester.widget<ElevatedButton>(find.byType(ElevatedButton));
       final style = btn.style!;
-      final bg = style.backgroundColor?.resolve({});
-      expect(bg, WrColors.navy);
+      expect(style.backgroundColor?.resolve({}), WrTokens.accentNavy);
     });
 
-    testWidgets('coral variant uses coral color', (tester) async {
+    testWidgets('coral variant uses ctaBg background and ctaFg foreground', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         wrap(
           WrPillButton(
@@ -130,8 +140,8 @@ void main() {
       );
       final btn = tester.widget<ElevatedButton>(find.byType(ElevatedButton));
       final style = btn.style!;
-      final bg = style.backgroundColor?.resolve({});
-      expect(bg, WrColors.coral);
+      expect(style.backgroundColor?.resolve({}), WrTokens.ctaBg);
+      expect(style.foregroundColor?.resolve({}), WrTokens.ctaFg);
     });
   });
 
@@ -159,10 +169,13 @@ void main() {
       expect(find.byType(Divider), findsOneWidget);
     });
 
-    testWidgets('divider height is 1', (tester) async {
+    testWidgets('divider height is 1 and uses WrTokens.divider', (
+      tester,
+    ) async {
       await tester.pumpWidget(wrap(const WrSectionDivider()));
       final divider = tester.widget<Divider>(find.byType(Divider));
       expect(divider.thickness, 1);
+      expect(divider.color, WrTokens.divider);
     });
   });
 }

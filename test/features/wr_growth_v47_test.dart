@@ -20,6 +20,7 @@ import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
 import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_add_practice_theme_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_growth_screen.dart';
+import 'package:workreflection_mobile/features/wr/presentation/wr_growth_themes_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_learning_capture_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_practice_theme_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_step_options_screen.dart';
@@ -45,6 +46,10 @@ GoRouter _router(String initial) => GoRouter(
       builder: (_, __) => const Scaffold(body: Text('BASE')),
     ),
     GoRoute(path: '/wr/growth', builder: (_, __) => const WrGrowthScreen()),
+    GoRoute(
+      path: '/wr/growth/themes',
+      builder: (_, __) => const WrGrowthThemesScreen(),
+    ),
     GoRoute(
       path: '/wr/growth/theme/:id',
       builder: (_, state) =>
@@ -261,9 +266,12 @@ void main() {
     testWidgets('Free hết 2 chỗ: thẻ Tự thêm dẫn sang paywall practice_limit', (
       tester,
     ) async {
-      await _pumpTall(tester, _wrap(_router('/wr/growth'), intel: twoActive()));
+      await _pumpTall(
+        tester,
+        _wrap(_router('/wr/growth/themes'), intel: twoActive()),
+      );
 
-      await _tap(tester, find.byKey(const Key('wr_growth_add_theme')));
+      await _tap(tester, find.byKey(const Key('wr_themes_add_button')));
       expect(find.text('PAYWALL practice_limit'), findsOneWidget);
       expect(find.byType(WrAddPracticeThemeScreen), findsNothing);
     });
@@ -276,9 +284,12 @@ void main() {
         ..seedPracticeSteps('pt-1', _libSteps('pt-1'))
         ..seedEnrollments([_enroll('pt-1')]);
 
-      await _pumpTall(tester, _wrap(_router('/wr/growth'), intel: intel));
+      await _pumpTall(
+        tester,
+        _wrap(_router('/wr/growth/themes'), intel: intel),
+      );
 
-      await _tap(tester, find.byKey(const Key('wr_growth_add_theme')));
+      await _tap(tester, find.byKey(const Key('wr_themes_add_button')));
       expect(find.byType(WrAddPracticeThemeScreen), findsOneWidget);
     });
 
@@ -287,13 +298,13 @@ void main() {
     ) async {
       await _pumpTall(
         tester,
-        _wrap(_router('/wr/growth'), intel: twoActive(premium: true)),
+        _wrap(_router('/wr/growth/themes'), intel: twoActive(premium: true)),
       );
 
       expect(find.byKey(const Key('wr_growth_quota_card')), findsNothing);
       expect(find.text('Premium: không giới hạn'), findsNothing);
 
-      await _tap(tester, find.byKey(const Key('wr_growth_add_theme')));
+      await _tap(tester, find.byKey(const Key('wr_themes_add_button')));
       expect(find.byType(WrAddPracticeThemeScreen), findsOneWidget);
     });
 
@@ -307,7 +318,7 @@ void main() {
       expect(find.textContaining('Free: tối đa'), findsNothing);
       expect(find.text('2/2'), findsNothing);
       expect(find.text('CHỦ ĐỀ CỦA BẠN'), findsNothing);
-      expect(find.text('ĐANG LÀM QUEN'), findsOneWidget);
+      expect(find.byKey(const Key('wr_growth_active_pt-1')), findsOneWidget);
     });
 
     testWidgets('chủ đề tự thêm trùng tên chủ đề thư viện vẫn có thẻ riêng', (
@@ -327,26 +338,25 @@ void main() {
         ..seedPracticeSteps('u-1', _libSteps('u-1'))
         ..seedEnrollments([_enroll('pt-c2'), _enroll('u-1')]);
 
-      await _pumpTall(tester, _wrap(_router('/wr/growth'), intel: intel));
-
-      expect(
-        find.byKey(const Key('wr_growth_theme_row_pt-c2')),
-        findsOneWidget,
+      await _pumpTall(
+        tester,
+        _wrap(_router('/wr/growth/themes'), intel: intel),
       );
-      expect(find.byKey(const Key('wr_growth_theme_row_u-1')), findsOneWidget);
+
+      expect(find.text('Dám lên tiếng'), findsNWidgets(2));
     });
 
     testWidgets('họp 08/10 + script: bỏ "Ghi nhận một điều", dòng thêm chủ '
         'đề theo chữ script', (tester) async {
-      await _pumpTall(tester, _wrap(_router('/wr/growth')));
+      await _pumpTall(tester, _wrap(_router('/wr/growth/themes')));
 
       expect(find.byKey(const Key('wr_growth_learning_card')), findsNothing);
       expect(find.text('GHI NHẬN MỘT ĐIỀU'), findsNothing);
       expect(find.text('TỰ THÊM'), findsNothing);
       expect(
         find.descendant(
-          of: find.byKey(const Key('wr_growth_add_theme')),
-          matching: find.text('Chủ đề chưa có trong thư viện'),
+          of: find.byKey(const Key('wr_themes_add_button')),
+          matching: find.text('+ Tự thêm chủ đề'),
         ),
         findsOneWidget,
       );
@@ -364,22 +374,22 @@ void main() {
         ..seedPracticeSteps('pt-1', _libSteps('pt-1'))
         ..seedEnrollments([_enroll('pt-1')]);
 
-      await _pumpTall(tester, _wrap(_router('/wr/growth'), intel: intel));
+      await _pumpTall(
+        tester,
+        _wrap(_router('/wr/growth/themes'), intel: intel),
+      );
 
       expect(find.byKey(const Key('wr_growth_themes_toggle')), findsNothing);
       expect(find.text('Điều bạn đang thực hành'), findsNothing);
-      expect(find.byKey(const Key('wr_growth_theme_row_pt-1')), findsOneWidget);
-      expect(
-        find.text('Những chủ đề bạn đang đi qua bốn bước làm quen.'),
-        findsOneWidget,
-      );
+      expect(find.text('Chủ đề một'), findsOneWidget);
+      expect(find.text('Đang làm quen'), findsOneWidget);
     });
 
     testWidgets('dòng Bối cảnh công việc mở màn JD/CV', (tester) async {
-      await _pumpTall(tester, _wrap(_router('/wr/growth')));
+      await _pumpTall(tester, _wrap(_router('/wr/growth/themes')));
 
-      expect(find.text('Bối cảnh công việc'), findsOneWidget);
-      await _tap(tester, find.byKey(const Key('wr_growth_context_docs_row')));
+      expect(find.text('Tải JD lên'), findsOneWidget);
+      await _tap(tester, find.text('Tải JD lên'));
       expect(find.text('CONTEXT_DOCS'), findsOneWidget);
     });
 
@@ -543,7 +553,7 @@ void main() {
           findsOneWidget,
         );
 
-        await _tap(tester, find.byKey(const Key('wr_practice_back')));
+        await _tap(tester, find.byKey(const Key('wr_sheet_close')));
         expect(find.text('BASE'), findsOneWidget);
       },
     );

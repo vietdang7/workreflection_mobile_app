@@ -11,12 +11,13 @@ import '../../../core/logic/wr_pricing.dart';
 import '../../../core/models/wr_intelligence.dart' show WrPlan;
 import '../../../core/logic/wr_store_policy.dart';
 import '../../../core/logic/wr_tra_chieu.dart' show kWebAppBaseUrl;
-import '../../../core/theme/wr_colors.dart';
-import '../../../core/widgets/wr_app_background.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/wr_card.dart';
+import '../../../core/widgets/wr_motif.dart';
 import '../../../core/widgets/wr_paragraph.dart';
 import '../../../core/widgets/wr_renewal_notice_card.dart'
     show openWrManageSubscriptions;
+import '../../../core/widgets/wr_sheet.dart';
 import '../iap_providers.dart';
 import '../wr_providers.dart';
 
@@ -168,17 +169,17 @@ class _PaywallCta extends ConsumerWidget {
       final owned = Container(
         key: const Key('wr_paywall_cta_owned'),
         decoration: BoxDecoration(
-          color: WrColors.teal.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: WrColors.pillTealText),
+          color: WrTokens.accentAquaSoft,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: WrTokens.accentAquaText),
         ),
         padding: const EdgeInsets.all(14),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(
+            Icon(
               Icons.check_circle_outlined,
-              color: WrColors.pillTealText,
+              color: WrTokens.accentAquaText,
               size: 18,
             ),
             const SizedBox(width: 10),
@@ -190,9 +191,9 @@ class _PaywallCta extends ConsumerWidget {
                   'Your account is on the full version. Everything above is already '
                       'unlocked, nothing more to do.',
                 ),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12.5,
-                  color: WrColors.navy,
+                  color: WrTokens.textPrimary,
                   height: 1.6,
                 ),
               ),
@@ -217,10 +218,10 @@ class _PaywallCta extends ConsumerWidget {
                   'Manage subscription (turn off renewal)',
                 ),
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: WrColors.pillTealText,
+                  color: WrTokens.accentAquaText,
                   decoration: TextDecoration.underline,
                 ),
               ),
@@ -243,7 +244,7 @@ class _PaywallCta extends ConsumerWidget {
         child: ElevatedButton(
           key: const Key('wr_paywall_cta'),
           onPressed: () => _openPayment(context, ref, pricing),
-          style: _ctaStyle,
+          style: _ctaStyle(),
           // Script: "Bắt đầu Premium, 499.000đ/năm" — giá ghép từ gói đang
           // chọn trong `cc_products`, không viết cứng.
           child: Text(
@@ -251,7 +252,7 @@ class _PaywallCta extends ConsumerWidget {
               'Bắt đầu Premium, ${pricing.currentLabel}/${pricing.durationSuffix}',
               'Start Premium, ${pricing.currentLabel}/${pricing.durationSuffix}',
             )),
-            style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600),
           ),
         ),
       );
@@ -264,12 +265,12 @@ class _PaywallCta extends ConsumerWidget {
           ElevatedButton(
             key: const Key('wr_paywall_cta_web'),
             onPressed: () => _openWebPurchase(context, pricing),
-            style: _ctaStyle,
+            style: _ctaStyle(),
             child: Text(
               wrKeepCompounds(tr('Nâng cấp trên web →', 'Upgrade on the web →')),
               style: const TextStyle(
-                fontSize: 16.5,
-                fontWeight: FontWeight.w700,
+                fontSize: 15.5,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -281,9 +282,9 @@ class _PaywallCta extends ConsumerWidget {
               'We will take you to the WorkReflection site to sign in and finish '
                   'up. Come back to the app and the full version is open.',
             ),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11.5,
-              color: WrColors.muted,
+              color: WrTokens.textMuted,
               height: 1.6,
             ),
           ),
@@ -296,9 +297,9 @@ class _PaywallCta extends ConsumerWidget {
     return Container(
       key: const Key('wr_paywall_cta_silent'),
       decoration: BoxDecoration(
-        color: WrColors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: WrColors.line),
+        color: WrTokens.bgCard,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: WrTokens.borderControl),
       ),
       padding: const EdgeInsets.all(14),
       child: WrParagraph(
@@ -308,19 +309,21 @@ class _PaywallCta extends ConsumerWidget {
           'The full version follows your WorkReflection account. Once the account '
               'has access, everything above opens inside the app.',
         ),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 12.5,
-          color: WrColors.muted,
+          color: WrTokens.textMuted,
           height: 1.6,
         ),
       ),
     );
   }
 
-  static final ButtonStyle _ctaStyle = ElevatedButton.styleFrom(
-    backgroundColor: WrColors.coral,
-    foregroundColor: WrColors.navy,
-    padding: const EdgeInsets.symmetric(vertical: 14),
+  static ButtonStyle _ctaStyle() => ElevatedButton.styleFrom(
+    backgroundColor: WrTokens.ctaBg,
+    foregroundColor: WrTokens.ctaFg,
+    minimumSize: const Size(double.infinity, 48),
+    padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+    side: BorderSide(color: WrTokens.accentCoralMotif),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     elevation: 0,
   );
@@ -437,9 +440,9 @@ class _IapUnavailable extends StatelessWidget {
     return Container(
       key: const Key('wr_paywall_iap_unavailable'),
       decoration: BoxDecoration(
-        color: WrColors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: WrColors.line),
+        color: WrTokens.bgCard,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: WrTokens.borderControl),
       ),
       padding: const EdgeInsets.all(14),
       child: WrParagraph(
@@ -449,9 +452,9 @@ class _IapUnavailable extends StatelessWidget {
           'Purchases are not available on this device yet. If your account '
               'already has the full version, the parts above unlock on their own.',
         ),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 12.5,
-          color: WrColors.muted,
+          color: WrTokens.textMuted,
           height: 1.6,
         ),
       ),
@@ -479,8 +482,6 @@ class _IapOfferList extends ConsumerWidget {
           if (i > 0) const SizedBox(height: 10),
           _IapOfferButton(
             offer: offers[i],
-            // Gói đầu danh sách là gói năm — làm nút chính, các gói sau là nút
-            // viền. Thứ tự do `kWrIapProducts` quyết định, không do kho trả về.
             primary: i == 0,
             enabled: !busy,
             onPressed: () => controller.buy(offers[i].id),
@@ -508,9 +509,9 @@ class _IapOfferList extends ConsumerWidget {
                 'Your purchase is waiting for approval. Keep using the app as '
                     'usual; the full version unlocks once it is approved.',
               ),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11.5,
-                color: WrColors.muted,
+                color: WrTokens.textMuted,
                 height: 1.6,
               ),
             ),
@@ -520,7 +521,7 @@ class _IapOfferList extends ConsumerWidget {
           onPressed: busy ? null : controller.restore,
           child: Text(
             wrKeepCompounds(tr('Khôi phục giao dịch đã mua', 'Restore purchases')),
-            style: const TextStyle(fontSize: 13, color: WrColors.pillTealText),
+            style: TextStyle(fontSize: 13, color: WrTokens.accentAquaText),
           ),
         ),
         const SizedBox(height: 2),
@@ -535,27 +536,28 @@ class _IapOfferList extends ConsumerWidget {
                 'period is charged within 24 hours before the current one ends. '
                 'You can turn off renewal at any time in ${store.manageHint}.',
           ),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11,
-            color: WrColors.muted,
+            color: WrTokens.textMuted,
             height: 1.6,
           ),
         ),
         const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 6,
+          runSpacing: 4,
           children: [
-            // EULA mẫu là của Apple, chỉ có nghĩa với người mua qua App Store.
-            // Google không có bản tương đương và không đòi đường dẫn này.
             if (store == WrIapStore.appStore) ...[
               _LegalLink(
                 key: const Key('wr_paywall_terms_link'),
                 label: tr('Điều khoản sử dụng', 'Terms of Use'),
                 url: kAppleStandardEulaUrl,
               ),
-              const Text(
-                '  ·  ',
-                style: TextStyle(fontSize: 11, color: WrColors.muted),
+              Text(
+                '·',
+                style: TextStyle(fontSize: 11, color: WrTokens.textMuted),
               ),
             ],
             _LegalLink(
@@ -586,8 +588,6 @@ class _IapOfferButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Dán thẳng `priceLabel` của StoreKit, không tự định dạng lại: chuỗi đó đã
-    // đúng tiền tệ và đúng quy tắc dấu phân cách của kho người dùng.
     final label = '${offer.title}: ${offer.priceLabel}/${offer.durationSuffix}';
 
     if (primary) {
@@ -595,9 +595,11 @@ class _IapOfferButton extends StatelessWidget {
         key: Key('wr_paywall_iap_buy_${offer.id}'),
         onPressed: enabled ? onPressed : null,
         style: ElevatedButton.styleFrom(
-          backgroundColor: WrColors.coral,
-          foregroundColor: WrColors.navy,
-          padding: const EdgeInsets.symmetric(vertical: 14),
+          backgroundColor: WrTokens.ctaBg,
+          foregroundColor: WrTokens.ctaFg,
+          minimumSize: const Size(double.infinity, 48),
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+          side: BorderSide(color: WrTokens.accentCoralMotif),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
@@ -606,7 +608,7 @@ class _IapOfferButton extends StatelessWidget {
         child: Text(
           wrKeepCompounds(label),
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+          style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600),
         ),
       );
     }
@@ -615,9 +617,11 @@ class _IapOfferButton extends StatelessWidget {
       key: Key('wr_paywall_iap_buy_${offer.id}'),
       onPressed: enabled ? onPressed : null,
       style: OutlinedButton.styleFrom(
-        foregroundColor: WrColors.navy,
-        padding: const EdgeInsets.symmetric(vertical: 13),
-        side: const BorderSide(color: WrColors.line),
+        foregroundColor: WrTokens.textPrimary,
+        backgroundColor: WrTokens.bgSubtle,
+        minimumSize: const Size(double.infinity, 46),
+        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 16),
+        side: BorderSide(color: WrTokens.borderControl),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       child: Text(
@@ -641,9 +645,9 @@ class _LegalLink extends StatelessWidget {
       onTap: () => _openLegal(context, url),
       child: Text(
         wrKeepCompounds(label),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11,
-          color: WrColors.pillTealText,
+          color: WrTokens.accentAquaText,
           decoration: TextDecoration.underline,
         ),
       ),
@@ -882,257 +886,209 @@ class _WrPaywallScreenState extends ConsumerState<WrPaywallScreen> {
       ),
     ];
 
-    return WrAppBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: Column(
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      resizeToAvoidBottomInset: false,
+      body: Stack(
         children: [
-          // Header — navy background
-          Container(
-            color: WrColors.navy,
-            padding: EdgeInsets.only(
-              top: MediaQuery.of(context).padding.top + 10,
-              left: 22,
-              right: 22,
-              bottom: 20,
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            decoration: BoxDecoration(
-                              color: WrColors.coral,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 2,
-                            ),
-                            child: const Text(
-                              'PREMIUM',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
-                                color: WrColors.navy,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          if (showsPrice && pricing.hasDiscount) ...[
-                            Text(
-                              wrKeepCompounds(pricing.originalLabel!),
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                color: Color(0x66FFFFFF),
-                                decoration: TextDecoration.lineThrough,
-                                decorationColor: Color(0x66FFFFFF),
-                              ),
-                            ),
-                            const SizedBox(width: 5),
-                          ],
-                          if (showsPrice)
-                            Text(
-                              wrKeepCompounds('${pricing.currentLabel} / ${pricing.durationSuffix}'),
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                color: Color(0xB3FFFFFF),
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      WrParagraph(
-                        h.title,
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          color: WrColors.white,
-                          height: 1.35,
-                        ),
-                        textAlign: TextAlign.start,
-                      ),
-                      const SizedBox(height: 5),
-                      WrParagraph(
-                        h.sub,
-                        style: const TextStyle(
-                          fontSize: 14.5,
-                          color: Color(0x8CFFFFFF),
-                          height: 1.6,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                GestureDetector(
-                  onTap: () => Navigator.of(context).maybePop(),
-                  // Trên khối navy: vòng tròn trắng sáng thay vì navy (họp
-                  // khách 14/10), để nút đóng nổi hẳn lên.
-                  child: Container(
-                    width: 34,
-                    height: 34,
-                    margin: const EdgeInsets.only(left: 10),
-                    decoration: const BoxDecoration(
-                      color: Color(0xF2FFFFFF),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.close_rounded,
-                      color: WrColors.navy,
-                      size: 19,
-                    ),
-                  ),
-                ),
-              ],
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => Navigator.of(context).maybePop(),
             ),
           ),
-
-          // Scrollable content
-          Expanded(
-            child: SingleChildScrollView(
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: WrSheetFrame(
+              avoidKeyboard: true,
+              label: tr('WorkReflection Premium', 'WorkReflection Premium'),
+              closeLabel: tr('Để sau', 'Maybe later'),
+              onClose: () => Navigator.of(context).maybePop(),
+              contentPadding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Bảng Free/Premium — script `screenPaywall` chỉ có một thẻ
-                  // liệt kê tính năng, không khối "Bạn nhận được" riêng.
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(22, 16, 22, 4),
-                    child: WrCard(
-                      key: const Key('wr_paywall_feature_table'),
-                      padding: EdgeInsets.zero,
-                      child: Column(children: freeFeatures),
-                    ),
-                  ),
-
-                  // Chọn gói — chỉ dựng khi thật sự có nhiều hơn một gói, để
-                  // trường hợp một gói không phát sinh thêm một cú chạm vô ích.
-                  //
-                  // Bản im lặng (Apple bắt bẻ anti-steering) không hiện gói lẫn
-                  // giá: nhắc tới con số là đã gợi chuyện mua bán.
-                  if (showsPrice && plans.length > 1)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(22, 16, 22, 0),
-                      child: _PlanSelector(
-                        plans: plans,
-                        selected: pricing,
-                        baseline: baseline,
-                        onSelect: (p) =>
-                            setState(() => _selectedProductId = p.productId),
-                      ),
-                    ),
-
-                  // Giá — đặt ngay trên nút mua để con số là thứ cuối cùng đọc
-                  // được trước khi bấm.
-                  if (showsPrice)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(22, 16, 22, 0),
-                      child: _PriceBlock(pricing: pricing),
-                    ),
-
-                  // CTA — ba dáng tuỳ chính sách của bản build, xem
-                  // `wr_store_policy.dart`.
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(22, 10, 22, 8),
-                    child: _PaywallCta(
-                      policy: policy,
-                      pricing: pricing,
-                      alreadyPremium: alreadyPremium,
-                    ),
-                  ),
-
-                  // Script: nút viền "Để sau" ngay dưới nút chính.
-                  if (!alreadyPremium)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(22, 0, 22, 12),
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton(
-                          key: const Key('wr_paywall_later'),
-                          onPressed: () => Navigator.of(context).maybePop(),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: WrColors.navy,
-                            padding: const EdgeInsets.symmetric(vertical: 13),
-                            side: const BorderSide(color: WrColors.line),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          child: Text(
-                            wrKeepCompounds(tr('Để sau', 'Maybe later')),
-                            style: const TextStyle(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-
-                  // Bảo đảm hoàn tiền — chỉ ở bản bán trong app.
-                  //
-                  // Đây là điều khoản thương mại của một giao dịch. Ở bản phát
-                  // hành qua kho, giao dịch đó xảy ra trên web, nên để lời hứa
-                  // hoàn tiền nằm cạnh nút dẫn ra trình duyệt là tự nộp bằng
-                  // chứng anti-steering (Guideline 3.1.3). Với người đã mua
-                  // rồi thì nó cũng chẳng còn nghĩa gì.
-                  if (policy.allowsVietQrCheckout && !alreadyPremium)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(22, 0, 22, 20),
-                      child: Container(
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      Container(
                         decoration: BoxDecoration(
-                          color: WrColors.teal.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(12),
-                          border: const Border(
-                            left: BorderSide(
-                              color: WrColors.pillTealText,
-                              width: 3,
-                            ),
+                          color: WrTokens.ctaBg,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 2,
+                        ),
+                        child: Text(
+                          'PREMIUM',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: WrTokens.ctaFg,
                           ),
                         ),
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              wrKeepCompounds(tr(
-                                'Bảo đảm hoàn tiền 7 ngày',
-                                '7-day money-back guarantee',
-                              )),
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: WrColors.pillTealText,
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            WrParagraph(
-                              tr(
-                                'Nếu không hài lòng trong 7 ngày đầu, chúng tôi hoàn tiền toàn bộ. Không câu hỏi.',
-                                'Not happy in the first 7 days? We refund everything. No questions asked.',
-                              ),
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                color: WrColors.muted,
-                                height: 1.6,
-                              ),
-                            ),
-                          ],
+                      ),
+                      if (showsPrice && pricing.hasDiscount)
+                        Text(
+                          wrKeepCompounds(pricing.originalLabel!),
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: WrTokens.textMuted,
+                            decoration: TextDecoration.lineThrough,
+                            decorationColor: WrTokens.textMuted,
+                          ),
+                        ),
+                      if (showsPrice)
+                        Text(
+                          wrKeepCompounds(
+                            '${pricing.currentLabel} / ${pricing.durationSuffix}',
+                          ),
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: WrTokens.textSecondary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  WrParagraph(
+                    h.title,
+                    style: TextStyle(
+                      fontFamily: 'Lora',
+                      fontSize: 22,
+                      fontWeight: FontWeight.w600,
+                      color: WrTokens.textTitle,
+                      height: 1.35,
+                    ),
+                    textAlign: TextAlign.start,
+                  ),
+                  const SizedBox(height: 5),
+                  WrParagraph(
+                    h.sub,
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      color: WrTokens.textSecondary,
+                      height: 1.6,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Bảng Free/Premium
+                  WrCard(
+                    key: const Key('wr_paywall_feature_table'),
+                    padding: EdgeInsets.zero,
+                    child: Column(children: freeFeatures),
+                  ),
+
+                  // Chọn gói
+                  if (showsPrice && plans.length > 1) ...[
+                    const SizedBox(height: 16),
+                    _PlanSelector(
+                      plans: plans,
+                      selected: pricing,
+                      baseline: baseline,
+                      onSelect: (p) =>
+                          setState(() => _selectedProductId = p.productId),
+                    ),
+                  ],
+
+                  // Giá
+                  if (showsPrice) ...[
+                    const SizedBox(height: 16),
+                    _PriceBlock(pricing: pricing),
+                  ],
+
+                  // CTA
+                  const SizedBox(height: 14),
+                  _PaywallCta(
+                    policy: policy,
+                    pricing: pricing,
+                    alreadyPremium: alreadyPremium,
+                  ),
+
+                  if (!alreadyPremium) ...[
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton(
+                        key: const Key('wr_paywall_later'),
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: WrTokens.textPrimary,
+                          backgroundColor: WrTokens.bgSubtle,
+                          minimumSize: const Size(double.infinity, 44),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          side: BorderSide(color: WrTokens.borderControl),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: Text(
+                          wrKeepCompounds(tr('Để sau', 'Maybe later')),
+                          style: const TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ),
+                  ],
+
+                  if (policy.allowsVietQrCheckout && !alreadyPremium) ...[
+                    const SizedBox(height: 14),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: WrTokens.accentAquaSoft,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border(
+                          left: BorderSide(
+                            color: WrTokens.accentAquaText,
+                            width: 3,
+                          ),
+                        ),
+                      ),
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            wrKeepCompounds(tr(
+                              'Bảo đảm hoàn tiền 7 ngày',
+                              '7-day money-back guarantee',
+                            )),
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: WrTokens.accentAquaText,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          WrParagraph(
+                            tr(
+                              'Nếu không hài lòng trong 7 ngày đầu, chúng tôi hoàn tiền toàn bộ. Không câu hỏi.',
+                              'Not happy in the first 7 days? We refund everything. No questions asked.',
+                            ),
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: WrTokens.textSecondary,
+                              height: 1.6,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
           ),
         ],
       ),
-    ),
     );
   }
 }
@@ -1164,11 +1120,11 @@ class _PlanSelector extends StatelessWidget {
       children: [
         Text(
           wrKeepCompounds(tr('CHỌN GÓI', 'CHOOSE A PLAN')),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11.5,
             fontWeight: FontWeight.w700,
             letterSpacing: 1.2,
-            color: WrColors.muted,
+            color: WrTokens.textMuted,
           ),
         ),
         const SizedBox(height: 8),
@@ -1209,98 +1165,220 @@ class _PlanOption extends StatelessWidget {
       child: Container(
         key: Key('wr_paywall_plan_${plan.durationDays}'),
         decoration: BoxDecoration(
-          color: WrColors.white,
+          color: WrTokens.bgCard,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: isSelected ? WrColors.coral : WrColors.line,
+            color: isSelected
+                ? WrTokens.accentCoralMotif
+                : WrTokens.borderControl,
             width: isSelected ? 2 : 1,
           ),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          children: [
-            // Nút tròn tự vẽ: đây là một dòng chạm được cả hàng, dùng Radio thì
-            // vùng chạm bị bó lại đúng cái chấm.
-            Container(
-              width: 18,
-              height: 18,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: isSelected ? WrColors.coral : WrColors.line,
-                  width: 2,
+        child: LayoutBuilder(
+          builder: (context, constraints) => Row(
+            children: [
+              Container(
+                width: 18,
+                height: 18,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: isSelected
+                        ? WrTokens.accentCoralMotif
+                        : WrTokens.borderControl,
+                    width: 2,
+                  ),
                 ),
+                child: isSelected
+                    ? Center(
+                        child: Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: WrTokens.accentCoralMotif,
+                          ),
+                        ),
+                      )
+                    : null,
               ),
-              child: isSelected
-                  ? Center(
-                      child: Container(
-                        width: 8,
-                        height: 8,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: WrColors.coral,
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      wrKeepCompounds(
+                        plan.durationLabel[0].toUpperCase() +
+                            plan.durationLabel.substring(1),
+                      ),
+                      style: TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        color: WrTokens.textTitle,
+                      ),
+                    ),
+                    if (savingsPercent != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        wrKeepCompounds(tr(
+                          '≈ ${formatVndPrice(plan.pricePerMonth, plan.currency)}'
+                              ' mỗi tháng',
+                          '≈ ${formatVndPrice(plan.pricePerMonth, plan.currency)}'
+                              ' per month',
+                        )),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: WrTokens.textMuted,
                         ),
                       ),
-                    )
-                  : null,
-            ),
-            const SizedBox(width: 11),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    wrKeepCompounds(// "Một năm" / "Một tháng" — viết hoa chữ đầu.
-                    plan.durationLabel[0].toUpperCase() +
-                        plan.durationLabel.substring(1)),
-                    style: const TextStyle(
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w700,
-                      color: WrColors.navy,
-                    ),
-                  ),
-                  if (savingsPercent != null) ...[
-                    const SizedBox(height: 2),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: constraints.maxWidth * 0.6,
+                ),
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    if (savingsPercent != null)
+                      Container(
+                        decoration: BoxDecoration(
+                          color: WrTokens.accentAquaSoft,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3,
+                        ),
+                        child: Text(
+                          wrKeepCompounds(
+                            tr('TIẾT KIỆM $savingsPercent%', 'SAVE $savingsPercent%'),
+                          ),
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: WrTokens.accentAquaText,
+                          ),
+                        ),
+                      ),
                     Text(
-                      wrKeepCompounds(tr(
-                        '≈ ${formatVndPrice(plan.pricePerMonth, plan.currency)}'
-                            ' mỗi tháng',
-                        '≈ ${formatVndPrice(plan.pricePerMonth, plan.currency)}'
-                            ' per month',
-                      )),
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        color: WrColors.muted,
+                      wrKeepCompounds(plan.currentLabel),
+                      style: TextStyle(
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w700,
+                        color: WrTokens.textTitle,
                       ),
                     ),
                   ],
-                ],
-              ),
-            ),
-            if (savingsPercent != null) ...[
-              Container(
-                decoration: BoxDecoration(
-                  color: WrColors.teal.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                child: Text(
-                  wrKeepCompounds(tr('TIẾT KIỆM $savingsPercent%', 'SAVE $savingsPercent%')),
-                  style: const TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    color: WrColors.pillTealText,
-                  ),
                 ),
               ),
-              const SizedBox(width: 9),
             ],
-            Text(
-              wrKeepCompounds(plan.currentLabel),
-              style: const TextStyle(
-                fontSize: 16.5,
-                fontWeight: FontWeight.w700,
-                color: WrColors.navy,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Giá gốc gạch ngang · giá hiện tại · mức giảm
+class _PriceBlock extends StatelessWidget {
+  const _PriceBlock({required this.pricing});
+
+  final WrPremiumPricing pricing;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        decoration: BoxDecoration(
+          color: WrTokens.bgSubtle,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: WrTokens.borderControl),
+        ),
+        child: Stack(
+          children: [
+            const WrMotif(kind: WrMotifKind.arcs, small: true),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.end,
+                          spacing: 8,
+                          runSpacing: 2,
+                          children: [
+                            Text(
+                              wrKeepCompounds(pricing.currentLabel),
+                              style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w700,
+                                color: WrTokens.textTitle,
+                                height: 1.1,
+                              ),
+                            ),
+                            if (pricing.hasDiscount)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 3),
+                                child: Text(
+                                  wrKeepCompounds(pricing.originalLabel!),
+                                  style: TextStyle(
+                                    fontSize: 14.5,
+                                    color: WrTokens.textMuted,
+                                    decoration: TextDecoration.lineThrough,
+                                    decorationColor: WrTokens.textMuted,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          wrKeepCompounds(tr(
+                            'cho ${pricing.durationLabel} Premium',
+                            'for ${pricing.durationLabel} of Premium',
+                          )),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: WrTokens.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (pricing.hasDiscount)
+                    Container(
+                      decoration: BoxDecoration(
+                        color: WrTokens.ctaBg,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 5,
+                      ),
+                      child: Text(
+                        wrKeepCompounds('−${pricing.discountPercent}%'),
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: WrTokens.ctaFg,
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
           ],
@@ -1310,92 +1388,6 @@ class _PlanOption extends StatelessWidget {
   }
 }
 
-/// Giá gốc gạch ngang · giá hiện tại · mức giảm — cùng ba con số mà trang quản
-/// trị Gói dịch vụ của web hiển thị.
-class _PriceBlock extends StatelessWidget {
-  const _PriceBlock({required this.pricing});
-
-  final WrPremiumPricing pricing;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: WrColors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: WrColors.line),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      wrKeepCompounds(pricing.currentLabel),
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w700,
-                        color: WrColors.navy,
-                        height: 1.1,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    if (pricing.hasDiscount)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 3),
-                        child: Text(
-                          wrKeepCompounds(pricing.originalLabel!),
-                          style: const TextStyle(
-                            fontSize: 14.5,
-                            color: WrColors.text3,
-                            decoration: TextDecoration.lineThrough,
-                            decorationColor: WrColors.text3,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  wrKeepCompounds(tr(
-                    'cho ${pricing.durationLabel} Premium',
-                    'for ${pricing.durationLabel} of Premium',
-                  )),
-                  style: const TextStyle(fontSize: 12.5, color: WrColors.muted),
-                ),
-              ],
-            ),
-          ),
-          if (pricing.hasDiscount)
-            Container(
-              decoration: BoxDecoration(
-                color: WrColors.coral,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-              child: Text(
-                wrKeepCompounds('−${pricing.discountPercent}%'),
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  color: WrColors.navy,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Một dòng của bảng Free/Premium (`freeFeatures` của script): dấu ✓/✕ trong
-/// vòng tròn, tên tính năng, và nhãn gói ở bên phải.
 class _FeatureRow extends StatelessWidget {
   const _FeatureRow({
     required this.label,
@@ -1404,13 +1396,7 @@ class _FeatureRow extends StatelessWidget {
     this.isLast = false,
   });
   final String label;
-
-  /// Người đang xem có dùng được dòng này không (✓/✕). Người đã có Premium
-  /// thấy ✓ ở mọi dòng — đầu đề đã nói "tất cả tính năng đã mở sẵn".
   final bool avail;
-
-  /// Dòng thuộc gói nào, cho nhãn bên phải. Tách khỏi [avail]: người Premium
-  /// dùng được dòng Premium nhưng nhãn vẫn phải ghi "Premium".
   final bool premiumTier;
   final bool isLast;
 
@@ -1420,7 +1406,7 @@ class _FeatureRow extends StatelessWidget {
       decoration: BoxDecoration(
         border: isLast
             ? null
-            : const Border(bottom: BorderSide(color: WrColors.lineSoft)),
+            : Border(bottom: BorderSide(color: WrTokens.divider)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
@@ -1431,15 +1417,13 @@ class _FeatureRow extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: avail
-                  ? WrColors.teal.withValues(alpha: 0.15)
-                  : WrColors.navy.withValues(alpha: 0.06),
+              color: avail ? WrTokens.accentAquaSoft : WrTokens.bgSubtle,
             ),
             child: Text(
               wrKeepCompounds(avail ? '✓' : '✕'),
               style: TextStyle(
                 fontSize: 10,
-                color: avail ? WrColors.pillTealText : WrColors.text3,
+                color: avail ? WrTokens.accentAquaText : WrTokens.textMuted,
               ),
             ),
           ),
@@ -1449,17 +1433,17 @@ class _FeatureRow extends StatelessWidget {
               wrKeepCompounds(label),
               style: TextStyle(
                 fontSize: 14,
-                color: avail ? WrColors.navy : WrColors.text3,
+                color: avail ? WrTokens.textTitle : WrTokens.textMuted,
               ),
             ),
           ),
           const SizedBox(width: 8),
           Text(
             wrKeepCompounds(premiumTier ? 'Premium' : 'Free'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w700,
-              color: WrColors.navy,
+              color: WrTokens.textTitle,
             ),
           ),
         ],

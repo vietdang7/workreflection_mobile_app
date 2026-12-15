@@ -9,8 +9,8 @@ import '../../../core/logic/stt_service.dart';
 import '../../../core/logic/wr_ai_voice.dart';
 import '../../../core/logic/voice_answer_matcher.dart';
 import '../../../core/models/survey_models.dart';
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_theme.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/wr_ai_consent_sheet.dart';
 import '../../../core/widgets/pill_button.dart';
@@ -385,13 +385,13 @@ class _QuestionViewState extends ConsumerState<_QuestionView> {
     final scaleOptions = widget.options[question.scaleType] ?? [];
 
     return Scaffold(
-      backgroundColor: WrColors.pageBg,
+      backgroundColor: WrTokens.bgApp,
       appBar: AppBar(
-        backgroundColor: WrColors.pageBg,
+        backgroundColor: WrTokens.bgApp,
         elevation: 0,
         leading: safeIndex > 0
             ? IconButton(
-                icon: const Icon(Icons.arrow_back, color: WrColors.navy),
+                icon: Icon(Icons.arrow_back, color: WrTokens.accentNavy),
                 onPressed: () {
                   ref.read(currentQuestionIndexProvider.notifier).state =
                       safeIndex - 1;
@@ -431,7 +431,7 @@ class _QuestionViewState extends ConsumerState<_QuestionView> {
                       value: questions.isEmpty
                           ? 0
                           : (safeIndex + 1) / questions.length,
-                      color: WrColors.navy,
+                      color: WrTokens.accentNavy,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -534,7 +534,7 @@ class _TtsButton extends ConsumerWidget {
               state.isPlaying
                   ? Icons.pause_circle_outlined
                   : Icons.volume_up_outlined,
-              color: state.isPlaying ? WrColors.coral : WrColors.navy,
+              color: state.isPlaying ? WrTokens.accentCoral : WrTokens.accentNavy,
             ),
       onPressed: () async {
         // Đọc thành tiếng nghĩa là gửi đoạn chữ sang Ausynclab. Ít riêng tư hơn
@@ -583,10 +583,10 @@ class _MicButton extends ConsumerWidget {
         duration: const Duration(milliseconds: 200),
         child: isListening
             ? const _PulsingMicIcon(key: ValueKey('listening'))
-            : const Icon(
+            : Icon(
                 Icons.mic_none_outlined,
-                key: ValueKey('idle'),
-                color: WrColors.navy,
+                key: const ValueKey('idle'),
+                color: WrTokens.accentNavy,
               ),
       ),
       onPressed: () {
@@ -654,7 +654,7 @@ class _PulsingMicIconState extends State<_PulsingMicIcon>
       //
       // Nên đổi GLYPH: đang nghe là nút DỪNG, đúng việc chạm vào sẽ làm. Cùng
       // cách `wr_voice_field.dart:180` đang dùng.
-      child: const Icon(Icons.stop_circle_outlined, color: WrColors.coral),
+      child: Icon(Icons.stop_circle_outlined, color: WrTokens.accentCoral),
     );
   }
 }
@@ -681,7 +681,7 @@ class _TtsQuestionText extends ConsumerWidget {
             text: '${e.value} ',
             style: WrTextStyles.hLarge.copyWith(
               backgroundColor: isActive
-                  ? WrColors.coral.withValues(alpha: 0.2)
+                  ? WrTokens.accentCoralSoft
                   : null,
             ),
           );
@@ -721,14 +721,12 @@ class _LikertPills extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
               decoration: BoxDecoration(
-                color: selected
-                    ? WrColors.coral
-                    : WrColors.navy.withValues(alpha: 0.04),
+                color: selected ? WrTokens.ctaBg : WrTokens.bgCard,
                 borderRadius: BorderRadius.circular(100),
                 border: Border.all(
                   color: selected
-                      ? WrColors.coral
-                      : WrColors.navy.withValues(alpha: 0.12),
+                      ? WrTokens.accentCoralMotif
+                      : WrTokens.borderControl,
                 ),
               ),
               child: Text(
@@ -737,7 +735,7 @@ class _LikertPills extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 16.5,
                   fontWeight: FontWeight.w600,
-                  color: selected ? WrColors.navy : WrColors.dark,
+                  color: selected ? WrTokens.ctaFg : WrTokens.textPrimary,
                 ),
               ),
             ),
@@ -771,14 +769,12 @@ class _EnpsGrid extends StatelessWidget {
             width: 52,
             height: 52,
             decoration: BoxDecoration(
-              color: selected
-                  ? WrColors.coral
-                  : WrColors.navy.withValues(alpha: 0.05),
+              color: selected ? WrTokens.ctaBg : WrTokens.bgCard,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: selected
-                    ? WrColors.coral
-                    : WrColors.navy.withValues(alpha: 0.15),
+                    ? WrTokens.accentCoralMotif
+                    : WrTokens.borderControl,
               ),
             ),
             alignment: Alignment.center,
@@ -787,7 +783,7 @@ class _EnpsGrid extends StatelessWidget {
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: selected ? WrColors.navy : WrColors.dark,
+                color: selected ? WrTokens.ctaFg : WrTokens.textPrimary,
               ),
             ),
           ),

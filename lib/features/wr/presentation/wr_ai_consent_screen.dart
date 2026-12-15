@@ -13,10 +13,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/data/wr_ai_consent_repository.dart';
 import '../../../core/l10n/wr_tr.dart';
-import '../../../core/theme/wr_colors.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/wr_ai_consent_sheet.dart';
-import '../../../core/widgets/wr_detail_scaffold.dart';
 import '../../../core/widgets/wr_paragraph.dart';
+import '../../../core/widgets/wr_sheet.dart';
 import '../ai_consent_providers.dart';
 
 class WrAiConsentScreen extends ConsumerStatefulWidget {
@@ -64,71 +64,112 @@ class _WrAiConsentScreenState extends ConsumerState<WrAiConsentScreen> {
         ref.watch(wrAiConsentProvider).valueOrNull ?? WrAiConsent.unknown;
     final on = consent.isGranted;
 
-    return WrDetailScaffold(
-      eyebrow: tr('QUYỀN RIÊNG TƯ', 'PRIVACY'),
-      title: tr('Xử lý dữ liệu bằng AI', 'AI data processing'),
-      children: [
-        Container(
-          key: const Key('wr_ai_consent_status'),
-          decoration: BoxDecoration(
-            color: on ? WrColors.teal.withValues(alpha: 0.08) : WrColors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: on ? WrColors.pillTealText : WrColors.line,
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      resizeToAvoidBottomInset: false,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => Navigator.of(context).maybePop(),
             ),
           ),
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      wrKeepCompounds(on ? tr('Đang bật', 'On') : tr('Đang tắt', 'Off')),
-                      style: TextStyle(
-                        fontSize: 15.5,
-                        fontWeight: FontWeight.w700,
-                        color: on ? WrColors.pillTealText : WrColors.navy,
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: WrSheetFrame(
+              avoidKeyboard: true,
+              label: tr('QUYỀN RIÊNG TƯ', 'PRIVACY'),
+              closeLabel: tr('Xong', 'Done'),
+              onClose: () => Navigator.of(context).maybePop(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  WrParagraph(
+                    tr('Xử lý dữ liệu bằng AI', 'AI data processing'),
+                    style: TextStyle(
+                      fontFamily: 'Lora',
+                      fontSize: 22,
+                      fontWeight: FontWeight.w600,
+                      color: WrTokens.textTitle,
+                      height: 1.32,
+                    ),
+                    textAlign: TextAlign.start,
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    key: const Key('wr_ai_consent_status'),
+                    decoration: BoxDecoration(
+                      color: on ? WrTokens.accentAquaSoft : WrTokens.bgCard,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: on
+                            ? WrTokens.accentAquaText
+                            : WrTokens.borderControl,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    WrParagraph(
-                      on
-                          ? tr(
-                              'App được phép gửi dữ liệu nêu dưới đây sang các '
-                                  'dịch vụ AI để xử lý.',
-                              'The app may send the data listed below to AI '
-                                  'services for processing.',
-                            )
-                          : tr(
-                              'App không gửi dữ liệu của bạn đi đâu cả. Những '
-                                  'phần cần AI đang ngừng hoạt động.',
-                              'The app does not send your data anywhere. The '
-                                  'AI features are switched off.',
-                            ),
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: WrColors.navy,
-                        height: 1.6,
-                      ),
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                wrKeepCompounds(
+                                  on ? tr('Đang bật', 'On') : tr('Đang tắt', 'Off'),
+                                ),
+                                style: TextStyle(
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: on
+                                      ? WrTokens.accentAquaText
+                                      : WrTokens.textTitle,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              WrParagraph(
+                                on
+                                    ? tr(
+                                        'App được phép gửi dữ liệu nêu dưới đây sang các '
+                                            'dịch vụ AI để xử lý.',
+                                        'The app may send the data listed below to AI '
+                                            'services for processing.',
+                                      )
+                                    : tr(
+                                        'App không gửi dữ liệu của bạn đi đâu cả. Những '
+                                            'phần cần AI đang ngừng hoạt động.',
+                                        'The app does not send your data anywhere. The '
+                                            'AI features are switched off.',
+                                      ),
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  color: WrTokens.textPrimary,
+                                  height: 1.6,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Switch(
+                          key: const Key('wr_ai_consent_switch'),
+                          value: on,
+                          onChanged: _saving ? null : _toggle,
+                          activeThumbColor: WrTokens.accentAquaText,
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 20),
+                  const WrAiDisclosureBody(),
+                  const SizedBox(height: 16),
+                ],
               ),
-              Switch(
-                key: const Key('wr_ai_consent_switch'),
-                value: on,
-                onChanged: _saving ? null : _toggle,
-                activeThumbColor: WrColors.pillTealText,
-              ),
-            ],
+            ),
           ),
-        ),
-        const SizedBox(height: 24),
-        const WrAiDisclosureBody(),
-        const SizedBox(height: 24),
-      ],
+        ],
+      ),
     );
   }
 }

@@ -25,19 +25,19 @@ import '../../../core/logic/wr_entitlement.dart';
 import '../../../core/logic/wr_practice_v47.dart';
 import '../../../core/models/wr_intelligence.dart';
 import '../../../core/models/wr_mood_content.dart' show PracticeStepNote;
-import '../../../core/theme/wr_colors.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/theme/wr_text.dart';
 import '../../../core/widgets/eyebrow.dart';
-import '../../../core/widgets/wr_back_circle.dart';
 import '../../../core/widgets/wr_card.dart';
+import '../../../core/widgets/wr_paragraph.dart';
+import '../../../core/widgets/wr_sheet.dart';
 import '../../../core/widgets/wr_small_button.dart';
+import '../../../core/widgets/wr_step_bars.dart';
 import '../../../core/widgets/wr_voice_field.dart';
-import '../../../core/widgets/wr_hero_header.dart';
 import '../growth_providers.dart';
 import '../wr_providers.dart';
 import 'wr_practice_note_sheet.dart';
 import 'wr_practice_step_completion.dart';
-import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
 
 class WrPracticeThemeScreen extends ConsumerStatefulWidget {
   const WrPracticeThemeScreen({super.key, required this.themeId});
@@ -156,15 +156,20 @@ class _WrPracticeThemeScreenState extends ConsumerState<WrPracticeThemeScreen> {
     if (theme == null) {
       return _Shell(
         children: [
-          Text(wrKeepCompounds(tr('Không tìm thấy chủ đề', 'Theme not found')), style: _h1),
+          Text(
+            wrKeepCompounds(tr('Không tìm thấy chủ đề', 'Theme not found')),
+            style: _h1Style(),
+          ),
           const SizedBox(height: 8),
           Text(
-            wrKeepCompounds(tr(
-              'Chủ đề này không còn nữa. Quay lại tab Phát triển để chọn chủ đề khác.',
-              'This theme is gone. Go back to the Grow tab and pick another.',
-            )),
+            wrKeepCompounds(
+              tr(
+                'Chủ đề này không còn nữa. Quay lại tab Phát triển để chọn chủ đề khác.',
+                'This theme is gone. Go back to the Grow tab and pick another.',
+              ),
+            ),
             key: const Key('wr_practice_theme_gone'),
-            style: _muted,
+            style: _mutedStyle(),
           ),
         ],
       );
@@ -200,12 +205,12 @@ class _WrPracticeThemeScreenState extends ConsumerState<WrPracticeThemeScreen> {
               : tr('Đang thực hành', 'Practising'),
         ),
         const SizedBox(height: 6),
-        Text(wrKeepCompounds(theme.title), style: _h1),
-        const SizedBox(height: 14),
+        Text(wrKeepCompounds(theme.title), style: _h1Style()),
+        const SizedBox(height: 12),
 
         // ── Điều bạn từng viết ──────────────────────────────────────────
         _WrittenBlock(theme: theme),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
 
         // ── Bốn bước làm quen ───────────────────────────────────────────
         Row(
@@ -214,55 +219,59 @@ class _WrPracticeThemeScreenState extends ConsumerState<WrPracticeThemeScreen> {
           children: [
             Expanded(child: WrEyebrow(tr('Bốn bước làm quen', 'Four steps'))),
             Text(
-              wrKeepCompounds('$doneCount / ${steps.isEmpty ? kPracticeStageCount : steps.length}'),
+              wrKeepCompounds(
+                '$doneCount / ${steps.isEmpty ? kPracticeStageCount : steps.length}',
+              ),
               key: const Key('wr_practice_theme_progress'),
-              style: _tiny,
+              style: _tinyStyle(),
             ),
           ],
         ),
-        const SizedBox(height: 6),
-        Text(
-          wrKeepCompounds(tr(
-            'Cùng với việc thực hành mỗi bước trong công việc hàng ngày, bạn sẽ '
-                'làm quen với tâm thế tạo sự chủ động trong trải nghiệm.',
-            'As you practise each step in your daily work, you get used to a '
-                'stance of taking initiative in what you go through.',
-          )),
-          style: _tiny.copyWith(height: 1.55),
+        const SizedBox(height: 8),
+        WrStepBars(
+          completedCount: doneCount,
+          totalSteps: steps.isEmpty ? kPracticeStageCount : steps.length,
+          activeColor: WrTokens.accentAquaText,
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
+        Text(
+          wrKeepCompounds(
+            tr(
+              'Cùng với việc thực hành mỗi bước trong công việc hàng ngày, bạn sẽ '
+                  'làm quen với tâm thế tạo sự chủ động trong trải nghiệm.',
+              'As you practise each step in your daily work, you get used to a '
+                  'stance of taking initiative in what you go through.',
+            ),
+          ),
+          style: _tinyStyle().copyWith(height: 1.55),
+        ),
+        const SizedBox(height: 12),
         if (steps.isEmpty)
           Text(
-            wrKeepCompounds(tr('Chủ đề này chưa có bước nào.', 'This theme has no steps yet.')),
-            style: _muted,
+            wrKeepCompounds(
+              tr('Chủ đề này chưa có bước nào.', 'This theme has no steps yet.'),
+            ),
+            style: _mutedStyle(),
           )
         else
-          WrCard(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = 0; i < steps.length; i++) ...[
-                  if (i > 0)
-                    const Divider(
-                      height: 1,
-                      thickness: 1,
-                      color: WrColors.lineSoft,
-                    ),
-                  _buildStep(
-                    theme: theme,
-                    enrollment: enrollment,
-                    steps: steps,
-                    index: i,
-                    isDone: completed.contains(steps[i].stepId),
-                    isCurrent: i == current,
-                    isLocked: locked(steps[i]),
-                    note: notes[steps[i].stepId]?.note,
-                    chosen: chosen,
-                  ),
-                ],
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < steps.length; i++) ...[
+                if (i > 0) const SizedBox(height: 10),
+                _buildStep(
+                  theme: theme,
+                  enrollment: enrollment,
+                  steps: steps,
+                  index: i,
+                  isDone: completed.contains(steps[i].stepId),
+                  isCurrent: i == current,
+                  isLocked: locked(steps[i]),
+                  note: notes[steps[i].stepId]?.note,
+                  chosen: chosen,
+                ),
               ],
-            ),
+            ],
           ),
 
         // ── Hết một vòng / Đang duy trì ─────────────────────────────────
@@ -276,6 +285,31 @@ class _WrPracticeThemeScreenState extends ConsumerState<WrPracticeThemeScreen> {
               onMove: () => _moveToKeep(theme, enrollment),
             ),
         ],
+
+        const SizedBox(height: 16),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => context.push('/wr/ask'),
+          child: Row(
+            children: [
+              Flexible(
+                child: Text(
+                  wrKeepCompounds(
+                    tr(
+                      'Bàn với Người đồng hành về chủ đề này →',
+                      'Talk with the Companion about this theme →',
+                    ),
+                  ),
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: WrTokens.accentNavy,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -298,7 +332,7 @@ class _WrPracticeThemeScreenState extends ConsumerState<WrPracticeThemeScreen> {
     final action = practiceStepAction(step.title);
     final hasNote = note?.trim().isNotEmpty ?? false;
 
-    // ── done / next: thu lại một dòng ────────────────────────────────────
+    // ── done / next: thu lại một khối ────────────────────────────────────
     if (isDone || !isCurrent) {
       final extra = !isDone
           ? ''
@@ -323,7 +357,10 @@ class _WrPracticeThemeScreenState extends ConsumerState<WrPracticeThemeScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(wrKeepCompounds('$tag${extra.toUpperCase()}'), style: _slab),
+                      Text(
+                        wrKeepCompounds('$tag${extra.toUpperCase()}'),
+                        style: _slabStyle(),
+                      ),
                       const SizedBox(height: 2),
                       Text(
                         wrKeepCompounds(title),
@@ -331,18 +368,23 @@ class _WrPracticeThemeScreenState extends ConsumerState<WrPracticeThemeScreen> {
                           fontSize: 14.5,
                           fontWeight: FontWeight.w600,
                           height: 1.35,
-                          color: isDone ? WrColors.text2 : WrColors.text3,
+                          color: isDone
+                              ? WrTokens.textTitle
+                              : WrTokens.textMuted,
                         ),
                       ),
                     ],
                   ),
                 ),
-                if (isDone) Text(wrKeepCompounds('›'), style: _tiny),
+                if (isDone)
+                  Icon(
+                    Icons.check_rounded,
+                    size: 16,
+                    color: WrTokens.accentAquaText,
+                  ),
               ],
             ),
             if (isDone && hasNote) _NoteQuote(note!.trim()),
-            // Bước khoá Premium vẫn có lối mở khoá, kể cả khi chưa tới: giấu
-            // hẳn thì người dùng không biết mình đang bỏ lỡ gì (§IV).
             if (!isDone && isLocked) _UnlockLink(stepId: step.stepId),
           ],
         ),
@@ -357,12 +399,12 @@ class _WrPracticeThemeScreenState extends ConsumerState<WrPracticeThemeScreen> {
     final hideDesc = writing || (isChoose && chosen != null);
 
     final body = <Widget>[
-      Text(wrKeepCompounds(tag), style: _slab),
+      Text(wrKeepCompounds(tag), style: _slabStyle()),
       const SizedBox(height: 3),
-      Text(wrKeepCompounds(action), style: _cardTitle),
+      Text(wrKeepCompounds(action), style: _cardTitleStyle()),
       if (!hideDesc && desc != null && desc.isNotEmpty) ...[
         const SizedBox(height: 5),
-        Text(wrKeepCompounds(desc), style: _muted),
+        Text(wrKeepCompounds(desc), style: _mutedStyle()),
       ],
     ];
 
@@ -436,9 +478,13 @@ class _WrPracticeThemeScreenState extends ConsumerState<WrPracticeThemeScreen> {
               child: TextButton(
                 key: const Key('wr_practice_change_option'),
                 onPressed: _openOptions,
-                style: TextButton.styleFrom(foregroundColor: WrColors.text3),
+                style: TextButton.styleFrom(
+                  foregroundColor: WrTokens.textMuted,
+                ),
                 child: Text(
-                  wrKeepCompounds(tr('Đổi sang cách khác', 'Switch to another way')),
+                  wrKeepCompounds(
+                    tr('Đổi sang cách khác', 'Switch to another way'),
+                  ),
                   style: const TextStyle(fontSize: 12.5),
                 ),
               ),
@@ -460,7 +506,7 @@ class _WrPracticeThemeScreenState extends ConsumerState<WrPracticeThemeScreen> {
   }
 }
 
-/// Khung màn: nút lùi tròn + nội dung cuộn.
+/// Khung tấm trượt 4 bước (ảnh 20).
 class _Shell extends StatelessWidget {
   const _Shell({required this.children});
 
@@ -468,27 +514,21 @@ class _Shell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return WrInnerBandBackdrop(
-      art: WrHeroArt.act,
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(22, 16, 22, 32),
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: WrBackCircle(
-                  key: const Key('wr_practice_back'),
-                  onTap: () => context.canPop()
-                      ? context.pop()
-                      : context.go('/wr/growth'),
-                ),
-              ),
-              const SizedBox(height: 14),
-              ...children,
-            ],
-          ),
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: WrSheetFrame(
+        avoidKeyboard: true,
+        label: tr('Thực hành 4 bước', '4-step practice'),
+        closeLabel: tr('Đóng', 'Close'),
+        onClose: () =>
+            context.canPop() ? context.pop() : context.go('/wr/growth'),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 8),
+            ...children,
+          ],
         ),
       ),
     );
@@ -527,7 +567,7 @@ class _WrittenBlock extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border(
           left: BorderSide(
-            color: WrColors.teal.withValues(alpha: 0.45),
+            color: WrTokens.accentAquaText.withValues(alpha: 0.45),
             width: 2,
           ),
         ),
@@ -537,11 +577,11 @@ class _WrittenBlock extends StatelessWidget {
         children: [
           Text(
             wrKeepCompounds(tr('ĐIỀU BẠN TỪNG VIẾT', 'WHAT YOU ONCE WROTE')),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.7,
-              color: WrColors.pillTealText,
+              color: WrTokens.accentAquaText,
             ),
           ),
           const SizedBox(height: 5),
@@ -549,7 +589,7 @@ class _WrittenBlock extends StatelessWidget {
             wrKeepCompounds(text),
             style: WrText.serifQuote(
               fontSize: 15,
-              color: WrColors.navy,
+              color: WrTokens.textTitle,
               height: 1.58,
             ),
           ),
@@ -561,7 +601,7 @@ class _WrittenBlock extends StatelessWidget {
 
 enum _StepState { done, on, next }
 
-/// `.pstep`: số thứ tự tròn bên trái + nội dung.
+/// Thẻ bước trong tấm trượt 4 bước (ảnh 20).
 class _StepFrame extends StatelessWidget {
   const _StepFrame({
     super.key,
@@ -577,18 +617,25 @@ class _StepFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = switch (state) {
-      _StepState.done => (
-        WrColors.teal.withValues(alpha: 0.16),
-        WrColors.pillTealText,
+      _StepState.done => (WrTokens.accentAquaSoft, WrTokens.accentAquaText),
+      _StepState.on => (
+        WrTokens.accentAquaText,
+        WrTokens.isDark ? WrTokens.bgApp : WrTokens.onDark,
       ),
-      _StepState.on => (WrColors.teal, WrColors.white),
-      _StepState.next => (
-        WrColors.navy.withValues(alpha: 0.07),
-        WrColors.text3,
-      ),
+      _StepState.next => (WrTokens.bgCard, WrTokens.textMuted),
     };
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14),
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: WrTokens.bgSubtle,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: state == _StepState.on
+              ? WrTokens.accentAquaText
+              : WrTokens.borderControl,
+          width: state == _StepState.on ? 1.5 : 1,
+        ),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -633,16 +680,16 @@ class _UnlockLink extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.lock_outline,
               size: 13,
-              color: WrColors.pillCoralText,
+              color: WrTokens.accentCoral,
             ),
             const SizedBox(width: 5),
             Text(
               wrKeepCompounds(tr('Premium · Mở khoá', 'Premium · Unlock')),
-              style: _tiny.copyWith(
-                color: WrColors.pillCoralText,
+              style: _tinyStyle().copyWith(
+                color: WrTokens.accentCoral,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -653,7 +700,7 @@ class _UnlockLink extends StatelessWidget {
   }
 }
 
-/// `.pnote` — ghi chú của bước đã thử.
+/// Ghi chú của bước đã thử.
 class _NoteQuote extends StatelessWidget {
   const _NoteQuote(this.note);
 
@@ -666,14 +713,15 @@ class _NoteQuote extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
       decoration: BoxDecoration(
-        color: WrColors.teal.withValues(alpha: 0.07),
-        borderRadius: BorderRadius.circular(9),
+        color: WrTokens.bgCard,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: WrTokens.borderControl),
       ),
       child: Text(
         wrKeepCompounds('“$note”'),
         style: WrText.serifQuote(
           fontSize: 14,
-          color: WrColors.navy,
+          color: WrTokens.textTitle,
           height: 1.55,
         ),
       ),
@@ -681,7 +729,7 @@ class _NoteQuote extends StatelessWidget {
   }
 }
 
-/// `.p-open` — "Xem ba cách gợi ý ›".
+/// "Xem ba cách gợi ý ›".
 class _OpenOptionsRow extends StatelessWidget {
   const _OpenOptionsRow({required this.onTap});
 
@@ -697,28 +745,30 @@ class _OpenOptionsRow extends StatelessWidget {
         margin: const EdgeInsets.only(top: 9),
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
         decoration: BoxDecoration(
-          color: WrColors.teal.withValues(alpha: 0.05),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: WrColors.teal.withValues(alpha: 0.3)),
+          color: WrTokens.accentAquaSoft,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: WrTokens.accentAquaText),
         ),
         child: Row(
           children: [
             Expanded(
               child: Text(
-                wrKeepCompounds(tr('Xem ba cách gợi ý', 'See three suggested ways')),
-                style: const TextStyle(
+                wrKeepCompounds(
+                  tr('Xem ba cách gợi ý', 'See three suggested ways'),
+                ),
+                style: TextStyle(
                   fontSize: 14.5,
-                  fontWeight: FontWeight.w700,
-                  color: WrColors.pillTealText,
+                  fontWeight: FontWeight.w600,
+                  color: WrTokens.accentAquaText,
                 ),
               ),
             ),
-            const Text(
+            Text(
               '›',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: WrColors.pillTealText,
+                color: WrTokens.accentAquaText,
               ),
             ),
           ],
@@ -728,7 +778,7 @@ class _OpenOptionsRow extends StatelessWidget {
   }
 }
 
-/// `.p-opt.on` — cách đang thử, ở lại trên màn sau khi chọn.
+/// Cách đang thử, ở lại trên màn sau khi chọn.
 class _ChosenOption extends StatelessWidget {
   const _ChosenOption({required this.option});
 
@@ -742,32 +792,34 @@ class _ChosenOption extends StatelessWidget {
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
       decoration: BoxDecoration(
-        color: WrColors.coral.withValues(alpha: 0.045),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: WrColors.coral, width: 1.5),
+        color: WrTokens.accentCoralSoft,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: WrTokens.accentCoralMotif, width: 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(wrKeepCompounds(option.title), style: _cardTitle),
+          Text(wrKeepCompounds(option.title), style: _cardTitleStyle()),
           if (option.fit.trim().isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(
               wrKeepCompounds(option.fit),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13.5,
-                color: WrColors.text2,
+                color: WrTokens.textSecondary,
                 height: 1.5,
               ),
             ),
           ],
           const SizedBox(height: 7),
           Text(
-            wrKeepCompounds(tr('✓ Cách bạn đang thử', '✓ The way you are trying')),
-            style: const TextStyle(
+            wrKeepCompounds(
+              tr('✓ Cách bạn đang thử', '✓ The way you are trying'),
+            ),
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: WrColors.coral,
+              color: WrTokens.accentCoral,
             ),
           ),
         ],
@@ -776,8 +828,7 @@ class _ChosenOption extends StatelessWidget {
   }
 }
 
-/// Ô ghi khi bấm "Tôi đã thử bước này": câu hỏi riêng của bước (script
-/// `STEP_PROMPTS`) · Lưu lại · Chỉ đánh dấu (bước cuối: Chưa có) · Để sau.
+/// Ô ghi khi bấm "Tôi đã thử bước này".
 class _NoteWriter extends StatefulWidget {
   const _NoteWriter({
     required this.stepId,
@@ -828,7 +879,7 @@ class _NoteWriterState extends State<_NoteWriter> {
           Text(
             wrKeepCompounds(widget.question),
             key: const Key('wr_practice_note_question'),
-            style: _tiny.copyWith(fontWeight: FontWeight.w700),
+            style: _tinyStyle().copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 6),
           WrVoiceField(
@@ -870,13 +921,15 @@ class _NoteWriterState extends State<_NoteWriter> {
             Padding(
               padding: const EdgeInsets.only(top: 7),
               child: Text(
-                wrKeepCompounds(tr(
-                  'Chưa nghĩ ra cũng không sao. Quay lại khi bạn nghĩ ra.',
-                  'It is fine if nothing comes yet. Come back when it does.',
-                )),
+                wrKeepCompounds(
+                  tr(
+                    'Chưa nghĩ ra cũng không sao. Quay lại khi bạn nghĩ ra.',
+                    'It is fine if nothing comes yet. Come back when it does.',
+                  ),
+                ),
                 key: const Key('wr_practice_note_last_hint'),
                 textAlign: TextAlign.center,
-                style: _tiny.copyWith(height: 1.5),
+                style: _tinyStyle().copyWith(height: 1.5),
               ),
             )
           else
@@ -884,7 +937,9 @@ class _NoteWriterState extends State<_NoteWriter> {
               child: TextButton(
                 key: const Key('wr_practice_note_later'),
                 onPressed: widget.onCancel,
-                style: TextButton.styleFrom(foregroundColor: WrColors.text3),
+                style: TextButton.styleFrom(
+                  foregroundColor: WrTokens.textMuted,
+                ),
                 child: Text(
                   wrKeepCompounds(tr('Để sau', 'Later')),
                   style: const TextStyle(fontSize: 12.5),
@@ -911,24 +966,31 @@ class _RoundDoneCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(wrKeepCompounds(tr('HẾT MỘT VÒNG', 'ONE FULL ROUND')), style: _eyebrowTeal),
+          Text(
+            wrKeepCompounds(tr('HẾT MỘT VÒNG', 'ONE FULL ROUND')),
+            style: _eyebrowTealStyle(),
+          ),
           const SizedBox(height: 5),
           Text(
-            wrKeepCompounds(tr(
-              'Bạn vừa đi hết bốn bước',
-              'You just went through all four steps',
-            )),
-            style: _cardTitle,
+            wrKeepCompounds(
+              tr(
+                'Bạn vừa đi hết bốn bước',
+                'You just went through all four steps',
+              ),
+            ),
+            style: _cardTitleStyle(),
           ),
           const SizedBox(height: 6),
           Text(
-            wrKeepCompounds(tr(
-              'Một vòng không phải là xong. Điều vừa thử sẽ cần làm lại vài lần '
-                  'nữa mới thành quen.',
-              'One round is not the end. What you just tried needs a few more '
-                  'goes before it becomes familiar.',
-            )),
-            style: _muted,
+            wrKeepCompounds(
+              tr(
+                'Một vòng không phải là xong. Điều vừa thử sẽ cần làm lại vài lần '
+                    'nữa mới thành quen.',
+                'One round is not the end. What you just tried needs a few more '
+                    'goes before it becomes familiar.',
+              ),
+            ),
+            style: _mutedStyle(),
           ),
           const SizedBox(height: 11),
           Align(
@@ -958,23 +1020,28 @@ class _KeepingCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
       decoration: BoxDecoration(
-        color: WrColors.teal.withValues(alpha: 0.07),
+        color: WrTokens.accentAquaSoft,
         borderRadius: BorderRadius.circular(WrCard.kRadius),
-        border: Border.all(color: WrColors.teal.withValues(alpha: 0.22)),
+        border: Border.all(color: WrTokens.borderControl),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(wrKeepCompounds(tr('ĐANG DUY TRÌ', 'IN UPKEEP')), style: _eyebrowTeal),
+          Text(
+            wrKeepCompounds(tr('ĐANG DUY TRÌ', 'IN UPKEEP')),
+            style: _eyebrowTealStyle(),
+          ),
           const SizedBox(height: 6),
           Text(
-            wrKeepCompounds(tr(
-              'Chủ đề này đã đi hết một vòng. Giờ nó nằm trong phần duy trì, nơi '
-                  'bạn đánh dấu mỗi lần làm lại.',
-              'This theme has gone a full round. It now sits in upkeep, where '
-                  'you mark each time you do it again.',
-            )),
-            style: _muted,
+            wrKeepCompounds(
+              tr(
+                'Chủ đề này đã đi hết một vòng. Giờ nó nằm trong phần duy trì, nơi '
+                    'bạn đánh dấu mỗi lần làm lại.',
+                'This theme has gone a full round. It now sits in upkeep, where '
+                    'you mark each time you do it again.',
+              ),
+            ),
+            style: _mutedStyle(),
           ),
           const SizedBox(height: 10),
           Align(
@@ -992,41 +1059,38 @@ class _KeepingCard extends StatelessWidget {
   }
 }
 
-/// `.h1` (21px).
-const _h1 = TextStyle(
+TextStyle _h1Style() => TextStyle(
+  fontFamily: 'Lora',
   fontSize: 21,
-  fontWeight: FontWeight.w800,
-  color: WrColors.navy,
+  fontWeight: FontWeight.w600,
+  color: WrTokens.textTitle,
   height: 1.32,
 );
 
-/// Chữ đậm 13–13.5px trong thẻ, +1.5.
-const _cardTitle = TextStyle(
+TextStyle _cardTitleStyle() => TextStyle(
   fontSize: 15.5,
-  fontWeight: FontWeight.w700,
-  color: WrColors.navy,
+  fontWeight: FontWeight.w600,
+  color: WrTokens.textTitle,
   height: 1.35,
 );
 
-/// `.muted` (12.5px) +1.5.
-const _muted = TextStyle(fontSize: 14, color: WrColors.text2, height: 1.6);
+TextStyle _mutedStyle() =>
+    TextStyle(fontSize: 14, color: WrTokens.textSecondary, height: 1.55);
 
-/// `.tiny` (11px) +1.5.
-const _tiny = TextStyle(fontSize: 12.5, color: WrColors.text3);
+TextStyle _tinyStyle() => TextStyle(fontSize: 13, color: WrTokens.textMuted);
 
-/// `.slab` (9.5px in hoa) +1.5.
-const _slab = TextStyle(
-  fontSize: 11,
+TextStyle _slabStyle() => TextStyle(
+  fontSize: 11.5,
   fontWeight: FontWeight.w700,
-  letterSpacing: 0.9,
-  color: WrColors.text3,
+  letterSpacing: 0.7,
+  color: WrTokens.textMuted,
 );
 
-const _eyebrowTeal = TextStyle(
+TextStyle _eyebrowTealStyle() => TextStyle(
   fontSize: 12,
   fontWeight: FontWeight.w700,
   letterSpacing: 0.7,
-  color: WrColors.pillTealText,
+  color: WrTokens.accentAquaText,
 );
 
 /// Dải chấm tiến độ của một chủ đề — mỗi chấm là một bước.
@@ -1043,22 +1107,10 @@ class WrPracticeProgressDots extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (total == 0) return const SizedBox.shrink();
-    return Row(
-      children: [
-        for (int i = 0; i < total; i++) ...[
-          if (i > 0) const SizedBox(width: 6),
-          Container(
-            width: 22,
-            height: 5,
-            decoration: BoxDecoration(
-              color: i < done
-                  ? WrColors.teal
-                  : WrColors.navy.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(3),
-            ),
-          ),
-        ],
-      ],
+    return WrStepBars(
+      completedCount: done,
+      totalSteps: total,
+      activeColor: WrTokens.accentAquaText,
     );
   }
 }

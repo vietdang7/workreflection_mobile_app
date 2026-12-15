@@ -12,12 +12,13 @@ import 'package:go_router/go_router.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_entitlement.dart';
 import '../../../core/models/wr_intelligence.dart';
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_text.dart';
-import '../../../core/widgets/wr_app_background.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/wr_card.dart';
+import '../../../core/widgets/wr_empty_card.dart';
 import '../../../core/widgets/wr_expandable_text.dart';
 import '../../../core/widgets/wr_paragraph.dart';
+import '../../../core/widgets/wr_sheet.dart';
 import '../../../core/widgets/wr_small_button.dart';
 import '../wr_providers.dart';
 
@@ -50,6 +51,19 @@ String _ddmm(DateTime d) {
 
 class WrTimelineReadScreen extends ConsumerWidget {
   const WrTimelineReadScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return const Align(
+      alignment: Alignment.bottomCenter,
+      child: WrTimelineReadSheetContent(),
+    );
+  }
+}
+
+/// Nội dung tấm trượt Nhìn lại dòng thời gian (ảnh 33).
+class WrTimelineReadSheetContent extends ConsumerWidget {
+  const WrTimelineReadSheetContent({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -86,94 +100,117 @@ class WrTimelineReadScreen extends ConsumerWidget {
             'The piece above reads your recent look-backs.',
           );
 
-    return WrAppBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: ListView(
-          padding: const EdgeInsets.only(bottom: 40),
-          children: [
-            const _TimelineHero(),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 17, 22, 0),
-              child: lead == null
-                  ? WrParagraph(
-                      tr(
-                        'Chưa có bản đọc nào về dòng thời gian của bạn. Khi '
-                            'đủ những lần nhìn lại có chọn tình huống, bản đọc '
-                            'sẽ xuất hiện ở đây.',
-                        'There is no reading of your timeline yet. Once there '
-                            'are enough look-backs with a chosen situation, it '
-                            'will appear here.',
-                      ),
-                      key: const Key('wr_timeline_read_empty'),
-                      style: const TextStyle(
-                        fontSize: 15,
-                        color: WrColors.text2,
-                        height: 1.7,
-                      ),
-                    )
-                  : _TimelineBody(
-                      period: (start != null && end != null)
-                          ? '${_ddmm(start)} → ${_ddmm(end)}'
-                          : null,
-                      lead: lead,
-                      paras: paras,
-                    ),
+    return WrSheetFrame(
+      avoidKeyboard: true,
+      label: tr('Nhìn lại dòng thời gian', 'Looking back along the timeline'),
+      closeLabel: tr('Đóng', 'Close'),
+      onClose: () => context.pop(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 6),
+          const _TimelineGeoBand(),
+          const SizedBox(height: 18),
+          if (lead == null)
+            WrEmptyCard(
+              key: const Key('wr_timeline_read_empty'),
+              body: tr(
+                'Chưa có bản đọc nào về dòng thời gian của bạn. Khi '
+                    'đủ những lần nhìn lại có chọn tình huống, bản đọc '
+                    'sẽ xuất hiện ở đây.',
+                'There is no reading of your timeline yet. Once there '
+                    'are enough look-backs with a chosen situation, it '
+                    'will appear here.',
+              ),
+            )
+          else
+            _TimelineBody(
+              period: (start != null && end != null)
+                  ? '${_ddmm(start)} → ${_ddmm(end)}'
+                  : null,
+              lead: lead,
+              paras: paras,
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 22, 22, 0),
-              child: WrCard(
-                key: const Key('wr_timeline_read_full_card'),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+          const SizedBox(height: 22),
+          WrCard(
+            key: const Key('wr_timeline_read_full_card'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
                   children: [
-                    Text(
-                      wrKeepCompounds(tr('DIỄN BIẾN ĐẦY ĐỦ', 'THE FULL STORY')),
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.7,
-                        color: pro ? WrColors.pillTealText : WrColors.text3,
+                    Expanded(
+                      child: Text(
+                        wrKeepCompounds(
+                          tr('DIỄN BIẾN ĐẦY ĐỦ', 'THE FULL STORY'),
+                        ),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.6,
+                          color: pro
+                              ? WrTokens.accentAquaText
+                              : WrTokens.textSecondary,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    WrParagraph(
-                      pro
-                          ? tr(
-                              'Bản đọc theo từng chặng, từ ghi nhận đầu tiên '
-                                  'đến hôm nay.',
-                              'A reading chapter by chapter, from your first '
-                                  'entry to today.',
-                            )
-                          : '$scope ${tr('Bản đầy đủ đi từ ghi nhận đầu tiên, theo từng chặng.', 'The full version goes from your first entry, chapter by chapter.')}',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: WrColors.text2,
-                        height: 1.6,
+                    if (!pro)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: WrTokens.bgSubtle,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          'Premium',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: WrTokens.textSecondary,
+                          ),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    WrSmallButton(
-                      key: const Key('wr_timeline_read_full_cta'),
-                      kind: pro
-                          ? WrSmallButtonKind.primary
-                          : WrSmallButtonKind.ghost,
-                      label: tr(
-                        'Đọc toàn bộ diễn biến  →',
-                        'Read the full story  →',
-                      ),
-                      onTap: () => context.push(
-                        pro
-                            ? '/wr/journey/narrative/full'
-                            : '/wr/paywall?trigger=ai_insight',
-                      ),
-                    ),
                   ],
                 ),
-              ),
+                const SizedBox(height: 8),
+                WrParagraph(
+                  pro
+                      ? tr(
+                          'Bản đọc theo từng chặng, từ ghi nhận đầu tiên '
+                              'đến hôm nay.',
+                          'A reading chapter by chapter, from your first '
+                              'entry to today.',
+                        )
+                      : '$scope ${tr('Bản đầy đủ đi từ ghi nhận đầu tiên, theo từng chặng.', 'The full version goes from your first entry, chapter by chapter.')}',
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: WrTokens.textSecondary,
+                    height: 1.55,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                WrSmallButton(
+                  key: const Key('wr_timeline_read_full_cta'),
+                  kind: pro
+                      ? WrSmallButtonKind.primary
+                      : WrSmallButtonKind.ghost,
+                  label: tr(
+                    'Đọc toàn bộ diễn biến →',
+                    'Read the full story →',
+                  ),
+                  onTap: () => context.push(
+                    pro
+                        ? '/wr/journey/narrative/full'
+                        : '/wr/paywall?trigger=ai_insight',
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -203,8 +240,8 @@ class _TimelineBodyState extends State<_TimelineBody> {
   Widget build(BuildContext context) {
     final leadStyle = WrText.serifQuote(
       fontSize: 17,
-      color: WrColors.navy,
-      height: 1.65,
+      color: WrTokens.textTitle,
+      height: 1.6,
     );
     final paras = widget.paras;
     return Column(
@@ -234,31 +271,44 @@ class _TimelineBodyState extends State<_TimelineBody> {
             key: const Key('wr_timeline_read_lead'),
             style: leadStyle,
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           // `.rd-p`
           if (_expanded)
             for (var i = 0; i < paras.length; i++) ...[
-              WrParagraph(
-                paras[i],
-                key: Key('wr_timeline_read_p_$i'),
-                style: const TextStyle(
-                  fontSize: 15,
-                  color: WrColors.text2,
-                  height: 1.8,
+              Container(
+                decoration: BoxDecoration(
+                  border: Border(
+                    left: BorderSide(color: WrTokens.divider, width: 2.5),
+                  ),
+                ),
+                padding: const EdgeInsets.only(left: 14),
+                child: WrParagraph(
+                  paras[i],
+                  key: Key('wr_timeline_read_p_$i'),
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: WrTokens.textSecondary,
+                    height: 1.65,
+                  ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
             ],
           GestureDetector(
             key: const Key('wr_timeline_read_more'),
             behavior: HitTestBehavior.opaque,
             onTap: () => setState(() => _expanded = !_expanded),
-            child: Text(
-              _expanded ? tr('Thu gọn', 'Show less') : tr('Xem thêm', 'Read more'),
-              style: const TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
-                color: WrColors.pillTealText,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Text(
+                _expanded
+                    ? tr('Thu gọn', 'Show less')
+                    : tr('Xem thêm', 'Read more'),
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: WrTokens.accentNavy,
+                ),
               ),
             ),
           ),
@@ -268,113 +318,161 @@ class _TimelineBodyState extends State<_TimelineBody> {
   }
 }
 
-/// Đầu màn: ảnh `CARD_TIMELINE` 168px, lớp phủ, nút quay lại, eyebrow
-/// "Hành trình" và tiêu đề "Nhìn lại dòng thời gian".
-class _TimelineHero extends StatelessWidget {
-  const _TimelineHero();
+/// Dải hình học mở đầu tấm trượt Nhìn lại dòng thời gian (`.geoband` ảnh 33).
+class _TimelineGeoBand extends StatelessWidget {
+  const _TimelineGeoBand();
 
   @override
   Widget build(BuildContext context) {
-    final top = MediaQuery.paddingOf(context).top;
-    return SizedBox(
+    return ClipRRect(
       key: const Key('wr_timeline_read_hero'),
-      height: 168 + top,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Image.asset(kTimelineReadImage, fit: BoxFit.cover),
-          // `.hero-scrim`: phủ sáng để chữ navy đọc được trên ảnh, đáy tan vào
-          // nền màn.
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0x33FFFFFF), Color(0xB3FFFFFF)],
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        decoration: BoxDecoration(
+          color: WrTokens.bgSubtle,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: WrTokens.borderControl),
+        ),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _GeoBandPainter(
+                  gridColor: WrTokens.divider,
+                  coralColor: WrTokens.accentCoralMotif,
+                  slateColor: WrTokens.benchBar,
+                ),
               ),
             ),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(12, top + 4, 22, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Script `.hero2 .backbtn`: trên ảnh, nút lùi là vòng tròn 34px
-                // nền navy .82, icon cream, viền cream mờ. Một dấu "<" trần trên
-                // ảnh gần như vô hình (máy thật 13/10).
-                Padding(
-                  padding: const EdgeInsets.only(left: 10, top: 6),
-                  child: Semantics(
-                    button: true,
-                    label: tr('Quay lại', 'Back'),
-                    child: InkResponse(
-                      key: const Key('wr_detail_back'),
-                      onTap: () => context.pop(),
-                      radius: 22,
-                      child: Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: WrColors.navy.withValues(alpha: 0.82),
-                          border: Border.all(
-                            color: WrColors.cream.withValues(alpha: 0.5),
-                            width: 1.5,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: WrColors.navy.withValues(alpha: 0.45),
-                              blurRadius: 10,
-                              offset: const Offset(0, 2),
-                              spreadRadius: -2,
-                            ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.chevron_left_rounded,
-                          size: 22,
-                          color: WrColors.cream,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const Spacer(),
-                Padding(
-                  padding: const EdgeInsets.only(left: 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 20, 48, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        wrKeepCompounds(tr('HÀNH TRÌNH', 'JOURNEY')),
-                        style: const TextStyle(
-                          fontSize: 11.5,
+                        wrKeepCompounds(tr('DIỄN BIẾN', 'TIMELINE')),
+                        style: TextStyle(
+                          fontSize: 12,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.8,
-                          color: WrColors.eyebrow,
+                          color: WrTokens.textSecondary,
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        wrKeepCompounds(tr(
-                          'Nhìn lại dòng thời gian',
-                          'Looking back along the timeline',
-                        )),
-                        style: const TextStyle(
-                          fontSize: 21,
-                          fontWeight: FontWeight.w800,
-                          color: WrColors.navy,
-                          height: 1.32,
+                      const SizedBox(width: 8),
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: WrTokens.accentCoralMotif,
+                          shape: BoxShape.circle,
                         ),
                       ),
                     ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: 8),
+                  Text(
+                    wrKeepCompounds(
+                      tr(
+                        'Những điều bạn chú ý\nđang dịch chuyển',
+                        'What you notice\nis shifting',
+                      ),
+                    ),
+                    style: TextStyle(
+                      fontFamily: 'Lora',
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
+                      color: WrTokens.textTitle,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
+}
+
+class _GeoBandPainter extends CustomPainter {
+  const _GeoBandPainter({
+    required this.gridColor,
+    required this.coralColor,
+    required this.slateColor,
+  });
+
+  final Color gridColor;
+  final Color coralColor;
+  final Color slateColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final gridPaint = Paint()
+      ..color = gridColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+
+    // Lưới kiến trúc mờ
+    for (final fy in [0.33, 0.66]) {
+      final y = size.height * fy;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+    }
+    for (final fx in [0.25, 0.5, 0.75]) {
+      final x = size.width * fx;
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
+    }
+
+    // Cung tròn đồng tâm ở góc trên phải
+    final center = Offset(size.width * 0.85, size.height * 0.16);
+    canvas.drawCircle(center, 58, gridPaint);
+    canvas.drawCircle(
+      center,
+      40,
+      Paint()
+        ..color = coralColor.withValues(alpha: 0.75)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6,
+    );
+    canvas.drawCircle(center, 22, gridPaint);
+
+    // Góc phần tư coral ở góc trên trái
+    final topLeft = Path()
+      ..moveTo(0, 0)
+      ..lineTo(40, 0)
+      ..arcToPoint(
+        const Offset(0, 40),
+        radius: const Radius.circular(40),
+        clockwise: true,
+      )
+      ..close();
+    canvas.drawPath(
+      topLeft,
+      Paint()..color = coralColor.withValues(alpha: 0.55),
+    );
+
+    // Góc phần tư xanh xám ở góc dưới phải
+    final bottomRight = Path()
+      ..moveTo(size.width, size.height)
+      ..lineTo(size.width - 46, size.height)
+      ..arcToPoint(
+        Offset(size.width, size.height - 46),
+        radius: const Radius.circular(46),
+        clockwise: true,
+      )
+      ..close();
+    canvas.drawPath(
+      bottomRight,
+      Paint()..color = slateColor.withValues(alpha: 0.38),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_GeoBandPainter old) =>
+      old.gridColor != gridColor ||
+      old.coralColor != coralColor ||
+      old.slateColor != slateColor;
 }

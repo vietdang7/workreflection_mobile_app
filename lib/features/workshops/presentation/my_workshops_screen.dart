@@ -21,8 +21,8 @@ import '../../../core/data/workshop_repository.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/models/workshop_models.dart';
 import '../../../core/pdf/certificate_pdf_builder.dart';
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_theme.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/wr_card.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../profile/profile_providers.dart';
@@ -130,12 +130,12 @@ class _MyWorkshopsScreenState extends ConsumerState<MyWorkshopsScreen> {
     final myAsync = ref.watch(myWorkshopsProvider);
 
     return Scaffold(
-      backgroundColor: WrColors.pageBg,
+      backgroundColor: WrTokens.bgApp,
       appBar: AppBar(
-        backgroundColor: WrColors.pageBg,
+        backgroundColor: WrTokens.bgApp,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: WrColors.navy),
+          icon: Icon(Icons.arrow_back, color: WrTokens.accentNavy),
           onPressed: () => context.pop(),
         ),
         title: Text(wrKeepCompounds(l10n.wsMyTitle), style: WrTextStyles.hMedium),
@@ -301,10 +301,10 @@ class _MyWorkshopRow extends ConsumerWidget {
                       wrKeepCompounds(l10n.wsSurveyViewResults),
                       key: const Key('my_ws_view_results'),
                       style: WrTextStyles.body.copyWith(
-                        color: WrColors.coral,
+                        color: WrTokens.accentCoral,
                         fontWeight: FontWeight.w600,
                         decoration: TextDecoration.underline,
-                        decorationColor: WrColors.coral,
+                        decorationColor: WrTokens.accentCoral,
                       ),
                     ),
                   ),
@@ -321,9 +321,9 @@ class _MyWorkshopRow extends ConsumerWidget {
                   wrKeepCompounds(l10n.wsCancelReg),
                   key: const Key('my_ws_cancel'),
                   style: WrTextStyles.body.copyWith(
-                    color: WrColors.muted,
+                    color: WrTokens.textMuted,
                     decoration: TextDecoration.underline,
-                    decorationColor: WrColors.muted,
+                    decorationColor: WrTokens.textMuted,
                   ),
                 ),
               ),
@@ -340,19 +340,19 @@ class _MyWorkshopRow extends ConsumerWidget {
                     ? Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const SizedBox(
+                          SizedBox(
                             width: 14,
                             height: 14,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: WrColors.coral,
+                              color: WrTokens.accentCoral,
                             ),
                           ),
                           const SizedBox(width: 8),
                           Text(
                             wrKeepCompounds(l10n.wsCertificateGenerating),
                             style: WrTextStyles.body.copyWith(
-                              color: WrColors.coral,
+                              color: WrTokens.accentCoral,
                             ),
                           ),
                         ],
@@ -360,20 +360,20 @@ class _MyWorkshopRow extends ConsumerWidget {
                     : Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.download_outlined,
                             size: 16,
-                            color: WrColors.coral,
+                            color: WrTokens.accentCoral,
                           ),
                           const SizedBox(width: 6),
                           Text(
                             wrKeepCompounds(l10n.wsCertificateDownload),
                             key: const Key('my_ws_download_cert'),
                             style: WrTextStyles.body.copyWith(
-                              color: WrColors.coral,
+                              color: WrTokens.accentCoral,
                               fontWeight: FontWeight.w600,
                               decoration: TextDecoration.underline,
-                              decorationColor: WrColors.coral,
+                              decorationColor: WrTokens.accentCoral,
                             ),
                           ),
                         ],
@@ -401,16 +401,28 @@ class _StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (label, color) = switch (status) {
-      _RowStatus.attended => (l10n.wsAttended, WrColors.teal),
-      _RowStatus.cancelled => (l10n.wsCancelled, WrColors.muted),
-      _RowStatus.registered => (l10n.wsRegistered, WrColors.navy),
+    final (label, bg, fg) = switch (status) {
+      _RowStatus.attended => (
+        l10n.wsAttended,
+        WrTokens.accentAquaSoft,
+        WrTokens.accentAquaText,
+      ),
+      _RowStatus.cancelled => (
+        l10n.wsCancelled,
+        WrTokens.bgSubtle,
+        WrTokens.textMuted,
+      ),
+      _RowStatus.registered => (
+        l10n.wsRegistered,
+        WrTokens.accentNavySoft,
+        WrTokens.accentNavy,
+      ),
     };
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
+        color: bg,
         borderRadius: BorderRadius.circular(100),
       ),
       child: Text(
@@ -418,7 +430,7 @@ class _StatusChip extends StatelessWidget {
         style: TextStyle(
           fontSize: 13.5,
           fontWeight: FontWeight.w600,
-          color: color,
+          color: fg,
         ),
       ),
     );
@@ -448,9 +460,9 @@ class _CancelDialog extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: WrColors.white,
+        color: WrTokens.bgCard,
         border: Border(
-          top: BorderSide(color: WrColors.muted.withValues(alpha: 0.2)),
+          top: BorderSide(color: WrTokens.divider),
         ),
       ),
       child: Column(
@@ -473,17 +485,21 @@ class _CancelDialog extends StatelessWidget {
               ElevatedButton(
                 key: const Key('cancel_confirm'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: WrColors.coral,
-                  foregroundColor: WrColors.navy,
+                  backgroundColor: WrTokens.ctaBg,
+                  foregroundColor: WrTokens.ctaFg,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    side: BorderSide(color: WrTokens.accentCoralMotif),
+                  ),
                 ),
                 onPressed: cancelling ? null : onConfirm,
                 child: cancelling
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: WrColors.navy,
+                          color: WrTokens.ctaFg,
                         ),
                       )
                     : Text(wrKeepCompounds(l10n.commonConfirm)),
@@ -511,7 +527,7 @@ class _ErrorCard extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.error_outline, color: WrColors.coral, size: 48),
+          Icon(Icons.error_outline, color: WrTokens.accentCoral, size: 48),
           const SizedBox(height: 16),
           TextButton(
             onPressed: onRetry,

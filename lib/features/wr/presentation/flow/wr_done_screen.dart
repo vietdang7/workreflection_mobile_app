@@ -22,7 +22,6 @@ import '../../../../core/l10n/wr_tr.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../auth/guest_session.dart';
 import '../../../auth/presentation/wr_save_journey_sheet.dart';
-import '../../../../core/theme/wr_colors.dart';
 import '../../episode_flow_controller.dart';
 import '../../wr_providers.dart';
 import '../../../../core/logic/wr_flow_error.dart';
@@ -31,9 +30,12 @@ import '../../../../core/logic/wr_career_memory_rules.dart'
 import '../../../../core/logic/wr_reflect_v47.dart';
 import '../../../../core/models/wr_episode.dart';
 import '../../../../core/theme/wr_text.dart';
+import '../../../../core/theme/wr_tokens.dart';
 import '../../../../core/widgets/eyebrow.dart';
+import '../../../../core/widgets/pill_button.dart';
+import '../../../../core/widgets/wr_motif.dart';
 import '../../../../core/widgets/wr_paragraph.dart';
-import 'package:workreflection_mobile/core/widgets/wr_back_circle.dart';
+import '../../../../core/widgets/wr_sheet.dart';
 
 /// Mockup v47: sheet lưu hành trình hiện sau màn Xong 1100ms.
 const kSaveSheetDelay = Duration(milliseconds: 1100);
@@ -134,48 +136,75 @@ class _WrDoneScreenState extends ConsumerState<WrDoneScreen> {
         ? (_situationTitle() ?? _milestone(history))
         : _milestone(history);
 
-    return Scaffold(
-      backgroundColor: WrColors.pageBg,
-      body: SafeArea(
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: WrSheetFrame(
+        showCloseButton: false,
+        scrollable: true,
+        avoidKeyboard: true,
+        contentPadding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(22, 12, 18, 0),
-                child: WrCloseCircle(
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    wrKeepCompounds(
+                      tr('Chiêm nghiệm sâu', 'Deep reflection'),
+                    ),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: WrTokens.textSecondary,
+                    ),
+                  ),
+                ),
+                GestureDetector(
                   key: const Key('wr_flow_close'),
+                  behavior: HitTestBehavior.opaque,
                   onTap: _integrating ? null : _home,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 4,
+                    ),
+                    child: Text(
+                      wrKeepCompounds(tr('Đóng', 'Close')),
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: WrTokens.accentNavy,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
-            Expanded(
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 28),
-                  child: _integrating
-                      ? Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const SizedBox(
-                              width: 28,
-                              height: 28,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                            const SizedBox(height: 14),
-                            Text(
-                              wrKeepCompounds(tr('Đang lưu lại…', 'Saving…')),
-                              style: const TextStyle(
-                                fontSize: 15,
-                                color: WrColors.text2,
-                              ),
-                            ),
-                          ],
-                        )
-                      : _doneBody(milestone: milestone, completion: completion),
-                ),
-              ),
-            ),
+            const SizedBox(height: 16),
+            _integrating
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 32),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox(
+                          width: 28,
+                          height: 28,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          wrKeepCompounds(tr('Đang lưu lại…', 'Saving…')),
+                          style: TextStyle(
+                            fontSize: 15,
+                            color: WrTokens.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : _doneBody(milestone: milestone, completion: completion),
           ],
         ),
       ),
@@ -193,24 +222,27 @@ class _WrDoneScreenState extends ConsumerState<WrDoneScreen> {
           height: 60,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: WrColors.teal.withValues(alpha: 0.12),
+            color: WrTokens.accentAquaSoft,
           ),
-          child: const Icon(
+          child: Icon(
             Icons.check_rounded,
             size: 28,
-            color: WrColors.teal,
+            color: WrTokens.accentAquaText,
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 16),
         Text(
-          wrKeepCompounds(milestone != null ? kDoneMilestoneTitle : kDoneSavedTitle),
+          wrKeepCompounds(
+            milestone != null ? kDoneMilestoneTitle : kDoneSavedTitle,
+          ),
           key: const Key('wr_done_title'),
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
+            fontFamily: WrText.serifFamily,
             fontSize: 21,
-            fontWeight: FontWeight.w800,
-            color: WrColors.navy,
-            height: 1.32,
+            fontWeight: FontWeight.w600,
+            color: WrTokens.textTitle,
+            height: 1.35,
           ),
         ),
         const SizedBox(height: 8),
@@ -219,10 +251,10 @@ class _WrDoneScreenState extends ConsumerState<WrDoneScreen> {
               ? kDoneSavedNote
               : (completion ? kDoneCompletionNote : kDoneMilestoneNote),
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 14,
-            color: WrColors.text2,
-            height: 1.65,
+          style: TextStyle(
+            fontSize: 15,
+            color: WrTokens.textSecondary,
+            height: 1.55,
           ),
         ),
         if (kept != null && kept.isNotEmpty)
@@ -232,8 +264,8 @@ class _WrDoneScreenState extends ConsumerState<WrDoneScreen> {
             child: WrParagraph(
               '“$kept”',
               style: WrText.serifQuote(
-                fontSize: 14,
-                color: WrColors.navy,
+                fontSize: 14.5,
+                color: WrTokens.textTitle,
                 height: 1.6,
               ),
               textAlign: TextAlign.start,
@@ -242,16 +274,19 @@ class _WrDoneScreenState extends ConsumerState<WrDoneScreen> {
         if (milestone != null)
           _MemoryNote(
             key: const Key('wr_done_milestone'),
-            eyebrow: tr('Dấu ấn hành trình · Cột mốc', 'Journey marks · Milestone'),
+            eyebrow: tr(
+              'Dấu ấn hành trình · Cột mốc',
+              'Journey marks · Milestone',
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 WrParagraph(
                   milestone,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: WrColors.navy,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                    color: WrTokens.textTitle,
                     height: 1.45,
                   ),
                   textAlign: TextAlign.start,
@@ -259,39 +294,23 @@ class _WrDoneScreenState extends ConsumerState<WrDoneScreen> {
                 const SizedBox(height: 5),
                 Text(
                   wrKeepCompounds(tr('Được ghi nhận hôm nay', 'Recorded today')),
-                  style: const TextStyle(fontSize: 12.5, color: WrColors.text3),
+                  style: TextStyle(fontSize: 13, color: WrTokens.textMuted),
                 ),
               ],
             ),
           ),
-        const SizedBox(height: 4),
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton(
-            key: const Key('wr_flow_primary'),
-            onPressed: _home,
-            style: FilledButton.styleFrom(
-              backgroundColor: WrColors.navy,
-              foregroundColor: WrColors.cream,
-              minimumSize: const Size.fromHeight(50),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-            child: Text(
-              wrKeepCompounds(kDoneHome),
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-            ),
-          ),
+        const SizedBox(height: 12),
+        WrPillButton(
+          key: const Key('wr_flow_primary'),
+          label: kDoneHome,
+          variant: WrPillVariant.coral,
+          onPressed: _home,
         ),
       ],
     );
   }
 }
 
-/// `.completion-memory`: nền ửng coral, bo đều bốn góc. Mockup có vạch coral
-/// bên trái; khách 10/10 bảo bỏ vì nhìn lệch cả màn (mọi khối khác đều căn
-/// giữa).
 class _MemoryNote extends StatelessWidget {
   const _MemoryNote({super.key, required this.eyebrow, required this.child});
 
@@ -302,18 +321,27 @@ class _MemoryNote extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(0, 12, 0, 10),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      margin: const EdgeInsets.fromLTRB(0, 12, 0, 4),
       decoration: BoxDecoration(
-        color: WrColors.coral.withValues(alpha: 0.06),
+        color: WrTokens.bgSubtle,
         borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: WrTokens.borderControl),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
         children: [
-          WrEyebrow(eyebrow, color: WrColors.pillCoralText),
-          const SizedBox(height: 5),
-          child,
+          const WrMotif(kind: WrMotifKind.ringNavy, small: true),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                WrEyebrow(eyebrow, color: WrTokens.accentCoral),
+                const SizedBox(height: 5),
+                child,
+              ],
+            ),
+          ),
         ],
       ),
     );

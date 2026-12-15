@@ -1,0 +1,65 @@
+{
+  "_doc": "Sau trang thai chon luc mo app. readBody la goc doc theo cam xuc.",
+  "_voice": {
+    "label": "system",
+    "promptSub": "system",
+    "readTitle": "system",
+    "readBody": "system"
+  },
+  "items": [
+    {
+      "id": "cang_thang",
+      "label": "Căng thẳng",
+      "negative": true,
+      "promptSub": "Không cần phân tích đúng sai lúc này. Chỉ cần xả bớt điều đang làm bạn nặng đầu.",
+      "readTitle": "Khi ý kiến bị ngắt lời trong cuộc họp",
+      "readTime": "2 phút đọc · Góc nhìn",
+      "readBody": "Khi ai đó ngắt lời, phản xạ tự nhiên thường là thu mình lại hoặc phản công ngay. Giữa hai cực đó có một khoảng dừng 3 giây: hít sâu, ghi nhận điều họ vừa nói, rồi giữ lại quyền quay về điểm cốt lõi của bạn bằng một câu ngắn gọn."
+    },
+    {
+      "id": "can_pin",
+      "label": "Mệt mỏi",
+      "negative": true,
+      "promptSub": "Ngày cạn năng lượng chỉ cần 1 dòng ngắn hoặc 30 giây nói ra là đủ rồi.",
+      "readTitle": "Nghỉ ngơi đúng cách khi đầu óc quá tải",
+      "readTime": "2 phút đọc · Hồi phục",
+      "readBody": "Những ngày cạn năng lượng không phải là ngày bạn cần cố gắng phân tích mọi thứ. Đôi khi, việc duy nhất cần làm là đặt tên cho sự mệt mỏi, đóng máy tính lại và cho phép bản thân không cần phải hoàn hảo hôm nay."
+    },
+    {
+      "id": "chenh_venh",
+      "label": "Mơ hồ",
+      "negative": true,
+      "promptSub": "Cảm giác mơ hồ cũng là một dữ liệu quan trọng. Cứ ghi lại những gì còn lửng lơ.",
+      "readTitle": "Cảm giác mơ hồ về vai trò công việc",
+      "readTime": "3 phút đọc · Định vị",
+      "readBody": "Mơ hồ không đồng nghĩa với yếu kém. Nó thường là tín hiệu cho thấy phạm vi công việc của bạn đang dịch chuyển nhanh hơn mô tả ban đầu. Hãy thử viết lại 3 việc tạo ra giá trị rõ nhất của bạn tuần này."
+    },
+    {
+      "id": "lech_nhip",
+      "label": "Lệch nhịp",
+      "negative": true,
+      "promptSub": "Khi điều bạn coi trọng và cách công việc vận hành không khớp nhau, hãy ghi lại đúng chỗ lệch.",
+      "readTitle": "Khi điều bạn coi trọng và công việc lệch nhau",
+      "readTime": "3 phút đọc · Giá trị",
+      "readBody": "Lệch nhịp không có nghĩa là bạn sai hay công việc sai. Nó thường là tín hiệu rằng điều bạn coi trọng và cách công việc đang vận hành đã đi khác hướng. Hãy thử gọi tên một điều bạn coi trọng nhưng gần đây ít có chỗ đứng."
+    },
+    {
+      "id": "on_ap",
+      "label": "Khá ổn",
+      "negative": false,
+      "promptSub": "Một ngày bình ổn rất dễ trôi qua. Thử giữ lại 1 chi tiết nhỏ đang vận hành tốt.",
+      "readTitle": "Giữ nhịp bền vững trong những ngày bình thường",
+      "readTime": "2 phút đọc · Nhịp sống",
+      "readBody": "Những ngày bình ổn chính là lúc tốt nhất để quan sát điều gì đang vận hành trơn tru trong công việc của bạn, trước khi guồng quay deadline mới ập đến."
+    },
+    {
+      "id": "hao_hung",
+      "label": "Đang vui",
+      "negative": false,
+      "promptSub": "Lưu lại tia sáng vừa chạm đúng mạch năng lượng của bạn trước khi quên nhé.",
+      "readTitle": "Giữ lại tia sáng cảm hứng trước khi nó trôi qua",
+      "readTime": "2 phút đọc · Cảm hứng",
+      "readBody": "Những khoảnh khắc hào hứng trong công việc thường ngắn nhưng rất giàu tín hiệu. Hãy thử ghi lại 1 dòng về điều vừa chạm đúng mạch năng lượng của bạn. Đó có thể là manh mối cho hướng đi sắp tới."
+    }
+  ]
+}

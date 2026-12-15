@@ -6,8 +6,8 @@ import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_sca_deep_dive.dart'
     show ScaPillarStatus, scaPillarStatus;
 import '../../../core/models/recurring_situation.dart';
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_theme.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/action_link.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/progress_track.dart';
@@ -106,11 +106,11 @@ class _DominantNeedBlock extends ConsumerWidget {
               WrParagraph(
                 quote,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.w400,
                   fontStyle: FontStyle.italic,
-                  color: WrColors.navy,
+                  color: WrTokens.textTitle,
                   height: 1.35,
                   letterSpacing: -0.02 * 26,
                 ),
@@ -196,8 +196,8 @@ class _SituationRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final ratio = maxCount > 0 ? situation.occurrenceCount / maxCount : 0.0;
-    final countColor = isTop ? WrColors.coral : WrColors.navy;
-    final fillColor = isTop ? WrColors.coral : WrColors.navy;
+    final countColor = isTop ? WrTokens.accentCoral : WrTokens.accentNavy;
+    final fillColor = isTop ? WrTokens.accentCoralMotif : WrTokens.accentNavy;
 
     return Column(
       children: [
@@ -235,20 +235,20 @@ class _SituationRow extends StatelessWidget {
 /// hai kết luận ngược nhau ở hai màn, đúng lỗi §7.2 changelog bắt sửa.
 ({String label, Color color}) _scaStatus(double? score, AppLocalizations l10n) {
   if (score == null) {
-    return (label: l10n.understandStatusUnrated, color: WrColors.muted);
+    return (label: l10n.understandStatusUnrated, color: WrTokens.textMuted);
   }
   return switch (scaPillarStatus(score)) {
     ScaPillarStatus.developing => (
       label: l10n.understandStatusStable,
-      color: WrColors.teal,
+      color: WrTokens.accentAquaText,
     ),
     ScaPillarStatus.needsAttention => (
       label: l10n.understandStatusImproving,
-      color: WrColors.coral,
+      color: WrTokens.accentCoral,
     ),
     ScaPillarStatus.priority => (
       label: l10n.understandStatusNeedsAttention,
-      color: WrColors.coral,
+      color: WrTokens.accentCoral,
     ),
   };
 }
@@ -277,7 +277,7 @@ class _ScaCard extends ConsumerWidget {
               const SizedBox(height: 16),
               _ScaRow(
                 badge: 'S',
-                badgeColor: WrColors.teal,
+                badgeColor: WrTokens.accentAquaText,
                 label: l10n.understandScaRole,
                 status: sStatus.label,
                 statusColor: sStatus.color,
@@ -285,7 +285,7 @@ class _ScaCard extends ConsumerWidget {
               const SizedBox(height: 12),
               _ScaRow(
                 badge: 'C',
-                badgeColor: WrColors.coral,
+                badgeColor: WrTokens.accentCoral,
                 label: l10n.understandScaVoice,
                 status: cStatus.label,
                 statusColor: cStatus.color,
@@ -293,7 +293,7 @@ class _ScaCard extends ConsumerWidget {
               const SizedBox(height: 12),
               _ScaRow(
                 badge: 'A',
-                badgeColor: WrColors.navy,
+                badgeColor: WrTokens.accentNavy,
                 label: l10n.understandScaMeaning,
                 status: aStatus.label,
                 statusColor: aStatus.color,

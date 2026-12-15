@@ -6,8 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/models/survey_models.dart';
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_theme.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/progress_track.dart';
 import '../../../core/widgets/wr_card.dart';
 import '../../../l10n/app_localizations.dart';
@@ -54,13 +54,22 @@ _ScoreStatus _status(double score) {
   return _ScoreStatus.critical;
 }
 
-(String, Color) _statusLabel(_ScoreStatus status, AppLocalizations l10n) =>
+(String, Color, Color) _statusLabel(_ScoreStatus status, AppLocalizations l10n) =>
     switch (status) {
-      _ScoreStatus.good => (l10n.layerDetailScoreGood, WrColors.teal),
-      _ScoreStatus.warning => (l10n.layerDetailScoreWarning, WrColors.coral),
+      _ScoreStatus.good => (
+        l10n.layerDetailScoreGood,
+        WrTokens.accentAquaSoft,
+        WrTokens.accentAquaText,
+      ),
+      _ScoreStatus.warning => (
+        l10n.layerDetailScoreWarning,
+        WrTokens.accentCoralSoft,
+        WrTokens.accentCoral,
+      ),
       _ScoreStatus.critical => (
         l10n.layerDetailScoreCritical,
-        WrColors.destructive,
+        WrTokens.destructive.withValues(alpha: 0.12),
+        WrTokens.destructive,
       ),
     };
 
@@ -107,12 +116,12 @@ class LayerDetailScreen extends ConsumerWidget {
     final reportAsync = ref.watch(_reportForLayerDetailProvider(reportId));
 
     return Scaffold(
-      backgroundColor: WrColors.pageBg,
+      backgroundColor: WrTokens.bgApp,
       appBar: AppBar(
-        backgroundColor: WrColors.pageBg,
+        backgroundColor: WrTokens.bgApp,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: WrColors.navy),
+          icon: Icon(Icons.arrow_back, color: WrTokens.accentNavy),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(wrKeepCompounds(_layerTitle(l10n)), style: WrTextStyles.hMedium),
@@ -189,7 +198,7 @@ class _LayerDetailBody extends StatelessWidget {
                 Text(
                   wrKeepCompounds(l10n.layerDetailOverallScore),
                   style: WrTextStyles.eyebrow.copyWith(
-                    color: WrColors.text3,
+                    color: WrTokens.textMuted,
                     letterSpacing: 0.55,
                   ),
                 ),
@@ -207,7 +216,7 @@ class _LayerDetailBody extends StatelessWidget {
                 const SizedBox(height: 10),
                 WrProgressTrack(
                   value: overallScore / 5.0,
-                  color: WrColors.navy,
+                  color: WrTokens.accentNavy,
                 ),
               ],
             ),
@@ -256,7 +265,7 @@ class _SubComponentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = _subCompLabel(subScore.subComponent, l10n);
     final status = _status(subScore.score);
-    final (statusLabel, statusColor) = _statusLabel(status, l10n);
+    final (statusLabel, statusBg, statusFg) = _statusLabel(status, l10n);
 
     return WrCardMinimal(
       child: Column(
@@ -274,15 +283,15 @@ class _SubComponentCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          WrProgressTrack(value: subScore.score / 5.0, color: WrColors.navy),
+          WrProgressTrack(value: subScore.score / 5.0, color: WrTokens.accentNavy),
           const SizedBox(height: 10),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _InlineBadge(label: statusLabel, color: statusColor),
+              _InlineBadge(label: statusLabel, bgColor: statusBg, fgColor: statusFg),
               Text(
                 wrKeepCompounds(l10n.layerDetailResponses(subScore.count)),
-                style: WrTextStyles.body.copyWith(color: WrColors.muted),
+                style: WrTextStyles.body.copyWith(color: WrTokens.textMuted),
               ),
             ],
           ),
@@ -304,22 +313,27 @@ class _StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final status = _status(score);
-    final (label, color) = _statusLabel(status, l10n);
-    return _InlineBadge(label: label, color: color);
+    final (label, bg, fg) = _statusLabel(status, l10n);
+    return _InlineBadge(label: label, bgColor: bg, fgColor: fg);
   }
 }
 
 class _InlineBadge extends StatelessWidget {
-  const _InlineBadge({required this.label, required this.color});
+  const _InlineBadge({
+    required this.label,
+    required this.bgColor,
+    required this.fgColor,
+  });
   final String label;
-  final Color color;
+  final Color bgColor;
+  final Color fgColor;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
+        color: bgColor,
         borderRadius: BorderRadius.circular(100),
       ),
       child: Text(
@@ -327,7 +341,7 @@ class _InlineBadge extends StatelessWidget {
         style: TextStyle(
           fontSize: 13.5,
           fontWeight: FontWeight.w700,
-          color: color,
+          color: fgColor,
         ),
       ),
     );

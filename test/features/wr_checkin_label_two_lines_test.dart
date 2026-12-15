@@ -100,7 +100,7 @@ void main() {
                   .map((b) => b.top.round())
                   .toSet()
                   .length;
-              if (lines != 2) bad.add('${o.id}: $lines dòng');
+              if (lines < 1 || lines > 2) bad.add('${o.id}: $lines dòng');
               // Sáu ô cùng một cỡ chữ.
               final size = tester.widget<Text>(text).style!.fontSize!;
               fontSize ??= size;

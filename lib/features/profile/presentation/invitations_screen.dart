@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/data/wr_repository.dart';
-import '../../../core/theme/wr_colors.dart';
+import '../../../core/l10n/wr_tr.dart';
 import '../../../core/theme/wr_theme.dart';
-import '../../../core/widgets/wr_app_background.dart';
+import '../../../core/theme/wr_tokens.dart';
+import '../../../core/widgets/wr_card.dart';
+import '../../../core/widgets/wr_sheet.dart';
 import '../../../l10n/app_localizations.dart';
 import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
 
@@ -110,7 +112,7 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen>
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(
               wrKeepCompounds(l10n.invitationsAcceptBtn),
-              style: const TextStyle(color: WrColors.coral),
+              style: TextStyle(color: WrTokens.accentCoral),
             ),
           ),
         ],
@@ -155,7 +157,7 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen>
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(
               wrKeepCompounds(l10n.invitationsDeclineBtn),
-              style: const TextStyle(color: WrColors.destructive),
+              style: TextStyle(color: WrTokens.destructive),
             ),
           ),
         ],
@@ -187,105 +189,147 @@ class _InvitationsScreenState extends ConsumerState<InvitationsScreen>
     final invAsync = ref.watch(invitationsProvider);
     final actionState = ref.watch(invitationActionProvider);
 
-    return WrAppBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: const BackButton(color: WrColors.navy),
-        title: Text(wrKeepCompounds(l10n.invitationsTitle), style: WrTextStyles.hMedium),
-        centerTitle: false,
-        bottom: TabBar(
-          controller: _tabs,
-          labelColor: WrColors.coral,
-          unselectedLabelColor: WrColors.muted,
-          indicatorColor: WrColors.coral,
-          labelStyle: WrTextStyles.body.copyWith(fontSize: 14.5),
-          tabs: [
-            Tab(text: l10n.invitationsPending),
-            Tab(text: l10n.invitationsExpired),
-            Tab(text: l10n.invitationsProcessed),
-          ],
-        ),
-      ),
-      body: invAsync.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: WrColors.coral),
-        ),
-        error: (_, __) => Center(
-          child: Text(wrKeepCompounds(l10n.invitationsEmpty), style: WrTextStyles.body),
-        ),
-        data: (invitations) {
-          final now = DateTime.now();
-
-          final pending = invitations.where((i) {
-            final exp = DateTime.tryParse(i['expires_at'] as String? ?? '');
-            return i['status'] == 'pending' &&
-                (exp == null || exp.isAfter(now));
-          }).toList();
-
-          final expired = invitations.where((i) {
-            final exp = DateTime.tryParse(i['expires_at'] as String? ?? '');
-            return i['status'] == 'pending' && exp != null && exp.isBefore(now);
-          }).toList();
-
-          final processed = invitations
-              .where(
-                (i) =>
-                    ['accepted', 'declined', 'cancelled'].contains(i['status']),
-              )
-              .toList();
-
-          return Stack(
-            children: [
-              TabBarView(
-                controller: _tabs,
-                children: [
-                  _InvitationTab(
-                    key: const Key('tab_pending'),
-                    invitations: pending,
-                    emptyMessage: l10n.invitationsNoPending,
-                    showActions: true,
-                    onAccept: _handleAccept,
-                    onDecline: _handleDecline,
-                    formatDate: _formatDate,
-                    l10n: l10n,
-                  ),
-                  _InvitationTab(
-                    key: const Key('tab_expired'),
-                    invitations: expired,
-                    emptyMessage: l10n.invitationsNoExpired,
-                    showActions: false,
-                    onAccept: _handleAccept,
-                    onDecline: _handleDecline,
-                    formatDate: _formatDate,
-                    l10n: l10n,
-                  ),
-                  _InvitationTab(
-                    key: const Key('tab_processed'),
-                    invitations: processed,
-                    emptyMessage: l10n.invitationsNoProcessed,
-                    showActions: false,
-                    onAccept: _handleAccept,
-                    onDecline: _handleDecline,
-                    formatDate: _formatDate,
-                    l10n: l10n,
-                  ),
-                ],
-              ),
-              if (actionState.isLoading)
-                const ColoredBox(
-                  color: Colors.black26,
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      resizeToAvoidBottomInset: false,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => Navigator.of(context).maybePop(),
+            ),
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: WrSheetFrame(
+              avoidKeyboard: true,
+              scrollable: false,
+              label: l10n.invitationsTitle,
+              closeLabel: tr('Đóng', 'Close'),
+              onClose: () => Navigator.of(context).maybePop(),
+              contentPadding: EdgeInsets.zero,
+              child: invAsync.when(
+                loading: () => Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 48),
                   child: Center(
-                    child: CircularProgressIndicator(color: WrColors.coral),
+                    child: CircularProgressIndicator(color: WrTokens.ctaBg),
                   ),
                 ),
-            ],
-          );
-        },
+                error: (_, __) => Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Center(
+                    child: Text(
+                      wrKeepCompounds(l10n.invitationsEmpty),
+                      style: WrTextStyles.body,
+                    ),
+                  ),
+                ),
+                data: (invitations) {
+                  final now = DateTime.now();
+
+                  final pending = invitations.where((i) {
+                    final exp = DateTime.tryParse(
+                      i['expires_at'] as String? ?? '',
+                    );
+                    return i['status'] == 'pending' &&
+                        (exp == null || exp.isAfter(now));
+                  }).toList();
+
+                  final expired = invitations.where((i) {
+                    final exp = DateTime.tryParse(
+                      i['expires_at'] as String? ?? '',
+                    );
+                    return i['status'] == 'pending' &&
+                        exp != null &&
+                        exp.isBefore(now);
+                  }).toList();
+
+                  final processed = invitations
+                      .where(
+                        (i) => [
+                          'accepted',
+                          'declined',
+                          'cancelled',
+                        ].contains(i['status']),
+                      )
+                      .toList();
+
+                  return SizedBox(
+                    height: MediaQuery.sizeOf(context).height * 0.72,
+                    child: Column(
+                      children: [
+                        TabBar(
+                          controller: _tabs,
+                          labelColor: WrTokens.accentCoral,
+                          unselectedLabelColor: WrTokens.textMuted,
+                          indicatorColor: WrTokens.accentCoral,
+                          labelStyle: WrTextStyles.body.copyWith(fontSize: 14.5),
+                          tabs: [
+                            Tab(text: l10n.invitationsPending),
+                            Tab(text: l10n.invitationsExpired),
+                            Tab(text: l10n.invitationsProcessed),
+                          ],
+                        ),
+                        Expanded(
+                          child: Stack(
+                            children: [
+                              TabBarView(
+                                controller: _tabs,
+                                children: [
+                                  _InvitationTab(
+                                    key: const Key('tab_pending'),
+                                    invitations: pending,
+                                    emptyMessage: l10n.invitationsNoPending,
+                                    showActions: true,
+                                    onAccept: _handleAccept,
+                                    onDecline: _handleDecline,
+                                    formatDate: _formatDate,
+                                    l10n: l10n,
+                                  ),
+                                  _InvitationTab(
+                                    key: const Key('tab_expired'),
+                                    invitations: expired,
+                                    emptyMessage: l10n.invitationsNoExpired,
+                                    showActions: false,
+                                    onAccept: _handleAccept,
+                                    onDecline: _handleDecline,
+                                    formatDate: _formatDate,
+                                    l10n: l10n,
+                                  ),
+                                  _InvitationTab(
+                                    key: const Key('tab_processed'),
+                                    invitations: processed,
+                                    emptyMessage: l10n.invitationsNoProcessed,
+                                    showActions: false,
+                                    onAccept: _handleAccept,
+                                    onDecline: _handleDecline,
+                                    formatDate: _formatDate,
+                                    l10n: l10n,
+                                  ),
+                                ],
+                              ),
+                              if (actionState.isLoading)
+                                ColoredBox(
+                                  color: Colors.black26,
+                                  child: Center(
+                                    child: CircularProgressIndicator(
+                                      color: WrTokens.ctaBg,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
       ),
-    ),
     );
   }
 }
@@ -320,7 +364,7 @@ class _InvitationTab extends StatelessWidget {
       return Center(
         child: Text(
           wrKeepCompounds(emptyMessage),
-          style: WrTextStyles.body.copyWith(color: WrColors.muted),
+          style: WrTextStyles.body.copyWith(color: WrTokens.textMuted),
         ),
       );
     }
@@ -339,10 +383,6 @@ class _InvitationTab extends StatelessWidget {
     );
   }
 }
-
-// ---------------------------------------------------------------------------
-// Invitation card
-// ---------------------------------------------------------------------------
 
 class _InvitationCard extends StatelessWidget {
   const _InvitationCard({
@@ -374,11 +414,9 @@ class _InvitationCard extends StatelessWidget {
     final expDt = DateTime.tryParse(expiresAt);
     final isExpired = expDt != null && expDt.isBefore(now);
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      elevation: 1,
-      child: Padding(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: WrCard(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -391,12 +429,12 @@ class _InvitationCard extends StatelessWidget {
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: WrColors.navy.withValues(alpha: 0.07),
+                    color: WrTokens.accentNavySoft,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.business_outlined,
-                    color: WrColors.navy,
+                    color: WrTokens.accentNavy,
                     size: 24,
                   ),
                 ),
@@ -408,45 +446,52 @@ class _InvitationCard extends StatelessWidget {
                       Text(
                         wrKeepCompounds(orgName),
                         style: WrTextStyles.hMedium.copyWith(
-                          color: WrColors.navy,
+                          color: WrTokens.textTitle,
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Row(
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           _Chip(role),
-                          if (department != null && department.isNotEmpty) ...[
-                            const SizedBox(width: 6),
+                          if (department != null && department.isNotEmpty)
                             Text(
                               wrKeepCompounds('• $department'),
                               style: WrTextStyles.body.copyWith(
                                 fontSize: 13.5,
-                                color: WrColors.muted,
+                                color: WrTokens.textMuted,
                               ),
                             ),
-                          ],
                         ],
                       ),
                       const SizedBox(height: 4),
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(
-                            Icons.access_time,
-                            size: 12,
-                            color: WrColors.muted,
+                          Padding(
+                            padding: const EdgeInsets.only(top: 3),
+                            child: Icon(
+                              Icons.access_time,
+                              size: 12,
+                              color: WrTokens.textMuted,
+                            ),
                           ),
                           const SizedBox(width: 4),
-                          Text(
-                            wrKeepCompounds(isExpired
-                                ? l10n.invitationsExpiredAt(
-                                    formatDate(expiresAt),
-                                  )
-                                : l10n.invitationsExpiresAt(
-                                    formatDate(expiresAt),
-                                  )),
-                            style: WrTextStyles.body.copyWith(
-                              fontSize: 12.5,
-                              color: WrColors.text3,
+                          Expanded(
+                            child: Text(
+                              wrKeepCompounds(isExpired
+                                  ? l10n.invitationsExpiredAt(
+                                      formatDate(expiresAt),
+                                    )
+                                  : l10n.invitationsExpiresAt(
+                                      formatDate(expiresAt),
+                                    )),
+                              style: WrTextStyles.body.copyWith(
+                                fontSize: 12.5,
+                                color: WrTokens.textMuted,
+                              ),
                             ),
                           ),
                         ],
@@ -454,43 +499,48 @@ class _InvitationCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                const SizedBox(width: 8),
                 _StatusBadge(status: status, isExpired: isExpired, l10n: l10n),
               ],
             ),
             if (showActions && status == 'pending' && !isExpired) ...[
               const SizedBox(height: 12),
-              const Divider(height: 1),
+              Divider(height: 1, color: WrTokens.divider),
               const SizedBox(height: 10),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  OutlinedButton(
-                    key: Key('decline_${invitation['id']}'),
-                    onPressed: () => onDecline(invitation),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: WrColors.destructive,
-                      side: const BorderSide(color: WrColors.destructive),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton(
+                      key: Key('decline_${invitation['id']}'),
+                      onPressed: () => onDecline(invitation),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: WrTokens.destructive,
+                        side: BorderSide(color: WrTokens.destructive),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
+                      child: Text(wrKeepCompounds(l10n.invitationsDeclineBtn)),
                     ),
-                    child: Text(wrKeepCompounds(l10n.invitationsDeclineBtn)),
-                  ),
-                  const SizedBox(width: 8),
-                  ElevatedButton(
-                    key: Key('accept_${invitation['id']}'),
-                    onPressed: () => onAccept(invitation),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: WrColors.coral,
-                      foregroundColor: WrColors.navy,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                    ElevatedButton(
+                      key: Key('accept_${invitation['id']}'),
+                      onPressed: () => onAccept(invitation),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: WrTokens.ctaBg,
+                        foregroundColor: WrTokens.ctaFg,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 0,
                       ),
-                      elevation: 0,
+                      child: Text(wrKeepCompounds(l10n.invitationsAcceptBtn)),
                     ),
-                    child: Text(wrKeepCompounds(l10n.invitationsAcceptBtn)),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ],
@@ -509,12 +559,15 @@ class _Chip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        border: Border.all(color: WrColors.navy.withValues(alpha: 0.2)),
+        border: Border.all(color: WrTokens.borderControl),
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
         wrKeepCompounds(label),
-        style: WrTextStyles.body.copyWith(fontSize: 12.5, color: WrColors.navy),
+        style: WrTextStyles.body.copyWith(
+          fontSize: 12.5,
+          color: WrTokens.textTitle,
+        ),
       ),
     );
   }
@@ -539,25 +592,25 @@ class _StatusBadge extends StatelessWidget {
 
     switch (status) {
       case 'accepted':
-        bg = Colors.green.withValues(alpha: 0.1);
-        fg = Colors.green.shade700;
+        bg = WrTokens.successBg;
+        fg = WrTokens.success;
         label = l10n.invitationsAccepted;
       case 'declined':
-        bg = WrColors.muted.withValues(alpha: 0.1);
-        fg = WrColors.muted;
+        bg = WrTokens.bgSubtle;
+        fg = WrTokens.textMuted;
         label = l10n.invitationsDeclined;
       case 'cancelled':
-        bg = WrColors.destructive.withValues(alpha: 0.1);
-        fg = WrColors.destructive;
+        bg = WrTokens.destructive.withValues(alpha: 0.12);
+        fg = WrTokens.destructive;
         label = l10n.invitationsCancelled;
       default:
         if (isExpired) {
-          bg = WrColors.destructive.withValues(alpha: 0.1);
-          fg = WrColors.destructive;
+          bg = WrTokens.destructive.withValues(alpha: 0.12);
+          fg = WrTokens.destructive;
           label = l10n.invitationsExpired;
         } else {
-          bg = WrColors.coral.withValues(alpha: 0.1);
-          fg = WrColors.coral;
+          bg = WrTokens.accentCoralSoft;
+          fg = WrTokens.accentCoral;
           label = l10n.invitationsPending;
         }
     }

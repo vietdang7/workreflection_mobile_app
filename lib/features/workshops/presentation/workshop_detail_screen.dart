@@ -20,8 +20,8 @@ import 'package:intl/intl.dart';
 
 import '../../../core/data/workshop_repository.dart';
 import '../../../core/models/workshop_models.dart';
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_theme.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/action_link.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/pill_button.dart';
@@ -42,12 +42,12 @@ class WorkshopDetailScreen extends ConsumerWidget {
     final registrationAsync = ref.watch(myRegistrationProvider(workshopId));
 
     return Scaffold(
-      backgroundColor: WrColors.pageBg,
+      backgroundColor: WrTokens.bgApp,
       appBar: AppBar(
-        backgroundColor: WrColors.pageBg,
+        backgroundColor: WrTokens.bgApp,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: WrColors.navy),
+          icon: Icon(Icons.arrow_back, color: WrTokens.accentNavy),
           onPressed: () => context.pop(),
         ),
         title: Text(wrKeepCompounds(l10n.wsListTitle), style: WrTextStyles.hMedium),
@@ -226,7 +226,7 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
           // Price line
           Text(
             wrKeepCompounds(w.isFree ? l10n.wsFree : _formatPrice(w.price, w.currency)),
-            style: WrTextStyles.hMedium.copyWith(color: WrColors.navy),
+            style: WrTextStyles.hMedium.copyWith(color: WrTokens.accentNavy),
           ),
 
           const SizedBox(height: 24),
@@ -338,7 +338,8 @@ class _StatusChip extends StatelessWidget {
     final isAttended =
         registration.attended || registration.checkedInAt != null;
     final label = isAttended ? l10n.wsAttended : l10n.wsRegistered;
-    final color = isAttended ? WrColors.teal : WrColors.navy;
+    final bg = isAttended ? WrTokens.accentAquaSoft : WrTokens.accentNavySoft;
+    final fg = isAttended ? WrTokens.accentAquaText : WrTokens.accentNavy;
 
     String chipLabel = label;
     if (isAttended && registration.checkedInAt != null) {
@@ -349,7 +350,7 @@ class _StatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
+        color: bg,
         borderRadius: BorderRadius.circular(100),
       ),
       child: Text(
@@ -357,7 +358,7 @@ class _StatusChip extends StatelessWidget {
         style: TextStyle(
           fontSize: 14.5,
           fontWeight: FontWeight.w600,
-          color: color,
+          color: fg,
         ),
       ),
     );
@@ -483,7 +484,7 @@ class _AttachmentRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: Icon(_icon, color: WrColors.navy),
+      leading: Icon(_icon, color: WrTokens.accentNavy),
       title: Text(wrKeepCompounds(attachment.fileName), style: WrTextStyles.body),
       onTap: () async {
         final l10n = AppLocalizations.of(context)!;
@@ -513,7 +514,7 @@ class _InfoRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 16, color: WrColors.muted),
+        Icon(icon, size: 16, color: WrTokens.textSecondary),
         const SizedBox(width: 6),
         Expanded(child: Text(wrKeepCompounds(text), style: WrTextStyles.body)),
       ],
@@ -536,7 +537,7 @@ class _ErrorCard extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.error_outline, color: WrColors.coral, size: 48),
+          Icon(Icons.error_outline, color: WrTokens.accentCoral, size: 48),
           const SizedBox(height: 16),
           TextButton(
             onPressed: onRetry,

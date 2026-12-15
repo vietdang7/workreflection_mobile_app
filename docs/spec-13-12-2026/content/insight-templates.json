@@ -1,0 +1,151 @@
+{
+  "_doc": "Mau cau sinh 'Dieu nhan ra'. Ban mien phi, sinh bang luat, KHONG goi AI. Khoa theo cap (o, tieu cau phan). CHUA VIET: 22 mau can duoc viet tay va duyet truoc khi phat hanh.",
+  "_status": "not_written",
+  "_variables": [
+    "ten_nhu_cau",
+    "ten_tieu_cau_phan",
+    "trang_thai_dieu_kien"
+  ],
+  "_must_carry": "Bon nhip van phong trong voice/style.json. Mau thieu nhip 1 hoac nhip 3 bi loai.",
+  "_khuon_mau_o1": "Chưa rõ {ten_nhu_cau} không có nghĩa bạn chưa cố gắng đủ. Những lần bạn ghi lại gần đây thường xoay quanh điều này, mà {ten_tieu_cau_phan} hiện chưa đỡ được bao nhiêu. Cũng có thể phần việc của bạn vừa đổi nhanh hơn những gì đã được thống nhất. Gần đây nhất, sự chưa rõ đó xuất hiện ở việc nào?",
+  "_khong_sinh_khi": [
+    "Chua du du lieu de xac dinh nhu cau",
+    "Chua co ket qua khao sat hop le",
+    "O ma tran va tieu cau phan dung dau khong doi VA chua co them 3 ghi nhan hop le ke tu nhan dinh truoc"
+  ],
+  "count_required": 22,
+  "slots": [
+    {
+      "cell": 1,
+      "dim": "S1",
+      "template": null,
+      "status": "not_written"
+    },
+    {
+      "cell": 1,
+      "dim": "S2",
+      "template": null,
+      "status": "not_written"
+    },
+    {
+      "cell": 1,
+      "dim": "S3",
+      "template": null,
+      "status": "not_written"
+    },
+    {
+      "cell": 1,
+      "dim": "C1",
+      "template": null,
+      "status": "not_written"
+    },
+    {
+      "cell": 1,
+      "dim": "C2",
+      "template": null,
+      "status": "not_written"
+    },
+    {
+      "cell": 1,
+      "dim": "C3",
+      "template": null,
+      "status": "not_written"
+    },
+    {
+      "cell": 1,
+      "dim": "A1",
+      "template": null,
+      "status": "not_written"
+    },
+    {
+      "cell": 1,
+      "dim": "A2",
+      "template": null,
+      "status": "not_written"
+    },
+    {
+      "cell": 1,
+      "dim": "A3",
+      "template": null,
+      "status": "not_written"
+    },
+    {
+      "cell": 1,
+      "dim": "A4",
+      "template": null,
+      "status": "not_written"
+    },
+    {
+      "cell": 2,
+      "dim": "S1",
+      "template": null,
+      "status": "not_written"
+    },
+    {
+      "cell": 2,
+      "dim": "S2",
+      "template": null,
+      "status": "not_written"
+    },
+    {
+      "cell": 2,
+      "dim": "S3",
+      "template": null,
+      "status": "not_written"
+    },
+    {
+      "cell": 2,
+      "dim": "C1",
+      "template": null,
+      "status": "not_written"
+    },
+    {
+      "cell": 2,
+      "dim": "C2",
+      "template": null,
+      "status": "not_written"
+    },
+    {
+      "cell": 2,
+      "dim": "C3",
+      "template": null,
+      "status": "not_written"
+    },
+    {
+      "cell": 2,
+      "dim": "A1",
+      "template": null,
+      "status": "not_written"
+    },
+    {
+      "cell": 2,
+      "dim": "A2",
+      "template": null,
+      "status": "not_written"
+    },
+    {
+      "cell": 2,
+      "dim": "A3",
+      "template": null,
+      "status": "not_written"
+    },
+    {
+      "cell": 2,
+      "dim": "A4",
+      "template": null,
+      "status": "not_written"
+    },
+    {
+      "cell": 3,
+      "dim": "*",
+      "template": null,
+      "status": "not_written"
+    },
+    {
+      "cell": 4,
+      "dim": "*",
+      "template": null,
+      "status": "not_written"
+    }
+  ]
+}

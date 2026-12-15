@@ -1,18 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../theme/wr_colors.dart';
-import 'wr_app_background.dart';
+import '../theme/wr_tokens.dart';
 
-/// Dải nền cố định dưới thanh trạng thái của máy, như `.statusbar` của script
-/// Sprint 2: giờ và pin luôn nằm trên nền giấy, nội dung cuộn lên thì trôi
-/// XUỐNG DƯỚI dải này chứ không lẫn vào giờ và pin (máy thật 13/10).
-///
-/// Đặt một lần ở `MaterialApp.builder` nên phủ mọi màn. Màn nền navy toàn
-/// màn (splash, thiết lập nghề nghiệp) truyền qua [hiddenPaths] để không bị
-/// một dải sáng cắt ngang mép trên.
-///
-/// Vân giấy neo `topLeft` giống [WrAppBackground], nên dải và nền bên dưới
-/// liền một tấm, không thấy đường nối.
+/// Dải nền cố định dưới thanh trạng thái của máy để nội dung cuộn lên không
+/// lẫn vào giờ và pin.
 class WrStatusBarStrip extends StatelessWidget {
   const WrStatusBarStrip({
     super.key,
@@ -24,16 +15,9 @@ class WrStatusBarStrip extends StatelessWidget {
   });
 
   final Widget child;
-
-  /// Báo mỗi khi router đổi màn (vd `GoRouter.routerDelegate`).
   final Listenable? routeChanges;
-
-  /// Đường dẫn màn hiện tại; dải ẩn khi nó nằm trong [hiddenPaths].
   final String Function()? currentPath;
-
-  /// Nền giấy màu nước hay nền trơn — dải phải cùng loại nền với màn.
   final bool isPaper;
-
   final Set<String> hiddenPaths;
 
   @override
@@ -44,17 +28,7 @@ class WrStatusBarStrip extends StatelessWidget {
     final strip = IgnorePointer(
       child: DecoratedBox(
         key: const Key('wr_status_bar_strip'),
-        decoration: BoxDecoration(
-          color: isPaper ? WrColors.creamBg : WrColors.pageBg,
-          image: isPaper
-              ? const DecorationImage(
-                  image: AssetImage('assets/images/paper_screen.webp'),
-                  repeat: ImageRepeat.repeat,
-                  scale: 2.0,
-                  alignment: Alignment.topLeft,
-                )
-              : null,
-        ),
+        decoration: BoxDecoration(color: WrTokens.bgApp),
         child: SizedBox(height: top, width: double.infinity),
       ),
     );

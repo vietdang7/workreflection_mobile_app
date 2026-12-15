@@ -8,7 +8,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/wr_colors.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../features/auth/data/auth_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
@@ -163,7 +163,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
           onPressed: _submit,
           child: Text(
             wrKeepCompounds(l10n.changePasswordSubmit),
-            style: const TextStyle(color: WrColors.coral),
+            style: TextStyle(color: WrTokens.accentCoral),
           ),
         ),
       ],

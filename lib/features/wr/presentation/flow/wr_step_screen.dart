@@ -52,7 +52,7 @@ import '../../../../core/logic/wr_situation_picker.dart';
 import '../../../../core/models/checkin.dart';
 import '../../../../core/models/wr_content.dart';
 import '../../../../core/models/wr_episode.dart';
-import '../../../../core/theme/wr_colors.dart';
+import '../../../../core/theme/wr_tokens.dart';
 import '../../episode_flow_controller.dart';
 import '../../wr_providers.dart';
 import '../../../auth/guest_session.dart';
@@ -272,55 +272,63 @@ class _WrStepScreenState extends ConsumerState<WrStepScreen> {
           : null,
       aboveActions: Padding(
         padding: const EdgeInsets.only(bottom: 12),
-        child: Column(
-          children: [
-            // §III: hai lối thoát khỏi bộ lọc khi năm gợi ý đầu chưa đúng.
-            GestureDetector(
-              key: const Key('wr_step_reshuffle'),
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _reshuffle(dropMoodFilter: false),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        wrKeepCompounds(tr('Xem tình huống khác', 'See other situations')),
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF0C8C88),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    const Icon(
-                      Icons.arrow_forward,
-                      size: 14,
-                      color: Color(0xFF0C8C88),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            if (filtered)
+        child: SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 4,
+            children: [
               GestureDetector(
-                key: const Key('wr_step_show_all'),
+                key: const Key('wr_step_reshuffle'),
                 behavior: HitTestBehavior.opaque,
-                onTap: () => _reshuffle(dropMoodFilter: true),
+                onTap: () => _reshuffle(dropMoodFilter: false),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Text(
-                    wrKeepCompounds(tr('Xem tất cả', 'See all')),
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: Color(0x9E2C335D),
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          wrKeepCompounds(
+                            tr('Xem tình huống khác', 'See other situations'),
+                          ),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: WrTokens.accentNavy,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.arrow_forward,
+                        size: 14,
+                        color: WrTokens.accentNavy,
+                      ),
+                    ],
                   ),
                 ),
               ),
-          ],
+              if (filtered)
+                GestureDetector(
+                  key: const Key('wr_step_show_all'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _reshuffle(dropMoodFilter: true),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Text(
+                      wrKeepCompounds(tr('Xem tất cả', 'See all')),
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        color: WrTokens.textSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
       child: Column(
@@ -367,7 +375,7 @@ class _WrStepScreenState extends ConsumerState<WrStepScreen> {
             const SizedBox(height: 16),
             Text(
               wrKeepCompounds(_error!),
-              style: const TextStyle(fontSize: 14.5, color: WrColors.coral),
+              style: TextStyle(fontSize: 14.5, color: WrTokens.accentCoral),
             ),
           ],
         ],

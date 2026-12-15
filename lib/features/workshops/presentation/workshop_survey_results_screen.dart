@@ -16,8 +16,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/models/workshop_models.dart';
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_theme.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/wr_card.dart';
 import '../../../l10n/app_localizations.dart';
@@ -35,12 +35,12 @@ class WorkshopSurveyResultsScreen extends ConsumerWidget {
     final resultsAsync = ref.watch(workshopSurveyResultsProvider(workshopId));
 
     return Scaffold(
-      backgroundColor: WrColors.pageBg,
+      backgroundColor: WrTokens.bgApp,
       appBar: AppBar(
-        backgroundColor: WrColors.pageBg,
+        backgroundColor: WrTokens.bgApp,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: WrColors.navy),
+          icon: Icon(Icons.arrow_back, color: WrTokens.accentNavy),
           onPressed: () => context.pop(),
         ),
         title: Text(wrKeepCompounds(l10n.wsSurveyResultsTitle), style: WrTextStyles.hMedium),
@@ -107,7 +107,7 @@ class _ResultsBody extends StatelessWidget {
                       key: const Key('ws_results_total'),
                       style: WrTextStyles.hLarge.copyWith(
                         fontSize: 48,
-                        color: WrColors.navy,
+                        color: WrTokens.textTitle,
                       ),
                     ),
                     Padding(
@@ -115,7 +115,7 @@ class _ResultsBody extends StatelessWidget {
                       child: Text(
                         wrKeepCompounds(' /5.0'),
                         style: WrTextStyles.body.copyWith(
-                          color: WrColors.muted,
+                          color: WrTokens.textSecondary,
                         ),
                       ),
                     ),
@@ -127,7 +127,7 @@ class _ResultsBody extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   wrKeepCompounds(l10n.wsSurveyResultsResponses(results.responseCount)),
-                  style: WrTextStyles.body.copyWith(color: WrColors.muted),
+                  style: WrTextStyles.body.copyWith(color: WrTokens.textSecondary),
                 ),
               ],
             ),
@@ -187,7 +187,12 @@ class _EngagementBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = percentage >= 70 ? WrColors.teal : WrColors.coral;
+    final barColor = percentage >= 70
+        ? WrTokens.accentAqua
+        : WrTokens.accentCoralMotif;
+    final textColor = percentage >= 70
+        ? WrTokens.accentAquaText
+        : WrTokens.accentCoral;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -197,15 +202,15 @@ class _EngagementBar extends StatelessWidget {
             key: const Key('ws_results_engagement_bar'),
             value: percentage / 100.0,
             minHeight: 8,
-            backgroundColor: WrColors.muted.withValues(alpha: 0.15),
-            valueColor: AlwaysStoppedAnimation<Color>(color),
+            backgroundColor: WrTokens.bgSubtle,
+            valueColor: AlwaysStoppedAnimation<Color>(barColor),
           ),
         ),
         const SizedBox(height: 4),
         Text(
           wrKeepCompounds('Engagement: $percentage%'),
           style: WrTextStyles.body.copyWith(
-            color: color,
+            color: textColor,
             fontWeight: FontWeight.w600,
             fontSize: 14.5,
           ),
@@ -231,10 +236,10 @@ class _LayerRow extends StatelessWidget {
   final AppLocalizations l10n;
 
   Color get _scoreColor {
-    if (score >= 4.2) return WrColors.teal;
-    if (score >= 3.5) return WrColors.navy;
-    if (score >= 2.8) return WrColors.amber; // amber
-    return WrColors.coral;
+    if (score >= 4.2) return WrTokens.accentAquaText;
+    if (score >= 3.5) return WrTokens.accentNavy;
+    if (score >= 2.8) return WrTokens.amber;
+    return WrTokens.accentCoral;
   }
 
   @override
@@ -249,7 +254,7 @@ class _LayerRow extends StatelessWidget {
                 wrKeepCompounds(layer),
                 style: WrTextStyles.body.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: WrColors.dark,
+                  color: WrTokens.textPrimary,
                 ),
               ),
               const SizedBox(height: 4),
@@ -258,7 +263,7 @@ class _LayerRow extends StatelessWidget {
                 child: LinearProgressIndicator(
                   value: score / 5.0,
                   minHeight: 6,
-                  backgroundColor: WrColors.muted.withValues(alpha: 0.15),
+                  backgroundColor: WrTokens.bgSubtle,
                   valueColor: AlwaysStoppedAnimation<Color>(_scoreColor),
                 ),
               ),

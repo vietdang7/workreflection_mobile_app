@@ -72,6 +72,7 @@ Widget _wrapJourney({
   // Dòng thời gian Career Memory chỉ hiện với Premium (khách chốt 2026-07-29),
   // nên test nào kiểm cách dựng dòng thời gian phải bật cờ này.
   bool premium = false,
+  Widget home = const WrCareerMemoryScreen(),
 }) {
   final contentRepo = content ?? FakeWrContentRepository();
   final intelRepo = intel ?? FakeWrIntelligenceRepository();
@@ -80,7 +81,7 @@ Widget _wrapJourney({
       WrEntitlementRecord(userId: userId, plan: WrPlan.premium),
     );
   }
-  final router = _makeRouter(home: const WrJourneyScreen());
+  final router = _makeRouter(home: home);
   return ProviderScope(
     overrides: [
       wrContentRepositoryProvider.overrideWithValue(contentRepo),
@@ -94,17 +95,10 @@ Widget _wrapJourney({
   );
 }
 
-/// Mở mốc đầu tiên trên dòng thời gian.
-///
-/// Mockup v47: mỗi mốc thu gọn sẵn — nhãn loại, tiêu đề, ngày luôn hiện, còn
-/// đoạn trích (`subtitle`) nằm sau một cú chạm vào chính mốc đó. Các bài kiểm
-/// dưới đây nói về NỘI DUNG mốc nên phải mở ra trước, không thì chúng đang kiểm
-/// một hàng đã thu.
+/// Mở phần chi tiết của thẻ đầu tiên trên dòng thời gian Ký ức nghề nghiệp.
 Future<void> _expandFirstEntry(WidgetTester tester) async {
-  final item = find.byKey(const Key('wr_journey_timeline_0'));
-  await tester.ensureVisible(item);
-  await tester.pumpAndSettle();
-  await tester.tap(item);
+  final item = find.byKey(const Key('wr_journey_entry_detail'));
+  if (item.evaluate().isNotEmpty) return;
   await tester.pumpAndSettle();
 }
 
@@ -262,13 +256,10 @@ void main() {
       ]);
 
       await _pumpLarge(tester, _wrapJourney(content: content, premium: true));
-      // v47: cảm xúc là đoạn trích nên chỉ hiện sau khi chạm vào mốc.
-      expect(find.text('“Mệt mỏi”'), findsNothing);
-      await _expandFirstEntry(tester);
 
       // Body phải hiện emotion đã map
-      expect(find.text('“Mệt mỏi”'), findsOneWidget);
-      expect(find.text('“low”'), findsNothing);
+      expect(find.text('Mệt mỏi'), findsOneWidget);
+      expect(find.text('low'), findsNothing);
     });
 
     testWidgets('emotion ok → body hiển thị "Ổn"', (tester) async {
@@ -285,10 +276,9 @@ void main() {
       ]);
 
       await _pumpLarge(tester, _wrapJourney(content: content, premium: true));
-      await _expandFirstEntry(tester);
 
-      expect(find.text('“Ổn”'), findsOneWidget);
-      expect(find.text('“ok”'), findsNothing);
+      expect(find.text('Ổn'), findsOneWidget);
+      expect(find.text('ok'), findsNothing);
     });
 
     testWidgets('emotion good → body hiển thị "Vui"', (tester) async {
@@ -307,10 +297,9 @@ void main() {
       ]);
 
       await _pumpLarge(tester, _wrapJourney(content: content, premium: true));
-      await _expandFirstEntry(tester);
 
-      expect(find.text('“Vui”'), findsOneWidget);
-      expect(find.text('“good”'), findsNothing);
+      expect(find.text('Vui'), findsOneWidget);
+      expect(find.text('good'), findsNothing);
     });
 
     testWidgets(
@@ -328,23 +317,16 @@ void main() {
         ]);
 
         await _pumpLarge(tester, _wrapJourney(content: content, premium: true));
-        await _expandFirstEntry(tester);
 
         expect(find.text('Hôm nay tôi học được điều mới'), findsOneWidget);
       },
     );
 
     // ── Thu gọn sẵn ────────────────────────────────────────────────────────
-    //
-    // Dòng thời gian là nơi nhìn lại cả một tháng. Mỗi mốc trải ra ba dòng chữ
-    // đậm cộng một dòng phụ thì một tuần bận đã dài hơn màn hình, và tác dụng
-    // "nhìn một cái thấy hết" mất sạch.
 
-    testWidgets('tiêu đề LUÔN hiện, đoạn trích nằm sau một cú chạm', (
+    testWidgets('tiêu đề và đoạn trích hiện trên thẻ dòng thời gian', (
       tester,
     ) async {
-      // Mockup v47 `.timeline-*`: nhãn loại + tiêu đề + ngày luôn hiện, đoạn
-      // trích chỉ hiện khi chạm vào mốc; lúc thu gọn có dòng "Chạm để xem".
       final content = FakeWrContentRepository();
       content.seedSituations([
         _situation(code: 'sit-01', text: 'Áp lực deadline'),
@@ -362,18 +344,12 @@ void main() {
       await _pumpLarge(tester, _wrapJourney(content: content, premium: true));
 
       expect(find.text('Áp lực deadline'), findsOneWidget);
-      expect(find.text('“Mệt mỏi”'), findsNothing);
-      // Dòng "Chạm để xem" phải còn đó: nó là thứ duy nhất báo rằng hàng còn
-      // chữ bên trong. Thiếu nó thì phần nội dung xem như biến mất hẳn.
-      expect(find.text('Chạm để xem'), findsOneWidget);
-
-      await _expandFirstEntry(tester);
-      expect(find.text('Áp lực deadline'), findsOneWidget);
-      expect(find.text('“Mệt mỏi”'), findsOneWidget);
-      expect(find.text('Chạm để xem'), findsNothing);
+      expect(find.text('Mệt mỏi'), findsOneWidget);
     });
 
-    testWidgets('đoạn trích của Chủ đề chỉ hiện khi mở ra', (tester) async {
+    testWidgets('chi tiết giải thích của Chủ đề chỉ hiện khi mở ra', (
+      tester,
+    ) async {
       final content = FakeWrContentRepository();
       content.seedMemoryEvents([
         _event(
@@ -387,20 +363,20 @@ void main() {
 
       await _pumpLarge(tester, _wrapJourney(content: content, premium: true));
 
-      // v47: dòng luật (`detail`) không còn trên tab; đoạn trích nằm sau cú
-      // chạm.
-      const excerpt = '“3 lần nhìn lại gần đây đều xoay quanh một điều.”';
+      const excerpt = '3 lần nhìn lại gần đây đều xoay quanh một điều.';
       expect(find.text('CHỦ ĐỀ'), findsOneWidget);
       expect(find.text('Một chủ đề mới xuất hiện'), findsOneWidget);
-      expect(find.text(excerpt), findsNothing);
-
-      await _expandFirstEntry(tester);
       expect(find.text(excerpt), findsOneWidget);
+      expect(find.byKey(const Key('wr_journey_entry_detail')), findsNothing);
 
-      // Chạm lần nữa thì thu lại — thu được cả hai chiều, không thì mở ra rồi
-      // là trang dài mãi.
-      await _expandFirstEntry(tester);
-      expect(find.text(excerpt), findsNothing);
+      await tester.tap(find.text('Một chủ đề mới xuất hiện'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('wr_journey_entry_detail')), findsOneWidget);
+
+      // Chạm lần nữa thì thu lại.
+      await tester.tap(find.text('Một chủ đề mới xuất hiện'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('wr_journey_entry_detail')), findsNothing);
     });
 
     testWidgets('mở một mốc KHÔNG kéo theo mốc khác', (tester) async {
@@ -423,11 +399,10 @@ void main() {
       ]);
 
       await _pumpLarge(tester, _wrapJourney(content: content, premium: true));
-      await _expandFirstEntry(tester);
+      await tester.tap(find.text('Mốc thứ nhất'));
+      await tester.pumpAndSettle();
 
-      expect(find.text('“Mốc thứ nhất”'), findsOneWidget);
-      expect(find.text('“Mốc thứ hai”'), findsNothing);
-      expect(find.text('Chạm để xem'), findsOneWidget);
+      expect(find.byKey(const Key('wr_journey_entry_detail')), findsOneWidget);
     });
   });
 
@@ -460,11 +435,12 @@ void main() {
 
       await _pumpLarge(tester, _wrapJourney(content: content, premium: true));
 
-      expect(find.text('2 ghi nhận đã lưu'), findsOneWidget);
-      expect(find.byKey(const Key('wr_journey_timeline_0')), findsOneWidget);
-      expect(find.byKey(const Key('wr_journey_timeline_1')), findsOneWidget);
-      // v47: tab không gom theo tháng nữa — tiêu đề tháng chỉ còn ở màn
-      // Career Memory đầy đủ.
+      expect(
+        find.text('Bạn đã để lại 2 ghi nhận trên hành trình sự nghiệp.'),
+        findsOneWidget,
+      );
+      expect(find.text('Một'), findsOneWidget);
+      expect(find.text('Hai'), findsOneWidget);
       expect(find.text('THÁNG 7, 2026'), findsNothing);
     });
 
@@ -484,7 +460,14 @@ void main() {
       final intel = FakeWrIntelligenceRepository();
       intel.seedPatternCounts([_pattern(code: 'sit-01', count: 4)]);
 
-      await _pumpLarge(tester, _wrapJourney(content: content, intel: intel));
+      await _pumpLarge(
+        tester,
+        _wrapJourney(
+          content: content,
+          intel: intel,
+          home: const WrJourneyScreen(),
+        ),
+      );
 
       // "CHỦ ĐỀ LẶP LẠI" thuộc về Hiểu mình, không lặp lại ở đây.
       expect(find.textContaining('CHỦ ĐỀ LẶP LẠI'), findsNothing);
@@ -500,7 +483,10 @@ void main() {
       final intel = FakeWrIntelligenceRepository();
       intel.seedPatternCounts([_pattern(code: 'sit-01', count: 2)]);
 
-      await _pumpLarge(tester, _wrapJourney(intel: intel));
+      await _pumpLarge(
+        tester,
+        _wrapJourney(intel: intel, home: const WrJourneyScreen()),
+      );
 
       expect(find.textContaining('Xem trong Hiểu mình'), findsNothing);
       expect(find.byKey(const Key('wr_journey_discover_row')), findsNothing);
@@ -697,8 +683,8 @@ void main() {
       );
 
       expect(find.textContaining('Xem toàn bộ hành trình'), findsNothing);
-      expect(find.text('“Áp lực deadline”'), findsOneWidget);
-      expect(find.text('4 lần trong 4 lần nhìn lại'), findsOneWidget);
+      expect(find.text('1 · Điểm lặp lại'), findsOneWidget);
+      expect(find.text('1'), findsOneWidget);
     });
   });
 
@@ -772,7 +758,7 @@ void main() {
       await _pumpLarge(tester, wrapRead(intel: seeded()));
 
       expect(find.text('Nhìn lại dòng thời gian'), findsOneWidget);
-      expect(find.text('HÀNH TRÌNH'), findsOneWidget);
+      expect(find.text('DIỄN BIẾN'), findsOneWidget);
       expect(find.text('Mở đầu bài đọc.'), findsOneWidget);
       // Họp khách 14/10: các đoạn sau thu lại sau "Xem thêm".
       expect(find.text('Đoạn một.'), findsNothing);

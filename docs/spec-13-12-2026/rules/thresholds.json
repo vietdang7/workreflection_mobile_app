@@ -1,0 +1,81 @@
+{
+  "_doc": "Moi nguong cua he thong. KHONG duoc viet so truc tiep trong code o bat ky cho nao khac. Ban cu co hai nguong lap lai khac nhau o hai cho chinh vi ly do nay.",
+  "need_min": {
+    "value": 2,
+    "unit": "ghi nhan hop le",
+    "applies_to": [
+      "xep o ma tran",
+      "danh sach dang quay lai"
+    ],
+    "settled": "2026-10-15"
+  },
+  "repeat_window_days": {
+    "value": 30,
+    "applies_to": [
+      "diem lap lai"
+    ],
+    "settled": "build"
+  },
+  "condition_weak_threshold": {
+    "value": 3.4,
+    "scale_max": 5,
+    "applies_to": [
+      "truc dieu kien cua ma tran"
+    ],
+    "settled": "build"
+  },
+  "condition_bands": {
+    "nang_do": 4.2,
+    "nang_do_chua_deu": 3.4,
+    "that_thuong": 2.6,
+    "can_tro": 0,
+    "_doc": "Nguong duoi cua moi dai, tinh tren trung binh 2 cau moi tieu cau phan"
+  },
+  "reread_after_disagree": {
+    "value": 3,
+    "unit": "lan nhin lai",
+    "applies_to": [
+      "moi ban doc cua he thong"
+    ],
+    "settled": "2026-10-15"
+  },
+  "survey_stale_months": {
+    "value": 3,
+    "behaviour": "them mot dong nhac cap nhat; KHONG xoa ket qua, KHONG khoa phan doc",
+    "settled": "2026-10-15"
+  },
+  "stance_sentence_min": {
+    "practices": 3,
+    "distinct_themes": 2,
+    "settled": "2026-10-15"
+  },
+  "chapter_create": {
+    "valid_entries": 8,
+    "min_weeks": 6,
+    "settled": "2026-12-13"
+  },
+  "chapter_switch": {
+    "consecutive_valid_entries": 3,
+    "settled": "2026-12-13"
+  },
+  "free_active_themes": {
+    "value": 2,
+    "settled": "2026-12-13"
+  },
+  "maintain_log_per_day": {
+    "value": 1,
+    "settled": "settled"
+  },
+  "label_confidence": {
+    "auto_suggest_from": 0.85,
+    "queue_from": 0.6,
+    "no_label_below": 0.6,
+    "status": "gia thuyet khoi dau, phai do lai tren du lieu that truoc khi chot",
+    "settled": "2026-12-13"
+  },
+  "label_precision_gate": {
+    "overall_min": 0.95,
+    "per_dimension_min": 0.9,
+    "measured_at": "tieu cau phan, khong phai tinh huong"
+  }
+}

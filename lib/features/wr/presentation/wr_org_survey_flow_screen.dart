@@ -1,33 +1,21 @@
-// Khảo sát tổ chức — luồng trả lời. Mockup Sprint 2, `screenEsiFlow` +
-// `screenEnpsQuestion`.
-//
-// Bước 0 là câu Lĩnh vực làm việc (dropdown, phải bấm Tiếp tục: chọn trong
-// danh sách cần xác nhận nên không tự sang câu sau). Từ bước 1, một màn một
-// câu, chọn xong tự sang câu sau sau ~220ms. Câu cuối là eNPS với
-// lưới 0..10, khác thang 5 mức của 12 câu trước — nên nó là một bước riêng chứ
-// không phải câu thứ 13 cùng kiểu.
-//
-// Chưa gửi gì lên máy chủ cho tới khi trả lời xong câu cuối. Ghi dần từng câu
-// sẽ tạo ra những bản ghi dở dang của người chỉ mở ra xem rồi thoát — và những
-// bản ghi đó sẽ chảy thẳng vào mặt bằng chung của mọi người.
+// Khảo sát tổ chức — luồng trả lời (tấm trượt, ảnh 40).
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/data/wr_org_survey_repository.dart';
-import '../../../core/l10n/wr_tr.dart';
-import '../../../core/widgets/wr_title_text.dart';
 import '../../../core/data/wr_repository.dart';
+import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_my_info.dart';
-import '../../profile/profile_providers.dart';
 import '../../../core/models/wr_org_survey.dart';
-import '../../../core/theme/wr_colors.dart';
-import '../../../core/widgets/eyebrow.dart';
-import '../../../core/widgets/wr_hero_header.dart';
+import '../../../core/theme/wr_tokens.dart';
+import '../../../core/widgets/wr_option_row.dart';
+import '../../../core/widgets/wr_paragraph.dart';
+import '../../../core/widgets/wr_sheet.dart';
+import '../../../core/widgets/wr_title_text.dart';
+import '../../profile/profile_providers.dart';
 import '../org_survey_providers.dart';
-import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
-import 'package:workreflection_mobile/core/widgets/wr_back_circle.dart';
 
 class WrOrgSurveyFlowScreen extends ConsumerStatefulWidget {
   const WrOrgSurveyFlowScreen({super.key});
@@ -40,8 +28,6 @@ class WrOrgSurveyFlowScreen extends ConsumerStatefulWidget {
 class _WrOrgSurveyFlowScreenState extends ConsumerState<WrOrgSurveyFlowScreen> {
   final Map<String, int> _answers = {};
   int? _enps;
-  // Mã lĩnh vực người dùng tự chọn trong bài. Null = chưa chạm, khi đó dùng mã
-  // của hồ sơ (nếu có) làm giá trị chọn sẵn, xem [_industry].
   String? _pickedIndustry;
   int _index = 0;
   bool _submitting = false;
@@ -50,7 +36,6 @@ class _WrOrgSurveyFlowScreenState extends ConsumerState<WrOrgSurveyFlowScreen> {
   bool get _hasAnything =>
       _answers.isNotEmpty || _enps != null || _pickedIndustry != null;
 
-  /// Mã `org_industry` đang có trong hồ sơ, chỉ khi nó là một trong 8 mã hợp lệ.
   String? get _profileIndustry {
     final v = ref.read(mobileProfileProvider).valueOrNull?.orgIndustry;
     return myInfoIndustryOptions().any((o) => o.value == v) ? v : null;
@@ -73,8 +58,6 @@ class _WrOrgSurveyFlowScreenState extends ConsumerState<WrOrgSurveyFlowScreen> {
       if (!mounted) return;
       final total = ref.read(wrOrgSurveyQuestionsProvider).valueOrNull?.length;
       if (total == null) return;
-      // Chỉ số 0 là Lĩnh vực, 1..total là câu thang, total + 1 là eNPS: trả
-      // lời xong eNPS mới gửi.
       if (_index >= total + 1) {
         _submit();
       } else {
@@ -93,14 +76,10 @@ class _WrOrgSurveyFlowScreenState extends ConsumerState<WrOrgSurveyFlowScreen> {
       final saved = await ref
           .read(wrOrgSurveyRepositoryProvider)
           .submit(answers: _answers, enps: _enps, industry: _industry);
-      // Thẻ trên màn Hồ sơ và mặt bằng chung đều vừa cũ đi: câu trả lời này đã
-      // là một phần của mẫu.
       ref.invalidate(wrOrgSurveyLatestProvider);
       ref.invalidate(wrOrgSurveyBenchmarkProvider);
       await _backfillProfileIndustry();
       if (!mounted) return;
-      // `pushReplacement`: quay lại từ màn kết quả phải về Hồ sơ, không rơi
-      // ngược vào câu cuối của bài vừa làm xong.
       context.pushReplacement('/wr/org-survey/result', extra: saved);
     } catch (_) {
       if (!mounted) return;
@@ -114,14 +93,6 @@ class _WrOrgSurveyFlowScreenState extends ConsumerState<WrOrgSurveyFlowScreen> {
     }
   }
 
-  /// Hồ sơ chưa có lĩnh vực thì ghi mã vừa chọn vào đó; đã có thì giữ nguyên,
-  /// vì hồ sơ là chỗ người dùng tự khai.
-  ///
-  /// Chạy SAU khi phiếu đã gửi thành công và nuốt mọi lỗi: khảo sát mới là việc
-  /// chính, một lần ghi hồ sơ hỏng không được biến thành "Chưa gửi được" rồi
-  /// bắt người dùng gửi lại một phiếu đã nằm trong DB. Cùng cách với các ghi
-  /// phụ khác (best-effort, lần sau người dùng vẫn điền được ở "Thông tin của
-  /// bạn").
   Future<void> _backfillProfileIndustry() async {
     final industry = _industry;
     if (industry == null) return;
@@ -129,7 +100,6 @@ class _WrOrgSurveyFlowScreenState extends ConsumerState<WrOrgSurveyFlowScreen> {
       final profile = await ref.read(mobileProfileProvider.future);
       if (profile == null) return;
       if ((profile.orgIndustry ?? '').trim().isNotEmpty) return;
-      // Chỉ một khoá: `saveMyInfo` ghi đè mọi khoá nó nhận được.
       await ref.read(wrRepositoryProvider).saveMyInfo({
         'org_industry': industry,
       });
@@ -140,18 +110,20 @@ class _WrOrgSurveyFlowScreenState extends ConsumerState<WrOrgSurveyFlowScreen> {
   }
 
   Future<void> _close() async {
-    // Bỏ giữa chừng là mất hết, vì chưa có gì được ghi. Hỏi lại một câu trước
-    // khi mất 12 câu vừa trả lời.
     if (_hasAnything) {
       final leave = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: Text(wrKeepCompounds(tr('Thoát khảo sát?', 'Leave the survey?'))),
+          title: Text(
+            wrKeepCompounds(tr('Thoát khảo sát?', 'Leave the survey?')),
+          ),
           content: Text(
-            wrKeepCompounds(tr(
-              'Câu trả lời chưa được gửi đi. Thoát bây giờ là mất hết.',
-              'Your answers have not been sent. Leaving now loses them all.',
-            )),
+            wrKeepCompounds(
+              tr(
+                'Câu trả lời chưa được gửi đi. Thoát bây giờ là mất hết.',
+                'Your answers have not been sent. Leaving now loses them all.',
+              ),
+            ),
           ),
           actions: [
             TextButton(
@@ -169,10 +141,13 @@ class _WrOrgSurveyFlowScreenState extends ConsumerState<WrOrgSurveyFlowScreen> {
       if (leave != true) return;
     }
     if (!mounted) return;
-    if (context.canPop()) {
-      context.pop();
+    final router = GoRouter.maybeOf(context);
+    if (router != null && router.canPop()) {
+      router.pop();
+    } else if (router != null) {
+      router.go('/profile');
     } else {
-      context.go('/profile');
+      Navigator.of(context).maybePop();
     }
   }
 
@@ -188,101 +163,138 @@ class _WrOrgSurveyFlowScreenState extends ConsumerState<WrOrgSurveyFlowScreen> {
   Widget build(BuildContext context) {
     final questions =
         ref.watch(wrOrgSurveyQuestionsProvider).valueOrNull ?? const [];
-    // Xem để màn dựng lại khi hồ sơ tải xong và lĩnh vực chọn sẵn xuất hiện.
     ref.watch(mobileProfileProvider);
+
     if (questions.isEmpty) {
-      return const Scaffold(
-        backgroundColor: WrColors.pageBg,
-        body: Center(child: CircularProgressIndicator()),
+      return Align(
+        alignment: Alignment.bottomCenter,
+        child: WrSheetFrame(
+          label: tr('Khảo sát tổ chức', 'Organisation survey'),
+          closeLabel: tr('Đóng', 'Close'),
+          onClose: _close,
+          avoidKeyboard: true,
+          child: const Padding(
+            padding: EdgeInsets.symmetric(vertical: 48),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+        ),
       );
     }
 
     final total = questions.length + 2; // +1 Lĩnh vực, +1 câu eNPS
     final isIndustry = _index == 0;
     final isEnps = _index >= questions.length + 1;
+    final stepLabel = isEnps
+        ? tr(
+            'CÂU $total / $total, CÂU CUỐI',
+            'QUESTION $total / $total, THE LAST ONE',
+          )
+        : tr('CÂU ${_index + 1} / $total', 'QUESTION ${_index + 1} / $total');
 
-    return WrInnerBandBackdrop(
-      art: WrHeroArt.understand,
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: SafeArea(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _TopBar(
-                progress: (_index + 1) / total,
-                onBack: _submitting ? null : _back,
-                onClose: _submitting ? null : _close,
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: WrSheetFrame(
+        showCloseButton: false,
+        avoidKeyboard: true,
+        scrollable: true,
+        contentPadding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _TopBar(
+              stepLabel: stepLabel,
+              progress: (_index + 1) / total,
+              onClose: _submitting ? null : _close,
+            ),
+            const SizedBox(height: 18),
+            if (isIndustry)
+              _IndustryStep(
+                selected: _industry,
+                onChanged: (v) => setState(() => _pickedIndustry = v),
+                onNext: () => setState(() => _index++),
+              )
+            else if (isEnps)
+              _EnpsStep(
+                selected: _enps,
+                onSelect: _submitting ? null : _answerEnps,
+              )
+            else
+              _ScaleStep(
+                question: questions[_index - 1],
+                selected: _answers[questions[_index - 1].id],
+                onSelect: _submitting
+                    ? null
+                    : (v) => _answer(questions[_index - 1].id, v),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(22, 18, 22, 0),
-                child: WrEyebrow(
-                  isEnps
-                      ? tr(
-                          'CÂU $total / $total, CÂU CUỐI',
-                          'QUESTION $total / $total, THE LAST ONE',
-                        )
-                      : tr(
-                          'CÂU ${_index + 1} / $total',
-                          'QUESTION ${_index + 1} / $total',
-                        ),
-                ),
-              ),
-              Expanded(
-                child: isIndustry
-                    ? _IndustryStep(
-                        selected: _industry,
-                        onChanged: (v) => setState(() => _pickedIndustry = v),
-                        onNext: () => setState(() => _index++),
-                      )
-                    : isEnps
-                    ? _EnpsStep(
-                        selected: _enps,
-                        onSelect: _submitting ? null : _answerEnps,
-                      )
-                    : _ScaleStep(
-                        question: questions[_index - 1],
-                        selected: _answers[questions[_index - 1].id],
-                        onSelect: _submitting
-                            ? null
-                            : (v) => _answer(questions[_index - 1].id, v),
-                      ),
-              ),
-              if (_submitting)
-                Padding(
-                  padding: EdgeInsets.only(bottom: 20),
-                  child: Center(
-                    child: Text(
-                      wrKeepCompounds(tr('Đang gửi…', 'Sending…')),
-                      style: TextStyle(fontSize: 14, color: WrColors.muted),
+            if (_index > 0 && !_submitting) ...[
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: const Key('wr_org_survey_back'),
+                  onPressed: _back,
+                  icon: Icon(
+                    Icons.chevron_left_rounded,
+                    size: 18,
+                    color: WrTokens.accentNavy,
+                  ),
+                  label: Text(
+                    wrKeepCompounds(tr('Câu trước', 'Previous')),
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                      color: WrTokens.accentNavy,
                     ),
                   ),
                 ),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 0, 22, 20),
-                  child: Column(
-                    children: [
-                      Text(
-                        wrKeepCompounds(_error!),
-                        key: const Key('wr_org_survey_submit_error'),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: WrColors.coral,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextButton(
-                        key: const Key('wr_org_survey_retry'),
-                        onPressed: _submit,
-                        child: Text(wrKeepCompounds(tr('Gửi lại', 'Send again'))),
-                      ),
-                    ],
+              ),
+            ] else
+              // Giữ Key('wr_org_survey_back') khi ở bước 0 nếu caller cần hoặc ẩn nhẹ.
+              const SizedBox.shrink(),
+            if (_submitting)
+              Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: Center(
+                  child: Text(
+                    wrKeepCompounds(tr('Đang gửi…', 'Sending…')),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: WrTokens.textSecondary,
+                    ),
                   ),
                 ),
-            ],
-          ),
+              ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: Column(
+                  children: [
+                    Text(
+                      wrKeepCompounds(_error!),
+                      key: const Key('wr_org_survey_submit_error'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: WrTokens.destructive,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton(
+                      key: const Key('wr_org_survey_retry'),
+                      onPressed: _submit,
+                      child: Text(
+                        wrKeepCompounds(tr('Gửi lại', 'Send again')),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: WrTokens.accentNavy,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -293,44 +305,62 @@ class _WrOrgSurveyFlowScreenState extends ConsumerState<WrOrgSurveyFlowScreen> {
 
 class _TopBar extends StatelessWidget {
   const _TopBar({
+    required this.stepLabel,
     required this.progress,
-    required this.onBack,
     required this.onClose,
   });
 
+  final String stepLabel;
   final double progress;
-  final VoidCallback? onBack;
   final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-      child: Row(
-        children: [
-          IconButton(
-            key: const Key('wr_org_survey_back'),
-            icon: const WrNavCircle.back(),
-            color: WrColors.navy,
-            onPressed: onBack,
-          ),
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(2),
-              child: LinearProgressIndicator(
-                key: const Key('wr_org_survey_progress'),
-                value: progress.clamp(0.0, 1.0),
-                minHeight: 4,
-                // Nằm trên dải ảnh đầu màn (v55): `line` chìm vào ảnh.
-                backgroundColor: WrColors.navy.withValues(alpha: 0.18),
-                valueColor: const AlwaysStoppedAnimation<Color>(WrColors.navy),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                wrKeepCompounds(stepLabel),
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: WrTokens.textSecondary,
+                ),
               ),
             ),
+            GestureDetector(
+              key: const Key('wr_org_survey_close'),
+              behavior: HitTestBehavior.opaque,
+              onTap: onClose,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                child: Text(
+                  wrKeepCompounds(tr('Đóng', 'Close')),
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: WrTokens.accentNavy,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: LinearProgressIndicator(
+            key: const Key('wr_org_survey_progress'),
+            value: progress.clamp(0.0, 1.0),
+            minHeight: 4,
+            backgroundColor: WrTokens.bgSubtle,
+            valueColor: AlwaysStoppedAnimation<Color>(WrTokens.ctaBg),
           ),
-          const SizedBox(width: 12),
-          WrCloseCircle(key: const Key('wr_org_survey_close'), onTap: onClose),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -349,63 +379,89 @@ class _IndustryStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(22, 22, 22, 22),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
         WrTitleText(
           tr(
             'Bạn đang làm việc trong lĩnh vực nào?',
             'Which field do you work in?',
           ),
-          style: const TextStyle(
-            fontSize: 17,
-            height: 1.55,
-            fontWeight: FontWeight.w700,
-            color: WrColors.navy,
+          style: TextStyle(
+            fontFamily: 'Lora',
+            fontSize: 20,
+            height: 1.4,
+            fontWeight: FontWeight.w600,
+            color: WrTokens.textTitle,
           ),
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 18),
         KeyedSubtree(
           key: const Key('wr_org_survey_industry'),
           child: DropdownButtonFormField<String>(
-            // Khoá theo giá trị: hồ sơ tải xong sau khi màn mở thì `initialValue`
-            // mới được áp dụng lại.
             key: ValueKey(selected),
             initialValue: selected,
             isExpanded: true,
-            hint: Text(wrKeepCompounds(tr('Chọn lĩnh vực', 'Choose a field'))),
+            dropdownColor: WrTokens.bgCard,
+            style: TextStyle(fontSize: 15, color: WrTokens.textPrimary),
+            hint: Text(
+              wrKeepCompounds(tr('Chọn lĩnh vực', 'Choose a field')),
+              style: TextStyle(color: WrTokens.textMuted),
+            ),
             decoration: InputDecoration(
               filled: true,
-              fillColor: WrColors.white,
+              fillColor: WrTokens.bgSubtle,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: WrColors.line, width: 1.5),
+                borderSide: BorderSide(color: WrTokens.borderControl),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: WrTokens.borderControl),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: WrTokens.accentNavy, width: 1.5),
               ),
             ),
             items: [
               for (final o in myInfoIndustryOptions())
-                DropdownMenuItem(value: o.value, child: Text(wrKeepCompounds(o.label))),
+                DropdownMenuItem(
+                  value: o.value,
+                  child: Text(wrKeepCompounds(o.label)),
+                ),
             ],
             onChanged: onChanged,
           ),
         ),
-        const SizedBox(height: 26),
-        ElevatedButton(
-          key: const Key('wr_org_survey_industry_next'),
-          onPressed: selected == null ? null : onNext,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: WrColors.coral,
-            foregroundColor: WrColors.navy,
-            disabledBackgroundColor: WrColors.line,
-            padding: const EdgeInsets.symmetric(vertical: 15),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+        const SizedBox(height: 22),
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            key: const Key('wr_org_survey_industry_next'),
+            onPressed: selected == null ? null : onNext,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: WrTokens.ctaBg,
+              foregroundColor: WrTokens.ctaFg,
+              disabledBackgroundColor: WrTokens.bgSubtle,
+              disabledForegroundColor: WrTokens.textMuted,
+              minimumSize: const Size(double.infinity, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(
+                  color: selected == null
+                      ? WrTokens.borderControl
+                      : WrTokens.accentCoralMotif,
+                ),
+              ),
+              elevation: 0,
             ),
-            elevation: 0,
-          ),
-          child: Text(
-            wrKeepCompounds(tr('Tiếp tục', 'Continue')),
-            style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+            child: Text(
+              wrKeepCompounds(tr('Tiếp tục', 'Continue')),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            ),
           ),
         ),
       ],
@@ -427,30 +483,31 @@ class _ScaleStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(22, 22, 22, 22),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
         WrTitleText(
           question.displayText,
           key: const Key('wr_org_survey_question_text'),
-          style: const TextStyle(
-            fontSize: 17,
-            height: 1.55,
-            fontWeight: FontWeight.w700,
-            color: WrColors.navy,
+          style: TextStyle(
+            fontFamily: 'Lora',
+            fontSize: 20,
+            height: 1.4,
+            fontWeight: FontWeight.w600,
+            color: WrTokens.textTitle,
           ),
         ),
-        const SizedBox(height: 26),
-        for (final (i, label) in kOrgSurveyScale.indexed)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: _Option(
-              key: Key('wr_org_survey_option_$i'),
-              label: label,
-              selected: selected == i,
-              onTap: onSelect == null ? null : () => onSelect!(i),
-            ),
+        const SizedBox(height: 18),
+        for (final (i, label) in kOrgSurveyScale.indexed) ...[
+          if (i > 0) const SizedBox(height: 10),
+          _Option(
+            key: Key('wr_org_survey_option_$i'),
+            label: label,
+            selected: selected == i,
+            onTap: onSelect == null ? null : () => onSelect!(i),
           ),
+        ],
       ],
     );
   }
@@ -470,35 +527,10 @@ class _Option extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
+    return WrOptionRow(
+      title: label,
       selected: selected,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            color: selected
-                ? WrColors.coral.withValues(alpha: 0.10)
-                : WrColors.white,
-            border: Border.all(
-              width: 1.5,
-              color: selected ? WrColors.coral : WrColors.line,
-            ),
-          ),
-          child: Text(
-            wrKeepCompounds(label),
-            style: TextStyle(
-              fontSize: 15.5,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
-              color: WrColors.navy,
-            ),
-          ),
-        ),
-      ),
+      onTap: onTap,
     );
   }
 }
@@ -512,8 +544,9 @@ class _EnpsStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(22, 22, 22, 22),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
         WrTitleText(
           tr(
@@ -523,27 +556,30 @@ class _EnpsStep extends StatelessWidget {
                 'to a friend or someone you know?',
           ),
           style: TextStyle(
-            fontSize: 17,
-            height: 1.55,
-            fontWeight: FontWeight.w700,
-            color: WrColors.navy,
+            fontFamily: 'Lora',
+            fontSize: 20,
+            height: 1.4,
+            fontWeight: FontWeight.w600,
+            color: WrTokens.textTitle,
           ),
         ),
         const SizedBox(height: 8),
         Text(
-          wrKeepCompounds(tr(
-            '0 là chắc chắn không, 10 là chắc chắn có.',
-            '0 is definitely not, 10 is definitely yes.',
-          )),
-          style: TextStyle(fontSize: 14, color: WrColors.muted),
+          wrKeepCompounds(
+            tr(
+              '0 là chắc chắn không, 10 là chắc chắn có.',
+              '0 is definitely not, 10 is definitely yes.',
+            ),
+          ),
+          style: TextStyle(fontSize: 14, color: WrTokens.textSecondary),
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 18),
         GridView.count(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           crossAxisCount: 6,
-          mainAxisSpacing: 7,
-          crossAxisSpacing: 7,
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 8,
           children: [
             for (var n = 0; n <= kEnpsMaxScore; n++)
               Semantics(
@@ -552,25 +588,27 @@ class _EnpsStep extends StatelessWidget {
                 child: InkWell(
                   key: Key('wr_org_survey_enps_$n'),
                   onTap: onSelect == null ? null : () => onSelect!(n),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                   child: Container(
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                       color: selected == n
-                          ? WrColors.coral.withValues(alpha: 0.10)
-                          : WrColors.white,
+                          ? WrTokens.accentAquaSoft
+                          : WrTokens.bgCard,
                       border: Border.all(
-                        width: 1.5,
-                        color: selected == n ? WrColors.coral : WrColors.line,
+                        width: 1.2,
+                        color: selected == n
+                            ? WrTokens.accentAquaText
+                            : WrTokens.borderControl,
                       ),
                     ),
                     child: Text(
                       wrKeepCompounds('$n'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w700,
-                        color: WrColors.navy,
+                        color: WrTokens.textTitle,
                       ),
                     ),
                   ),

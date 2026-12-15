@@ -20,7 +20,7 @@ import '../../../../core/logic/wr_flow_error.dart';
 import '../../../../core/logic/wr_reflect_flow.dart' show kOtherSituationLabel;
 import '../../../../core/logic/wr_reflect_v47.dart';
 import '../../../../core/models/wr_episode.dart';
-import '../../../../core/theme/wr_colors.dart';
+import '../../../../core/theme/wr_tokens.dart';
 import '../../../../core/widgets/eyebrow.dart';
 import '../../../../core/widgets/wr_voice_field.dart';
 import '../../episode_flow_controller.dart';
@@ -124,23 +124,24 @@ class _WrDetailScreenState extends ConsumerState<WrDetailScreen> {
           Container(
             key: const Key('wr_detail_chosen'),
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
-              color: WrColors.navy.withValues(alpha: 0.035),
-              borderRadius: BorderRadius.circular(18),
+              color: WrTokens.bgSubtle,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: WrTokens.borderControl),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 WrEyebrow(tr('Bạn chọn', 'You picked')),
-                const SizedBox(height: 7),
+                const SizedBox(height: 6),
                 WrParagraph(
                   _chosenTitle(episode) ??
                       tr('Điều bạn vừa chọn', 'What you just picked'),
-                  style: const TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
-                    color: WrColors.navy,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: WrTokens.textTitle,
                     height: 1.45,
                   ),
                   textAlign: TextAlign.start,
@@ -161,7 +162,7 @@ class _WrDetailScreenState extends ConsumerState<WrDetailScreen> {
             const SizedBox(height: 16),
             Text(
               wrKeepCompounds(_error!),
-              style: const TextStyle(fontSize: 14.5, color: WrColors.coral),
+              style: TextStyle(fontSize: 14.5, color: WrTokens.accentCoral),
             ),
           ],
         ],

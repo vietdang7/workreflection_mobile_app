@@ -4,9 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/data/wr_repository.dart';
 import '../../../core/l10n/wr_tr.dart';
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_theme.dart';
-import '../../../core/widgets/wr_app_background.dart';
+import '../../../core/theme/wr_tokens.dart';
+import '../../../core/widgets/wr_card.dart';
+import '../../../core/widgets/wr_sheet.dart';
 import '../../../l10n/app_localizations.dart';
 import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
 
@@ -58,30 +59,53 @@ class _VouchersScreenState extends ConsumerState<VouchersScreen> {
     final l10n = AppLocalizations.of(context)!;
     final async = ref.watch(vouchersProvider);
 
-    return WrAppBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: const BackButton(color: WrColors.navy),
-        title: Text(wrKeepCompounds(l10n.vouchersTitle), style: WrTextStyles.hMedium),
-        centerTitle: false,
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      resizeToAvoidBottomInset: false,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => Navigator.of(context).maybePop(),
+            ),
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: WrSheetFrame(
+              avoidKeyboard: true,
+              scrollable: false,
+              label: l10n.vouchersTitle,
+              closeLabel: tr('Đóng', 'Close'),
+              onClose: () => Navigator.of(context).maybePop(),
+              contentPadding: EdgeInsets.zero,
+              child: async.when(
+                loading: () => Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 48),
+                  child: Center(
+                    child: CircularProgressIndicator(color: WrTokens.ctaBg),
+                  ),
+                ),
+                error: (_, __) => Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Center(
+                    child: Text(
+                      wrKeepCompounds(l10n.vouchersEmpty),
+                      style: WrTextStyles.body,
+                    ),
+                  ),
+                ),
+                data: (vouchers) => _VouchersList(
+                  vouchers: vouchers,
+                  copiedId: _copiedId,
+                  onCopy: _copyCode,
+                  formatDate: _formatDate,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
-      body: async.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: WrColors.coral),
-        ),
-        error: (_, __) =>
-            Center(child: Text(wrKeepCompounds(l10n.vouchersEmpty), style: WrTextStyles.body)),
-        data: (vouchers) => _VouchersList(
-          vouchers: vouchers,
-          copiedId: _copiedId,
-          onCopy: _copyCode,
-          formatDate: _formatDate,
-        ),
-      ),
-    ),
     );
   }
 }
@@ -112,28 +136,32 @@ class _VouchersList extends StatelessWidget {
         // Web-note banner
         Container(
           width: double.infinity,
-          color: WrColors.coral.withValues(alpha: 0.08),
+          color: WrTokens.accentCoralSoft,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
           child: Row(
             children: [
-              const Icon(Icons.info_outline, color: WrColors.coral, size: 16),
+              Icon(Icons.info_outline, color: WrTokens.accentCoral, size: 16),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   wrKeepCompounds(l10n.voucherWebNote),
                   style: WrTextStyles.body.copyWith(
                     fontSize: 13.5,
-                    color: WrColors.coral,
+                    color: WrTokens.accentCoral,
                   ),
                 ),
               ),
             ],
           ),
         ),
-        Expanded(
+        Flexible(
           child: vouchers.isEmpty
-              ? _EmptyState(l10n: l10n)
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 32),
+                  child: _EmptyState(l10n: l10n),
+                )
               : ListView.builder(
+                  shrinkWrap: true,
                   key: const Key('vouchers_list'),
                   padding: const EdgeInsets.all(16),
                   itemCount: vouchers.length,
@@ -165,26 +193,26 @@ class _EmptyState extends StatelessWidget {
             width: 64,
             height: 64,
             decoration: BoxDecoration(
-              color: WrColors.navy.withValues(alpha: 0.06),
+              color: WrTokens.bgSubtle,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.confirmation_number_outlined,
-              color: WrColors.muted,
+              color: WrTokens.textMuted,
               size: 32,
             ),
           ),
           const SizedBox(height: 16),
           Text(
             wrKeepCompounds(l10n.vouchersEmpty),
-            style: WrTextStyles.hMedium.copyWith(color: WrColors.navy),
+            style: WrTextStyles.hMedium.copyWith(color: WrTokens.textTitle),
           ),
           const SizedBox(height: 6),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 40),
             child: Text(
               wrKeepCompounds(l10n.vouchersEmptyBody),
-              style: WrTextStyles.body.copyWith(color: WrColors.muted),
+              style: WrTextStyles.body.copyWith(color: WrTokens.textMuted),
               textAlign: TextAlign.center,
             ),
           ),
@@ -242,14 +270,10 @@ class _VoucherCard extends StatelessWidget {
 
     final isCopied = copiedId == id;
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      elevation: _isAvailable ? 1 : 0,
-      color: _isAvailable
-          ? WrColors.white
-          : WrColors.navy.withValues(alpha: 0.04),
-      child: Padding(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: WrCard(
+        color: _isAvailable ? WrTokens.bgCard : WrTokens.bgSubtle,
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -262,14 +286,16 @@ class _VoucherCard extends StatelessWidget {
                   height: 40,
                   decoration: BoxDecoration(
                     color: _isAvailable
-                        ? WrColors.coral.withValues(alpha: 0.1)
-                        : WrColors.navy.withValues(alpha: 0.06),
+                        ? WrTokens.accentCoralSoft
+                        : WrTokens.bgSubtle,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Icon(
                     Icons.confirmation_number_outlined,
                     size: 20,
-                    color: _isAvailable ? WrColors.coral : WrColors.muted,
+                    color: _isAvailable
+                        ? WrTokens.accentCoral
+                        : WrTokens.textMuted,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -282,7 +308,9 @@ class _VoucherCard extends StatelessWidget {
                         style: WrTextStyles.hMedium.copyWith(
                           fontFamily: 'monospace',
                           letterSpacing: 1.5,
-                          color: _isAvailable ? WrColors.navy : WrColors.muted,
+                          color: _isAvailable
+                              ? WrTokens.textTitle
+                              : WrTokens.textMuted,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -294,7 +322,7 @@ class _VoucherCard extends StatelessWidget {
                               )),
                         style: WrTextStyles.body.copyWith(
                           fontSize: 13.5,
-                          color: WrColors.muted,
+                          color: WrTokens.textMuted,
                         ),
                       ),
                     ],
@@ -325,14 +353,14 @@ class _VoucherCard extends StatelessWidget {
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: WrColors.coral.withValues(alpha: 0.1),
+                      color: WrTokens.accentCoralSoft,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                       wrKeepCompounds(labels[s] ?? s),
                       style: WrTextStyles.body.copyWith(
                         fontSize: 11.5,
-                        color: WrColors.pillCoralText,
+                        color: WrTokens.accentCoral,
                       ),
                     ),
                   );
@@ -341,7 +369,7 @@ class _VoucherCard extends StatelessWidget {
             ],
 
             const SizedBox(height: 12),
-            const Divider(height: 1),
+            Divider(height: 1, color: WrTokens.divider),
             const SizedBox(height: 10),
 
             // Bottom row: expiry + uses + copy button
@@ -355,7 +383,7 @@ class _VoucherCard extends StatelessWidget {
                         wrKeepCompounds(l10n.voucherExpiry(formatDate(validTo))),
                         style: WrTextStyles.body.copyWith(
                           fontSize: 13.5,
-                          color: WrColors.muted,
+                          color: WrTokens.textMuted,
                         ),
                       ),
                       if (maxUses > 0)
@@ -363,7 +391,7 @@ class _VoucherCard extends StatelessWidget {
                           wrKeepCompounds(l10n.voucherUsesLeft(maxUses - usedCount, maxUses)),
                           style: WrTextStyles.body.copyWith(
                             fontSize: 13.5,
-                            color: WrColors.muted,
+                            color: WrTokens.textMuted,
                           ),
                         ),
                     ],
@@ -382,14 +410,14 @@ class _VoucherCard extends StatelessWidget {
                       style: const TextStyle(fontSize: 13.5),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: WrColors.coral,
-                      foregroundColor: WrColors.navy,
+                      backgroundColor: WrTokens.ctaBg,
+                      foregroundColor: WrTokens.ctaFg,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
                         vertical: 8,
                       ),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       elevation: 0,
                     ),
@@ -421,16 +449,16 @@ class _StatusBadge extends StatelessWidget {
     final String label;
 
     if (isExpired) {
-      bg = WrColors.muted.withValues(alpha: 0.12);
-      fg = WrColors.muted;
+      bg = WrTokens.bgSubtle;
+      fg = WrTokens.textMuted;
       label = l10n.voucherExpired;
     } else if (isFull) {
-      bg = WrColors.muted.withValues(alpha: 0.12);
-      fg = WrColors.muted;
+      bg = WrTokens.bgSubtle;
+      fg = WrTokens.textMuted;
       label = l10n.voucherFull;
     } else {
-      bg = Colors.green.withValues(alpha: 0.1);
-      fg = Colors.green.shade700;
+      bg = WrTokens.successBg;
+      fg = WrTokens.success;
       label = l10n.voucherAvailable;
     }
 

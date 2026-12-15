@@ -49,11 +49,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_user_guide.dart';
-import '../../../core/theme/wr_colors.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/eyebrow.dart';
-import '../../../core/widgets/wr_app_background.dart';
 import '../../../core/widgets/wr_card.dart';
 import '../../../core/widgets/wr_paragraph.dart';
+import '../../../core/widgets/wr_sheet.dart';
 import '../../onboarding/intro_video_script.dart';
 import '../../onboarding/presentation/wr_intro_video_sheet.dart';
 
@@ -112,85 +112,77 @@ class _GuideScreenState extends State<GuideScreen> {
       sectionWidgets.add(const SizedBox(height: 10));
     }
 
-    return WrAppBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: SafeArea(
-          child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 40),
-          children: [
-            if (GoRouter.maybeOf(context) != null && context.canPop())
-              GestureDetector(
-                key: const Key('guide_back'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () => context.pop(),
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.arrow_back_ios_new,
-                        size: 14,
-                        color: WrColors.muted,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        wrKeepCompounds(tr('Quay lại', 'Back')),
-                        style: const TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w500,
-                          color: WrColors.muted,
-                        ),
-                      ),
-                    ],
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      resizeToAvoidBottomInset: false,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => Navigator.of(context).maybePop(),
+            ),
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: WrSheetFrame(
+              avoidKeyboard: true,
+              label: tr('Hướng dẫn sử dụng', 'User guide'),
+              closeLabel: tr('Đóng', 'Close'),
+              onClose: () => Navigator.of(context).maybePop(),
+              contentPadding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    wrKeepCompounds(
+                      tr('Chào bạn đến với WorkReflection', 'User guide'),
+                    ),
+                    style: TextStyle(
+                      fontFamily: 'Lora',
+                      fontSize: 22,
+                      fontWeight: FontWeight.w600,
+                      color: WrTokens.textTitle,
+                      height: 1.3,
+                    ),
                   ),
-                ),
-              ),
-            WrEyebrow(tr('HỒ SƠ', 'PROFILE')),
-            const SizedBox(height: 8),
-            Text(
-              wrKeepCompounds(tr('Hướng dẫn sử dụng', 'User guide')),
-              style: const TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.w800,
-                color: WrColors.navy,
-                height: 1.25,
+                  const SizedBox(height: 8),
+                  // Gạch coral dưới tiêu đề
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      width: 48,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: WrTokens.accentCoralMotif,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  WrParagraph(
+                    kGuideIntro,
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      color: WrTokens.textSecondary,
+                      height: 1.6,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  const _GuideVideoShowcase(),
+                  const SizedBox(height: 16),
+                  const _AssistantCard(),
+                  const SizedBox(height: 20),
+                  ...sectionWidgets,
+                  const SizedBox(height: 8),
+                  const _ClosingCta(),
+                ],
               ),
             ),
-            const SizedBox(height: 8),
-            // Gạch coral dưới tiêu đề (`.rule` của v4).
-            Container(
-              width: 48,
-              height: 4,
-              decoration: BoxDecoration(
-                color: WrColors.coral,
-                borderRadius: BorderRadius.circular(99),
-              ),
-            ),
-            const SizedBox(height: 14),
-            WrParagraph(
-              kGuideIntro,
-              style: const TextStyle(
-                fontSize: 14.5,
-                color: WrColors.text2,
-                height: 1.6,
-              ),
-            ),
-            const SizedBox(height: 18),
-            const _GuideVideoShowcase(),
-            const SizedBox(height: 16),
-            const _AssistantCard(),
-            const SizedBox(height: 20),
-            ...sectionWidgets,
-            const SizedBox(height: 8),
-            // Thẻ chốt: hướng dẫn không phải hợp đồng, và người đọc tới đây vẫn
-            // còn thắc mắc thì đã có sẵn chỗ hỏi — chính trợ lý ở trên.
-            const _ClosingCta(),
-          ],
-        ),
+          ),
+        ],
       ),
-    ),
     );
   }
 }
@@ -328,14 +320,8 @@ class _GuideVideoShowcaseState extends State<_GuideVideoShowcase> {
               height: 204,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: WrColors.line),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x18093774),
-                    blurRadius: 20,
-                    offset: Offset(0, 8),
-                  ),
-                ],
+                border: Border.all(color: WrTokens.borderControl),
+                boxShadow: WrTokens.shadowCard,
               ),
               clipBehavior: Clip.antiAlias,
               child: Stack(
@@ -345,27 +331,32 @@ class _GuideVideoShowcaseState extends State<_GuideVideoShowcase> {
                   Image.asset(
                     current.imageAsset,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const DecoratedBox(
+                    errorBuilder: (_, __, ___) => DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: [WrColors.navy, Color(0xFF1B4E92)],
+                          colors: [
+                            WrTokens.isDark
+                                ? WrTokens.bgSubtle
+                                : WrTokens.textTitle,
+                            WrTokens.accentNavy,
+                          ],
                         ),
                       ),
                     ),
                   ),
                   // Lớp phủ Gradient điện ảnh: tối dần về phía đáy
-                  const DecoratedBox(
+                  DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        stops: [0.0, 0.45, 1.0],
+                        stops: const [0.0, 0.45, 1.0],
                         colors: [
-                          Color(0x2E000000),
-                          Color(0x55093774),
-                          Color(0xEE093774),
+                          Colors.black.withValues(alpha: 0.18),
+                          Colors.black.withValues(alpha: 0.35),
+                          Colors.black.withValues(alpha: 0.78),
                         ],
                       ),
                     ),
@@ -380,10 +371,10 @@ class _GuideVideoShowcaseState extends State<_GuideVideoShowcase> {
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: WrColors.navy.withValues(alpha: 0.8),
+                        color: Colors.black.withValues(alpha: 0.65),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.25),
+                          color: WrTokens.onDark.withValues(alpha: 0.25),
                         ),
                       ),
                       child: Row(
@@ -392,19 +383,19 @@ class _GuideVideoShowcaseState extends State<_GuideVideoShowcase> {
                           Container(
                             width: 6,
                             height: 6,
-                            decoration: const BoxDecoration(
-                              color: WrColors.coral,
+                            decoration: BoxDecoration(
+                              color: WrTokens.accentCoralMotif,
                               shape: BoxShape.circle,
                             ),
                           ),
                           const SizedBox(width: 6),
                           Text(
                             wrKeepCompounds(current.tabLabel.toUpperCase()),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.5,
-                              color: Colors.white,
+                              color: WrTokens.onDark,
                             ),
                           ),
                         ],
@@ -418,19 +409,19 @@ class _GuideVideoShowcaseState extends State<_GuideVideoShowcase> {
                       height: 54,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: WrColors.coral,
+                        color: WrTokens.ctaBg,
                         boxShadow: [
                           BoxShadow(
-                            color: WrColors.coral.withValues(alpha: 0.55),
+                            color: WrTokens.ctaBg.withValues(alpha: 0.55),
                             blurRadius: 20,
                             offset: const Offset(0, 4),
                           ),
                         ],
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.play_arrow_rounded,
                         size: 34,
-                        color: Colors.white,
+                        color: WrTokens.ctaFg,
                       ),
                     ),
                   ),
@@ -447,10 +438,10 @@ class _GuideVideoShowcaseState extends State<_GuideVideoShowcase> {
                           wrKeepCompounds(current.heroTitle),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
-                            color: Colors.white,
+                            color: WrTokens.onDark,
                             letterSpacing: -0.2,
                           ),
                         ),
@@ -461,7 +452,7 @@ class _GuideVideoShowcaseState extends State<_GuideVideoShowcase> {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 12.5,
-                            color: Colors.white.withValues(alpha: 0.85),
+                            color: WrTokens.onDark.withValues(alpha: 0.85),
                             height: 1.3,
                           ),
                         ),
@@ -519,22 +510,16 @@ class _ChapterItem extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           decoration: BoxDecoration(
             color: selected
-                ? WrColors.coral.withValues(alpha: 0.04)
-                : WrColors.white,
+                ? WrTokens.accentCoralSoft
+                : WrTokens.bgCard,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: selected ? WrColors.coral : WrColors.line,
+              color: selected
+                  ? WrTokens.accentCoralMotif
+                  : WrTokens.borderControl,
               width: selected ? 1.5 : 1,
             ),
-            boxShadow: selected
-                ? const [
-                    BoxShadow(
-                      color: Color(0x0E093774),
-                      blurRadius: 8,
-                      offset: Offset(0, 2),
-                    ),
-                  ]
-                : null,
+            boxShadow: selected ? WrTokens.shadowCard : null,
           ),
           child: Row(
             children: [
@@ -544,8 +529,8 @@ class _ChapterItem extends StatelessWidget {
                 height: 32,
                 decoration: BoxDecoration(
                   color: selected
-                      ? WrColors.coral
-                      : WrColors.navy.withValues(alpha: 0.06),
+                      ? WrTokens.ctaBg
+                      : WrTokens.bgSubtle,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 alignment: Alignment.center,
@@ -554,7 +539,7 @@ class _ChapterItem extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: selected ? Colors.white : WrColors.navy,
+                    color: selected ? WrTokens.ctaFg : WrTokens.textTitle,
                   ),
                 ),
               ),
@@ -571,7 +556,9 @@ class _ChapterItem extends StatelessWidget {
                         fontWeight: selected
                             ? FontWeight.w700
                             : FontWeight.w600,
-                        color: selected ? WrColors.navy : WrColors.text2,
+                        color: selected
+                            ? WrTokens.textTitle
+                            : WrTokens.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -579,9 +566,9 @@ class _ChapterItem extends StatelessWidget {
                       wrKeepCompounds(topic.subtitle),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: WrColors.text3,
+                        color: WrTokens.textMuted,
                       ),
                     ),
                   ],
@@ -596,14 +583,16 @@ class _ChapterItem extends StatelessWidget {
                   padding: const EdgeInsets.all(7),
                   decoration: BoxDecoration(
                     color: selected
-                        ? WrColors.coral.withValues(alpha: 0.12)
-                        : WrColors.pageBg,
+                        ? WrTokens.accentCoralSoft
+                        : WrTokens.bgSubtle,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
                     Icons.play_arrow_rounded,
                     size: 18,
-                    color: selected ? WrColors.coral : WrColors.muted,
+                    color: selected
+                        ? WrTokens.accentCoral
+                        : WrTokens.textMuted,
                   ),
                 ),
               ),
@@ -629,28 +618,26 @@ class _AssistantCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: WrColors.navy.withValues(alpha: 0.05),
+        color: WrTokens.accentNavySoft,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: WrColors.line),
+        border: Border.all(color: WrTokens.borderControl),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              // Ô biểu tượng coral — chỗ DUY NHẤT trên màn dùng coral đặc,
-              // đúng spec §01 "một CTA chính mỗi màn".
               Container(
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: WrColors.coral,
+                  color: WrTokens.ctaBg,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.chat_bubble_outline_rounded,
                   size: 20,
-                  color: WrColors.white,
+                  color: WrTokens.ctaFg,
                 ),
               ),
               const SizedBox(width: 12),
@@ -660,19 +647,19 @@ class _AssistantCard extends StatelessWidget {
                   children: [
                     Text(
                       wrKeepCompounds(kGuideChatTitle),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
-                        color: WrColors.navy,
+                        color: WrTokens.textTitle,
                         height: 1.25,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       wrKeepCompounds(kGuideChatSubtitle),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
-                        color: WrColors.text3,
+                        color: WrTokens.textMuted,
                         height: 1.4,
                       ),
                     ),
@@ -684,31 +671,24 @@ class _AssistantCard extends StatelessWidget {
           const SizedBox(height: 14),
           WrParagraph(
             kGuideChatLead,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13.5,
-              color: WrColors.text2,
+              color: WrTokens.textSecondary,
               height: 1.6,
             ),
           ),
           const SizedBox(height: 8),
           WrParagraph(
             kGuideChatWhy,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13.5,
-              color: WrColors.text2,
+              color: WrTokens.textSecondary,
               height: 1.6,
             ),
           ),
           const SizedBox(height: 14),
           WrEyebrow(kGuideChatExamplesLabel),
           const SizedBox(height: 8),
-          // Ví dụ câu hỏi thật, không phải lời mời chung chung: "hỏi bất cứ
-          // điều gì" là lời mời khó nhận nhất — người dùng không biết bắt đầu
-          // từ đâu nên không bắt đầu.
-          //
-          // Xếp thành hàng gói (`Wrap`) chứ không phải ba khối rộng hết thẻ:
-          // ba câu ngắn nằm sát nhau đọc ra là "ví dụ", còn ba khối lớn đọc ra
-          // là ba nút bấm được — mà chúng không bấm được.
           Wrap(
             spacing: 6,
             runSpacing: 6,
@@ -720,15 +700,15 @@ class _AssistantCard extends StatelessWidget {
                     vertical: 7,
                   ),
                   decoration: BoxDecoration(
-                    color: WrColors.white,
+                    color: WrTokens.bgCard,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: WrColors.line),
+                    border: Border.all(color: WrTokens.borderControl),
                   ),
                   child: Text(
                     wrKeepCompounds('“$q”'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
-                      color: WrColors.text2,
+                      color: WrTokens.textSecondary,
                       height: 1.4,
                     ),
                   ),
@@ -742,12 +722,14 @@ class _AssistantCard extends StatelessWidget {
               key: const Key('guide_chat_cta'),
               onPressed: () => context.push(kGuideChatRoute),
               style: ElevatedButton.styleFrom(
-                backgroundColor: WrColors.navy,
-                foregroundColor: WrColors.white,
+                backgroundColor: WrTokens.accentNavy,
+                foregroundColor: WrTokens.isDark
+                    ? WrTokens.bgApp
+                    : WrTokens.onDark,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(vertical: 13),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(14),
                 ),
               ),
               child: Row(
@@ -770,9 +752,9 @@ class _AssistantCard extends StatelessWidget {
           WrParagraph(
             kGuideChatCaveat,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
-              color: WrColors.text3,
+              color: WrTokens.textMuted,
               height: 1.55,
             ),
           ),
@@ -782,10 +764,6 @@ class _AssistantCard extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Thẻ chốt màn
-// ---------------------------------------------------------------------------
-
 class _ClosingCta extends StatelessWidget {
   const _ClosingCta();
 
@@ -794,38 +772,38 @@ class _ClosingCta extends StatelessWidget {
     return InkWell(
       key: const Key('guide_closing_cta'),
       onTap: () => context.push(kGuideChatRoute),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(18),
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: WrColors.navy.withValues(alpha: 0.07),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: WrColors.navy.withValues(alpha: 0.16)),
+          color: WrTokens.accentNavySoft,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: WrTokens.borderControl),
         ),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.chat_bubble_outline_rounded,
               size: 18,
-              color: WrColors.navy,
+              color: WrTokens.accentNavy,
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 wrKeepCompounds(kGuideClosingCta),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14.5,
                   fontWeight: FontWeight.w600,
-                  color: WrColors.navy,
+                  color: WrTokens.textTitle,
                   height: 1.4,
                 ),
               ),
             ),
             const SizedBox(width: 8),
-            const Icon(
+            Icon(
               Icons.arrow_forward_rounded,
               size: 17,
-              color: WrColors.navy,
+              color: WrTokens.accentNavy,
             ),
           ],
         ),
@@ -874,22 +852,20 @@ class _SectionCard extends StatelessWidget {
                       children: [
                         Text(
                           wrKeepCompounds(section.title),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15.5,
                             fontWeight: FontWeight.w700,
-                            color: WrColors.navy,
+                            color: WrTokens.textTitle,
                             height: 1.35,
                           ),
                         ),
-                        // Tóm tắt chỉ hiện khi mục đang đóng. Mở ra rồi thì nó
-                        // là bản nói lại của đoạn ngay dưới nó.
                         if (!expanded) ...[
                           const SizedBox(height: 3),
                           Text(
                             wrKeepCompounds(section.summary),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12.5,
-                              color: WrColors.text3,
+                              color: WrTokens.textMuted,
                               height: 1.45,
                             ),
                           ),
@@ -901,10 +877,10 @@ class _SectionCard extends StatelessWidget {
                   AnimatedRotation(
                     duration: const Duration(milliseconds: 180),
                     turns: expanded ? 0.5 : 0,
-                    child: const Icon(
+                    child: Icon(
                       Icons.keyboard_arrow_down_rounded,
                       size: 20,
-                      color: WrColors.text3,
+                      color: WrTokens.textMuted,
                     ),
                   ),
                 ],
@@ -959,23 +935,20 @@ class _SectionIcon extends StatelessWidget {
       WrGuideIcon.question => (Icons.help_outline_rounded, false),
     };
 
-    final accent = coral ? WrColors.coral : WrColors.navy;
+    final accent = coral ? WrTokens.accentCoral : WrTokens.accentNavy;
+    final bg = coral ? WrTokens.accentCoralSoft : WrTokens.accentNavySoft;
 
     return Container(
       width: 40,
       height: 40,
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: coral ? 0.12 : 0.10),
+        color: bg,
         shape: BoxShape.circle,
       ),
       child: Icon(glyph, size: 21, color: accent),
     );
   }
 }
-
-// ---------------------------------------------------------------------------
-// Các khối nội dung
-// ---------------------------------------------------------------------------
 
 class _GuideBlockView extends StatelessWidget {
   const _GuideBlockView({required this.block});
@@ -984,23 +957,21 @@ class _GuideBlockView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // `switch` vét cạn trên sealed class: thêm một kiểu khối mà quên dựng
-    // widget thì compiler chặn ngay, không để lại khoảng trống trên màn.
     return switch (block) {
       WrGuideHeading(:final text) => Text(
         wrKeepCompounds(text),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 14.5,
           fontWeight: FontWeight.w700,
-          color: WrColors.dark,
+          color: WrTokens.textPrimary,
           height: 1.4,
         ),
       ),
       WrGuideText(:final text) => WrParagraph(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 14,
-          color: WrColors.text2,
+          color: WrTokens.textSecondary,
           height: 1.7,
         ),
       ),
@@ -1014,20 +985,20 @@ class _GuideBlockView extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Padding(
-                    padding: EdgeInsets.only(top: 3, right: 10),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3, right: 10),
                     child: Icon(
                       Icons.check_rounded,
                       size: 16,
-                      color: WrColors.teal,
+                      color: WrTokens.accentAquaText,
                     ),
                   ),
                   Expanded(
                     child: WrParagraph(
                       item,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13.5,
-                        color: WrColors.text2,
+                        color: WrTokens.textSecondary,
                         height: 1.65,
                       ),
                     ),
@@ -1040,9 +1011,9 @@ class _GuideBlockView extends StatelessWidget {
               padding: const EdgeInsets.only(top: 4),
               child: WrParagraph(
                 footnote,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
-                  color: WrColors.text3,
+                  color: WrTokens.textMuted,
                   height: 1.6,
                 ),
               ),
@@ -1080,19 +1051,19 @@ class _GuideBlockView extends StatelessWidget {
                 children: [
                   Text(
                     wrKeepCompounds(item.question),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: WrColors.navy,
+                      color: WrTokens.textTitle,
                       height: 1.45,
                     ),
                   ),
                   const SizedBox(height: 4),
                   WrParagraph(
                     item.answer,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13.5,
-                      color: WrColors.text2,
+                      color: WrTokens.textSecondary,
                       height: 1.65,
                     ),
                   ),
@@ -1115,18 +1086,22 @@ class _NoteBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = switch (tone) {
-      WrGuideNoteTone.teal => WrColors.teal,
-      WrGuideNoteTone.coral => WrColors.coral,
+      WrGuideNoteTone.teal => WrTokens.accentAquaText,
+      WrGuideNoteTone.coral => WrTokens.accentCoral,
+    };
+    final bg = switch (tone) {
+      WrGuideNoteTone.teal => WrTokens.accentAquaSoft,
+      WrGuideNoteTone.coral => WrTokens.accentCoralSoft,
     };
     final textColor = switch (tone) {
-      WrGuideNoteTone.teal => WrColors.dark,
-      WrGuideNoteTone.coral => WrColors.pillCoralText,
+      WrGuideNoteTone.teal => WrTokens.textPrimary,
+      WrGuideNoteTone.coral => WrTokens.accentCoral,
     };
 
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 11, 14, 11),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.09),
+        color: bg,
         borderRadius: const BorderRadius.only(
           topRight: Radius.circular(12),
           bottomRight: Radius.circular(12),
@@ -1151,14 +1126,14 @@ class _BulletRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Padding(
-          padding: EdgeInsets.only(top: 7, right: 10),
+        Padding(
+          padding: const EdgeInsets.only(top: 7, right: 10),
           child: SizedBox(
             width: 7,
             height: 7,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: WrColors.navy,
+                color: WrTokens.textTitle,
                 shape: BoxShape.circle,
               ),
             ),
@@ -1170,19 +1145,19 @@ class _BulletRow extends StatelessWidget {
             children: [
               Text(
                 wrKeepCompounds(item.label),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
-                  color: WrColors.dark,
+                  color: WrTokens.textPrimary,
                   height: 1.5,
                 ),
               ),
               const SizedBox(height: 2),
               WrParagraph(
                 item.text,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13.5,
-                  color: WrColors.text2,
+                  color: WrTokens.textSecondary,
                   height: 1.65,
                 ),
               ),
@@ -1209,17 +1184,17 @@ class _StepRow extends StatelessWidget {
           width: 24,
           height: 24,
           margin: const EdgeInsets.only(top: 2),
-          decoration: const BoxDecoration(
-            color: WrColors.navy,
+          decoration: BoxDecoration(
+            color: WrTokens.accentNavy,
             shape: BoxShape.circle,
           ),
           child: Center(
             child: Text(
               wrKeepCompounds('$index'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: WrColors.white,
+                color: WrTokens.isDark ? WrTokens.bgApp : WrTokens.onDark,
               ),
             ),
           ),
@@ -1235,17 +1210,14 @@ class _StepRow extends StatelessWidget {
                   Flexible(
                     child: Text(
                       wrKeepCompounds(step.title),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: WrColors.dark,
+                        color: WrTokens.textPrimary,
                         height: 1.45,
                       ),
                     ),
                   ),
-                  // "Bỏ qua được" nói ở ĐÚNG bước bỏ qua được. Gom xuống cuối
-                  // mục thì người bỏ dở giữa chừng — đúng người cần biết — lại
-                  // là người không đọc tới đó.
                   if (step.optional) ...[
                     const SizedBox(width: 6),
                     Container(
@@ -1255,15 +1227,15 @@ class _StepRow extends StatelessWidget {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: WrColors.navy.withValues(alpha: 0.05),
+                        color: WrTokens.bgSubtle,
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
                         wrKeepCompounds(tr('bỏ qua được', 'skippable')),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: WrColors.text3,
+                          color: WrTokens.textMuted,
                         ),
                       ),
                     ),
@@ -1273,9 +1245,9 @@ class _StepRow extends StatelessWidget {
               const SizedBox(height: 3),
               WrParagraph(
                 step.text,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13.5,
-                  color: WrColors.text2,
+                  color: WrTokens.textSecondary,
                   height: 1.65,
                 ),
               ),

@@ -1,0 +1,83 @@
+{
+  "_doc": "Quy tac hien thi dung chung toan app. Chot 13/12/2026. Ban mau UX v568 da lam dung cac quy tac nay, doc duoc truc tiep o reference/mockup-v568.html.",
+  "_voice": {
+    "emptyEyebrow": "system",
+    "emptyBody": "system",
+    "primaryAction": "system",
+    "secondaryAction": "system",
+    "moreLabel": "system",
+    "collapseLabel": "system",
+    "doneBadge": "system",
+    "pickHint": "system",
+    "searchPlaceholder": "system"
+  },
+
+  "list_max": 5,
+
+  "list_rule": {
+    "what": "Moi danh sach the trong app chi hien toi da 5 the moi nhat. Phan con lai thu gon sau mot nut.",
+    "order": "Moi nhat truoc. Danh sach phai duoc sap xep truoc khi cat.",
+    "control_appears_when": "Chi khi danh sach qua 5 muc. Tu 5 muc tro xuong khong co nut nao.",
+    "state_key": "Moi danh sach giu trang thai mo rong rieng, khong dung chung mot bien.",
+    "applies_to": [
+      "Ky uc nghe nghiep · tung nhom thoi gian tinh rieng",
+      "Hanh trinh · Cau chuyen, Cot moc, Chu de da goi ten, Dieu da giu lai",
+      "Phat trien · Chu de thuc hanh",
+      "Phat trien · Lua chon",
+      "Phat trien · Nhat ky thuc hanh, o muc the chu de",
+      "Phat trien · cac lan thu ben trong mot the chu de",
+      "Hieu minh · Dieu nhan ra",
+      "Hieu minh · Diem lap lai"
+    ]
+  },
+
+  "choices_screen": {
+    "source": "exactly_practised_themes",
+    "what": "Man Lua chon hien dung nhung chu de nguoi dung da va dang thuc hanh. Khong du mot muc, khong thieu mot muc.",
+    "forbidden": "Khong duoc co bat ky danh muc chu de viet cung nao o man nay. Ban cu co mot danh muc 21 chu de tinh, da go bo. Xem defects/known-defects.json muc D10.",
+    "how_themes_are_born": [
+      "Mot tinh huong lap lai du nguong need_min trong ghi nhan cua nguoi dung",
+      "Mot khoang trong doc ra tu ma tran nhu cau va dieu kien",
+      "Nguoi dung tu them chu de de theo doi viec minh dang thu. Day la hanh dong cua nguoi dung, khong phai goi y cua he thong."
+    ],
+    "completed_themes": "Chu de da du 4 buoc khong bi an khoi danh sach. No xuong cuoi danh sach va mang nhan doneBadge, de nguoi dung doc lai duoc.",
+    "search_appears_when": "Chi khi qua 5 chu de."
+  },
+
+  "practice_log": {
+    "what": "Moi the chu de o Nhat ky thuc hanh thu gon mac dinh.",
+    "collapsed_shows": "Ten chu de, so lan thu, huong dang chon, va nhan doneBadge neu da du 4 buoc.",
+    "expanded_shows": "Danh sach lan thu, cat theo list_max, va nut ghi nhan mot lan thu.",
+    "multiple_open": "Cho phep mo nhieu the cung luc. Khong phai dong the nay moi mo duoc the kia."
+  },
+
+  "empty_states": {
+    "rule": "Khi chua co du lieu, khong duoc do danh muc mau ra lap cho trong, va khong duoc hien cung mot noi dung cho moi nguoi dung. Hien trang thai khoi dau noi ro du lieu sinh tu dau, kem loi di tiep."
+  },
+
+  "items": [
+    {
+      "key": "choices_empty",
+      "emptyEyebrow": "Chưa có chủ đề nào",
+      "emptyBody": "Chủ đề thực hành hình thành từ chính ghi nhận của bạn: một chuyện quay lại đủ số lần, hoặc một khoảng trống hệ thống đọc ra từ điều kiện làm việc. Khi đã có chủ đề, phần này mở ra các hướng đi kèm điều cần cân nhắc.",
+      "primaryAction": "Ghi lại một điều hôm nay",
+      "secondaryAction": "+ Tự thêm chủ đề để theo dõi"
+    },
+    {
+      "key": "practice_log_empty",
+      "emptyBody": "Chưa có chủ đề nào để ghi nhật ký. Nhật ký thực hành mở ra khi bạn có chủ đề đang thử."
+    },
+    {
+      "key": "list_control",
+      "moreLabel": "Xem thêm",
+      "collapseLabel": "Thu gọn",
+      "_note": "moreLabel ghep voi so muc con lai va danh tu cua danh sach, vi du: Xem thêm 4 chủ đề nữa."
+    },
+    {
+      "key": "choices_misc",
+      "doneBadge": "Đã đủ 4 bước",
+      "pickHint": "Mở một chủ đề để chọn hướng",
+      "searchPlaceholder": "Tìm chủ đề"
+    }
+  ]
+}

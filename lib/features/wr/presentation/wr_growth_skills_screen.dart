@@ -22,15 +22,16 @@ import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_entitlement.dart';
 import '../../../core/logic/wr_skill_formation.dart';
 import '../../../core/models/wr_intelligence.dart';
-import '../../../core/theme/wr_colors.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/action_link.dart';
+import '../../../core/widgets/wr_card.dart';
 import '../../../core/widgets/wr_detail_scaffold.dart';
 import '../../../core/widgets/wr_list_card.dart';
+import '../../../core/widgets/wr_paragraph.dart';
 import '../../../core/widgets/wr_premium_lock.dart';
 import '../growth_providers.dart';
 import '../wr_providers.dart';
 import 'wr_skill_moment.dart';
-import '../../../core/widgets/wr_paragraph.dart';
 
 /// Số chủ đề đang hình thành hiện sẵn trước khi phải bấm "Xem thêm".
 ///
@@ -149,17 +150,9 @@ class _HowItWorks extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Thẻ trắng có viền, KHÔNG phải khối màu phẳng: bản đối chiếu UX/UI
-    // 05/08 chỉ ra nền xám phẳng `#EDEFF3` không nằm trong bảng màu, và mọi
-    // thẻ trong app đều là nền trắng viền `--line` bo 18 (spec mục 05).
-    return Container(
+    return WrCard(
       key: const Key('wr_skills_how_it_works'),
       padding: const EdgeInsets.fromLTRB(16, 15, 16, 16),
-      decoration: BoxDecoration(
-        color: WrColors.white,
-        border: Border.all(color: WrColors.line),
-        borderRadius: BorderRadius.circular(kWrCardRadius),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -173,11 +166,12 @@ class _HowItWorks extends StatelessWidget {
                     'Chưa có gì ở đây là bình thường, kỹ năng cần thời gian.',
                     'Nothing here yet is normal. Skills take time.',
                   ),
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: WrColors.navy,
-              height: 1.45,
+            style: TextStyle(
+              fontFamily: 'Lora',
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              color: WrTokens.textTitle,
+              height: 1.4,
             ),
             textAlign: TextAlign.start,
           ),
@@ -195,10 +189,10 @@ class _HowItWorks extends StatelessWidget {
                   'it again each day and tap to record it once. Reach $threshold and '
                   'WorkReflection records it as a skill of yours.',
             ),
-            style: const TextStyle(
-              fontSize: 14.5,
-              color: WrColors.muted,
-              height: 1.65,
+            style: TextStyle(
+              fontSize: 15,
+              color: WrTokens.textSecondary,
+              height: 1.55,
             ),
           ),
         ],
@@ -216,11 +210,11 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       wrKeepCompounds(text),
-      style: const TextStyle(
-        fontSize: 12.5,
-        fontWeight: FontWeight.w700,
-        color: WrColors.muted,
-        letterSpacing: 1.2,
+      style: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: WrTokens.textSecondary,
+        letterSpacing: 0.6,
       ),
     );
   }
@@ -244,7 +238,11 @@ class _FormedSkillTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.verified_rounded, size: 20, color: WrColors.teal),
+          Icon(
+            Icons.verified_rounded,
+            size: 20,
+            color: WrTokens.accentAquaText,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -252,10 +250,10 @@ class _FormedSkillTile extends StatelessWidget {
               children: [
                 WrParagraph(
                   skill.title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: WrColors.navy,
+                    fontWeight: FontWeight.w600,
+                    color: WrTokens.textTitle,
                     height: 1.4,
                   ),
                   textAlign: TextAlign.start,
@@ -274,9 +272,9 @@ class _FormedSkillTile extends StatelessWidget {
                               'practised ${skill.practiceCount} times.',
                         ),
                   key: Key('wr_skill_meta_${skill.themeId}'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14.5,
-                    color: WrColors.muted,
+                    color: WrTokens.textSecondary,
                     height: 1.55,
                   ),
                 ),
@@ -309,10 +307,10 @@ class _FormingSkillTile extends StatelessWidget {
         children: [
           WrParagraph(
             formation.title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 17,
-              fontWeight: FontWeight.w700,
-              color: WrColors.navy,
+              fontWeight: FontWeight.w600,
+              color: WrTokens.textTitle,
               height: 1.4,
             ),
             textAlign: TextAlign.start,
@@ -331,15 +329,17 @@ class _FormingSkillTile extends StatelessWidget {
             _ProgressBar(progress: formation.progress),
             const SizedBox(height: 7),
             Text(
-              wrKeepCompounds(// Dấu phẩy, không phải dấu chấm giữa (bản đối chiếu UX/UI 05/08).
-              tr(
-                '${formation.practiceCount}/${formation.threshold} lần thực hành, '
-                    'còn ${formation.remaining} lần nữa',
-                '${formation.practiceCount}/${formation.threshold} practices, '
-                    '${formation.remaining} to go',
-              )),
+              wrKeepCompounds(
+                // Dấu phẩy, không phải dấu chấm giữa (bản đối chiếu UX/UI 05/08).
+                tr(
+                  '${formation.practiceCount}/${formation.threshold} lần thực hành, '
+                      'còn ${formation.remaining} lần nữa',
+                  '${formation.practiceCount}/${formation.threshold} practices, '
+                      '${formation.remaining} to go',
+                ),
+              ),
               key: Key('wr_skill_progress_${formation.themeId}'),
-              style: const TextStyle(fontSize: 14, color: WrColors.muted),
+              style: TextStyle(fontSize: 14, color: WrTokens.textSecondary),
             ),
             const SizedBox(height: 10),
             if (t != null) WrMaintainPracticeAction(theme: t),
@@ -364,18 +364,20 @@ class _OnboardingHint extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              wrKeepCompounds(tr(
-                'Đi hết bốn bước làm quen của chủ đề này trước đã.',
-                'Finish the four getting-familiar steps of this theme first.',
-              )),
+              wrKeepCompounds(
+                tr(
+                  'Đi hết bốn bước làm quen của chủ đề này trước đã.',
+                  'Finish the four getting-familiar steps of this theme first.',
+                ),
+              ),
               style: TextStyle(
                 fontSize: 14.5,
-                color: WrColors.muted,
+                color: WrTokens.textSecondary,
                 height: 1.5,
               ),
             ),
           ),
-          Icon(Icons.arrow_forward_ios, size: 12, color: WrColors.navy),
+          Icon(Icons.arrow_forward_ios, size: 12, color: WrTokens.accentNavy),
         ],
       ),
     );
@@ -390,12 +392,12 @@ class _ProgressBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(3),
+      borderRadius: BorderRadius.circular(6),
       child: LinearProgressIndicator(
         value: progress,
-        minHeight: 6,
-        backgroundColor: WrColors.navy.withValues(alpha: 0.1),
-        valueColor: const AlwaysStoppedAnimation<Color>(WrColors.teal),
+        minHeight: 7,
+        backgroundColor: WrTokens.bgSubtle,
+        valueColor: AlwaysStoppedAnimation<Color>(WrTokens.accentAquaText),
       ),
     );
   }
@@ -414,7 +416,7 @@ class _JdSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (!isPremium) {
       return WrPremiumLock(
-        key: Key('wr_skills_jd_lock'),
+        key: const Key('wr_skills_jd_lock'),
         title: tr('Đối chiếu với công việc của bạn', 'Set against your job'),
         description: tr(
           'Xem kỹ năng bạn đã hình thành hợp với công việc mình đang làm ở '
@@ -448,7 +450,11 @@ class _JdSection extends ConsumerWidget {
                   'will help you see which skills are paying off and where the gaps '
                   'still are.',
             ),
-            style: TextStyle(fontSize: 15, color: WrColors.muted, height: 1.65),
+            style: TextStyle(
+              fontSize: 15,
+              color: WrTokens.textSecondary,
+              height: 1.65,
+            ),
           ),
           const SizedBox(height: 12),
           GestureDetector(
@@ -458,15 +464,17 @@ class _JdSection extends ConsumerWidget {
             child: Row(
               children: [
                 Text(
-                  wrKeepCompounds(tr('Thêm mô tả công việc', 'Add a job description')),
+                  wrKeepCompounds(
+                    tr('Thêm mô tả công việc', 'Add a job description'),
+                  ),
                   style: TextStyle(
                     fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: WrColors.navy,
+                    fontWeight: FontWeight.w600,
+                    color: WrTokens.accentNavy,
                   ),
                 ),
-                SizedBox(width: 6),
-                Icon(Icons.arrow_forward, size: 15, color: WrColors.navy),
+                const SizedBox(width: 6),
+                Icon(Icons.arrow_forward, size: 15, color: WrTokens.accentNavy),
               ],
             ),
           ),
@@ -483,14 +491,16 @@ class _JdSection extends ConsumerWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          wrKeepCompounds(tr(
-            'Công việc bạn mô tả xoay quanh ${match.pillarSentence.toLowerCase()}.',
-            'The job you describe centres on ${match.pillarSentence.toLowerCase()}.',
-          )),
-          style: const TextStyle(
+          wrKeepCompounds(
+            tr(
+              'Công việc bạn mô tả xoay quanh ${match.pillarSentence.toLowerCase()}.',
+              'The job you describe centres on ${match.pillarSentence.toLowerCase()}.',
+            ),
+          ),
+          style: TextStyle(
             fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: WrColors.navy,
+            fontWeight: FontWeight.w600,
+            color: WrTokens.textTitle,
             height: 1.5,
           ),
         ),
@@ -500,8 +510,8 @@ class _JdSection extends ConsumerWidget {
             wrKeepCompounds(tr('Bạn đã có sẵn', 'You already have')),
             style: TextStyle(
               fontSize: 14.5,
-              fontWeight: FontWeight.w700,
-              color: WrColors.navy,
+              fontWeight: FontWeight.w600,
+              color: WrTokens.textTitle,
             ),
           ),
           const SizedBox(height: 8),
@@ -510,7 +520,7 @@ class _JdSection extends ConsumerWidget {
               for (final s in match.matchedSkills)
                 _BulletLine(
                   icon: Icons.check_circle_outlined,
-                  color: WrColors.teal,
+                  color: WrTokens.accentAquaText,
                   text: s.title,
                 ),
             ],
@@ -519,25 +529,22 @@ class _JdSection extends ConsumerWidget {
         ],
         if (match.gapThemes.isNotEmpty) ...[
           Text(
-            wrKeepCompounds(tr(
-              'Công việc này còn cần, bạn chưa hình thành',
-              'This job also needs, and you have not formed',
-            )),
+            wrKeepCompounds(
+              tr(
+                'Công việc này còn cần, bạn chưa hình thành',
+                'This job also needs, and you have not formed',
+              ),
+            ),
             style: TextStyle(
               fontSize: 14.5,
-              fontWeight: FontWeight.w700,
-              color: WrColors.navy,
+              fontWeight: FontWeight.w600,
+              color: WrTokens.textTitle,
             ),
           ),
           const SizedBox(height: 8),
           // Đã xếp theo bảng B.2 trong `matchSkillsToContext`, nên bốn dòng
           // hiện ra cũng là bốn khoảng trống liên quan nhất với cấp bậc của
           // người dùng.
-          //
-          // KHÔNG còn chấm tròn vàng: bản đối chiếu UX/UI 05/08 chỉ ra màu đó
-          // là `WrColors.amber`, token dành riêng cho nhãn Premium — dùng nó ở
-          // đây là nói với người dùng "khoảng trống này là hàng trả phí". Thay
-          // bằng pill navy mang đúng mức độ liên quan của bảng B.2.
           WrListCard(
             children: [
               for (final t in match.gapThemes.take(4))
@@ -561,10 +568,10 @@ class _JdSection extends ConsumerWidget {
                   'job description does not mention it: that part is usually taken '
                   'as read.',
             ),
-            key: Key('wr_skills_jd_auto_raised'),
+            key: const Key('wr_skills_jd_auto_raised'),
             style: TextStyle(
               fontSize: 13.5,
-              color: WrColors.muted,
+              color: WrTokens.textSecondary,
               height: 1.6,
             ),
           ),
@@ -583,9 +590,9 @@ class _JdSection extends ConsumerWidget {
                 'limited.',
           ),
           key: const Key('wr_skills_jd_note'),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13.5,
-            color: WrColors.muted,
+            color: WrTokens.textMuted,
             height: 1.6,
             fontStyle: FontStyle.italic,
           ),
@@ -627,27 +634,27 @@ class _BulletLine extends StatelessWidget {
           _RelevancePill(label: badge!),
           const SizedBox(width: 10),
         ] else if (icon != null) ...[
-          Icon(icon, size: 16, color: color ?? WrColors.navy),
+          Icon(icon, size: 16, color: color ?? WrTokens.accentNavy),
           const SizedBox(width: 10),
         ],
         Expanded(
           child: Text(
             wrKeepCompounds(text),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15.5,
               fontWeight: FontWeight.w600,
-              color: WrColors.navy,
+              color: WrTokens.textTitle,
               height: 1.5,
             ),
           ),
         ),
         if (onTap != null)
-          const Padding(
-            padding: EdgeInsets.only(left: 8, top: 4),
+          Padding(
+            padding: const EdgeInsets.only(left: 8, top: 4),
             child: Icon(
               Icons.arrow_forward_ios,
               size: 11,
-              color: WrColors.muted,
+              color: WrTokens.textMuted,
             ),
           ),
       ],
@@ -661,8 +668,7 @@ class _BulletLine extends StatelessWidget {
   }
 }
 
-/// Pill navy — đúng bảng pill mục 04 của Đặc tả UX/UI: nền màu gốc pha 8%,
-/// chữ đúng bằng [WrColors.navy], bo tròn hoàn toàn.
+/// Pill navy: nền `accentNavySoft`, chữ `accentNavy`, bo tròn hoàn toàn.
 class _RelevancePill extends StatelessWidget {
   const _RelevancePill({required this.label});
 
@@ -673,15 +679,15 @@ class _RelevancePill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(
-        color: WrColors.navy.withValues(alpha: 0.08),
+        color: WrTokens.accentNavySoft,
         borderRadius: BorderRadius.circular(100),
       ),
       child: WrParagraph(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11.5,
           fontWeight: FontWeight.w700,
-          color: WrColors.navy,
+          color: WrTokens.accentNavy,
           height: 1.35,
         ),
         textAlign: TextAlign.start,

@@ -371,7 +371,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Về Journey: thấy title đặc trưng, không thấy "Quay lại"
-        expect(find.text('Hành trình của bạn'), findsOneWidget);
+        expect(find.text('Hành trình'), findsOneWidget);
         expect(find.text('Quay lại'), findsNothing);
       },
     );

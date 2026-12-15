@@ -30,10 +30,11 @@ import '../../../core/logic/wr_self_check_questions.dart';
 import '../../../core/models/wr_content.dart';
 import '../../../core/models/wr_episode.dart';
 import '../../../core/models/wr_intelligence.dart';
-import '../../../core/theme/wr_colors.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/wr_ai_consent_sheet.dart';
 import '../../../core/widgets/wr_card.dart';
 import '../../../core/widgets/wr_detail_scaffold.dart';
+import '../../../core/widgets/wr_empty_card.dart';
 import '../../../core/widgets/wr_hero_header.dart';
 import '../../../core/widgets/wr_paragraph.dart';
 import '../ai_consent_providers.dart';
@@ -44,17 +45,15 @@ import 'wr_discover_screen.dart' show scriptPillarColor;
 bool _hasSurvey(ScaSelfCheckResponse? latest) =>
     (latest?.answers.length ?? 0) >= 15;
 
-/// Màu ba mức của tài liệu §3. Mỗi màu đạt 4.5:1 trên nền giấy; vàng cũ
-/// #B8862F chỉ 3.11:1 nên đã đổi thành #94681A.
-const Color kCondUpColor = Color(0xFF0E7A76);
-const Color kCondMidColor = Color(0xFF94681A);
-const Color kCondDownColor = Color(0xFFC6402F);
+Color get kCondUpColor => WrTokens.accentAquaText;
+Color get kCondMidColor => WrTokens.amber;
+Color get kCondDownColor => WrTokens.accentCoral;
 
 Color condColor(CondLevel? level) => switch (level) {
   CondLevel.up => kCondUpColor,
   CondLevel.mid => kCondMidColor,
   CondLevel.down => kCondDownColor,
-  null => WrColors.text3,
+  null => WrTokens.textMuted,
 };
 
 String _surveyPath([SelfCheckPillar? p]) =>
@@ -101,6 +100,7 @@ class WrExperienceInterpretScreen extends ConsumerWidget {
           final n = tally.appearance[p] ?? 0;
           return WrDetailScaffold(
             art: WrHeroArt.understand,
+            backLabel: tr('Từ những lần bạn nhìn lại', 'From your look-backs'),
             eyebrow: p.displayName,
             title: tr(
               '$n trong $reflectionTotal lần nhìn lại',
@@ -117,6 +117,7 @@ class WrExperienceInterpretScreen extends ConsumerWidget {
         }
         return WrDetailScaffold(
           art: WrHeroArt.understand,
+          backLabel: readingTitle,
           eyebrow: readingTitle,
           title: tr('Từ những lần bạn nhìn lại', 'From your look-backs'),
           children: [
@@ -133,6 +134,10 @@ class WrExperienceInterpretScreen extends ConsumerWidget {
         if (p != null && hasSurvey && latestCheck != null) {
           return WrDetailScaffold(
             art: WrHeroArt.understand,
+            backLabel: tr(
+              'Từ điều kiện quanh bạn',
+              'From the conditions around you',
+            ),
             eyebrow: p.displayName,
             title: pillarCondLabel(latestCheck.answers, p).text,
             children: [
@@ -142,6 +147,7 @@ class WrExperienceInterpretScreen extends ConsumerWidget {
         }
         return WrDetailScaffold(
           art: WrHeroArt.understand,
+          backLabel: readingTitle,
           eyebrow: readingTitle,
           title: tr('Từ điều kiện quanh bạn', 'From the conditions around you'),
           children: [
@@ -151,6 +157,7 @@ class WrExperienceInterpretScreen extends ConsumerWidget {
       case 3:
         return WrDetailScaffold(
           art: WrHeroArt.understand,
+          backLabel: readingTitle,
           eyebrow: readingTitle,
           title: tr('Tổng quan', 'Overview'),
           children: [
@@ -202,9 +209,24 @@ class WrExperienceInterpretScreen extends ConsumerWidget {
 
     return WrDetailScaffold(
       art: WrHeroArt.understand,
+      backLabel: tr('Hiểu mình', 'Understand'),
       eyebrow: tr('Hiểu mình', 'Understand'),
       title: readingTitle,
       children: [
+        if (reflectionTotal < kExperienceMinReflections && !hasSurvey) ...[
+          WrEmptyCard(
+            eyebrow: tr('Còn ít dữ liệu', 'Thin data'),
+            body: tr(
+              'Hệ thống chưa đủ dữ liệu để đưa ra điều nhận ra chờ bạn xác '
+                  'nhận. Sau vài lần nhìn lại hoặc hoàn thành khảo sát điều '
+                  'kiện, các phần đọc bên dưới sẽ mở ra.',
+              'Not enough data yet for hypotheses waiting for confirmation. '
+                  'After a few look-backs or completing the conditions survey, '
+                  'the readings below will open up.',
+            ),
+          ),
+          const SizedBox(height: 18),
+        ],
         WrParagraph(
           tr(
             'Hai phần đầu đọc từ hai nguồn khác nhau. Phần thứ nhất lấy từ '
@@ -217,9 +239,9 @@ class WrExperienceInterpretScreen extends ConsumerWidget {
                 'is about how the work around you is organised.',
           ),
           textAlign: TextAlign.start,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14.5,
-            color: WrColors.muted,
+            color: WrTokens.textSecondary,
             height: 1.65,
           ),
         ),
@@ -325,91 +347,80 @@ class _MenuCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 11),
-      child: Material(
-        color: WrColors.white,
-        borderRadius: BorderRadius.circular(18),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: WrColors.line),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-            child: Opacity(
-              opacity: ready ? 1.0 : 0.6,
-              child: Column(
+      child: WrCard(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+        onTap: onTap,
+        child: Opacity(
+          opacity: ready ? 1.0 : 0.6,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              wrKeepCompounds(title),
-                              style: const TextStyle(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w700,
-                                color: WrColors.navy,
-                                height: 1.35,
-                              ),
-                            ),
-                            const SizedBox(height: 5),
-                            Text(
-                              wrKeepCompounds(subtitle),
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: WrColors.muted,
-                                height: 1.55,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      if (isNew) ...[
-                        const _Pill(
-                          text: null,
-                          fg: WrColors.pillCoralText,
-                          bg: Color(0x1FFF6859),
-                        ),
-                        const SizedBox(width: 6),
-                      ],
-                      if (locked)
-                        const _Pill(
-                          text: 'Premium',
-                          fg: WrColors.navy,
-                          bg: Color(0x14093774),
-                        )
-                      else
-                        const Text(
-                          '›',
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          wrKeepCompounds(title),
                           style: TextStyle(
-                            fontSize: 17,
-                            color: WrColors.muted,
-                            height: 1.0,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                            color: WrTokens.textTitle,
+                            height: 1.35,
                           ),
                         ),
-                    ],
+                        const SizedBox(height: 5),
+                        Text(
+                          wrKeepCompounds(subtitle),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: WrTokens.textSecondary,
+                            height: 1.55,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  if (!ready && notReadyLabel != null) ...[
-                    const SizedBox(height: 9),
+                  const SizedBox(width: 10),
+                  if (isNew) ...[
+                    _Pill(
+                      text: null,
+                      fg: WrTokens.accentCoral,
+                      bg: WrTokens.accentCoralSoft,
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  if (locked)
+                    _Pill(
+                      text: 'Premium',
+                      fg: WrTokens.accentNavy,
+                      bg: WrTokens.accentNavySoft,
+                    )
+                  else
                     Text(
-                      wrKeepCompounds(notReadyLabel!),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: WrColors.teal,
+                      '›',
+                      style: TextStyle(
+                        fontSize: 17,
+                        color: WrTokens.textMuted,
+                        height: 1.0,
                       ),
                     ),
-                  ],
                 ],
               ),
-            ),
+              if (!ready && notReadyLabel != null) ...[
+                const SizedBox(height: 9),
+                Text(
+                  wrKeepCompounds(notReadyLabel!),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: WrTokens.accentAquaText,
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       ),
@@ -445,13 +456,17 @@ class _Pill extends StatelessWidget {
   }
 }
 
-const _lead = TextStyle(
+TextStyle get _lead => TextStyle(
   fontSize: 16,
   fontWeight: FontWeight.w600,
-  color: WrColors.navy,
+  color: WrTokens.textTitle,
   height: 1.55,
 );
-const _para = TextStyle(fontSize: 14.5, color: WrColors.muted, height: 1.65);
+TextStyle get _para => TextStyle(
+  fontSize: 14.5,
+  color: WrTokens.textSecondary,
+  height: 1.65,
+);
 
 /// Một hàng trụ: chấm màu + tên ngắn + phần bên phải.
 Widget _pillarRow(SelfCheckPillar p, Widget trailing) => Row(
@@ -468,10 +483,10 @@ Widget _pillarRow(SelfCheckPillar p, Widget trailing) => Row(
     Expanded(
       child: Text(
         wrKeepCompounds(p.displayName),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 13.5,
           fontWeight: FontWeight.w600,
-          color: WrColors.navy,
+          color: WrTokens.textTitle,
         ),
       ),
     ),
@@ -485,7 +500,11 @@ Widget _pillarRow(SelfCheckPillar p, Widget trailing) => Row(
 SelfCheckPillar? _dominant(PillarTally tally) =>
     scriptDominantPillar(tally.appearance);
 
-const _tiny = TextStyle(fontSize: 12.5, color: WrColors.text3, height: 1.55);
+TextStyle get _tiny => TextStyle(
+  fontSize: 12.5,
+  color: WrTokens.textMuted,
+  height: 1.55,
+);
 
 Widget _eyebrow(String text, Color color) => Text(
   wrKeepCompounds(text),
@@ -502,12 +521,17 @@ Widget _ghostButton(Key key, String label, VoidCallback onPressed) =>
       key: key,
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
-        foregroundColor: WrColors.navy,
+        backgroundColor: WrTokens.bgSubtle,
+        foregroundColor: WrTokens.textPrimary,
         minimumSize: const Size.fromHeight(44),
-        side: const BorderSide(color: WrColors.line),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        side: BorderSide(color: WrTokens.borderControl),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
-      child: Text(wrKeepCompounds(label), textAlign: TextAlign.center),
+      child: Text(
+        wrKeepCompounds(label),
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
     );
 
 Widget _primaryButton(Key key, String label, VoidCallback onPressed) =>
@@ -515,13 +539,19 @@ Widget _primaryButton(Key key, String label, VoidCallback onPressed) =>
       key: key,
       onPressed: onPressed,
       style: ElevatedButton.styleFrom(
-        backgroundColor: WrColors.coral,
-        foregroundColor: WrColors.navy,
+        backgroundColor: WrTokens.ctaBg,
+        foregroundColor: WrTokens.ctaFg,
         elevation: 0,
         minimumSize: const Size.fromHeight(44),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: WrTokens.accentCoralMotif),
+        ),
       ),
-      child: Text(wrKeepCompounds(label)),
+      child: Text(
+        wrKeepCompounds(label),
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
     );
 
 // ---------------------------------------------------------------------------
@@ -614,7 +644,7 @@ class _ExpByReflectView extends StatelessWidget {
           ),
         if (total > 0) ...[
           const SizedBox(height: 22),
-          _eyebrow(tr('BA NHÓM TRẢI NGHIỆM', 'THREE GROUPS'), WrColors.text3),
+          _eyebrow(tr('BA NHÓM TRẢI NGHIỆM', 'THREE GROUPS'), WrTokens.textMuted),
           const SizedBox(height: 10),
           WrCardMinimal(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
@@ -622,7 +652,7 @@ class _ExpByReflectView extends StatelessWidget {
               children: [
                 for (final p in SelfCheckPillar.values) ...[
                   if (p != SelfCheckPillar.s)
-                    const Divider(height: 1, color: WrColors.lineSoft),
+                    Divider(height: 1, color: WrTokens.divider),
                   InkWell(
                     key: Key('wr_exp_reflect_row_${p.name}'),
                     onTap: () => context.push(
@@ -640,18 +670,18 @@ class _ExpByReflectView extends StatelessWidget {
                               children: [
                                 Text(
                                   wrKeepCompounds('${counts[p] ?? 0} / $total'),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
-                                    color: WrColors.navy,
+                                    color: WrTokens.textTitle,
                                   ),
                                 ),
                                 const SizedBox(width: 7),
-                                const Text(
+                                Text(
                                   '›',
                                   style: TextStyle(
                                     fontSize: 15,
-                                    color: WrColors.text3,
+                                    color: WrTokens.textMuted,
                                     height: 1.0,
                                   ),
                                 ),
@@ -664,9 +694,9 @@ class _ExpByReflectView extends StatelessWidget {
                             child: LinearProgressIndicator(
                               value: (counts[p] ?? 0) / total,
                               minHeight: 6,
-                              backgroundColor: WrColors.lineSoft,
-                              valueColor: const AlwaysStoppedAnimation<Color>(
-                                WrColors.navy,
+                              backgroundColor: WrTokens.bgSubtle,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                WrTokens.accentNavy,
                               ),
                             ),
                           ),
@@ -720,7 +750,7 @@ class _DifficultyBlock extends ConsumerWidget {
         const SizedBox(height: 22),
         _eyebrow(
           tr('BẠN ĐANG KHÓ Ở CHỖ NÀO', 'WHERE IT IS HARD FOR YOU'),
-          WrColors.pillTealText,
+          WrTokens.accentAquaText,
         ),
         const SizedBox(height: 8),
         WrParagraph(reading.shape, textAlign: TextAlign.start, style: _para),
@@ -734,10 +764,10 @@ class _DifficultyBlock extends ConsumerWidget {
 
 /// Một dòng người dùng tự viết: nguyên văn, kèm ngày.
 class _Quote extends StatelessWidget {
-  const _Quote({required this.line, this.accent = WrColors.teal});
+  const _Quote({required this.line, this.accent});
 
   final WrittenLine line;
-  final Color accent;
+  final Color? accent;
 
   @override
   Widget build(BuildContext context) {
@@ -745,7 +775,9 @@ class _Quote extends StatelessWidget {
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.only(left: 12, top: 2, bottom: 2),
       decoration: BoxDecoration(
-        border: Border(left: BorderSide(color: accent, width: 2)),
+        border: Border(
+          left: BorderSide(color: accent ?? WrTokens.accentAqua, width: 2),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -754,10 +786,10 @@ class _Quote extends StatelessWidget {
           // căn đều hay chèn dấu nối.
           Text(
             '“${line.text}”',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13.5,
               fontStyle: FontStyle.italic,
-              color: WrColors.navy,
+              color: WrTokens.textTitle,
               height: 1.6,
             ),
           ),
@@ -897,7 +929,7 @@ class _ExpPillarReflectView extends ConsumerWidget {
           const SizedBox(height: 24),
           _eyebrow(
             tr('NHỮNG CHUYỆN ĐANG QUAY LẠI', 'WHAT KEEPS COMING BACK'),
-            WrColors.text3,
+            WrTokens.textMuted,
           ),
           for (final st in stories)
             Padding(
@@ -914,10 +946,10 @@ class _ExpPillarReflectView extends ConsumerWidget {
                         Expanded(
                           child: Text(
                             wrKeepCompounds(st.title),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
-                              color: WrColors.navy,
+                              color: WrTokens.textTitle,
                               height: 1.4,
                             ),
                           ),
@@ -948,7 +980,7 @@ class _ExpPillarReflectView extends ConsumerWidget {
                       ),
                     ] else ...[
                       for (final l in st.lines)
-                        _Quote(line: l, accent: WrColors.lineSoft),
+                        _Quote(line: l, accent: WrTokens.divider),
                       if (st.markOnly > 0) ...[
                         const SizedBox(height: 9),
                         Text(
@@ -976,7 +1008,7 @@ class _ExpPillarReflectView extends ConsumerWidget {
             children: [
               _eyebrow(
                 tr('BƯỚC TIẾP THEO', 'NEXT STEP'),
-                WrColors.pillTealText,
+                WrTokens.accentAquaText,
               ),
               const SizedBox(height: 7),
               WrParagraph(
@@ -1114,7 +1146,7 @@ class _ExpBySurveyView extends StatelessWidget {
             children: [
               for (final p in SelfCheckPillar.values) ...[
                 if (p != SelfCheckPillar.s)
-                  const Divider(height: 1, color: WrColors.lineSoft),
+                  Divider(height: 1, color: WrTokens.divider),
                 _SurveyPillarRow(pillar: p, answers: latest.answers),
               ],
             ],
@@ -1174,9 +1206,9 @@ class _SurveyPillarRow extends StatelessWidget {
           children: [
             _pillarRow(
               pillar,
-              const Text(
+              Text(
                 '›',
-                style: TextStyle(fontSize: 15, color: WrColors.text3),
+                style: TextStyle(fontSize: 15, color: WrTokens.textMuted),
               ),
             ),
             const SizedBox(height: 6),
@@ -1234,7 +1266,7 @@ class _ExpPillarSurveyView extends StatelessWidget {
                 children: [
                   for (var i = 0; i < items.length; i++) ...[
                     if (i > 0)
-                      const Divider(height: 1, color: WrColors.lineSoft),
+                      Divider(height: 1, color: WrTokens.divider),
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 11),
                       child: Row(
@@ -1252,10 +1284,10 @@ class _ExpPillarSurveyView extends StatelessWidget {
                           Expanded(
                             child: Text(
                               wrKeepCompounds(items[i]),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13.5,
                                 height: 1.5,
-                                color: WrColors.navy,
+                                color: WrTokens.textTitle,
                               ),
                             ),
                           ),
@@ -1469,7 +1501,7 @@ class _ExpSynthesisViewState extends ConsumerState<_ExpSynthesisView> {
             children: [
               _eyebrow(
                 tr('ĐÃ ĐỔI RA SAO', 'HOW IT HAS CHANGED'),
-                WrColors.pillTealText,
+                WrTokens.accentAquaText,
               ),
               const SizedBox(height: 7),
               WrParagraph(
@@ -1512,25 +1544,25 @@ class _StartHereCard extends StatelessWidget {
       key: const Key('wr_exp_overview_start'),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0x1215B5B0),
+        color: WrTokens.accentAquaSoft,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0x4D15B5B0)),
+        border: Border.all(color: WrTokens.accentAqua),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _eyebrow(
             tr('CHỖ ĐÁNG BẮT ĐẦU TRƯỚC', 'WHERE TO START'),
-            WrColors.pillTealText,
+            WrTokens.accentAquaText,
           ),
           const SizedBox(height: 7),
           Text(
             wrKeepCompounds(p.displayName),
             key: const Key('wr_exp_overview_start_pillar'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14.5,
               fontWeight: FontWeight.w700,
-              color: WrColors.navy,
+              color: WrTokens.textTitle,
               height: 1.45,
             ),
           ),
@@ -1562,8 +1594,8 @@ class _FeedbackAsk extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.only(top: 16),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: WrColors.lineSoft)),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: WrTokens.divider)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1623,7 +1655,7 @@ class _FeedbackDone extends StatelessWidget {
         children: [
           _eyebrow(
             tr('ĐÃ GHI NHẬN', 'NOTED'),
-            match ? WrColors.pillTealText : WrColors.pillCoralText,
+            match ? WrTokens.accentAquaText : WrTokens.accentCoral,
           ),
           const SizedBox(height: 6),
           WrParagraph(
@@ -1792,9 +1824,9 @@ class _SynthesisLocked extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.auto_awesome,
-                    color: WrColors.coral,
+                    color: WrTokens.accentCoralMotif,
                     size: 16,
                   ),
                   const SizedBox(width: 6),
@@ -1804,15 +1836,15 @@ class _SynthesisLocked extends StatelessWidget {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: WrColors.coral,
+                      color: WrTokens.ctaBg,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Text(
+                    child: Text(
                       'Premium',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: WrColors.navy,
+                        color: WrTokens.ctaFg,
                       ),
                     ),
                   ),
@@ -1823,10 +1855,10 @@ class _SynthesisLocked extends StatelessWidget {
                 wrKeepCompounds(
                   tr('Mở khoá phần tổng quan', 'Unlock the overview'),
                 ),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
-                  color: WrColors.cream,
+                  color: WrTokens.onDark,
                 ),
               ),
               const SizedBox(height: 7),
@@ -1843,7 +1875,7 @@ class _SynthesisLocked extends StatelessWidget {
                 ),
                 style: TextStyle(
                   fontSize: 13.5,
-                  color: WrColors.cream.withValues(alpha: 0.72),
+                  color: WrTokens.onDark.withValues(alpha: 0.78),
                   height: 1.6,
                 ),
               ),

@@ -17,15 +17,16 @@ import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_career_memory_rules.dart';
 import '../../../core/logic/wr_flow_error.dart';
 import '../../../core/models/wr_content.dart';
-import '../../../core/theme/wr_colors.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/theme/wr_text.dart';
 import '../../../core/widgets/eyebrow.dart';
+import '../../../core/widgets/wr_app_background.dart';
 import '../../../core/widgets/wr_back_circle.dart';
 import '../../../core/widgets/wr_hero_header.dart';
+import '../../../core/widgets/wr_paragraph.dart';
 import '../../../core/widgets/wr_voice_field.dart';
 import '../growth_providers.dart';
 import '../wr_providers.dart';
-import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
 
 /// Tình huống "Tôi vừa học được một điều nhỏ nhưng hữu ích".
 const String kLearningSituationCode = 'P-08';
@@ -107,9 +108,11 @@ class _WrLearningCaptureScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: WrColors.pageBg,
-      body: _saved ? _savedView() : _writeView(),
+    return WrAppBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: _saved ? _savedView() : _writeView(),
+      ),
     );
   }
 
@@ -160,24 +163,27 @@ class _WrLearningCaptureScreenState
                         'Bạn vừa học được điều hữu ích',
                         'You just learned something useful',
                       )),
-                      style: const TextStyle(
-                        fontSize: 21,
-                        fontWeight: FontWeight.w700,
-                        color: WrColors.navy,
-                        height: 1.45,
+                      style: TextStyle(
+                        fontFamily: 'Lora',
+                        fontSize: 22,
+                        fontWeight: FontWeight.w600,
+                        color: WrTokens.textTitle,
+                        height: 1.35,
                       ),
                     ),
                     const SizedBox(height: 7),
                     Text(
-                      wrKeepCompounds((story != null && story.isNotEmpty)
-                          ? story
-                          : tr(
-                              'Không cần điều gì lớn lao. Chỉ cần một điều giúp '
-                                  'bạn làm việc khác đi một chút.',
-                              'It does not need to be big. Just one thing that '
-                                  'helps you work a little differently.',
-                            )),
-                      style: _muted,
+                      wrKeepCompounds(
+                        (story != null && story.isNotEmpty)
+                            ? story
+                            : tr(
+                                'Không cần điều gì lớn lao. Chỉ cần một điều giúp '
+                                    'bạn làm việc khác đi một chút.',
+                                'It does not need to be big. Just one thing that '
+                                    'helps you work a little differently.',
+                              ),
+                      ),
+                      style: _mutedStyle(),
                     ),
                     const SizedBox(height: 22),
                     Container(
@@ -186,8 +192,10 @@ class _WrLearningCaptureScreenState
                         vertical: 16,
                       ),
                       decoration: BoxDecoration(
-                        color: WrColors.navy.withValues(alpha: 0.04),
+                        color: WrTokens.bgCard,
                         borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: WrTokens.borderControl),
+                        boxShadow: WrTokens.shadowCard,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -200,17 +208,19 @@ class _WrLearningCaptureScreenState
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            wrKeepCompounds((practice != null && practice.isNotEmpty)
-                                ? practice
-                                : tr(
-                                    'Viết lại điều mình vừa học, bằng chính lời '
-                                        'của mình.',
-                                    'Write down what you just learned, in your '
-                                        'own words.',
-                                  )),
+                            wrKeepCompounds(
+                              (practice != null && practice.isNotEmpty)
+                                  ? practice
+                                  : tr(
+                                      'Viết lại điều mình vừa học, bằng chính lời '
+                                          'của mình.',
+                                      'Write down what you just learned, in your '
+                                          'own words.',
+                                    ),
+                            ),
                             style: WrText.serifQuote(
                               fontSize: 16,
-                              color: WrColors.navy,
+                              color: WrTokens.textTitle,
                             ),
                           ),
                           const SizedBox(height: 10),
@@ -233,23 +243,25 @@ class _WrLearningCaptureScreenState
                     ),
                     const SizedBox(height: 13),
                     Text(
-                      wrKeepCompounds((aha != null && aha.isNotEmpty)
-                          ? aha
-                          : tr(
-                              'Phần lớn sự tiến bộ đến từ những điều nhỏ được '
-                                  'nhận ra và giữ lại.',
-                              'Most progress comes from small things that get '
-                                  'noticed and kept.',
-                            )),
-                      style: _muted,
+                      wrKeepCompounds(
+                        (aha != null && aha.isNotEmpty)
+                            ? aha
+                            : tr(
+                                'Phần lớn sự tiến bộ đến từ những điều nhỏ được '
+                                    'nhận ra và giữ lại.',
+                                'Most progress comes from small things that get '
+                                    'noticed and kept.',
+                              ),
+                      ),
+                      style: _mutedStyle(),
                     ),
                     if (_error != null) ...[
                       const SizedBox(height: 14),
                       Text(
                         wrKeepCompounds(_error!),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14.5,
-                          color: WrColors.coral,
+                          color: WrTokens.destructive,
                         ),
                       ),
                     ],
@@ -262,20 +274,29 @@ class _WrLearningCaptureScreenState
                   key: const Key('wr_learning_save'),
                   onPressed: hasText && !_busy ? _save : null,
                   style: FilledButton.styleFrom(
-                    backgroundColor: WrColors.coral,
-                    foregroundColor: WrColors.navy,
-                    disabledBackgroundColor: WrColors.line,
-                    disabledForegroundColor: WrColors.text3,
-                    minimumSize: const Size.fromHeight(50),
+                    backgroundColor: WrTokens.ctaBg,
+                    foregroundColor: WrTokens.ctaFg,
+                    disabledBackgroundColor: WrTokens.ctaBg.withValues(
+                      alpha: 0.4,
+                    ),
+                    disabledForegroundColor: WrTokens.ctaFg.withValues(
+                      alpha: 0.55,
+                    ),
+                    minimumSize: const Size.fromHeight(48),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
+                      side: BorderSide(
+                        color: hasText && !_busy
+                            ? WrTokens.accentCoralMotif
+                            : WrTokens.accentCoralMotif.withValues(alpha: 0.4),
+                      ),
                     ),
                   ),
                   child: Text(
                     wrKeepCompounds(tr('Lưu bài học', 'Save the lesson')),
                     style: const TextStyle(
                       fontSize: 15,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -310,29 +331,30 @@ class _WrLearningCaptureScreenState
                       width: 60,
                       height: 60,
                       decoration: BoxDecoration(
-                        color: WrColors.teal.withValues(alpha: 0.12),
+                        color: WrTokens.accentAquaSoft,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.check_rounded,
                         size: 28,
-                        color: WrColors.teal,
+                        color: WrTokens.accentAquaText,
                       ),
                     ),
                     const SizedBox(height: 18),
                     WrEyebrow(
                       tr('ĐÃ GIỮ LẠI MỘT BÀI HỌC', 'A LESSON WAS KEPT'),
-                      color: WrColors.pillTealText,
+                      color: WrTokens.accentAquaText,
                       center: true,
                     ),
                     const SizedBox(height: 8),
                     Text(
                       wrKeepCompounds(_controller.text.trim()),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
+                        fontFamily: 'Lora',
                         fontSize: 21,
                         fontWeight: FontWeight.w500,
-                        color: WrColors.navy,
+                        color: WrTokens.textTitle,
                         height: 1.45,
                       ),
                     ),
@@ -345,11 +367,9 @@ class _WrLearningCaptureScreenState
                         vertical: 14,
                       ),
                       decoration: BoxDecoration(
-                        color: WrColors.coral.withValues(alpha: 0.055),
+                        color: WrTokens.accentCoralSoft,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: WrColors.coral.withValues(alpha: 0.18),
-                        ),
+                        border: Border.all(color: WrTokens.borderControl),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -359,32 +379,36 @@ class _WrLearningCaptureScreenState
                               'DẤU ẤN HÀNH TRÌNH · CỘT MỐC',
                               'JOURNEY MARKS · MILESTONE',
                             ),
-                            color: WrColors.pillCoralText,
+                            color: WrTokens.accentCoral,
                           ),
                           const SizedBox(height: 5),
                           Text(
-                            wrKeepCompounds(tr(
-                              'Bạn vừa học được điều hữu ích',
-                              'You just learned something useful',
-                            )),
-                            style: const TextStyle(
+                            wrKeepCompounds(
+                              tr(
+                                'Bạn vừa học được điều hữu ích',
+                                'You just learned something useful',
+                              ),
+                            ),
+                            style: TextStyle(
                               fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: WrColors.navy,
+                              fontWeight: FontWeight.w600,
+                              color: WrTokens.textTitle,
                             ),
                           ),
                           const SizedBox(height: 5),
                           Text(
-                            wrKeepCompounds(// Phần "Những gì bạn đã học" đã bỏ (họp khách
-                            // 08/10); cột mốc này nằm trên dòng Hành trình.
-                            tr(
-                              'Được ghi nhận hôm nay · sẽ xuất hiện trong Hành '
-                                  'trình',
-                              'Recorded today · will appear in your Journey',
-                            )),
-                            style: const TextStyle(
+                            wrKeepCompounds(
+                              // Phần "Những gì bạn đã học" đã bỏ (họp khách
+                              // 08/10); cột mốc này nằm trên dòng Hành trình.
+                              tr(
+                                'Được ghi nhận hôm nay · sẽ xuất hiện trong Hành '
+                                    'trình',
+                                'Recorded today · will appear in your Journey',
+                              ),
+                            ),
+                            style: TextStyle(
                               fontSize: 12.5,
-                              color: WrColors.text3,
+                              color: WrTokens.textMuted,
                             ),
                           ),
                         ],
@@ -397,18 +421,21 @@ class _WrLearningCaptureScreenState
                         key: const Key('wr_learning_done'),
                         onPressed: _back,
                         style: FilledButton.styleFrom(
-                          backgroundColor: WrColors.navy,
-                          foregroundColor: WrColors.cream,
-                          minimumSize: const Size.fromHeight(50),
+                          backgroundColor: WrTokens.ctaBg,
+                          foregroundColor: WrTokens.ctaFg,
+                          minimumSize: const Size.fromHeight(48),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
+                            side: BorderSide(color: WrTokens.accentCoralMotif),
                           ),
                         ),
                         child: Text(
-                          wrKeepCompounds(tr('Quay lại Phát triển', 'Back to Grow')),
+                          wrKeepCompounds(
+                            tr('Quay lại Phát triển', 'Back to Grow'),
+                          ),
                           style: const TextStyle(
                             fontSize: 15,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
@@ -424,5 +451,5 @@ class _WrLearningCaptureScreenState
   }
 }
 
-/// `.muted` (12.5px) +1.5.
-const _muted = TextStyle(fontSize: 14, color: WrColors.text2, height: 1.6);
+TextStyle _mutedStyle() =>
+    TextStyle(fontSize: 14, color: WrTokens.textSecondary, height: 1.6);

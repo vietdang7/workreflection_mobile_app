@@ -21,8 +21,10 @@ import 'package:workreflection_mobile/core/models/wr_content.dart';
 import 'package:workreflection_mobile/core/models/wr_episode.dart';
 import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
 import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
+import 'package:workreflection_mobile/core/theme/wr_tokens.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_chapter_read_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_experience_interpret_screen.dart';
+import 'package:workreflection_mobile/features/wr/presentation/wr_pattern_detail_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_patterns_screen.dart';
 import 'package:workreflection_mobile/features/wr/ai_consent_providers.dart';
 import 'package:workreflection_mobile/features/wr/wr_providers.dart';
@@ -207,6 +209,12 @@ class _Harness {
         GoRoute(
           path: '/wr/patterns',
           builder: (_, __) => const WrPatternsScreen(),
+        ),
+        GoRoute(
+          path: '/wr/pattern/:code',
+          builder: (_, s) => WrPatternDetailScreen(
+            situationCode: s.pathParameters['code'] ?? '',
+          ),
         ),
         GoRoute(
           path: '/wr/paywall',
@@ -551,7 +559,7 @@ void main() {
             .widget<Text>(find.byKey(const Key('wr_exp_survey_label_s')))
             .style
             ?.color,
-        const Color(0xFF94681A),
+        WrTokens.amber,
       );
       expect(_textOf(tester, 'wr_exp_survey_label_a'), '3 điều đang cản trở');
       expect(
@@ -922,10 +930,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.textContaining('trong 30 lần nhìn lại gần đây'),
+        find.text('Điều đang quay lại trong 30 ngày qua.'),
         findsOneWidget,
       );
-      expect(find.text('3 lần'), findsOneWidget);
+      expect(find.textContaining('3 lần trong 30 ngày'), findsOneWidget);
       await tester.tap(find.text('Không dám nói'));
       await tester.pumpAndSettle();
 

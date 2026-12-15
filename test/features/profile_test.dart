@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
 import 'package:workreflection_mobile/core/data/wr_repository.dart';
-import 'package:workreflection_mobile/core/theme/wr_colors.dart';
+import 'package:workreflection_mobile/core/theme/wr_theme_mode.dart';
+import 'package:workreflection_mobile/core/theme/wr_tokens.dart';
 import 'package:workreflection_mobile/core/models/insight.dart';
 import 'package:workreflection_mobile/core/models/mobile_profile.dart';
 import 'package:workreflection_mobile/core/models/timeline_event.dart';
@@ -532,8 +534,8 @@ void main() {
           .where((c) {
             final d = c.decoration;
             return d is BoxDecoration &&
-                d.color == WrColors.white &&
-                d.border == Border.all(color: WrColors.line);
+                d.color == WrTokens.bgCard &&
+                d.border == Border.all(color: WrTokens.borderControl);
           });
       expect(
         cards,
@@ -749,7 +751,7 @@ void main() {
             )
             .first,
       );
-      expect((card.decoration as BoxDecoration).color, WrColors.coral);
+      expect((card.decoration as BoxDecoration).color, WrTokens.ctaBg);
     });
 
     // Bản nộp kho ứng dụng dựng với `--dart-define=HIDE_WEB_PURCHASE_LINK=true`
@@ -1006,6 +1008,40 @@ void main() {
         find.byKey(const Key('profile_change_password_btn')),
         findsOneWidget,
       );
+    });
+  });
+
+  group('ProfileScreen — chế độ Sáng / Tối / Theo máy', () {
+    testWidgets('chạm Sáng / Tối / Theo máy cập nhật appThemeModeProvider', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final repo = FakeWrRepository();
+      repo.seedProfile(_profile());
+
+      await _pumpLarge(tester, _wrap(const ProfileScreen(), repo));
+
+      final lightBtn = find.byKey(const Key('profile_theme_light'));
+      final darkBtn = find.byKey(const Key('profile_theme_dark'));
+      final systemBtn = find.byKey(const Key('profile_theme_system'));
+      expect(lightBtn, findsOneWidget);
+      expect(darkBtn, findsOneWidget);
+      expect(systemBtn, findsOneWidget);
+
+      await tester.tap(darkBtn);
+      await tester.pumpAndSettle();
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ProfileScreen)),
+      );
+      expect(container.read(appThemeModeProvider), ThemeMode.dark);
+
+      await tester.tap(lightBtn);
+      await tester.pumpAndSettle();
+      expect(container.read(appThemeModeProvider), ThemeMode.light);
+
+      await tester.tap(systemBtn);
+      await tester.pumpAndSettle();
+      expect(container.read(appThemeModeProvider), ThemeMode.system);
     });
   });
 }

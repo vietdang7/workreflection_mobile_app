@@ -325,16 +325,16 @@ void main() {
 
     expect(find.byType(WrHomeScreen), findsOneWidget);
 
-    // ── 3. Check-in mở luồng phản tư ─────────────────────────────────────
+    // ── 3. Check-in rồi vào Chiêm nghiệm sâu ─────────────────────────────
     await tester.tap(find.byKey(const Key('wr_home_checkin_tired')));
     await tester.pumpAndSettle();
-    // v2.0 §9.1: check-in dẫn THẲNG vào bước chọn tình huống, không qua màn
-    // khoảnh khắc nào.
-    expect(find.byType(WrStepScreen), findsOneWidget);
-    expect(find.byType(WrMomentScreen), findsNothing);
-    // Check-in ngày ghi ngay, Episode thì chưa — chưa chọn gì thì chưa có phiên.
+    // Check-in ngày ghi ngay, Episode thì chưa — chưa bấm Chiêm nghiệm sâu thì chưa có phiên.
     expect(stage.wr.upsertCheckinCalls, hasLength(1));
     expect(stage.episodes.episodes, isEmpty);
+    await tester.tap(find.byKey(const Key('wr_home_deep_reflect')));
+    await tester.pumpAndSettle();
+    expect(find.byType(WrStepScreen), findsOneWidget);
+    expect(find.byType(WrMomentScreen), findsNothing);
 
     // ── 4. Chọn tình huống → chi tiết → màn Ý nghĩa ──────────────────────
     await _walkToMeaning(tester, detail: 'điều tôi viết thêm');
@@ -398,46 +398,28 @@ void main() {
     stage.router.go('/wr/discover');
     await tester.pumpAndSettle();
     expect(find.byType(WrDiscoverScreen), findsOneWidget);
-    // Một lần chọn tình huống: đã ghi nhận nhưng chưa điều nào lặp tới ngưỡng.
-    expect(
-      find.byKey(const Key('wr_discover_patterns_below_threshold')),
-      findsOneWidget,
-    );
-    // Hai thẻ còn lại của tab theo script `screenUnderstand`: "Trải nghiệm của
-    // bạn" (lối vào màn Diễn giải) và lời mời "Khảo sát điều kiện làm việc".
-    // Chưa làm khảo sát nên lời mời là "Bắt đầu khảo sát".
-    expect(
-      find.byKey(const Key('wr_discover_experience_read')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const Key('wr_discover_self_check_invite')),
-      findsOneWidget,
-    );
-    expect(find.text('Bắt đầu khảo sát →'), findsOneWidget);
+    // Một lần chọn tình huống: đủ 3 ô điều hướng + thẻ mời khảo sát điều kiện.
+    expect(find.text('1 · Điểm lặp lại'), findsOneWidget);
+    expect(find.text('2 · Điều nhận ra'), findsOneWidget);
+    expect(find.text('3 · Góc nhìn tổng thể'), findsOneWidget);
+    expect(find.text('Bắt đầu ngay'), findsOneWidget);
 
     stage.router.go('/wr/journey');
     await tester.pumpAndSettle();
     expect(find.byType(WrJourneyScreen), findsOneWidget);
-    // Script `screenGrow`: phần xem trước không khoá theo tuần — mốc vừa tạo
-    // (dù nằm ở tuần cũ vì fake repo khép Episode ngày 27/07/2026) vẫn mở ra
-    // được. Con số tổng vẫn nói ra.
+    // Phần xem trước không khoá theo tuần; ô Ký ức nghề nghiệp hiện đúng 1 mục.
     expect(
       find.byKey(const Key('wr_journey_memory_lock'), skipOffstage: false),
       findsNothing,
     );
-    expect(find.text('1 ghi nhận đã lưu', skipOffstage: false), findsOneWidget);
-    final firstEntry = find.byKey(
-      const Key('wr_journey_timeline_0'),
-      skipOffstage: false,
-    );
-    expect(firstEntry, findsOneWidget);
     expect(
-      find.descendant(
-        of: firstEntry,
-        matching: find.text('Chạm để xem', skipOffstage: false),
-        skipOffstage: false,
-      ),
+      find.byKey(const Key('wr_journey_tile_story')),
+      findsOneWidget,
+    );
+    final memoryTile = find.byKey(const Key('wr_journey_tile_memory'));
+    expect(memoryTile, findsOneWidget);
+    expect(
+      find.descendant(of: memoryTile, matching: find.text('1')),
       findsOneWidget,
     );
 
@@ -469,6 +451,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('wr_home_checkin_tired')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('wr_home_deep_reflect')));
     await tester.pumpAndSettle();
     await _walkToMeaning(tester);
 
@@ -510,6 +494,8 @@ void main() {
 
     // Phiên 1 — bỏ dở giữa chừng bằng nút đóng.
     await tester.tap(find.byKey(const Key('wr_home_checkin_tired')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('wr_home_deep_reflect')));
     await tester.pumpAndSettle();
     await _pickVisibleSituation(tester);
     await tester.enterText(

@@ -24,6 +24,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
 import 'package:go_router/go_router.dart';
 import 'package:workreflection_mobile/core/data/workshop_repository.dart';
@@ -332,6 +333,10 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     await _loadFonts();
     canonical = await loadWrCanonicalCatalog();
+  });
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
   });
 
   _Stage buildStage({Mood mood = Mood.stressed}) {

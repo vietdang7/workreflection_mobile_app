@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:workreflection_mobile/l10n/app_localizations.dart';
 import '../../../core/l10n/wr_tr.dart';
+import '../../../core/theme/wr_palette.dart';
 import '../../../core/widgets/wr_ai_consent_sheet.dart';
 import '../../../core/models/survey_models.dart';
 import '../../profile/profile_providers.dart';
@@ -26,7 +27,7 @@ import 'scenes/video_scene_view.dart';
 import 'video_subtitle_overlay.dart';
 import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
 
-const _kBg = Color(0xFF0B1121);
+Color get _videoBg => WrPalette.dark.bgNav;
 
 /// Fetches the [CcReportFull] the scene widgets render. Kept local to the
 /// screen so we do not touch existing survey providers.
@@ -111,10 +112,10 @@ class _VideoReportScreenState extends ConsumerState<VideoReportScreen> {
     final async = ref.watch(videoReportDataProvider(widget.reportId));
 
     return Scaffold(
-      backgroundColor: _kBg,
+      backgroundColor: _videoBg,
       appBar: AppBar(
-        backgroundColor: _kBg,
-        foregroundColor: Colors.white,
+        backgroundColor: _videoBg,
+        foregroundColor: WrPalette.dark.onDark,
         elevation: 0,
         title: Text(wrKeepCompounds(l10n.videoReportTitle)),
         leading: IconButton(
@@ -131,7 +132,7 @@ class _VideoReportScreenState extends ConsumerState<VideoReportScreen> {
               const SizedBox(height: 16),
               Text(
                 wrKeepCompounds(l10n.videoReportGenerating),
-                style: const TextStyle(color: Colors.white70),
+                style: TextStyle(color: WrPalette.dark.textSecondary),
               ),
             ],
           ),
@@ -153,7 +154,10 @@ class _VideoReportScreenState extends ConsumerState<VideoReportScreen> {
                       'The recording is on its way.',
                     )),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white70, height: 1.6),
+                    style: TextStyle(
+                      color: WrPalette.dark.textSecondary,
+                      height: 1.6,
+                    ),
                   ),
                 ),
               ] else if (e is VideoReportAiConsentRequired) ...[
@@ -168,7 +172,10 @@ class _VideoReportScreenState extends ConsumerState<VideoReportScreen> {
                           'voice service. See what the app sends, then decide.',
                     )),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white70, height: 1.6),
+                    style: TextStyle(
+                      color: WrPalette.dark.textSecondary,
+                      height: 1.6,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -184,7 +191,7 @@ class _VideoReportScreenState extends ConsumerState<VideoReportScreen> {
               ] else ...[
                 Text(
                   wrKeepCompounds(l10n.videoReportError),
-                  style: const TextStyle(color: Colors.white70),
+                  style: TextStyle(color: WrPalette.dark.textSecondary),
                 ),
                 const SizedBox(height: 12),
                 ElevatedButton(
@@ -234,7 +241,7 @@ class _VideoReportScreenState extends ConsumerState<VideoReportScreen> {
                         userName: userName,
                       )
                     else
-                      const ColoredBox(color: _kBg),
+                      ColoredBox(color: _videoBg),
                     if (cue != null)
                       Align(
                         alignment: Alignment.bottomCenter,
@@ -269,7 +276,7 @@ class _VideoReportScreenState extends ConsumerState<VideoReportScreen> {
               final playing = snap.data ?? false;
               return IconButton(
                 iconSize: 44,
-                color: Colors.white,
+                color: WrPalette.dark.onDark,
                 icon: Icon(
                   playing
                       ? Icons.pause_circle_outlined

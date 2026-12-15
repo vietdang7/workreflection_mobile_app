@@ -179,6 +179,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(cell);
       await tester.pumpAndSettle();
+      final deep = find.byKey(const Key('wr_home_deep_reflect'));
+      await tester.ensureVisible(deep);
+      await tester.pumpAndSettle();
+      await tester.tap(deep);
+      await tester.pumpAndSettle();
 
       expect(
         find.byType(WrStepScreen),
@@ -321,6 +326,11 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('wr_home_checkin_stress')));
+    await tester.pumpAndSettle();
+    final deep = find.byKey(const Key('wr_home_deep_reflect'));
+    await tester.ensureVisible(deep);
+    await tester.pumpAndSettle();
+    await tester.tap(deep);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.byKey(const Key('wr_situation_other')),

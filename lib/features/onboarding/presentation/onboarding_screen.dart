@@ -24,7 +24,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/router/app_router.dart';
-import '../../../core/theme/wr_colors.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/wr_hero_header.dart';
 import '../../auth/guest_session.dart';
 import '../../wr/presentation/wr_home_screen.dart'
@@ -174,9 +174,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     // Ảnh v55 luôn sáng (đã bỏ hero tối theo khung giờ): biểu tượng thanh
     // trạng thái luôn màu tối.
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: WrTokens.isDark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: WrColors.pageBg,
+        backgroundColor: WrTokens.bgApp,
         body: AnimatedSwitcher(
           duration: const Duration(milliseconds: 220),
           child: KeyedSubtree(
@@ -219,12 +221,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   height: 30,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: WrColors.navy.withValues(alpha: 0.06),
+                    color: WrTokens.accentNavySoft,
                   ),
                   child: Icon(
                     Icons.chevron_left_rounded,
                     size: 20,
-                    color: WrColors.navy,
+                    color: WrTokens.accentNavy,
                   ),
                 ),
               ),
@@ -244,8 +246,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(2),
                         color: k <= _step
-                            ? WrColors.navy
-                            : WrColors.navy.withValues(alpha: 0.14),
+                            ? WrTokens.textTitle
+                            : WrTokens.bgSubtle,
                       ),
                     ),
                   ),
@@ -258,7 +260,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             key: const Key('onboarding_skip'),
             onPressed: _busy ? null : _skip,
             style: TextButton.styleFrom(
-              foregroundColor: WrColors.text2,
+              foregroundColor: WrTokens.textSecondary,
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
               minimumSize: Size.zero,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -291,20 +293,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         children: [
           Text(
             wrKeepCompounds(eyebrow.toUpperCase()),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.8,
-              color: WrColors.eyebrow,
+              color: WrTokens.textMuted,
             ),
           ),
           const SizedBox(height: 8),
           Text(
             wrKeepCompounds(title),
-            style: const TextStyle(
+            style: TextStyle(
+              fontFamily: 'Lora',
               fontSize: 23,
-              fontWeight: FontWeight.w800,
-              color: WrColors.navy,
+              fontWeight: FontWeight.w600,
+              color: WrTokens.textTitle,
               height: 1.3,
             ),
           ),
@@ -312,9 +315,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             const SizedBox(height: 10),
             Text(
               wrKeepCompounds(text),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
-                color: Color(0xB82C335D),
+                color: WrTokens.textSecondary,
                 height: 1.6,
               ),
             ),
@@ -343,18 +346,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               key: const Key('onboarding_next'),
               onPressed: _busy ? null : onPressed,
               style: FilledButton.styleFrom(
-                backgroundColor: WrColors.coral,
-                foregroundColor: WrColors.navy,
+                backgroundColor: WrTokens.ctaBg,
+                foregroundColor: WrTokens.ctaFg,
                 padding: const EdgeInsets.symmetric(vertical: 15),
+                side: BorderSide(color: WrTokens.accentCoralMotif),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
-                textStyle: const TextStyle(
+              ),
+              child: Text(
+                wrKeepCompounds(label),
+                style: const TextStyle(
                   fontSize: 15,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-              child: Text(wrKeepCompounds(label)),
             ),
           ),
           ?below,
@@ -427,7 +433,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       child: TextButton(
         key: const Key('onboarding_sign_in'),
         onPressed: _busy ? null : _signIn,
-        style: TextButton.styleFrom(foregroundColor: WrColors.text2),
+        style: TextButton.styleFrom(foregroundColor: WrTokens.textSecondary),
         child: Text.rich(
           TextSpan(
             style: const TextStyle(fontSize: 13.5),
@@ -435,9 +441,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               TextSpan(text: tr('Đã có tài khoản? ', 'Have an account? ')),
               TextSpan(
                 text: tr('Đăng nhập', 'Sign in'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w700,
-                  color: WrColors.navy,
+                  color: WrTokens.accentNavy,
                 ),
               ),
             ],
@@ -554,9 +560,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       'Your first look back takes about a minute.',
                     )),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
-                      color: WrColors.text3,
+                      color: WrTokens.textMuted,
                     ),
                   ),
               ],
@@ -569,10 +575,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   Widget _moodTile(CheckinOption option) {
     return Material(
-      color: WrColors.white,
+      color: WrTokens.bgCard,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(13),
-        side: const BorderSide(color: Color(0x24093774), width: 1.5),
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: WrTokens.borderControl, width: 1),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -584,10 +590,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             child: Text(
               wrKeepCompounds(option.label),
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: WrColors.navy,
+                color: WrTokens.textTitle,
                 height: 1.4,
               ),
             ),

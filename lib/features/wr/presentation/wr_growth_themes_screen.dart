@@ -19,17 +19,21 @@ import '../../../core/data/wr_intelligence_repository.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_entitlement.dart';
 import '../../../core/logic/wr_practice_match.dart';
+import '../../../core/logic/wr_practice_v47.dart';
 import '../../../core/logic/wr_tra_chieu.dart';
 import '../../../core/models/wr_content.dart';
 import '../../../core/models/wr_intelligence.dart';
-import '../../../core/theme/wr_colors.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/action_link.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/wr_card.dart';
 import '../../../core/widgets/wr_detail_scaffold.dart';
+import '../../../core/widgets/wr_hero_header.dart';
+import '../../../core/widgets/wr_list_more.dart';
+import '../../../core/widgets/wr_paragraph.dart';
+import '../../../core/widgets/wr_step_bars.dart';
 import '../growth_providers.dart';
 import '../wr_providers.dart';
-import '../../../core/widgets/wr_paragraph.dart';
 
 class WrGrowthThemesScreen extends ConsumerStatefulWidget {
   const WrGrowthThemesScreen({super.key});
@@ -116,15 +120,164 @@ class _WrGrowthThemesScreenState extends ConsumerState<WrGrowthThemesScreen> {
     final suggestedId = suggestion?.theme.themeId;
     final rest = available.where((t) => t.themeId != suggestedId).toList();
 
+    final themeById = {for (final t in themes) t.themeId: t};
+    final activeThemes = <(PracticeTheme, PracticeEnrollment)>[
+      for (final e in enrollments)
+        if (themeById[e.themeId] case final t?) (t, e),
+    ]..sort((a, b) {
+        final sa = a.$2.startedAt;
+        final sb = b.$2.startedAt;
+        if (sa == null && sb == null) return 0;
+        if (sa == null) return 1;
+        if (sb == null) return -1;
+        return sb.compareTo(sa);
+      });
+
     return WrDetailScaffold(
-      eyebrow: tr('HOẠT ĐỘNG KHÁC', 'OTHER ACTIVITIES'),
-      title: suggestion != null
-          ? tr('Chủ đề dành cho bạn', 'Themes for you')
-          : tr('Chủ đề bạn có thể bắt đầu', 'Themes you can start'),
+      art: WrHeroArt.act,
+      backLabel: tr('Phát triển', 'Develop'),
+      eyebrow: tr('Chủ đề thực hành', 'Practice themes'),
+      title: tr('Chủ đề thực hành', 'Practice themes'),
       children: [
+        Text(
+          wrKeepCompounds(
+            tr(
+              'Những điều bạn đang thử khác đi.',
+              'Things you are trying differently.',
+            ),
+          ),
+          style: TextStyle(
+            fontSize: 15,
+            color: WrTokens.textSecondary,
+            height: 1.55,
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        if (activeThemes.isNotEmpty) ...[
+          WrCappedList<(PracticeTheme, PracticeEnrollment)>(
+            items: activeThemes,
+            noun: 'chủ đề',
+            nounEn: 'themes',
+            itemBuilder: (context, pair, _) => _ActiveThemeCard(
+              theme: pair.$1,
+              enrollment: pair.$2,
+            ),
+          ),
+          const SizedBox(height: 14),
+        ],
+
+        OutlinedButton(
+          key: const Key('wr_themes_add_button'),
+          onPressed: () => context.push(
+            canEnroll
+                ? '/wr/growth/add-theme'
+                : '/wr/paywall?trigger=practice_limit',
+          ),
+          style: OutlinedButton.styleFrom(
+            backgroundColor: WrTokens.bgSubtle,
+            foregroundColor: WrTokens.textPrimary,
+            minimumSize: const Size(double.infinity, 48),
+            side: BorderSide(color: WrTokens.borderControl),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+          child: Text(
+            wrKeepCompounds(tr('+ Tự thêm chủ đề', '+ Add a theme')),
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: WrCard(
+                  padding: const EdgeInsets.all(14),
+                  onTap: () => context.push('/wr/context-docs'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.attach_file_rounded,
+                            size: 16,
+                            color: WrTokens.accentNavy,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              wrKeepCompounds(tr('Tải JD lên', 'Upload JD')),
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: WrTokens.textTitle,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        wrKeepCompounds(
+                          tr(
+                            'Để phép thử bám sát công việc thật',
+                            'Keep practices close to real work',
+                          ),
+                        ),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: WrTokens.textMuted,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: WrCard(
+                  padding: const EdgeInsets.all(14),
+                  onTap: () => context.push('/wr/growth/learning'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        wrKeepCompounds(tr('Vừa học được', 'Just learned')),
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: WrTokens.textTitle,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        wrKeepCompounds(
+                          tr('Lưu thành Cột mốc', 'Save as a Milestone'),
+                        ),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: WrTokens.textMuted,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+
         if (quota != null)
           Padding(
-            padding: const EdgeInsets.only(bottom: 20),
+            padding: const EdgeInsets.only(bottom: 16),
             child: WrParagraph(
               canEnroll
                   ? tr(
@@ -138,19 +291,18 @@ class _WrGrowthThemesScreenState extends ConsumerState<WrGrowthThemesScreen> {
                           'Finish one to make room.',
                     ),
               key: const Key('wr_growth_themes_quota'),
-              style: const TextStyle(
-                fontSize: 15.5,
-                color: WrColors.muted,
-                height: 1.6,
+              style: TextStyle(
+                fontSize: 14.5,
+                color: WrTokens.textSecondary,
+                height: 1.55,
               ),
             ),
           ),
 
-        // Chủ đề được đề xuất, kèm lý do. Đứng riêng một thẻ để không bị đọc
-        // lẫn thành "một dòng nữa trong danh sách".
+        // Chủ đề được đề xuất, kèm lý do.
         if (suggestion != null)
           Padding(
-            padding: const EdgeInsets.only(bottom: 26),
+            padding: const EdgeInsets.only(bottom: 20),
             child: _SuggestionCard(
               suggestion: suggestion,
               situations: situations,
@@ -161,24 +313,26 @@ class _WrGrowthThemesScreenState extends ConsumerState<WrGrowthThemesScreen> {
               onPaywall: () => context.push('/wr/paywall'),
             ),
           )
-        else if (available.isEmpty)
+        else if (available.isEmpty && activeThemes.isEmpty)
           Padding(
-            padding: EdgeInsets.only(bottom: 26),
+            padding: const EdgeInsets.only(bottom: 20),
             child: Text(
-              wrKeepCompounds(tr(
-                'Bạn đã bắt đầu tất cả chủ đề hiện có.',
-                'You have started every theme available.',
-              )),
+              wrKeepCompounds(
+                tr(
+                  'Bạn đã bắt đầu tất cả chủ đề hiện có.',
+                  'You have started every theme available.',
+                ),
+              ),
               style: TextStyle(
-                fontSize: 15.5,
-                color: WrColors.muted,
-                height: 1.6,
+                fontSize: 15,
+                color: WrTokens.textSecondary,
+                height: 1.55,
               ),
             ),
           )
-        else
+        else if (available.isNotEmpty)
           Padding(
-            padding: EdgeInsets.only(bottom: 26),
+            padding: const EdgeInsets.only(bottom: 20),
             child: WrParagraph(
               tr(
                 'Chủ đề thực hành được chọn từ những tình huống bạn gặp lại nhiều '
@@ -191,15 +345,13 @@ class _WrGrowthThemesScreenState extends ConsumerState<WrGrowthThemesScreen> {
                     'you wait, you can still pick from the list below.',
               ),
               style: TextStyle(
-                fontSize: 15.5,
-                color: WrColors.muted,
-                height: 1.6,
+                fontSize: 14.5,
+                color: WrTokens.textSecondary,
+                height: 1.55,
               ),
             ),
           ),
 
-        // Cả thư viện, xếp sau một dòng xổ. Ai muốn tự đi đường khác vẫn đi
-        // được, nhưng đó không còn là điều màn hình mời làm đầu tiên.
         if (rest.isNotEmpty) ...[
           WrActionLink(
             key: const Key('wr_growth_themes_show_all'),
@@ -211,15 +363,9 @@ class _WrGrowthThemesScreenState extends ConsumerState<WrGrowthThemesScreen> {
                   ),
             onTap: () => setState(() => _showAll = !_showAll),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
         ],
 
-        // Trà Chiều nằm CHUNG danh sách chủ đề, chèn ngay sau "Tư duy hệ thống"
-        // (họp khách 2026-07-29). Nó không phải chủ đề để ghi danh — không có
-        // chuỗi bước, không tính vào quota — nên dòng của nó dẫn sang màn Trà
-        // Chiều thay vì có nút "Bắt đầu". Danh sách còn thu gọn thì Trà Chiều
-        // vẫn hiện: nó là chương trình offline có thật, không phải một chủ đề
-        // nữa để chọn, nên không bị giấu cùng thư viện.
         ...() {
           final rows = <Widget>[
             if (_showAll)
@@ -238,6 +384,91 @@ class _WrGrowthThemesScreenState extends ConsumerState<WrGrowthThemesScreen> {
           return [...rows]..insert(at, const _TraChieuRow());
         }(),
       ],
+    );
+  }
+}
+
+class _ActiveThemeCard extends ConsumerWidget {
+  const _ActiveThemeCard({required this.theme, required this.enrollment});
+
+  final PracticeTheme theme;
+  final PracticeEnrollment enrollment;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final steps =
+        ref.watch(practiceStepsProvider(theme.themeId)).valueOrNull ?? const [];
+    final doneCount = steps.isNotEmpty
+        ? steps.where((s) => enrollment.completedSteps.contains(s.stepId)).length
+        : enrollment.completedSteps.length.clamp(0, 4);
+    final isKeeping = doneCount >= 4 || enrollment.completedAt != null;
+
+    return WrCard(
+      onTap: () => context.push('/wr/growth/theme/${theme.themeId}'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  wrKeepCompounds(
+                    isKeeping
+                        ? tr('Đang duy trì', 'Maintaining')
+                        : tr('Đang làm quen', 'Getting familiar'),
+                  ),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: WrTokens.accentCoral,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                decoration: BoxDecoration(
+                  color: WrTokens.bgSubtle,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  wrKeepCompounds(
+                    tr('$doneCount/4 bước', '$doneCount/4 steps'),
+                  ),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: WrTokens.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            wrKeepCompounds(theme.title),
+            style: TextStyle(
+              fontFamily: 'Lora',
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              color: WrTokens.textTitle,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            wrKeepCompounds(
+              practiceThemeSourceLabel(theme, enrollment.startedAt),
+            ),
+            style: TextStyle(fontSize: 13, color: WrTokens.textMuted),
+          ),
+          const SizedBox(height: 12),
+          WrStepBars(
+            completedCount: doneCount,
+            totalSteps: 4,
+            activeColor: WrTokens.accentAquaText,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -273,10 +504,11 @@ class _SuggestionCard extends StatelessWidget {
           const SizedBox(height: 10),
           WrParagraph(
             theme.title,
-            style: const TextStyle(
+            style: TextStyle(
+              fontFamily: 'Lora',
               fontSize: 17,
-              fontWeight: FontWeight.w700,
-              color: WrColors.navy,
+              fontWeight: FontWeight.w600,
+              color: WrTokens.textTitle,
               height: 1.3,
             ),
             textAlign: TextAlign.start,
@@ -285,9 +517,9 @@ class _SuggestionCard extends StatelessWidget {
             const SizedBox(height: 6),
             WrParagraph(
               theme.description!,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14.5,
-                color: WrColors.muted,
+                color: WrTokens.textSecondary,
                 height: 1.5,
               ),
             ),
@@ -298,9 +530,9 @@ class _SuggestionCard extends StatelessWidget {
             Text(
               wrKeepCompounds(reason),
               key: const Key('wr_growth_themes_reason'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13.5,
-                color: WrColors.muted,
+                color: WrTokens.textMuted,
                 fontStyle: FontStyle.italic,
                 height: 1.4,
               ),
@@ -315,28 +547,32 @@ class _SuggestionCard extends StatelessWidget {
                   ? null
                   : (canEnroll ? onEnroll : onPaywall),
               style: TextButton.styleFrom(
-                backgroundColor: WrColors.navy,
-                foregroundColor: WrColors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
+                backgroundColor: WrTokens.ctaBg,
+                foregroundColor: WrTokens.ctaFg,
+                minimumSize: const Size(double.infinity, 44),
+                padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(color: WrTokens.accentCoralMotif),
                 ),
               ),
               child: isEnrolling
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 14,
                       height: 14,
                       child: CircularProgressIndicator(
-                        color: WrColors.white,
+                        color: WrTokens.ctaFg,
                         strokeWidth: 1.5,
                       ),
                     )
                   : Text(
-                      wrKeepCompounds(canEnroll
-                          ? tr('Bắt đầu', 'Start')
-                          : tr('Mở với Premium', 'Open with Premium')),
+                      wrKeepCompounds(
+                        canEnroll
+                            ? tr('Bắt đầu', 'Start')
+                            : tr('Mở với Premium', 'Open with Premium'),
+                      ),
                       style: const TextStyle(
-                        fontSize: 15.5,
+                        fontSize: 15,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -369,9 +605,10 @@ class _TraChieuRow extends StatelessWidget {
                   child: Text(
                     wrKeepCompounds(kTraChieuLabel),
                     style: TextStyle(
+                      fontFamily: 'Lora',
                       fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      color: WrColors.navy,
+                      fontWeight: FontWeight.w600,
+                      color: WrTokens.textTitle,
                       height: 1.35,
                     ),
                   ),
@@ -382,15 +619,15 @@ class _TraChieuRow extends StatelessWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: WrColors.teal.withValues(alpha: 0.14),
+                    color: WrTokens.accentAquaSoft,
                     borderRadius: BorderRadius.circular(100),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Offline',
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
-                      color: WrColors.pillTealText,
+                      color: WrTokens.accentAquaText,
                     ),
                   ),
                 ),
@@ -409,8 +646,8 @@ class _TraChieuRow extends StatelessWidget {
                     'not alone in what you are wrestling with.',
               ),
               style: TextStyle(
-                fontSize: 15.5,
-                color: WrColors.muted,
+                fontSize: 15,
+                color: WrTokens.textSecondary,
                 height: 1.6,
               ),
             ),
@@ -423,11 +660,11 @@ class _TraChieuRow extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
-                    color: WrColors.coral,
+                    color: WrTokens.accentCoral,
                   ),
                 ),
-                SizedBox(width: 4),
-                Icon(Icons.arrow_forward, size: 14, color: WrColors.coral),
+                const SizedBox(width: 4),
+                Icon(Icons.arrow_forward, size: 14, color: WrTokens.accentCoral),
               ],
             ),
           ],
@@ -462,10 +699,11 @@ class _ThemeRow extends StatelessWidget {
         children: [
           WrParagraph(
             theme.title,
-            style: const TextStyle(
+            style: TextStyle(
+              fontFamily: 'Lora',
               fontSize: 17,
-              fontWeight: FontWeight.w700,
-              color: WrColors.navy,
+              fontWeight: FontWeight.w600,
+              color: WrTokens.textTitle,
               height: 1.35,
             ),
             textAlign: TextAlign.start,
@@ -474,9 +712,9 @@ class _ThemeRow extends StatelessWidget {
             const SizedBox(height: 6),
             WrParagraph(
               theme.description!,
-              style: const TextStyle(
-                fontSize: 15.5,
-                color: WrColors.muted,
+              style: TextStyle(
+                fontSize: 15,
+                color: WrTokens.textSecondary,
                 height: 1.6,
               ),
             ),
@@ -488,26 +726,28 @@ class _ThemeRow extends StatelessWidget {
               child: TextButton(
                 onPressed: isEnrolling ? null : onEnroll,
                 style: TextButton.styleFrom(
-                  backgroundColor: WrColors.navy,
-                  foregroundColor: WrColors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  backgroundColor: WrTokens.ctaBg,
+                  foregroundColor: WrTokens.ctaFg,
+                  minimumSize: const Size(double.infinity, 44),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(14),
+                    side: BorderSide(color: WrTokens.accentCoralMotif),
                   ),
                 ),
                 child: isEnrolling
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 14,
                         height: 14,
                         child: CircularProgressIndicator(
-                          color: WrColors.white,
+                          color: WrTokens.ctaFg,
                           strokeWidth: 1.5,
                         ),
                       )
                     : Text(
                         wrKeepCompounds(tr('Bắt đầu', 'Start')),
-                        style: TextStyle(
-                          fontSize: 15.5,
+                        style: const TextStyle(
+                          fontSize: 15,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -516,12 +756,12 @@ class _ThemeRow extends StatelessWidget {
           else
             GestureDetector(
               onTap: onPaywall,
-              child: const Text(
+              child: Text(
                 '⭐ Premium',
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFFD4A017),
+                  color: WrTokens.amber,
                 ),
               ),
             ),
