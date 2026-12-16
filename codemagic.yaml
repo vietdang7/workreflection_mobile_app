@@ -24,11 +24,14 @@
 #      trang /access/integrations/api đá thẳng về danh sách People.
 #   2. Tạo app record trên App Store Connect với bundle id bên dưới.
 #   3. Điền APP_STORE_APPLE_ID (số Apple ID của app, xem ở App Information).
-#   4. Tạo biến bí mật CERTIFICATE_PRIVATE_KEY trong nhóm "appstore_credentials"
-#      trên Codemagic — nội dung là private key RSA sinh bằng:
+#   4. Tạo biến bí mật CERTIFICATE_PRIVATE_KEY_B64 trong nhóm "appstore_credentials"
+#      trên Codemagic — nội dung là private key RSA mã hoá base64 MỘT DÒNG:
 #         ssh-keygen -t rsa -b 2048 -m PEM -f ios_distribution_private_key -q -N ""
+#         base64 -w0 ios_distribution_private_key
 #      Apple ký chứng chỉ phân phối lên đúng key này, nên phải giữ nguyên một key
 #      qua các lần build; đổi key là sinh chứng chỉ mới, mà Apple chỉ cho 3 cái.
+#      Ưu tiên dùng lại khoá gốc của dev cũ (ios_distribution_private_key).
+#      (Biến cũ CERTIFICATE_PRIVATE_KEY dạng nhiều dòng vẫn được nhận.)
 
 workflows:
   ios-release:
@@ -72,23 +75,46 @@ workflows:
       - name: Install pods
         script: find . -name "Podfile" -execdir pod install \;
 
-      - name: Set up keychain
-        script: keychain initialize
-
-      - name: Fetch signing files
+      - name: Set up code signing
+        # Gộp bốn bước ký app làm một và dừng NGAY khi một bước lỗi. Bản trước
+        # tách rời từng bước, nên lỗi lấy chứng chỉ bị bỏ qua và tới bước build
+        # mới báo "No valid code signing certificates", rất khó lần ra gốc.
+        #
         # --create: chưa có chứng chỉ/profile trên Developer Portal thì tạo mới.
-        # Xác thực lấy từ integration app_store_connect ở trên, chỉ riêng private
-        # key của chứng chỉ là phải tự cấp qua CERTIFICATE_PRIVATE_KEY.
+        # Xác thực lấy từ integration app_store_connect ở trên; riêng private key
+        # của chứng chỉ phải tự cấp qua nhóm biến appstore_credentials.
+        #
+        # Cách cấp khoá (học từ repo BK_hien, commit 5d144ed 05/12/2026):
+        #   CERTIFICATE_PRIVATE_KEY_B64 — khoá mã hoá base64 MỘT DÒNG, tạo bằng
+        #     base64 -w0 ios_distribution_private_key
+        #   Dán khoá nhiều dòng thẳng vào ô biến của Codemagic hay bị hỏng định
+        #   dạng (mất xuống dòng), nên đây là cách nên dùng.
+        #   CERTIFICATE_PRIVATE_KEY — khoá nhiều dòng như cũ, chỉ để tài khoản
+        #     Codemagic cũ (đã khai biến này) vẫn build được.
         script: |
+          set -euo pipefail
+          keychain initialize
+
+          CERT_KEY_FILE=$(mktemp)
+          if [ -n "${CERTIFICATE_PRIVATE_KEY_B64:-}" ]; then
+            printf '%s' "$CERTIFICATE_PRIVATE_KEY_B64" | tr -d ' \r\n' | base64 --decode > "$CERT_KEY_FILE"
+          elif [ -n "${CERTIFICATE_PRIVATE_KEY:-}" ]; then
+            printf '%s\n' "$CERTIFICATE_PRIVATE_KEY" > "$CERT_KEY_FILE"
+          else
+            echo "Thiếu khoá ký: khai CERTIFICATE_PRIVATE_KEY_B64 trong nhóm biến appstore_credentials." >&2
+            exit 1
+          fi
+          # Đã đưa khoá vào file thì bỏ biến, để công cụ không đọc nhầm cả hai.
+          unset CERTIFICATE_PRIVATE_KEY || true
+
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
+            --certificate-key "@file:$CERT_KEY_FILE" \
             --create
+          rm -f "$CERT_KEY_FILE"
 
-      - name: Add certificates to keychain
-        script: keychain add-certificates
-
-      - name: Set up code signing settings on Xcode project
-        script: xcode-project use-profiles
+          keychain add-certificates
+          xcode-project use-profiles
 
       - name: Flutter analyze
         script: flutter analyze
@@ -162,13 +188,16 @@ workflows:
         submit_to_app_store: false
 
     triggering:
-      # Chưa bật tự động: bấm "Start new build" trên web cho chủ động.
-      # Muốn tự chạy khi gắn tag thì mở khối events bên dưới.
-      # events:
-      #   - tag
-      # tag_patterns:
-      #   - pattern: 'v*'
-      #     include: true
+      # Tự build mỗi khi có code mới vào nhánh main (merge PR là một lần push).
+      # An toàn cho người dùng: bản iOS chỉ lên TestFlight (submit_to_app_store:
+      # false ở trên), người dùng App Store không thấy cho tới khi có người tự
+      # bấm nộp duyệt. Vẫn bấm "Start new build" trên web để build nhánh khác.
+      events:
+        - push
+      branch_patterns:
+        - pattern: 'main'
+          include: true
+          source: true
       cancel_previous_builds: true
 
   # ---------------------------------------------------------------------------
@@ -197,6 +226,16 @@ workflows:
     environment:
       android_signing:
         - workreflection-upload
+      # Bật khi đã có service account Google Play có quyền phát hành (Play
+      # Console › Users and permissions): tạo nhóm biến google_play_credentials
+      # chứa GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS (nội dung file JSON), rồi bỏ
+      # dấu # ở hai dòng dưới VÀ ở khối publishing.google_play cuối workflow.
+      # Chưa bật thì build vẫn chạy, chỉ là số build tính theo cách dự phòng và
+      # file .aab phải tải tay lên Play Console.
+      # groups:
+      #   - google_play_credentials
+      vars:
+        PACKAGE_NAME: app.workreflection.mobile
       flutter: 3.41.4
 
     scripts:
@@ -231,10 +270,28 @@ workflows:
           # đã deploy, và secret GOOGLE_PLAY_SERVICE_ACCOUNT_JSON. Thiếu gói
           # thì Paywall chỉ báo "chưa mở bán" chứ không vỡ; thiếu server thì
           # người dùng trả tiền xong mà không được cấp Premium.
+          #
+          # Có service account Play (GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS) thì
+          # hỏi thẳng Play số lớn nhất trên MỌI track rồi +1, giống repo BK_hien —
+          # đây là cách chắc nhất, kể cả khi đổi sang tài khoản Codemagic mới
+          # (bộ đếm $BUILD_NUMBER đếm lại từ 1). Luôn lấy số lớn hơn giữa hai
+          # cách, để không bao giờ lùi số.
+          FALLBACK=$((BUILD_NUMBER + 100))
+          PLAY_NEXT=0
+          if [ -n "${GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS:-}" ]; then
+            PLAY_LATEST=$(google-play get-latest-build-number --package-name "$PACKAGE_NAME" 2>/dev/null || true)
+            case "$PLAY_LATEST" in
+              ''|*[!0-9]*) ;;
+              *) PLAY_NEXT=$((PLAY_LATEST + 1)) ;;
+            esac
+          fi
+          VERSION_CODE=$(( PLAY_NEXT > FALLBACK ? PLAY_NEXT : FALLBACK ))
+          echo "Play kế tiếp='$PLAY_NEXT' · dự phòng=$FALLBACK → versionCode $VERSION_CODE"
+
           flutter build appbundle --release \
             --dart-define=FORCE_STORE_POLICY=app_store \
             --build-name=$(grep '^version:' pubspec.yaml | sed 's/version: //' | cut -d'+' -f1) \
-            --build-number="$((BUILD_NUMBER + 100))"
+            --build-number="$VERSION_CODE"
 
     artifacts:
       - build/app/outputs/bundle/release/*.aab
@@ -247,6 +304,25 @@ workflows:
         notify:
           success: true
           failure: true
+      # Tự đẩy lên kênh Kiểm thử nội bộ của Play (giống BK_hien). Bật cùng lúc với
+      # nhóm biến google_play_credentials ở trên. "internal" = Kiểm thử nội bộ;
+      # submit_as_draft: true để bản lên dạng nháp, người phát hành tự bấm.
+      # google_play:
+      #   credentials: $GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS
+      #   track: internal
+      #   submit_as_draft: true
 
     triggering:
+      # Tự build khi có code mới vào main, như workflow iOS. An toàn cho người
+      # dùng: khối publishing.google_play ở trên đang tắt, nên bản build chỉ là
+      # file .aab trong mục Artifacts, KHÔNG lên Google Play. Muốn người thử cài
+      # thì tải tay lên Play Console › Testing › Internal testing; tuyệt đối
+      # không chọn Production. (Khác repo BK_hien: bên đó bật google_play với
+      # track alpha và submit_as_draft: false, nên build xong là phát hành.)
+      events:
+        - push
+      branch_patterns:
+        - pattern: 'main'
+          include: true
+          source: true
       cancel_previous_builds: true

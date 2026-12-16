@@ -1,0 +1,137 @@
+{
+  "_doc": "Van phong cho MOI cau he thong doc ra dieu gi do ve nguoi dung. Khong ap cho thu vien tinh huong, vi do la giong cua chinh nguoi dung.",
+  "voices": {
+    "system": "He thong noi. Ap du bon nhip va toan bo danh sach chan.",
+    "user": "Giong cua nguoi dung, xung 'toi'. Chi ap cac muc chan everywhere."
+  },
+  "four_beats": [
+    {
+      "n": 1,
+      "name": "Go tu trach truoc",
+      "rule": "Cau dau phu dinh cach doc tieu cuc ma nguoi dung nhieu kha nang dang tu ap cho minh.",
+      "example": "Mơ hồ không đồng nghĩa với yếu kém."
+    },
+    {
+      "n": 2,
+      "name": "Nhan qua phai co rao",
+      "rule": "Khong khang dinh nguyen nhan.",
+      "must_contain_one_of": [
+        "thường là",
+        "có thể",
+        "nhiều khi",
+        "hiếm khi"
+      ]
+    },
+    {
+      "n": 3,
+      "name": "Luon kem mot cach giai thich khac",
+      "rule": "Nhip de bo nhat va la nhip giu cho san pham khong thanh thay boi. Thieu nhip nay thi loai cau.",
+      "must_contain_one_of": [
+        "có thể",
+        "chưa đủ để kết luận",
+        "chưa vội kết luận",
+        "hoặc đơn giản là"
+      ]
+    },
+    {
+      "n": 4,
+      "name": "Ket bang mot viec nho cu the, hoac mot cau hoi",
+      "rule": "Khong ket bang bai hoc."
+    }
+  ],
+  "blocked_everywhere": {
+    "sca_codes": {
+      "regex": "\\b[SCA][1-4]\\b",
+      "why": "Ma tieu cau phan la metadata noi bo",
+      "exempt_fields": [
+        "id",
+        "dim",
+        "pillar",
+        "key"
+      ]
+    },
+    "em_dash": {
+      "chars": [
+        "—"
+      ],
+      "why": "Dau gach ngang dai bi cam trong moi dau ra"
+    },
+    "banned_words": {
+      "words": [
+        "mindset",
+        "bứt phá",
+        "đột phá"
+      ],
+      "why": "Danh sach cam CCOS"
+    }
+  },
+  "blocked_in_system_voice": {
+    "absolute_words": {
+      "words": [
+        "đều",
+        "luôn luôn",
+        "tất cả",
+        "chắc chắn",
+        "hoàn toàn",
+        "đã thành"
+      ],
+      "why": "Mot cau dung tu tuyet doi la mot cau hua nhieu hon du lieu cho phep",
+      "use_instead": [
+        "phần lớn",
+        "nghiêng về",
+        "nhiều hơn trước"
+      ],
+      "exempt_phrases": [
+        "đều đặn",
+        "không chắc chắn",
+        "chưa chắc chắn",
+        "sự không chắc",
+        "không phải lúc nào cũng",
+        "chắc chắn chưa"
+      ],
+      "_note": "Chi bat tu tuyet doi khi no dung lam khang dinh. 'deu dan' la nhip, 'khong chac chan' la mot cach rao, deu khong vi pham."
+    },
+    "system_says_toi": {
+      "regex": "(^|[\\s\"(])tôi\\b",
+      "why": "Thu vien tinh huong da dung 'toi' lam giong nguoi dung. He thong xung 'minh', khong bao gio xung 'toi'."
+    },
+    "chung_ta_gop_nhom": {
+      "phrases": [
+        "chúng ta vừa",
+        "chúng ta cùng",
+        "chúng ta đã thấy",
+        "ghi nhận của bạn, chúng ta"
+      ],
+      "why": "He thong khong di lam va khong du phan vao viec cua nguoi dung",
+      "test": "Cau co tro vao du lieu hoac cuoc tro chuyen cua chinh nguoi dung nay khong. Co thi cam.",
+      "allowed": "'chung ta' phiem chi trong cau cham ngon doc lap thi duoc"
+    },
+    "minh_chi_nguoi_dung": {
+      "phrases": [
+        "công việc của mình",
+        "phần việc của mình"
+      ],
+      "why": "'minh' la he thong, khong bao gio chi nguoi dung",
+      "use_instead": [
+        "công việc của bạn",
+        "phần việc của bạn"
+      ]
+    },
+    "counts_in_statement": {
+      "why": "Khong so lan, khong diem, khong muc do trong cau nhan dinh. Nhung thu dem duoc nam o khoi rieng."
+    },
+    "person_adjectives": {
+      "why": "Dung dong tu chi viec LAM, khong dung tinh tu chi con NGUOI",
+      "example_bad": "bạn là người thẳng thắn",
+      "example_good": "bạn nói ra sớm hơn"
+    },
+    "spoken_register": {
+      "words": [
+        "vậy thì"
+      ],
+      "why": "Van viet, khong phai van noi. Bo 'thi/ma/cung' thua."
+    }
+  },
+  "runtime_rule": "Cau khong dat thi KHONG hien thi. He thong lui ve trang thai 'con it du lieu'. Khong hien cau sai roi cho nguoi dung bao.",
+  "where_it_breaks": "Loi de xay ra nhat nam trong cac ham ghep cau, khong phai trong chu tinh cua giao dien. Quet ca chuoi do code sinh ra."
+}

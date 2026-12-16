@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:workreflection_mobile/core/data/workshop_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_content_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_episode_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_intelligence_repository.dart';
@@ -16,6 +17,7 @@ import 'package:workreflection_mobile/features/wr/presentation/wr_growth_screen.
 import 'package:workreflection_mobile/features/wr/presentation/wr_learning_library_screen.dart';
 import 'package:workreflection_mobile/features/wr/wr_providers.dart';
 
+import '../support/fake_workshop_repository.dart';
 import '../support/fake_wr_content_repository.dart';
 import '../support/fake_wr_episode_repository.dart';
 import '../support/fake_wr_intelligence_repository.dart';
@@ -70,6 +72,10 @@ Widget _wrap(Widget home, WrLearningRepository repo) {
     routes: [
       GoRoute(path: '/test', builder: (_, _) => home),
       GoRoute(
+        path: '/wr/growth/expand',
+        builder: (_, _) => const WrExpandScreen(),
+      ),
+      GoRoute(
         path: '/wr/learning-library',
         builder: (_, _) => const Scaffold(body: Text('LibraryScreen')),
       ),
@@ -83,6 +89,7 @@ Widget _wrap(Widget home, WrLearningRepository repo) {
   return ProviderScope(
     overrides: [
       wrLearningRepositoryProvider.overrideWithValue(repo),
+      workshopRepositoryProvider.overrideWithValue(FakeWorkshopRepository()),
       wrContentRepositoryProvider.overrideWithValue(FakeWrContentRepository()),
       wrIntelligenceRepositoryProvider.overrideWithValue(
         FakeWrIntelligenceRepository(),
@@ -201,34 +208,35 @@ void main() {
     });
   });
 
-  // Script Sprint 2 (PR #48): khối "Thư viện học tập" + "Xem tất cả" ở tab
-  // Phát triển nhường chỗ cho thẻ "TẬP MỚI · YOUTUBE" trong phần Mở rộng. Thẻ
-  // vẫn lấy tập VIDEO mới nhất thật từ `cc_workshop_resources` và bấm là phát
-  // trong app; tài liệu không phải video không lên thẻ này.
+  // v568: thẻ Mở rộng nằm ở WrExpandScreen (/wr/growth/expand), mở từ ô
+  // "Mở rộng" trên tab Phát triển.
   group('Thẻ ở tab Phát triển', () {
-    final youtubeCard = find.byKey(
-      const Key('wr_growth_youtube_card'),
+    final courseCard = find.byKey(
+      const Key('wr_expand_course_card'),
       skipOffstage: false,
     );
 
-    // Người dùng 13/10: thẻ Series là thẻ cố định của bản đã duyệt, không
-    // đổi theo tập mới nhất; bấm vào mở cả Thư viện.
     testWidgets('thẻ Series cố định, bấm mở Thư viện học tập', (tester) async {
       await tester.pumpWidget(
         _wrap(const WrGrowthScreen(), _FakeLearningRepo([_pdf, _series])),
       );
       await tester.pumpAndSettle();
 
-      await tester.scrollUntilVisible(youtubeCard, 200);
-      await tester.ensureVisible(youtubeCard);
+      final tile = find.byKey(const Key('wr_growth_tile_expand'));
+      await tester.ensureVisible(tile);
       await tester.pumpAndSettle();
-      expect(find.text('MỞ RỘNG'), findsOneWidget);
-      expect(find.text('Tâm thế người đi làm'), findsOneWidget);
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(courseCard);
+      await tester.pumpAndSettle();
+      expect(find.text('Mở rộng'), findsWidgets);
+      expect(find.text('Đi làm, mình có lựa chọn'), findsOneWidget);
       expect(find.text(_series.title, skipOffstage: false), findsNothing);
       expect(find.text(_pdf.title, skipOffstage: false), findsNothing);
       expect(_networkImages, findsNothing);
 
-      await tester.tap(youtubeCard);
+      await tester.tap(courseCard);
       await tester.pumpAndSettle();
       expect(find.text('LibraryScreen'), findsOneWidget);
     });
@@ -237,13 +245,13 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        _wrap(const WrGrowthScreen(), _FakeLearningRepo(const [], fail: true)),
+        _wrap(const WrExpandScreen(), _FakeLearningRepo(const [], fail: true)),
       );
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(youtubeCard, findsOneWidget);
-      expect(find.byKey(const Key('wr_growth_hero')), findsOneWidget);
+      expect(courseCard, findsOneWidget);
+      expect(find.text('Mở rộng'), findsWidgets);
     });
   });
 

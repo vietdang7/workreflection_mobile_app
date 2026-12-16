@@ -464,7 +464,7 @@ void main() {
   // Màn Hướng dẫn
   // -------------------------------------------------------------------------
 
-  testWidgets('màn Hướng dẫn có dòng Xem lại video hướng dẫn', (tester) async {
+  testWidgets('màn Hướng dẫn có dòng Xem video hướng dẫn', (tester) async {
     final router = GoRouter(
       routes: [GoRoute(path: '/', builder: (_, __) => const GuideScreen())],
     );
@@ -484,8 +484,11 @@ void main() {
     );
     await tester.pump();
 
-    final row = find.text('Xem lại video hướng dẫn');
+    final row = find.text('Xem video hướng dẫn');
     expect(row, findsOneWidget);
+    // Dòng video giờ nằm cuối màn, dưới nút Ghi nhận đầu tiên.
+    await tester.ensureVisible(row);
+    await tester.pump();
     await tester.tap(row);
     await _settleOpen(tester);
     expect(find.byType(WrIntroVideoSheet), findsOneWidget);

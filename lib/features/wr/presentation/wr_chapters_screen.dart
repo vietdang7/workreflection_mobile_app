@@ -9,9 +9,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_chapters.dart';
-import '../../../core/theme/wr_colors.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/wr_card.dart';
 import '../../../core/widgets/wr_detail_scaffold.dart';
+import '../../../core/widgets/wr_empty_card.dart';
 import '../../../core/widgets/wr_hero_header.dart';
 import '../../../core/widgets/wr_paragraph.dart';
 import '../wr_providers.dart';
@@ -28,59 +29,57 @@ class WrChaptersScreen extends ConsumerWidget {
     final chapters = buildChapters(
       episodes,
       labels: labels,
+      dimensions: chapterDimensions(situations),
       now: DateTime.now(),
     );
-    final openEntries = openChapterEntries(episodes, chapters);
+    final progress = chapterProgress(episodes, labels: labels);
 
     return WrDetailScaffold(
       art: WrHeroArt.grow,
+      backLabel: tr('Hành trình', 'Journey'),
       eyebrow: tr('Hành trình', 'Journey'),
-      title: tr('Những chặng đã đi qua', 'The chapters behind you'),
+      title: tr('Các chặng của bạn', 'Your chapters'),
       children: [
         WrParagraph(
           tr(
-            'Mỗi chặng là một quãng đủ dài để thấy được thay đổi: ít nhất '
-                '$kChapterMinEntries lần nhìn lại và cách chặng trước khoảng '
-                '$kChapterMinWeeks tuần. Hệ thống tự đọc, bạn chỉ cần mở ra '
-                'xem.',
-            'Each chapter is a stretch long enough to see change: at least '
-                '$kChapterMinEntries look-backs and about $kChapterMinWeeks '
-                'weeks after the one before. The system reads it for you; you '
-                'only need to open it.',
+            'Chặng đầu tiên hình thành khi bạn có $kChapterMinEntries lần nhìn '
+                'lại trải trong ít nhất $kChapterMinWeeks tuần. Chặng mới chỉ '
+                'bắt đầu khi điều bạn ghi lại nhiều nhất đổi sang một hướng '
+                'khác và giữ như vậy qua $kChapterSwitchConsecutive lần liên '
+                'tiếp. Hệ thống tự đọc, bạn chỉ cần mở ra xem.',
+            'Your first chapter forms once you have $kChapterMinEntries '
+                'look-backs spread over at least $kChapterMinWeeks weeks. A new '
+                'chapter only begins when what you write down most shifts '
+                'elsewhere and stays there for $kChapterSwitchConsecutive '
+                'entries in a row. The system reads it for you; you only need '
+                'to open it.',
           ),
           textAlign: TextAlign.start,
-          style: const TextStyle(
-            fontSize: 14.5,
-            color: WrColors.muted,
-            height: 1.65,
+          style: TextStyle(
+            fontSize: 15,
+            color: WrTokens.textSecondary,
+            height: 1.55,
           ),
         ),
         const SizedBox(height: 18),
         if (chapters.isEmpty)
-          WrCardMinimal(
+          WrEmptyCard(
             key: const Key('wr_chapters_empty'),
-            padding: const EdgeInsets.all(16),
-            child: WrParagraph(
-              tr(
-                'Chặng đầu tiên sẽ khép lại khi bạn có đủ $kChapterMinEntries '
-                    'lần nhìn lại trong khoảng $kChapterMinWeeks tuần. Hiện '
-                    'chặng đang đi có $openEntries lần.',
-                'Your first chapter closes once you have $kChapterMinEntries '
-                    'look-backs across about $kChapterMinWeeks weeks. The '
-                    'current one has $openEntries so far.',
-              ),
-              textAlign: TextAlign.start,
-              style: const TextStyle(
-                fontSize: 14.5,
-                color: WrColors.muted,
-                height: 1.6,
-              ),
+            body: tr(
+              'Chặng đầu tiên sẽ hình thành khi bạn có $kChapterMinEntries '
+                  'lần nhìn lại trải trong ít nhất $kChapterMinWeeks tuần. '
+                  'Hiện bạn có ${progress.entries} lần, trong '
+                  '${progress.weeks} tuần.',
+              'Your first chapter forms once you have $kChapterMinEntries '
+                  'look-backs over at least $kChapterMinWeeks weeks. So far '
+                  'you have ${progress.entries}, over ${progress.weeks} '
+                  'weeks.',
             ),
           ),
         // Mới nhất đứng đầu, đúng thứ tự `CHAPTERS` của script.
         for (final c in chapters.reversed)
           Padding(
-            padding: const EdgeInsets.only(bottom: 11),
+            padding: const EdgeInsets.only(bottom: 12),
             child: _ChapterCard(chapter: c),
           ),
       ],
@@ -96,82 +95,73 @@ class _ChapterCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = chapter;
-    return Material(
+    return WrCard(
       key: Key('wr_chapters_card_${c.id}'),
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () => context.push('/wr/chapter/${c.id}'),
-        borderRadius: BorderRadius.circular(20),
-        child: WrCardMinimal(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      onTap: () => context.push('/wr/chapter/${c.id}'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Text(
-                      wrKeepCompounds(c.label.toUpperCase()),
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: WrColors.text3,
-                        letterSpacing: 0.6,
-                      ),
+              Expanded(
+                child: Text(
+                  wrKeepCompounds(c.label),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: WrTokens.textSecondary,
+                  ),
+                ),
+              ),
+              if (c.isLatest)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: WrTokens.accentCoralSoft,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    wrKeepCompounds(tr('Đang mở', 'Open now')),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: WrTokens.accentCoral,
                     ),
                   ),
-                  if (c.isLatest)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: WrColors.coral.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        wrKeepCompounds(tr('Chặng gần nhất', 'Latest chapter')),
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: WrColors.pillCoralText,
-                        ),
-                      ),
-                    )
-                  else
-                    Text(
-                      wrKeepCompounds(tr('${c.entries} lần', '${c.entries} times')),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: WrColors.text3,
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                wrKeepCompounds(c.range),
-                style: const TextStyle(
-                  fontSize: 15.5,
-                  fontWeight: FontWeight.w700,
-                  color: WrColors.navy,
+                )
+              else
+                Text(
+                  wrKeepCompounds(tr('${c.entries} lần', '${c.entries} times')),
+                  style: TextStyle(fontSize: 13, color: WrTokens.textMuted),
                 ),
-              ),
-              const SizedBox(height: 5),
-              WrParagraph(
-                c.lead,
-                textAlign: TextAlign.start,
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  color: WrColors.muted,
-                  height: 1.6,
-                ),
-              ),
             ],
           ),
-        ),
+          const SizedBox(height: 6),
+          Text(
+            wrKeepCompounds(c.range),
+            style: TextStyle(
+              fontFamily: 'Lora',
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              color: WrTokens.textTitle,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 6),
+          WrParagraph(
+            c.lead,
+            textAlign: TextAlign.start,
+            style: TextStyle(
+              fontSize: 15,
+              color: WrTokens.textSecondary,
+              height: 1.55,
+            ),
+          ),
+        ],
       ),
     );
   }

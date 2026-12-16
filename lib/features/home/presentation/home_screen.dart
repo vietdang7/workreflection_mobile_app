@@ -6,8 +6,8 @@ import 'package:intl/intl.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/models/checkin.dart';
 import '../../../core/models/insight.dart';
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_theme.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/action_link.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/pill_button.dart';
@@ -172,9 +172,13 @@ class _MoodButton extends ConsumerWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         decoration: BoxDecoration(
-          color: isSelected ? WrColors.coral : WrColors.white,
+          color: isSelected ? WrTokens.ctaBg : WrTokens.bgCard,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: WrColors.line),
+          border: Border.all(
+            color: isSelected
+                ? WrTokens.accentCoralMotif
+                : WrTokens.borderControl,
+          ),
         ),
         alignment: Alignment.center,
         padding: const EdgeInsets.all(12),
@@ -184,7 +188,7 @@ class _MoodButton extends ConsumerWidget {
           style: TextStyle(
             fontSize: 14.5,
             fontWeight: FontWeight.w600,
-            color: isSelected ? WrColors.navy : WrColors.dark,
+            color: isSelected ? WrTokens.ctaFg : WrTokens.textPrimary,
             height: 1.4,
           ),
         ),
@@ -215,21 +219,45 @@ class _SystemNoticeCard extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              WrEyebrow(l10n.homeEyebrowSystem),
+              WrEyebrow(
+                l10n.homeEyebrowSystem,
+                color: WrTokens.onDark.withValues(alpha: 0.72),
+              ),
               const SizedBox(height: 12),
               WrParagraph(
                 l10n.homeSystemNoticeQuote(top.occurrenceCount, top.label),
                 style: WrTextStyles.insightQuote.copyWith(
                   fontSize: 16,
-                  color: WrColors.white,
+                  color: WrTokens.onDark,
                 ),
                 textAlign: TextAlign.start,
               ),
               const SizedBox(height: 16),
-              WrActionLink(
+              GestureDetector(
                 key: const Key('home_system_notice_learn_more'),
-                label: l10n.homeLinkLearnMore,
                 onTap: () => context.go('/understand'),
+                behavior: HitTestBehavior.opaque,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        wrKeepCompounds(l10n.homeLinkLearnMore),
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: WrTokens.ctaBg,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.arrow_forward,
+                      size: 15,
+                      color: WrTokens.ctaBg,
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -266,10 +294,17 @@ class _SurveyCta extends ConsumerWidget {
               key: const Key('home_survey_cta_start_btn'),
               onPressed: () => context.push('/survey'),
               icon: const Icon(Icons.edit_note_rounded, size: 22),
-              label: Text(wrKeepCompounds(l10n.homeStartReflection)),
+              label: Text(
+                wrKeepCompounds(l10n.homeStartReflection),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.2,
+                ),
+              ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: WrColors.coral,
-                foregroundColor: WrColors.navy,
+                backgroundColor: WrTokens.ctaBg,
+                foregroundColor: WrTokens.ctaFg,
                 minimumSize: const Size.fromHeight(52),
                 padding: const EdgeInsets.symmetric(
                   vertical: 14,
@@ -277,14 +312,9 @@ class _SurveyCta extends ConsumerWidget {
                 ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(color: WrTokens.accentCoralMotif),
                 ),
-                elevation: 3,
-                shadowColor: WrColors.coral.withValues(alpha: 0.35),
-                textStyle: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.2,
-                ),
+                elevation: 0,
               ),
             ),
           );
@@ -347,12 +377,12 @@ class _SuggestionSection extends StatelessWidget {
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
-                      color: WrColors.white,
+                      color: WrTokens.bgSubtle,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.menu_book_outlined,
-                      color: WrColors.navy,
+                      color: WrTokens.accentNavy,
                       size: 24,
                     ),
                   ),
@@ -376,7 +406,7 @@ class _SuggestionSection extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 16),
-              const WrProgressTrack(value: 0.35, color: WrColors.navy),
+              WrProgressTrack(value: 0.35, color: WrTokens.accentNavy),
               const SizedBox(height: 6),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -387,10 +417,10 @@ class _SuggestionSection extends StatelessWidget {
                   ),
                   Text(
                     wrKeepCompounds(l10n.homeSuggestionStatus),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
-                      color: WrColors.coral,
+                      color: WrTokens.accentCoral,
                     ),
                   ),
                 ],

@@ -19,15 +19,34 @@ import '../../../core/logic/wr_reflect_v47.dart'
         relocaliseEpisodeInsight;
 import '../../../core/logic/wr_situation_picker.dart' show resolveStoryFor;
 import '../../../core/models/wr_episode.dart';
-import '../../../core/theme/wr_colors.dart';
+import '../../../core/theme/wr_text.dart';
+import '../../../core/theme/wr_tokens.dart';
+import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/section_divider.dart';
-import '../../../core/widgets/wr_detail_scaffold.dart';
+import '../../../core/widgets/wr_empty_card.dart';
+import '../../../core/widgets/wr_paragraph.dart';
+import '../../../core/widgets/wr_sheet.dart';
 import '../episode_flow_controller.dart';
 import '../wr_providers.dart';
-import '../../../core/widgets/wr_paragraph.dart';
 
 class WrEpisodeDetailScreen extends ConsumerWidget {
   const WrEpisodeDetailScreen({super.key, required this.episodeId});
+
+  final String episodeId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: WrEpisodeDetailSheetContent(episodeId: episodeId),
+    );
+  }
+}
+
+/// Nội dung tấm trượt chi tiết một lần nhìn lại (ảnh 32), dùng lại được cả khi
+/// mở qua route `/wr/episode/:id` lẫn `showWrSheet`.
+class WrEpisodeDetailSheetContent extends ConsumerWidget {
+  const WrEpisodeDetailSheetContent({super.key, required this.episodeId});
 
   final String episodeId;
 
@@ -37,26 +56,39 @@ class WrEpisodeDetailScreen extends ConsumerWidget {
     final episode = async.valueOrNull;
 
     if (episode == null) {
-      return WrDetailScaffold(
-        eyebrow: tr('MỘT LẦN NHÌN LẠI', 'ONE LOOK BACK'),
-        title: tr(
-          'Không mở được lần nhìn lại này',
-          'Could not open this look back',
+      return WrSheetFrame(
+        avoidKeyboard: true,
+        label: tr('Một lần nhìn lại', 'One look back'),
+        closeLabel: tr('Đóng', 'Close'),
+        onClose: () => context.pop(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              wrKeepCompounds(
+                tr(
+                  'Không mở được lần nhìn lại này',
+                  'Could not open this look back',
+                ),
+              ),
+              style: TextStyle(
+                fontFamily: 'Lora',
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+                color: WrTokens.textTitle,
+                height: 1.35,
+              ),
+            ),
+            const SizedBox(height: 14),
+            WrEmptyCard(
+              key: const Key('wr_episode_detail_missing'),
+              body: tr(
+                'Có thể nó đã bị xoá, hoặc thiết bị đang mất kết nối.',
+                'It may have been deleted, or the device is offline.',
+              ),
+            ),
+          ],
         ),
-        children: [
-          WrParagraph(
-            tr(
-              'Có thể nó đã bị xoá, hoặc thiết bị đang mất kết nối.',
-              'It may have been deleted, or the device is offline.',
-            ),
-            key: Key('wr_episode_detail_missing'),
-            style: TextStyle(
-              fontSize: 16.5,
-              color: WrColors.muted,
-              height: 1.65,
-            ),
-          ),
-        ],
       );
     }
 
@@ -66,129 +98,189 @@ class WrEpisodeDetailScreen extends ConsumerWidget {
         ? ''
         : '${at.day.toString().padLeft(2, '0')}/'
               '${at.month.toString().padLeft(2, '0')}/${at.year}';
+    final sheetLabel = dateStr.isNotEmpty
+        ? '${tr('Câu chuyện', 'Story')} · $dateStr'
+        : tr('Một lần nhìn lại', 'One look back');
 
     final chosen = _chosenOption(ref, episode);
 
-    return WrDetailScaffold(
-      eyebrow: tr('MỘT LẦN NHÌN LẠI', 'ONE LOOK BACK'),
-      title: episode.humanMoment.label,
-      children: [
-        if (dateStr.isNotEmpty)
+    return WrSheetFrame(
+      avoidKeyboard: true,
+      label: sheetLabel,
+      closeLabel: tr('Đóng', 'Close'),
+      onClose: () => context.pop(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 6),
           Text(
-            wrKeepCompounds(dateStr),
-            style: const TextStyle(fontSize: 15.5, color: WrColors.muted),
-          ),
-        const SizedBox(height: 24),
-
-        // ── Điều bạn nhận ra ─────────────────────────────────────────────
-        if (episode.draftMeaning?.trim().isNotEmpty == true) ...[
-          _Label(tr('ĐIỀU BẠN NHẬN RA', 'WHAT YOU NOTICED')),
-          Text(
-            wrKeepCompounds(// Câu Insight lưu bằng ngôn ngữ lúc bấm giữ; dựng lại theo ngôn
-            // ngữ đang bật. Câu người dùng tự viết thì giữ nguyên.
-            relocaliseEpisodeInsight(
-              episode.draftMeaning!,
-              episode: episode,
-              situations:
-                  ref.watch(wrSituationsProvider).valueOrNull ?? const [],
-              stories: ref.watch(wrStoriesProvider).valueOrNull ?? const [],
-            ).trim()),
-            key: const Key('wr_episode_detail_meaning'),
-            style: const TextStyle(
-              fontSize: 19,
-              color: WrColors.navy,
-              height: 1.6,
-            ),
-          ),
-          const SizedBox(height: 28),
-          const WrSectionDivider(),
-          const SizedBox(height: 20),
-        ],
-
-        // ── Từng bước đã đi qua ──────────────────────────────────────────
-        _Label(tr('BẠN ĐÃ VIẾT', 'WHAT YOU WROTE')),
-        if (episode.patternsDone.isEmpty)
-          Text(
-            wrKeepCompounds(tr(
-              'Lần này bạn chưa ghi lại gì.',
-              'You did not write anything that time.',
-            )),
+            wrKeepCompounds(episode.humanMoment.label),
             style: TextStyle(
-              fontSize: 16.5,
-              color: WrColors.muted,
-              height: 1.6,
+              fontFamily: 'Lora',
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+              color: WrTokens.textTitle,
+              height: 1.35,
             ),
-          )
-        else
-          ...episode.patternsDone.map((p) {
-            final note = episode.notes[p.dbValue];
-            if (note == null || note.trim().isEmpty) {
-              return const SizedBox.shrink();
-            }
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 22),
+          ),
+          const SizedBox(height: 16),
+
+          // ── Điều bạn nhận ra ─────────────────────────────────────────────
+          if (episode.draftMeaning?.trim().isNotEmpty == true) ...[
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: WrTokens.bgSubtle,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: WrTokens.borderControl),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    wrKeepCompounds(_promptOf(episode, p)),
-                    style: const TextStyle(
-                      fontSize: 14.5,
-                      color: WrColors.muted,
-                      height: 1.5,
+                    wrKeepCompounds(tr('Điều bạn nhận ra', 'What you noticed')),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: WrTokens.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 6),
-                  WrParagraph(
-                    note.trim(),
-                    style: const TextStyle(
-                      fontSize: 16,
-                      color: WrColors.navy,
-                      height: 1.6,
+                  Text(
+                    wrKeepCompounds(
+                      // Câu Insight lưu bằng ngôn ngữ lúc bấm giữ; dựng lại theo ngôn
+                      // ngữ đang bật. Câu người dùng tự viết thì giữ nguyên.
+                      relocaliseEpisodeInsight(
+                        episode.draftMeaning!,
+                        episode: episode,
+                        situations:
+                            ref.watch(wrSituationsProvider).valueOrNull ??
+                            const [],
+                        stories:
+                            ref.watch(wrStoriesProvider).valueOrNull ??
+                            const [],
+                      ).trim(),
+                    ),
+                    key: const Key('wr_episode_detail_meaning'),
+                    style: WrText.serifQuote(
+                      fontSize: 17,
+                      color: WrTokens.textTitle,
+                      height: 1.5,
                     ),
                   ),
                 ],
               ),
-            );
-          }),
-
-        // ── Bước nhỏ ─────────────────────────────────────────────────────
-        if (episode.tinyAction?.trim().isNotEmpty == true) ...[
-          const SizedBox(height: 8),
-          const WrSectionDivider(),
-          const SizedBox(height: 20),
-          _Label(tr('BƯỚC NHỎ BẠN CHỌN', 'THE SMALL STEP YOU CHOSE')),
-          Text(
-            wrKeepCompounds(chosen?.title ?? episode.tinyAction!.trim()),
-            key: const Key('wr_episode_detail_action'),
-            style: const TextStyle(
-              fontSize: 16,
-              color: WrColors.navy,
-              height: 1.6,
             ),
-          ),
-          if (chosen != null) ...[
-            const SizedBox(height: 4),
-            WrParagraph(
-              chosen.desc,
-              key: const Key('wr_episode_detail_action_desc'),
-              style: const TextStyle(
+            const SizedBox(height: 20),
+            const WrSectionDivider(),
+            const SizedBox(height: 16),
+          ],
+
+          // ── Từng bước đã đi qua ──────────────────────────────────────────
+          _Label(tr('BẠN ĐÃ VIẾT', 'WHAT YOU WROTE')),
+          if (episode.patternsDone.isEmpty)
+            Text(
+              wrKeepCompounds(
+                tr(
+                  'Lần này bạn chưa ghi lại gì.',
+                  'You did not write anything that time.',
+                ),
+              ),
+              style: TextStyle(
                 fontSize: 15,
-                color: WrColors.muted,
-                height: 1.6,
+                color: WrTokens.textSecondary,
+                height: 1.55,
+              ),
+            )
+          else
+            ...episode.patternsDone.map((p) {
+              final note = episode.notes[p.dbValue];
+              if (note == null || note.trim().isEmpty) {
+                return const SizedBox.shrink();
+              }
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      wrKeepCompounds(_promptOf(episode, p)),
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: WrTokens.textSecondary,
+                        height: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    WrParagraph(
+                      note.trim(),
+                      style: TextStyle(
+                        fontSize: 15.5,
+                        color: WrTokens.textPrimary,
+                        height: 1.55,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+
+          // ── Bước nhỏ ─────────────────────────────────────────────────────
+          if (episode.tinyAction?.trim().isNotEmpty == true) ...[
+            const SizedBox(height: 4),
+            const WrSectionDivider(),
+            const SizedBox(height: 16),
+            _Label(tr('BƯỚC NHỎ BẠN CHỌN', 'THE SMALL STEP YOU CHOSE')),
+            Text(
+              wrKeepCompounds(chosen?.title ?? episode.tinyAction!.trim()),
+              key: const Key('wr_episode_detail_action'),
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: WrTokens.textTitle,
+                height: 1.5,
               ),
             ),
+            if (chosen != null) ...[
+              const SizedBox(height: 4),
+              WrParagraph(
+                chosen.desc,
+                key: const Key('wr_episode_detail_action_desc'),
+                style: TextStyle(
+                  fontSize: 15,
+                  color: WrTokens.textSecondary,
+                  height: 1.55,
+                ),
+              ),
+            ],
           ],
-        ],
 
-        // ── Mở lại ───────────────────────────────────────────────────────
-        // WPA Inv.4 · WXS Inv.7: không có trạng thái khoá vĩnh viễn. Hiểu lại
-        // một chuyện cũ là quyền của người dùng, không phải ngoại lệ.
-        if (canTransition(episode.state, ExperienceState.reactivated)) ...[
-          const SizedBox(height: 32),
-          _ReopenButton(episode: episode),
+          // ── Mở lại & Hỏi Người đồng hành ─────────────────────────────────
+          // WPA Inv.4 · WXS Inv.7: không có trạng thái khoá vĩnh viễn. Hiểu lại
+          // một chuyện cũ là quyền của người dùng, không phải ngoại lệ.
+          const SizedBox(height: 24),
+          if (canTransition(episode.state, ExperienceState.reactivated)) ...[
+            _ReopenButton(episode: episode),
+            const SizedBox(height: 8),
+          ],
+          Center(
+            child: TextButton(
+              onPressed: () {
+                context.pop();
+                context.push('/wr/ask');
+              },
+              child: Text(
+                wrKeepCompounds(tr('Hỏi Người đồng hành', 'Ask Companion')),
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: WrTokens.accentNavy,
+                ),
+              ),
+            ),
+          ),
         ],
-      ],
+      ),
     );
   }
 }
@@ -200,30 +292,17 @@ class _ReopenButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return SizedBox(
-      width: double.infinity,
-      child: TextButton(
-        key: const Key('wr_episode_reopen'),
-        onPressed: () async {
-          final reopened = await ref
-              .read(episodeFlowProvider.notifier)
-              .reopen(episode);
-          if (!context.mounted || reopened == null) return;
-          context.go('/wr/flow/step');
-        },
-        style: TextButton.styleFrom(
-          backgroundColor: WrColors.navy,
-          foregroundColor: WrColors.white,
-          padding: const EdgeInsets.symmetric(vertical: 15),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-        ),
-        child: Text(
-          wrKeepCompounds(tr('Hiểu lại chuyện này', 'Look at this again')),
-          style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600),
-        ),
-      ),
+    return WrPillButton(
+      key: const Key('wr_episode_reopen'),
+      variant: WrPillVariant.coral,
+      label: tr('Hiểu lại chuyện này', 'Look at this again'),
+      onPressed: () async {
+        final reopened = await ref
+            .read(episodeFlowProvider.notifier)
+            .reopen(episode);
+        if (!context.mounted || reopened == null) return;
+        context.go('/wr/flow/step');
+      },
     );
   }
 }
@@ -236,14 +315,14 @@ class _Label extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Text(
         wrKeepCompounds(text),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 12.5,
-          fontWeight: FontWeight.w700,
-          color: WrColors.muted,
-          letterSpacing: 1.2,
+          fontWeight: FontWeight.w600,
+          color: WrTokens.textSecondary,
+          letterSpacing: 0.6,
         ),
       ),
     );

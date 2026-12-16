@@ -6,12 +6,14 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/wr_palette.dart';
+
 class VideoSceneFrame extends StatelessWidget {
   const VideoSceneFrame({
     super.key,
     required this.progress,
     required this.child,
-    this.colors = const [Color(0xFF0B1121), Color(0xFF151F36)],
+    this.colors,
     this.padding = const EdgeInsets.all(28),
   });
 
@@ -20,7 +22,7 @@ class VideoSceneFrame extends StatelessWidget {
   final Widget child;
 
   /// Hai màu nền từ trên xuống dưới.
-  final List<Color> colors;
+  final List<Color>? colors;
   final EdgeInsets padding;
 
   @override
@@ -30,6 +32,8 @@ class VideoSceneFrame extends StatelessWidget {
     final eased = Curves.easeOut.transform(t);
     final dy = (1 - eased) * 24.0; // settles to 0
     final scale = 0.96 + 0.04 * eased;
+    final effectiveColors =
+        colors ?? [WrPalette.dark.bgNav, WrPalette.dark.bgApp];
 
     return Container(
       constraints: const BoxConstraints.expand(),
@@ -37,7 +41,7 @@ class VideoSceneFrame extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: colors,
+          colors: effectiveColors,
         ),
       ),
       child: Center(

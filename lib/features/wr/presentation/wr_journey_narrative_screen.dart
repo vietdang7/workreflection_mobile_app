@@ -5,22 +5,39 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_entitlement.dart';
-import '../../../core/models/wr_intelligence.dart';
-import '../../../core/theme/wr_colors.dart';
-import '../../../core/widgets/wr_ai_consent_sheet.dart';
 import '../../../core/logic/wr_timeline_stages.dart';
-import '../../../core/widgets/wr_detail_scaffold.dart';
+import '../../../core/models/wr_intelligence.dart';
+import '../../../core/theme/wr_tokens.dart';
+import '../../../core/widgets/wr_ai_consent_sheet.dart';
+import '../../../core/widgets/wr_card.dart';
+import '../../../core/widgets/wr_empty_card.dart';
 import '../../../core/widgets/wr_expandable_text.dart';
+import '../../../core/widgets/wr_paragraph.dart';
 import '../../../core/widgets/wr_premium_lock.dart';
+import '../../../core/widgets/wr_sheet.dart';
+import '../../../core/widgets/wr_small_button.dart';
 import '../ai_consent_providers.dart';
 import '../wr_providers.dart';
-import '../../../core/widgets/wr_paragraph.dart';
 
 class WrJourneyNarrativeScreen extends ConsumerWidget {
   const WrJourneyNarrativeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return const Align(
+      alignment: Alignment.bottomCenter,
+      child: WrJourneyNarrativeSheetContent(),
+    );
+  }
+}
+
+/// Nội dung tấm trượt Diễn biến đầy đủ theo từng giai đoạn.
+class WrJourneyNarrativeSheetContent extends ConsumerWidget {
+  const WrJourneyNarrativeSheetContent({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -50,46 +67,60 @@ class WrJourneyNarrativeScreen extends ConsumerWidget {
     // hai nơi — provider chỉ chạy một lần cho cả hai, Riverpod lo phần đó.
     final refresh = ref.watch(wrNarrativeRefreshProvider).valueOrNull;
 
-    return WrDetailScaffold(
-      eyebrow: tr('NHÌN LẠI DÒNG THỜI GIAN', 'LOOK BACK ALONG THE TIMELINE'),
-      title: tr('Điều gì đang đổi trong bạn', 'What is changing in you'),
-      children: [
-        if (!canRead)
-          WrPremiumLock(
-            key: Key('wr_journey_narrative_lock'),
-            description: tr(
-              'Mở khóa bản đầy đủ để nhìn lại toàn bộ bức tranh thay đổi của '
-                  'bạn qua từng giai đoạn.',
-              'Unlock the full version to see the whole picture of how you '
-                  'have changed, stage by stage.',
+    return WrSheetFrame(
+      avoidKeyboard: true,
+      label: tr('NHÌN LẠI DÒNG THỜI GIAN', 'LOOK BACK ALONG THE TIMELINE'),
+      closeLabel: tr('Đóng', 'Close'),
+      onClose: () => context.pop(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 6),
+          Text(
+            wrKeepCompounds(
+              tr('Điều gì đang đổi trong bạn', 'What is changing in you'),
             ),
-            ctaLabel: tr(
-              'Mở phần nhìn lại dòng thời gian',
-              'Open the timeline look-back',
+            style: TextStyle(
+              fontFamily: 'Lora',
+              fontSize: 22,
+              fontWeight: FontWeight.w600,
+              color: WrTokens.textTitle,
+              height: 1.35,
             ),
-            paywallTrigger: 'pattern_advanced',
-          )
-        // Chưa cho phép gửi dữ liệu sang AI thì mục này không chạy được — phần
-        // kể lại do model viết. Đặt lời mời ở ĐÂY vì luồng đó tự động, không có
-        // nút nào để cổng chặn bám vào (xem `wrNarrativeRefreshProvider`).
-        //
-        // Đứng SAU cổng Premium: người chưa mua gói thì mời họ bật AI là mời
-        // một thứ họ vẫn chưa dùng được.
-        else if (!aiAllowed)
-          const _AiConsentInvite()
-        else if (narratives.isEmpty)
-          WrParagraph(
-            _emptyLine(refresh, rewriting: rewriting),
-            key: const Key('wr_journey_narrative_empty'),
-            style: const TextStyle(
-              fontSize: 16.5,
-              color: WrColors.muted,
-              height: 1.65,
-            ),
-          )
-        else
-          ...narratives.map((n) => _NarrativeBlock(narrative: n)),
-      ],
+          ),
+          const SizedBox(height: 18),
+          if (!canRead)
+            WrPremiumLock(
+              key: const Key('wr_journey_narrative_lock'),
+              description: tr(
+                'Mở khóa bản đầy đủ để nhìn lại toàn bộ bức tranh thay đổi của '
+                    'bạn qua từng giai đoạn.',
+                'Unlock the full version to see the whole picture of how you '
+                    'have changed, stage by stage.',
+              ),
+              ctaLabel: tr(
+                'Mở phần nhìn lại dòng thời gian',
+                'Open the timeline look-back',
+              ),
+              paywallTrigger: 'pattern_advanced',
+            )
+          // Chưa cho phép gửi dữ liệu sang AI thì mục này không chạy được — phần
+          // kể lại do model viết. Đặt lời mời ở ĐÂY vì luồng đó tự động, không có
+          // nút nào để cổng chặn bám vào (xem `wrNarrativeRefreshProvider`).
+          //
+          // Đứng SAU cổng Premium: người chưa mua gói thì mời họ bật AI là mời
+          // một thứ họ vẫn chưa dùng được.
+          else if (!aiAllowed)
+            const _AiConsentInvite()
+          else if (narratives.isEmpty)
+            WrEmptyCard(
+              key: const Key('wr_journey_narrative_empty'),
+              body: _emptyLine(refresh, rewriting: rewriting),
+            )
+          else
+            ...narratives.map((n) => _NarrativeBlock(narrative: n)),
+        ],
+      ),
     );
   }
 }
@@ -104,13 +135,8 @@ class _AiConsentInvite extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Container(
+    return WrCard(
       key: const Key('wr_journey_narrative_ai_invite'),
-      decoration: BoxDecoration(
-        color: WrColors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: WrColors.line),
-      ),
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -122,30 +148,18 @@ class _AiConsentInvite extends ConsumerWidget {
               'AI writes this part from the situations you have logged, so it '
                   'only works once you allow that data to be sent.',
             ),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
-              color: WrColors.navy,
-              height: 1.6,
+              color: WrTokens.textPrimary,
+              height: 1.55,
             ),
           ),
           const SizedBox(height: 12),
-          OutlinedButton(
+          WrSmallButton(
             key: const Key('wr_journey_narrative_ai_cta'),
-            onPressed: () => ensureAiConsent(context, ref),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: WrColors.navy,
-              side: const BorderSide(color: WrColors.line),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: Text(
-              wrKeepCompounds(tr('Xem app gửi những gì', 'See what the app sends')),
-              style: const TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            kind: WrSmallButtonKind.ghost,
+            label: tr('Xem app gửi những gì', 'See what the app sends'),
+            onTap: () => ensureAiConsent(context, ref),
           ),
         ],
       ),
@@ -203,20 +217,31 @@ class _NarrativeBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final period = _period(narrative);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 26),
+      padding: const EdgeInsets.only(bottom: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (period != null) ...[
-            WrDateBadge(period),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: WrDateBadge(period),
+            ),
             const SizedBox(height: 10),
           ],
-          WrExpandableText(
-            narrative.narrative,
-            style: const TextStyle(
-              fontSize: 16,
-              color: WrColors.navy,
-              height: 1.65,
+          Container(
+            decoration: BoxDecoration(
+              border: Border(
+                left: BorderSide(color: WrTokens.divider, width: 2.5),
+              ),
+            ),
+            padding: const EdgeInsets.only(left: 14),
+            child: WrExpandableText(
+              narrative.narrative,
+              style: TextStyle(
+                fontSize: 15.5,
+                color: WrTokens.textPrimary,
+                height: 1.65,
+              ),
             ),
           ),
         ],

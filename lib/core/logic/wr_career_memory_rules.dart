@@ -26,6 +26,7 @@
 // Pure Dart, không phụ thuộc Flutter → test được trực tiếp.
 
 import '../l10n/wr_tr.dart';
+import 'wr_thresholds.dart';
 import '../models/wr_content.dart';
 import '../models/wr_episode.dart';
 import 'wr_dominant_need.dart';
@@ -42,8 +43,9 @@ const String kInsightBehavior = 'career_insight';
 /// hiển thị thì nó là một Cột mốc như mọi Cột mốc khác.
 const String kLearningBehavior = 'career_learning';
 
-/// §8.2: "cùng một dim/need xuất hiện từ 3 lần trở lên trong 14 ngày gần nhất".
-const int kThemeMinCount = 3;
+/// §8.2 cũ ghi "từ 3 lần trở lên trong 14 ngày gần nhất". Gói đặc tả 13/12/2026
+/// sửa lỗi D2: mọi chỗ dùng chung một ngưỡng lặp lại là [kWrNeedMin] (2 lần).
+const int kThemeMinCount = kWrNeedMin;
 const int kThemeWindowDays = 14;
 
 /// §8.2: "định kỳ (ví dụ mỗi 14 ngày, hoặc sau mỗi 5 lượt Reflection mới)".

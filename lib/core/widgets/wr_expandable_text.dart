@@ -1,14 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/wr_tr.dart';
-import '../theme/wr_colors.dart';
+import '../theme/wr_tokens.dart';
 import 'wr_paragraph.dart';
 
-/// Đoạn chữ dài chỉ hiện vài dòng đầu + nút "Xem thêm" (họp khách 14/10: phần
-/// Nhìn lại dòng thời gian "nhiều chữ quá").
-///
-/// Nút chỉ hiện khi chữ thật sự dài hơn [collapsedLines] dòng ở cỡ chữ của máy;
-/// đoạn ngắn hiện trọn, không có nút thừa.
+/// Đoạn chữ dài chỉ hiện vài dòng đầu + nút "Xem thêm".
 class WrExpandableText extends StatefulWidget {
   const WrExpandableText(
     this.text, {
@@ -64,10 +60,10 @@ class _WrExpandableTextState extends State<WrExpandableText> {
                     _expanded
                         ? tr('Thu gọn', 'Show less')
                         : tr('Xem thêm', 'Read more'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                      color: WrColors.pillTealText,
+                      fontWeight: FontWeight.w600,
+                      color: WrTokens.accentAquaText,
                     ),
                   ),
                 ),
@@ -79,8 +75,7 @@ class _WrExpandableTextState extends State<WrExpandableText> {
   }
 }
 
-/// Mốc thời gian nổi bật: nền teal nhạt, chữ đậm (họp khách 14/10: "làm nổi
-/// bật các mốc ngày tháng để dễ theo dõi").
+/// Mốc thời gian nổi bật (`.datechip`).
 class WrDateBadge extends StatelessWidget {
   const WrDateBadge(this.label, {super.key});
 
@@ -89,27 +84,29 @@ class WrDateBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
       decoration: BoxDecoration(
-        color: WrColors.teal.withValues(alpha: 0.12),
+        color: WrTokens.bgSubtle,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: WrColors.teal.withValues(alpha: 0.30)),
+        border: Border.all(color: WrTokens.borderControl),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.calendar_today_rounded,
-            size: 13,
-            color: WrColors.pillTealText,
+            size: 14,
+            color: WrTokens.textTitle,
           ),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: WrColors.pillTealText,
+          const SizedBox(width: 7),
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: WrTokens.textTitle,
+              ),
             ),
           ),
         ],

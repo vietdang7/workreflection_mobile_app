@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:workreflection_mobile/core/theme/wr_colors.dart';
-import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
 import 'package:go_router/go_router.dart';
+import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
+import 'package:workreflection_mobile/core/theme/wr_tokens.dart';
 import 'package:workreflection_mobile/features/shell/shell_screen.dart';
 import 'package:workreflection_mobile/l10n/app_localizations.dart';
 
@@ -91,7 +91,11 @@ class _Tab extends StatelessWidget {
 }
 
 void main() {
-  group('ShellScreen — bốn tab (Hai Lớp v1.6 §9.1)', () {
+  setUp(() {
+    WrTokens.setBrightness(Brightness.light);
+  });
+
+  group('ShellScreen — bốn tab (v568 thanh dưới 5 cột)', () {
     testWidgets('WrTabBar widget exists in tree', (tester) async {
       await tester.pumpWidget(_wrapWithRouter());
       await tester.pumpAndSettle();
@@ -126,7 +130,7 @@ void main() {
     // hay dẫn sai: nút màu thì mặc định nghĩ là chữ trắng, mà đúng đặc tả thì
     // trắng-trên-coral là "lỗi dễ mắc nhất" — nó biến nút ấm của thương hiệu
     // thành một nút cảnh báo kiểu hệ thống.
-    testWidgets('bong bóng là Coral #FF6859 với icon NAVY, không phải trắng', (
+    testWidgets('nút giữa là ctaBg với icon ctaFg, không phải trắng/kem', (
       tester,
     ) async {
       await tester.pumpWidget(_wrapWithRouter());
@@ -138,7 +142,7 @@ void main() {
           matching: find.byType(Container),
         ),
       );
-      expect((box.decoration! as BoxDecoration).color, WrColors.coral);
+      expect((box.decoration! as BoxDecoration).color, WrTokens.ctaBg);
 
       final icon = tester.widget<Icon>(
         find.descendant(
@@ -146,23 +150,23 @@ void main() {
           matching: find.byType(Icon),
         ),
       );
-      expect(icon.color, WrColors.navy);
-      expect(icon.color, isNot(WrColors.white));
-      expect(icon.color, isNot(WrColors.cream));
+      expect(icon.color, WrTokens.ctaFg);
+      expect(icon.color, isNot(WrTokens.bgCard));
+      expect(icon.color, isNot(WrTokens.onDark));
     });
 
     testWidgets(
-      'bong bóng nằm ngay trên mép thanh tab, không che icon tab, cách phải 18',
+      'nút tròn giữa 50×50 nằm ở cột giữa thanh dưới, nhô lên 13px',
       (tester) async {
         await tester.pumpWidget(_wrapWithRouter());
         await tester.pumpAndSettle();
 
         final bubble = tester.getRect(find.byKey(const Key('wr_ask_bubble')));
         final tabBar = tester.getRect(find.byType(WrTabBar));
-        final screen = tester.getRect(find.byType(ShellScreen));
-        // Script đè 18px, nhưng máy thật (13/10) phần đè che icon tab cuối.
-        expect(bubble.bottom, closeTo(tabBar.top, 0.5));
-        expect(screen.right - bubble.right, closeTo(18, 0.5));
+        expect(bubble.width, closeTo(50, 0.5));
+        expect(bubble.height, closeTo(50, 0.5));
+        expect(bubble.center.dx, closeTo(tabBar.center.dx, 0.5));
+        expect(bubble.top, closeTo(tabBar.top, 0.5));
       },
     );
 
@@ -181,18 +185,14 @@ void main() {
       expect(find.text('Home tab'), findsOneWidget);
     });
 
-    testWidgets('mỗi tab có nhãn chữ như mockup Sprint 2', (tester) async {
-      // Bản trước giấu nhãn, chỉ để icon + chấm coral. Mockup `.tab .lbl` có
-      // nhãn 9px dưới mỗi icon — bốn icon trần thì người mới mở app phải đoán.
+    testWidgets('mỗi tab có nhãn chữ đúng bản mẫu v568', (tester) async {
       await tester.pumpWidget(_wrapWithRouter());
       await tester.pumpAndSettle();
 
       final tabBarFinder = find.byType(WrTabBar);
       expect(tabBarFinder, findsOneWidget);
 
-      // Nguyên văn `TabBar()` của mockup Sprint 2: Home · Hiểu · Phát triển ·
-      // Hành trình.
-      for (final label in ['Home', 'Hiểu', 'Phát triển', 'Hành trình']) {
+      for (final label in ['Hôm nay', 'Hiểu mình', 'Phát triển', 'Hành trình']) {
         expect(
           find.descendant(of: tabBarFinder, matching: find.text(label)),
           findsOneWidget,

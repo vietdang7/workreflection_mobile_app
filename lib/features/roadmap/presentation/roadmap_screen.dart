@@ -20,9 +20,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_theme.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/eyebrow.dart';
+import '../../../core/widgets/pill_button.dart';
+import '../../../core/widgets/wr_card.dart';
+import '../../../core/widgets/wr_option_row.dart';
+import '../../../core/widgets/wr_sheet.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../profile/profile_providers.dart';
 import '../roadmap_providers.dart';
@@ -97,10 +101,10 @@ String _scoreLabel(double score, AppLocalizations l10n) {
 }
 
 Color _scoreColor(double score) {
-  if (score >= 4.2) return WrColors.teal;
-  if (score >= 3.5) return WrColors.navy;
-  if (score >= 2.8) return WrColors.coral;
-  return WrColors.destructive;
+  if (score >= 4.2) return WrTokens.accentAquaText;
+  if (score >= 3.5) return WrTokens.accentNavy;
+  if (score >= 2.8) return WrTokens.accentCoral;
+  return WrTokens.destructive;
 }
 
 class _LayerFocus {
@@ -119,10 +123,17 @@ class _LayerFocus {
 // ---------------------------------------------------------------------------
 
 Color _layerColor(String layer) => switch (layer) {
-  'STRUCTURE' => const Color(0xFF5b6d8f),
-  'CULTURE' => WrColors.coral,
-  'ACTIVITY' => WrColors.teal,
-  _ => WrColors.muted,
+  'STRUCTURE' => WrTokens.accentNavy,
+  'CULTURE' => WrTokens.accentCoralMotif,
+  'ACTIVITY' => WrTokens.accentAqua,
+  _ => WrTokens.textMuted,
+};
+
+Color _layerTextColor(String layer) => switch (layer) {
+  'STRUCTURE' => WrTokens.accentNavy,
+  'CULTURE' => WrTokens.accentCoral,
+  'ACTIVITY' => WrTokens.accentAquaText,
+  _ => WrTokens.textMuted,
 };
 
 String _layerLabel(String layer, AppLocalizations l10n) => switch (layer) {
@@ -176,12 +187,12 @@ class _RoadmapScreenState extends ConsumerState<RoadmapScreen> {
     final localeCode = ref.watch(appLocaleProvider);
 
     return Scaffold(
-      backgroundColor: WrColors.pageBg,
+      backgroundColor: WrTokens.bgApp,
       appBar: AppBar(
-        backgroundColor: WrColors.pageBg,
+        backgroundColor: WrTokens.bgApp,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: WrColors.navy),
+          icon: Icon(Icons.arrow_back, color: WrTokens.accentNavy),
           onPressed: () => context.pop(),
         ),
         title: Text(wrKeepCompounds(l10n.roadmapTitle), style: WrTextStyles.hMedium),
@@ -195,9 +206,9 @@ class _RoadmapScreenState extends ConsumerState<RoadmapScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.error_outline,
-                  color: WrColors.coral,
+                  color: WrTokens.accentCoral,
                   size: 32,
                 ),
                 const SizedBox(height: 12),
@@ -276,12 +287,12 @@ class _EmptyState extends StatelessWidget {
               width: 64,
               height: 64,
               decoration: BoxDecoration(
-                color: WrColors.navy.withValues(alpha: 0.06),
+                color: WrTokens.accentNavySoft,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.map_outlined,
-                color: WrColors.navy,
+                color: WrTokens.accentNavy,
                 size: 32,
               ),
             ),
@@ -298,16 +309,10 @@ class _EmptyState extends StatelessWidget {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
-            ElevatedButton(
+            WrPillButton(
+              label: l10n.roadmapStartSurvey,
               onPressed: () => context.push('/survey/guide'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: WrColors.coral,
-                foregroundColor: WrColors.navy,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: Text(wrKeepCompounds(l10n.roadmapStartSurvey)),
+              variant: WrPillVariant.coral,
             ),
           ],
         ),
@@ -528,7 +533,8 @@ class _ReportPickerRow extends ConsumerWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                border: Border.all(color: WrColors.navy.withValues(alpha: 0.2)),
+                color: WrTokens.bgCard,
+                border: Border.all(color: WrTokens.borderControl),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
@@ -540,9 +546,9 @@ class _ReportPickerRow extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  const Icon(
+                  Icon(
                     Icons.unfold_more,
-                    color: WrColors.muted,
+                    color: WrTokens.textMuted,
                     size: 18,
                   ),
                 ],
@@ -554,9 +560,9 @@ class _ReportPickerRow extends ConsumerWidget {
         // Rename button
         IconButton(
           key: const Key('roadmap_rename_btn'),
-          icon: const Icon(
+          icon: Icon(
             Icons.edit_outlined,
-            color: WrColors.muted,
+            color: WrTokens.textMuted,
             size: 20,
           ),
           onPressed: () =>
@@ -567,48 +573,28 @@ class _ReportPickerRow extends ConsumerWidget {
   }
 
   void _showPicker(BuildContext context) {
-    showModalBottomSheet<void>(
+    showWrSheet<void>(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
+      label: l10n.roadmapTitle,
       builder: (ctx) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 12),
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: WrColors.muted.withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(2),
-                ),
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < reports.length; i++) ...[
+              if (i > 0) const SizedBox(height: 8),
+              WrOptionRow(
+                title: _reportLabel(reports[i]),
+                selected: reports[i].id == selectedReport.id,
+                trailing: reports[i].id == selectedReport.id
+                    ? Icon(Icons.check, color: WrTokens.accentAquaText)
+                    : null,
+                onTap: () {
+                  onSelected(reports[i].id);
+                  Navigator.of(ctx).pop();
+                },
               ),
-              const SizedBox(height: 16),
-              ...reports.map((r) {
-                final isSelected = r.id == selectedReport.id;
-                return ListTile(
-                  title: Text(
-                    wrKeepCompounds(_reportLabel(r)),
-                    style: WrTextStyles.hMedium.copyWith(
-                      fontSize: 15.5,
-                      color: isSelected ? WrColors.coral : null,
-                    ),
-                  ),
-                  trailing: isSelected
-                      ? const Icon(Icons.check, color: WrColors.coral)
-                      : null,
-                  onTap: () {
-                    onSelected(r.id);
-                    Navigator.of(ctx).pop();
-                  },
-                );
-              }),
-              const SizedBox(height: 8),
             ],
-          ),
+          ],
         );
       },
     );
@@ -710,7 +696,7 @@ class _RenameDialogState extends State<_RenameDialog> {
               : () => widget.onSave(_ctrl.text.trim()),
           child: Text(
             wrKeepCompounds(l10n.roadmapTaskSave),
-            style: const TextStyle(color: WrColors.coral),
+            style: TextStyle(color: WrTokens.accentCoral),
           ),
         ),
       ],
@@ -758,9 +744,9 @@ class _ProgressBar extends StatelessWidget {
             key: const Key('roadmap_progress_bar'),
             value: percent,
             minHeight: 10,
-            backgroundColor: WrColors.navy.withValues(alpha: 0.08),
+            backgroundColor: WrTokens.bgSubtle,
             valueColor: AlwaysStoppedAnimation<Color>(
-              pct == 100 ? WrColors.teal : WrColors.coral,
+              pct == 100 ? WrTokens.accentAqua : WrTokens.accentCoralMotif,
             ),
           ),
         ),
@@ -797,6 +783,10 @@ class _LayerSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final color = _layerColor(layer);
+    final textColor = _layerTextColor(layer);
+    final headerFg = WrTokens.isDark
+        ? WrTokens.bgApp
+        : (layer == 'ACTIVITY' ? WrTokens.textTitle : WrTokens.onDark);
     final label = _layerLabel(layer, l10n);
 
     return Column(
@@ -813,8 +803,8 @@ class _LayerSection extends ConsumerWidget {
             children: [
               Text(
                 wrKeepCompounds(label.toUpperCase()),
-                style: const TextStyle(
-                  color: WrColors.white,
+                style: TextStyle(
+                  color: headerFg,
                   fontWeight: FontWeight.w700,
                   fontSize: 14.5,
                   letterSpacing: 0.04 * 13,
@@ -824,7 +814,10 @@ class _LayerSection extends ConsumerWidget {
                 const Spacer(),
                 Text(
                   wrKeepCompounds('${focus!.label} · ${focus!.score.toStringAsFixed(1)}'),
-                  style: const TextStyle(color: Colors.white70, fontSize: 13.5),
+                  style: TextStyle(
+                    color: headerFg.withValues(alpha: 0.8),
+                    fontSize: 13.5,
+                  ),
                 ),
               ],
             ],
@@ -842,9 +835,9 @@ class _LayerSection extends ConsumerWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.1),
+                  color: textColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: color.withValues(alpha: 0.3)),
+                  border: Border.all(color: textColor.withValues(alpha: 0.3)),
                 ),
                 child: Text(
                   wrKeepCompounds('${focus!.score.toStringAsFixed(1)} · ${_scoreLabel(focus!.score, l10n)}'),
@@ -923,19 +916,13 @@ class _DayCell extends ConsumerWidget {
     final color = _layerColor(layer);
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(WrCard.kRadius),
       child: Container(
         decoration: BoxDecoration(
-          color: WrColors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: WrColors.navy.withValues(alpha: 0.08)),
-          boxShadow: [
-            BoxShadow(
-              color: WrColors.navy.withValues(alpha: 0.04),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          color: WrTokens.bgCard,
+          borderRadius: BorderRadius.circular(WrCard.kRadius),
+          border: Border.all(color: WrTokens.borderControl),
+          boxShadow: WrTokens.shadowCard,
         ),
         child: IntrinsicHeight(
           child: Row(
@@ -952,10 +939,10 @@ class _DayCell extends ConsumerWidget {
                       // Day header
                       Text(
                         wrKeepCompounds(_dayHeader(day, l10n).toUpperCase()),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
-                          color: WrColors.muted,
+                          color: WrTokens.textMuted,
                           letterSpacing: 0.04 * 11,
                         ),
                       ),
@@ -1110,7 +1097,7 @@ class _ActionRow extends StatelessWidget {
               isCompleted
                   ? Icons.check_circle_outlined
                   : Icons.radio_button_unchecked,
-              color: isCompleted ? WrColors.teal : WrColors.muted,
+              color: isCompleted ? WrTokens.accentAquaText : WrTokens.textMuted,
               size: 20,
             ),
           ),
@@ -1127,7 +1114,7 @@ class _ActionRow extends StatelessWidget {
                     // (yêu cầu 05/08).
                     style: WrTextStyles.hMedium.copyWith(
                       fontSize: 14.5,
-                      color: isCompleted ? WrColors.muted : null,
+                      color: isCompleted ? WrTokens.textMuted : null,
                     ),
                   ),
                 ),
@@ -1137,7 +1124,7 @@ class _ActionRow extends StatelessWidget {
                     wrKeepCompounds(trDb(action.descriptionVi, action.descriptionEn)),
                     style: WrTextStyles.body.copyWith(
                       fontSize: 13.5,
-                      color: WrColors.muted,
+                      color: WrTokens.textMuted,
                     ),
                   ),
                 ],
@@ -1182,7 +1169,7 @@ class _CustomTaskRow extends StatelessWidget {
               isCompleted
                   ? Icons.check_circle_outlined
                   : Icons.radio_button_unchecked,
-              color: isCompleted ? WrColors.teal : WrColors.muted,
+              color: isCompleted ? WrTokens.accentAquaText : WrTokens.textMuted,
               size: 20,
             ),
           ),
@@ -1202,7 +1189,7 @@ class _CustomTaskRow extends StatelessWidget {
                           // (yêu cầu 05/08).
                           style: WrTextStyles.body.copyWith(
                             fontSize: 14.5,
-                            color: isCompleted ? WrColors.muted : null,
+                            color: isCompleted ? WrTokens.textMuted : null,
                           ),
                         ),
                       ),
@@ -1213,17 +1200,17 @@ class _CustomTaskRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.calendar_today,
                         size: 10,
-                        color: WrColors.muted,
+                        color: WrTokens.textMuted,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         wrKeepCompounds(task.dueDate!),
                         style: WrTextStyles.body.copyWith(
                           fontSize: 12.5,
-                          color: WrColors.text3,
+                          color: WrTokens.textMuted,
                         ),
                       ),
                     ],
@@ -1236,7 +1223,7 @@ class _CustomTaskRow extends StatelessWidget {
                     wrKeepCompounds(task.description!),
                     style: WrTextStyles.body.copyWith(
                       fontSize: 13.5,
-                      color: WrColors.muted,
+                      color: WrTokens.textMuted,
                     ),
                   ),
                 ],
@@ -1245,10 +1232,10 @@ class _CustomTaskRow extends StatelessWidget {
           ),
           // Edit / delete
           IconButton(
-            icon: const Icon(
+            icon: Icon(
               Icons.edit_outlined,
               size: 16,
-              color: WrColors.muted,
+              color: WrTokens.textMuted,
             ),
             onPressed: onEdit,
             padding: EdgeInsets.zero,
@@ -1256,10 +1243,10 @@ class _CustomTaskRow extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           IconButton(
-            icon: const Icon(
+            icon: Icon(
               Icons.close,
               size: 16,
-              color: WrColors.destructive,
+              color: WrTokens.destructive,
             ),
             onPressed: onDelete,
             padding: EdgeInsets.zero,
@@ -1295,7 +1282,7 @@ class _AddTaskButton extends ConsumerWidget {
       onTap: () => _showAddDialog(context, ref),
       child: Row(
         children: [
-          const Icon(Icons.add, size: 16, color: WrColors.muted),
+          Icon(Icons.add, size: 16, color: WrTokens.textMuted),
           const SizedBox(width: 4),
           // Ô ngày trong lưới lộ trình hẹp cố định; ở cỡ chữ lớn nhãn này tràn
           // viền nên phải cho phép xuống dòng thay vì giữ nguyên một hàng.
@@ -1304,7 +1291,7 @@ class _AddTaskButton extends ConsumerWidget {
               wrKeepCompounds(l10n.roadmapAddCustomTask),
               style: WrTextStyles.body.copyWith(
                 fontSize: 13.5,
-                color: WrColors.muted,
+                color: WrTokens.textMuted,
               ),
             ),
           ),
@@ -1497,7 +1484,7 @@ class _CustomTaskDialogState extends State<_CustomTaskDialog> {
                 ),
           child: Text(
             wrKeepCompounds(widget.isEdit ? l10n.roadmapTaskSave : l10n.roadmapTaskAdd),
-            style: const TextStyle(color: WrColors.coral),
+            style: TextStyle(color: WrTokens.accentCoral),
           ),
         ),
       ],
@@ -1535,7 +1522,7 @@ class _CoachSection extends ConsumerWidget {
                 if (entries.isEmpty)
                   Text(
                     wrKeepCompounds(l10n.roadmapNoCoachs),
-                    style: WrTextStyles.body.copyWith(color: WrColors.muted),
+                    style: WrTextStyles.body.copyWith(color: WrTokens.textMuted),
                   ),
                 for (final entry in entries)
                   _CoachAccessTile(entry: entry, l10n: l10n),
@@ -1604,25 +1591,26 @@ class _CoachAccessTile extends StatelessWidget {
     _ => l10n.roadmapCoachPending,
   };
 
-  Color _statusColor() => switch (entry.status) {
-    'accepted' => WrColors.teal,
-    'revoked' => WrColors.muted,
-    _ => WrColors.coral,
+  (Color, Color) _statusColors() => switch (entry.status) {
+    'accepted' => (WrTokens.accentAquaSoft, WrTokens.accentAquaText),
+    'revoked' => (WrTokens.bgSubtle, WrTokens.textMuted),
+    _ => (WrTokens.accentCoralSoft, WrTokens.accentCoral),
   };
 
   @override
   Widget build(BuildContext context) {
+    final (badgeBg, badgeFg) = _statusColors();
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         children: [
           CircleAvatar(
             radius: 20,
-            backgroundColor: WrColors.navy.withValues(alpha: 0.08),
+            backgroundColor: WrTokens.accentNavySoft,
             child: Text(
               wrKeepCompounds((entry.coachName ?? 'C').characters.first.toUpperCase()),
-              style: const TextStyle(
-                color: WrColors.navy,
+              style: TextStyle(
+                color: WrTokens.accentNavy,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -1641,7 +1629,7 @@ class _CoachAccessTile extends StatelessWidget {
                     wrKeepCompounds(entry.coachTitle!),
                     style: WrTextStyles.body.copyWith(
                       fontSize: 13.5,
-                      color: WrColors.muted,
+                      color: WrTokens.textMuted,
                     ),
                   ),
               ],
@@ -1650,7 +1638,7 @@ class _CoachAccessTile extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: _statusColor().withValues(alpha: 0.1),
+              color: badgeBg,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
@@ -1658,7 +1646,7 @@ class _CoachAccessTile extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
-                color: _statusColor(),
+                color: badgeFg,
               ),
             ),
           ),
@@ -1710,11 +1698,11 @@ class _InviteCoachDialog extends ConsumerWidget {
                 final coach = available[i];
                 return ListTile(
                   leading: CircleAvatar(
-                    backgroundColor: WrColors.navy.withValues(alpha: 0.08),
+                    backgroundColor: WrTokens.accentNavySoft,
                     child: Text(
                       wrKeepCompounds(coach.fullName.characters.first.toUpperCase()),
-                      style: const TextStyle(
-                        color: WrColors.navy,
+                      style: TextStyle(
+                        color: WrTokens.accentNavy,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -1813,7 +1801,7 @@ class _ActivityLog extends StatelessWidget {
         if (entries.isEmpty)
           Text(
             wrKeepCompounds(l10n.roadmapActivityEmpty),
-            style: WrTextStyles.body.copyWith(color: WrColors.muted),
+            style: WrTextStyles.body.copyWith(color: WrTokens.textMuted),
           )
         else
           for (final entry in entries)
@@ -1837,15 +1825,15 @@ class _ActivityEntryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = _layerColor(entry.layer);
+    final color = _layerTextColor(entry.layer);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
+          Icon(
             Icons.check_circle_outlined,
-            color: WrColors.teal,
+            color: WrTokens.accentAquaText,
             size: 18,
           ),
           const SizedBox(width: 10),
@@ -1866,7 +1854,7 @@ class _ActivityEntryTile extends StatelessWidget {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: color.withValues(alpha: 0.1),
+                        color: color.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
@@ -1884,7 +1872,7 @@ class _ActivityEntryTile extends StatelessWidget {
                         wrKeepCompounds(entry.date!.substring(0, 10)),
                         style: WrTextStyles.body.copyWith(
                           fontSize: 12.5,
-                          color: WrColors.text3,
+                          color: WrTokens.textMuted,
                         ),
                       ),
                     ],

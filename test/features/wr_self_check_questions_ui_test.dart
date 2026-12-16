@@ -1,4 +1,4 @@
-// Widget test — chạy thật màn Self-check, duyệt đủ 15 câu và đối chiếu CHỮ
+// Widget test — chạy thật màn Self-check, duyệt đủ 20 câu và đối chiếu CHỮ
 // HIỂN THỊ TRÊN MÀN HÌNH với bộ câu hỏi chuẩn của khách.
 //
 // Vì sao cần test này dù đã có test ở tầng dữ liệu: test kia chỉ chứng minh
@@ -23,7 +23,7 @@ import '../support/fake_wr_intelligence_repository.dart';
 import 'package:workreflection_mobile/core/widgets/wr_title_text.dart';
 
 void main() {
-  testWidgets('màn hình hiện đúng nguyên văn cả 15 câu, theo đúng thứ tự', (
+  testWidgets('màn hình hiện đúng nguyên văn cả 20 câu, theo đúng thứ tự', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1400, 3000);
@@ -75,7 +75,7 @@ void main() {
       final q = kSelfCheckQuestions[i];
 
       expect(
-        find.text('Câu ${i + 1} / 15'),
+        find.text('Câu ${i + 1} / 20'),
         findsOneWidget,
         reason: 'phải đang ở câu ${i + 1}',
       );

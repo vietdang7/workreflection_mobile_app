@@ -5,7 +5,6 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workreflection_mobile/core/logic/wr_situation_picker.dart';
-import 'package:workreflection_mobile/core/models/checkin.dart';
 import 'package:workreflection_mobile/core/models/wr_content.dart';
 
 WrSituation _sit(String code, ScaDimension dim) {
@@ -37,6 +36,7 @@ WrSituation _sit(String code, ScaDimension dim) {
     code: code,
     text: 'Tình huống $code',
     scaDimension: dim,
+    groupCode: dim.isPositive ? 'P' : dim.dbValue,
     pillarCode: pillar,
     subgroup: subgroup,
     mood: mood,
@@ -84,7 +84,7 @@ void main() {
       // Chạy nhiều lượt vì bể được trộn ngẫu nhiên — một lượt may mắn không
       // chứng minh được gì.
       for (var run = 0; run < 40; run++) {
-        final picked = pickSituationChoices(all: all, mood: Mood.stressed);
+        final picked = pickSituationChoices(all: all);
         expect(
           picked.where((s) => s.isRetired),
           isEmpty,
@@ -107,133 +107,57 @@ void main() {
       final all = [
         for (var i = 1; i <= 6; i++) retired('A3-sit-0$i', ScaDimension.a3),
       ];
-      expect(pickSituationChoices(all: all, mood: Mood.stressed), isEmpty);
+      expect(pickSituationChoices(all: all), isEmpty);
     });
   });
 
   // -------------------------------------------------------------------------
-  group('§III — lọc tình huống theo cảm xúc check-in', () {
-    test('mỗi cảm xúc chỉ lấy tình huống thuộc chiều của nó (script dims)', () {
+  group('bộ tình huống 13/12: không lọc theo cảm xúc', () {
+    test('lấy từ cả bộ, không bỏ sót tiểu cấu phần nào', () {
       final all = _library();
-
-      for (final entry in kMoodDimensions.entries) {
-        final picked = pickSituationChoices(
-          all: all,
-          mood: entry.key,
-          random: Random(1),
+      final seen = <String>{};
+      for (var seed = 0; seed < 200; seed++) {
+        seen.addAll(
+          pickSituationChoices(
+            all: all,
+            random: Random(seed),
+          ).map((s) => s.code),
         );
-        expect(picked, hasLength(kSituationChoiceCount));
-        for (final s in picked) {
-          expect(
-            entry.value,
-            contains(situationDim(s)),
-            reason: '${entry.key.name} nhận phải ${s.code}',
-          );
-        }
       }
+      expect(seen, all.map((s) => s.code).toSet());
     });
 
-    test('bảng chiều đúng MOODS của script', () {
-      expect(kMoodDimensions[Mood.stressed], [
-        ScaDimension.a3,
-        ScaDimension.c2,
-      ]);
-      expect(kMoodDimensions[Mood.tired], [ScaDimension.a3, ScaDimension.a1]);
-      expect(kMoodDimensions[Mood.foggy], [ScaDimension.s1]);
-      expect(kMoodDimensions[Mood.outofsync], [ScaDimension.s2]);
-      expect(kMoodDimensions[Mood.okay], [ScaDimension.pSteady]);
-      expect(kMoodDimensions[Mood.happy], [ScaDimension.pAchieve]);
-    });
-
-    test('chiều lấy theo tiền tố mã, P-xx lấy theo sca_dimension', () {
-      // C1-10 được catalog v2 xếp vào P-STEADY, script vẫn coi là C1.
-      final c110 = WrSituation(
-        code: 'C1-10',
-        text: 'Tôi cảm thấy an tâm khi làm việc cùng họ',
-        scaDimension: ScaDimension.pSteady,
-        pillarCode: 'C',
-        subgroup: 'C1',
-        mood: 'ok',
-        valence: WrValence.tichCuc,
+    test('tình huống mới không có cảm xúc vẫn được gợi ý', () {
+      const fresh = WrSituation(
+        code: 'A2-N1',
+        text: 'Việc được giao dồn vào một lúc, rồi lại trống',
+        scaDimension: ScaDimension.a2,
+        pillarCode: 'A',
+        groupCode: 'A2',
+        valence: WrValence.thachThuc,
         wave: 1,
       );
-      expect(situationDim(c110), ScaDimension.c1);
-      expect(
-        situationDim(_sit('P-S1', ScaDimension.pSteady)),
-        ScaDimension.pSteady,
-      );
-      final picked = pickSituationChoices(
-        all: [..._library(), c110],
-        mood: Mood.okay,
-        random: Random(2),
-      );
-      expect(picked.any((s) => s.code == 'C1-10'), isFalse);
+      expect(fresh.hasV2Classification, isTrue);
+      expect(pickSituationChoices(all: [fresh], count: 1), [fresh]);
     });
 
-    test('cảm xúc tích cực không bao giờ chạm vào chiều vấn đề', () {
-      // §2.3: đây chính là lỗi nhóm P-* sinh ra để chữa. Người vừa check-in
-      // "đang vui" mà nhận tình huống "Tôi lại phải làm thay" là hỏng trải
-      // nghiệm, dù thuật toán vẫn "đúng".
-      final all = _library();
-
-      for (final mood in [Mood.okay, Mood.happy]) {
-        final picked = pickSituationChoices(
-          all: all,
-          mood: mood,
-          random: Random(7),
-        );
-        for (final s in picked) {
-          expect(
-            s.scaDimension.isPositive,
-            isTrue,
-            reason: '${mood.name} nhận phải tình huống vấn đề ${s.code}',
-          );
-        }
-      }
-    });
-
-    test('căng thẳng và mệt mỏi cho ra hai cụm khác nhau', () {
-      // Cả hai đều là năng lượng thấp, nhưng §III tách bạch: căng thẳng đi kèm
-      // né tránh lên tiếng (C2), mệt mỏi đi kèm mất phương hướng (A1).
-      // Gộp hai cái này lại là mất đúng phần tinh tế của bộ lọc.
-      expect(kMoodDimensions[Mood.stressed], contains(ScaDimension.c2));
-      expect(kMoodDimensions[Mood.tired], contains(ScaDimension.a1));
-      expect(
-        kMoodDimensions[Mood.stressed],
-        isNot(equals(kMoodDimensions[Mood.tired])),
+    test('dòng không có nhóm của bộ mới thì không được gợi ý', () {
+      const legacy = WrSituation(
+        code: 'X-01',
+        text: 'Dòng cũ chỉ có trên máy chủ',
+        scaDimension: ScaDimension.s1,
+        pillarCode: 'S',
+        subgroup: 'S1',
+        mood: 'foggy',
+        valence: WrValence.thachThuc,
+        wave: 1,
       );
-    });
-
-    test('không có cảm xúc thì dùng toàn bộ thư viện', () {
-      // Vào thẳng từ tab, không qua check-in.
-      final all = _library();
-      final picked = pickSituationChoices(
-        all: all,
-        mood: null,
-        random: Random(3),
-      );
-      expect(picked, hasLength(kSituationChoiceCount));
-    });
-
-    test('cụm không đủ 5 thì mở rộng ra toàn thư viện, không trả về thiếu', () {
-      // §III: "nếu không đủ, mở rộng ra toàn bộ thư viện để tránh danh sách
-      // trống." Thà gợi ý kém liên quan còn hơn màn hình rỗng.
-      final all = [
-        _sit('A3-1', ScaDimension.a3),
-        _sit('C2-1', ScaDimension.c2),
-        for (var i = 1; i <= 8; i++) _sit('S1-$i', ScaDimension.s1),
-      ];
-      final picked = pickSituationChoices(
-        all: all,
-        mood: Mood.stressed,
-        random: Random(5),
-      );
-      expect(picked, hasLength(kSituationChoiceCount));
-      expect(picked.any((s) => s.scaDimension == ScaDimension.s1), isTrue);
+      expect(legacy.hasV2Classification, isFalse);
+      expect(pickSituationChoices(all: [legacy], count: 1), isEmpty);
     });
 
     test('thư viện rỗng trả về danh sách rỗng, không ném lỗi', () {
-      expect(pickSituationChoices(all: const [], mood: Mood.happy), isEmpty);
+      expect(pickSituationChoices(all: const []), isEmpty);
     });
   });
 
@@ -245,7 +169,6 @@ void main() {
 
       final picked = pickSituationChoices(
         all: all,
-        mood: Mood.stressed,
         recentIds: seen,
         random: Random(11),
       );
@@ -266,14 +189,10 @@ void main() {
       // lặp lại từ đầu." Nếu không có luật này, người dùng chăm chỉ sẽ gặp màn
       // hình trống sau khi đi hết thư viện.
       final all = _library();
-      final almostAll = [
-        for (var i = 1; i <= 6; i++) 'A3-$i',
-        for (var i = 1; i <= 5; i++) 'C2-$i',
-      ];
+      final almostAll = [for (final s in all.skip(2)) s.code];
 
       final picked = pickSituationChoices(
         all: all,
-        mood: Mood.stressed,
         recentIds: almostAll,
         random: Random(13),
       );
@@ -316,11 +235,7 @@ void main() {
       final seen = ['C2-4', 'A3-2', 'A3-5'];
 
       for (var run = 0; run < 40; run++) {
-        final picked = pickSituationChoices(
-          all: all,
-          mood: Mood.stressed,
-          recentIds: seen,
-        );
+        final picked = pickSituationChoices(all: all, recentIds: seen);
         expect(picked, hasLength(kSituationChoiceCount));
         expect(picked.any((s) => seen.contains(s.code)), isFalse);
         expect(
@@ -335,7 +250,6 @@ void main() {
       final all = _library();
       final picked = pickSituationChoices(
         all: all,
-        mood: Mood.tired,
         recentIds: ['C2-4', 'A1-3', 'S1-1'],
         random: Random(21),
       );
@@ -347,29 +261,11 @@ void main() {
     test('chưa chọn lần nào thì không có neo, vẫn đủ 5 ô', () {
       final picked = pickSituationChoices(
         all: _library(),
-        mood: Mood.stressed,
         recentIds: const [],
         random: Random(4),
       );
 
       expect(picked, hasLength(kSituationChoiceCount));
-    });
-
-    test('mọi mã đã chọn đều ngoài cụm vẫn đủ 5 ô', () {
-      final picked = pickSituationChoices(
-        all: _library(),
-        mood: Mood.stressed,
-        recentIds: ['S1-1', 'S1-2', 'P-A1'],
-        random: Random(9),
-      );
-
-      expect(picked, hasLength(kSituationChoiceCount));
-      expect(
-        picked.every(
-          (s) => kMoodDimensions[Mood.stressed]!.contains(situationDim(s)),
-        ),
-        isTrue,
-      );
     });
 
     test('lọc "chưa gặp" theo cả lịch sử 30 mã, không chỉ 10 mã đầu', () {
@@ -381,7 +277,6 @@ void main() {
             ..._library(),
             for (var i = 7; i <= 9; i++) _sit('S1-$i', ScaDimension.s1),
           ],
-          mood: Mood.foggy,
           recentIds: recent,
           random: Random(seed),
         );
@@ -406,7 +301,6 @@ void main() {
       for (var run = 0; run < 20; run++) {
         final picked = pickSituationChoices(
           all: all,
-          mood: Mood.stressed,
           recentIds: ['C2-sit-01', 'A3-2'],
         );
         expect(picked.any((s) => s.isRetired), isFalse);
@@ -418,7 +312,6 @@ void main() {
       final all = _library();
       final picked = pickSituationChoices(
         all: all,
-        mood: Mood.stressed,
         recentIds: [
           for (var i = 1; i <= 6; i++) 'A3-$i',
           for (var i = 1; i <= 6; i++) 'C2-$i',
@@ -439,64 +332,6 @@ void main() {
       expect(anchorSituation(pool, ['S1-1', 'A3-1'])?.code, 'A3-1');
       expect(anchorSituation(pool, const []), isNull);
       expect(anchorSituation(pool, ['S1-1']), isNull);
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  group('script Sprint 2 — chèn P-11 với xác suất 0.45', () {
-    final completion = _sit(kCompletionSituationCode, ScaDimension.pSteady);
-
-    test('nextDouble < 0.45 thì P-11 thay ô cuối', () {
-      final picked = pickSituationChoices(
-        all: [..._library(), completion],
-        mood: Mood.stressed,
-        random: _FixedRandom(0.2),
-      );
-      expect(picked, hasLength(kSituationChoiceCount));
-      expect(picked.last.code, kCompletionSituationCode);
-      expect(
-        picked.take(4).every((s) => s.code != kCompletionSituationCode),
-        isTrue,
-      );
-    });
-
-    test('nextDouble >= 0.45 thì không chèn', () {
-      final picked = pickSituationChoices(
-        all: [..._library(), completion],
-        mood: Mood.stressed,
-        random: _FixedRandom(0.45),
-      );
-      expect(picked.any((s) => s.code == kCompletionSituationCode), isFalse);
-    });
-
-    test('P-11 đã có mặt thì không chèn thêm lần nữa', () {
-      final all = [
-        for (var i = 1; i <= 4; i++) _sit('P-S$i', ScaDimension.pSteady),
-        completion,
-      ];
-      final picked = pickSituationChoices(
-        all: all,
-        mood: Mood.okay,
-        random: _FixedRandom(0.0),
-      );
-      expect(picked, hasLength(5));
-      expect(
-        picked.where((s) => s.code == kCompletionSituationCode),
-        hasLength(1),
-      );
-    });
-
-    test('thư viện không có P-11 thì không đổi gì', () {
-      final picked = pickSituationChoices(
-        all: _library(),
-        mood: Mood.happy,
-        random: _FixedRandom(0.0),
-      );
-      expect(picked, hasLength(5));
-      expect(
-        picked.every((s) => s.scaDimension == ScaDimension.pAchieve),
-        isTrue,
-      );
     });
   });
 
@@ -678,20 +513,4 @@ void _resolveTests() {
       );
     });
   });
-}
-
-/// Random cố định: nextDouble luôn trả [value], nextInt luôn trả 0.
-class _FixedRandom implements Random {
-  _FixedRandom(this.value);
-
-  final double value;
-
-  @override
-  bool nextBool() => false;
-
-  @override
-  double nextDouble() => value;
-
-  @override
-  int nextInt(int max) => 0;
 }

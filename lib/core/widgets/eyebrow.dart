@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import '../theme/wr_colors.dart';
-import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
+
+import '../theme/wr_tokens.dart';
+import 'wr_paragraph.dart';
 
 class WrEyebrow extends StatelessWidget {
   const WrEyebrow(this.text, {super.key, this.color, this.center = false});
@@ -16,12 +17,11 @@ class WrEyebrow extends StatelessWidget {
     return Text(
       wrKeepCompounds(text.toUpperCase()),
       textAlign: center ? TextAlign.center : null,
-      // `.eyebrow` của mockup: 10px / 700 / letter-spacing .08em / màu .74.
       style: TextStyle(
-        fontSize: 11.5,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.8,
-        color: color ?? WrColors.eyebrow,
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.6,
+        color: color ?? WrTokens.textSecondary,
       ),
     );
   }

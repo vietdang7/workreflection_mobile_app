@@ -29,6 +29,7 @@ const _situations = <WrSituation>[
     code: 'S1-01',
     text: 'Vai trò chưa rõ',
     scaDimension: ScaDimension.s1,
+    groupCode: 'S1',
     wave: 1,
     pillarCode: 'S',
     subgroup: 'S1',
@@ -39,6 +40,7 @@ const _situations = <WrSituation>[
     code: 'C2-01',
     text: 'Không dám nói',
     scaDimension: ScaDimension.c2,
+    groupCode: 'C2',
     wave: 1,
     pillarCode: 'C',
     subgroup: 'C2',
@@ -236,7 +238,10 @@ void main() {
         )
         .data!;
 
-    expect(textOf('wr_sca_trend_line_c'), startsWith('Tăng nhẹ so với lần trước'));
+    expect(
+      textOf('wr_sca_trend_line_c'),
+      startsWith('Tăng nhẹ so với lần trước'),
+    );
     // Mối quan hệ là nhóm quay lại nhiều nhất VÀ tự chấm "Đang hỗ trợ tốt":
     // đúng nhánh chênh lệch của script.
     expect(
@@ -321,7 +326,10 @@ void main() {
       ),
     );
     expect(trend.data, contains('lần tự soi đầu tiên'));
-    expect(find.textContaining('Lần khảo sát trước đó: chưa có'), findsOneWidget);
+    expect(
+      find.textContaining('Lần khảo sát trước đó: chưa có'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Premium, đã nhìn lại đều mà chưa Self-Check: vẫn có khối chính', (

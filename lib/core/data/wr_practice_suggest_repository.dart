@@ -13,6 +13,10 @@ import '../models/wr_intelligence.dart';
 
 const String kWrPracticeSuggestFunction = 'wr-practice-suggest';
 
+/// Khách chốt 15/12/2026: tự thêm chủ đề không nhờ AI nghĩ gợi ý nữa, chỉ dùng
+/// bộ lựa chọn đã duyệt. Hàm trên máy chủ giữ nguyên, app chỉ ngừng gọi.
+const bool kWrPracticeSuggestAiEnabled = false;
+
 /// Chờ AI tối đa ngần này rồi dùng bộ luật (người dùng chốt 20/10/2026).
 /// Máy chủ tự cắt ở 11 giây để không đốt token cho câu trả lời không ai chờ.
 const Duration kWrPracticeSuggestTimeout = Duration(seconds: 12);

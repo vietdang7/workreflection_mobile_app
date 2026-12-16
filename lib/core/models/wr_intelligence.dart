@@ -5,6 +5,7 @@
 import 'package:workreflection_mobile/core/l10n/wr_tr.dart';
 import 'package:workreflection_mobile/core/logic/wr_plain_text.dart';
 import 'package:workreflection_mobile/core/models/wr_content.dart';
+import 'package:workreflection_mobile/core/models/wr_jd_flag.dart';
 
 // ---------------------------------------------------------------------------
 // WrPlan enum
@@ -548,6 +549,8 @@ class PracticeTheme {
     'title': titleVi,
     'source': source.dbValue,
     'owner_id': ownerId,
+    // Chủ đề đọc ra từ ma trận mang tiểu cấu phần của nó (cột nhận S1…A4).
+    if (scaDimension case final d? when d.isSca) 'sca_dimension': d.dbValue,
     if (intake != null) 'intake': intake!.toJson(),
     'mentor_options': [for (final o in mentorOptions) o.toJson()],
   };
@@ -842,17 +845,16 @@ enum DocAnalysisStatus {
 class WrDocAnalysis {
   const WrDocAnalysis({
     this.title,
-    this.organization,
     this.summary = '',
     this.responsibilities = const [],
     this.requirements = const [],
     this.skills = const [],
     this.keywords = const [],
     this.pillars = const {},
+    this.dimFlags = const {},
   });
 
   final String? title;
-  final String? organization;
   final String summary;
   final List<String> responsibilities;
   final List<String> requirements;
@@ -861,6 +863,20 @@ class WrDocAnalysis {
 
   /// Trọng số ba trụ 'S' | 'C' | 'A', thang 0-5, theo mức tài liệu nhấn mạnh.
   final Map<String, int> pillars;
+
+  /// Cờ JD theo tiểu cấu phần (spec 13/12). Rỗng với bản đọc cũ trước khi máy
+  /// chủ trả cờ, và với CV hay tài liệu khác.
+  final Map<ScaDimension, JdFlag> dimFlags;
+
+  JdFlag flagOf(ScaDimension d) => dimFlags[d] ?? JdFlag.chuaDuDuLieu;
+
+  /// Các mảng trong 7 mảng JD đang mang cờ [f], theo thứ tự S1 → A4.
+  List<ScaDimension> dimsWith(JdFlag f) =>
+      kJdScopeDims.where((d) => flagOf(d) == f).toList();
+
+  /// True khi có ít nhất một mảng mang cờ "có" hoặc "không có" trong JD.
+  bool get hasJdFlags =>
+      kJdScopeDims.any((d) => flagOf(d) != JdFlag.chuaDuDuLieu);
 
   bool get isEmpty =>
       summary.isEmpty &&
@@ -884,9 +900,7 @@ class WrDocAnalysis {
     // Edge Function vẫn còn nguyên dấu sao trong database.
     return WrDocAnalysis(
       title: stripMarkdownOrNull(json['title'] as String?)?.trim(),
-      organization: stripMarkdownOrNull(
-        json['organization'] as String?,
-      )?.trim(),
+      // Không đọc `organization` dù dòng cũ còn: spec 13/12 xoá tên công ty.
       summary: stripMarkdownOrNull(json['summary'] as String?)?.trim() ?? '',
       responsibilities: _list(json['responsibilities']),
       requirements: _list(json['requirements']),
@@ -899,6 +913,7 @@ class WrDocAnalysis {
                     int.tryParse(e.value.toString()) ?? 0,
             }
           : const {},
+      dimFlags: parseJdFlags(json['dim_flags']),
     );
   }
 }

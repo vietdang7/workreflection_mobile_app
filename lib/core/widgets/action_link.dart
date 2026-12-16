@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-import '../theme/wr_colors.dart';
-import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
 
+import '../theme/wr_tokens.dart';
+import 'wr_paragraph.dart';
+
+/// Liên kết chữ (`.link` trong `design-tokens.md` §4): 15, đậm 600, màu `accentNavy`.
 class WrActionLink extends StatelessWidget {
   const WrActionLink({super.key, required this.label, required this.onTap});
 
@@ -10,11 +12,6 @@ class WrActionLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // `behavior: opaque` không phải trang trí. Row này là `mainAxisSize.min`,
-    // nên khi widget được đặt ở chỗ chiếm trọn bề ngang (trong Column chẳng
-    // hạn), phần trống bên phải chữ vẫn thuộc vùng của GestureDetector nhưng
-    // KHÔNG có gì để bắt chạm — nhìn thì như bấm được, chạm vào lại không ăn.
-    // Chỉ lộ ra lúc viết widget test bấm vào tâm dòng.
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -24,15 +21,15 @@ class WrActionLink extends StatelessWidget {
           Flexible(
             child: Text(
               wrKeepCompounds(label),
-              style: const TextStyle(
-                fontSize: 14.5,
+              style: TextStyle(
+                fontSize: 15,
                 fontWeight: FontWeight.w600,
-                color: WrColors.coral,
+                color: WrTokens.accentNavy,
               ),
             ),
           ),
           const SizedBox(width: 4),
-          const Icon(Icons.arrow_forward, size: 14, color: WrColors.coral),
+          Icon(Icons.arrow_forward, size: 15, color: WrTokens.accentNavy),
         ],
       ),
     );

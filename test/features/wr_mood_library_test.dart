@@ -278,7 +278,7 @@ void main() {
     });
 
     testWidgets(
-      'thẻ "Nên bắt đầu từ đây": tiêu đề serif 16, nằm dưới dải ảnh',
+      'thẻ "Nên bắt đầu từ đây": tiêu đề serif 17, nằm dưới dải ảnh',
       (tester) async {
         final repo = FakeWrMoodContentRepository()
           ..seedContent([
@@ -289,7 +289,7 @@ void main() {
 
         final title = tester.widget<Text>(find.text('Bài đầu'));
         expect(title.style!.fontFamily, 'Lora');
-        expect(title.style!.fontSize, 16);
+        expect(title.style!.fontSize, 17);
         // Dải ảnh cao 112: chữ "THƯ VIỆN" bắt đầu ở 118, dưới dải.
         expect(tester.getTopLeft(find.text('THƯ VIỆN')).dy, greaterThan(112));
       },
@@ -477,7 +477,7 @@ void main() {
       expect(find.text('Của vui'), findsOneWidget);
     });
 
-    testWidgets('tiêu đề serif chữ thường 21; meta giữ chữ "phút đọc"', (
+    testWidgets('tiêu đề serif 22 đậm 600; meta giữ chữ "phút đọc"', (
       tester,
     ) async {
       final repo = FakeWrMoodContentRepository()
@@ -492,8 +492,8 @@ void main() {
         find.byKey(const Key('wr_mood_reader_title')),
       );
       expect(title.style!.fontFamily, 'Lora');
-      expect(title.style!.fontSize, 21);
-      expect(title.style!.fontWeight, FontWeight.w400);
+      expect(title.style!.fontSize, 22);
+      expect(title.style!.fontWeight, FontWeight.w600);
       expect(find.text('Đọc · 3 phút đọc'), findsOneWidget);
     });
 

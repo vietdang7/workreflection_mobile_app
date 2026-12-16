@@ -10,9 +10,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/wr_tr.dart';
-import '../../../core/theme/wr_colors.dart';
-import '../../../core/widgets/wr_voice_field.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/wr_paragraph.dart';
+import '../../../core/widgets/wr_sheet.dart';
+import '../../../core/widgets/wr_voice_field.dart';
 
 /// Kết quả người dùng chọn trên tấm ghi chú.
 enum PracticeNoteAction {
@@ -38,10 +39,10 @@ Future<PracticeNoteResult?> showPracticeNoteSheet(
   BuildContext context, {
   required String stepTitle,
 }) {
-  return showModalBottomSheet<PracticeNoteResult>(
+  return showWrSheet<PracticeNoteResult>(
     context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+    label: tr('Bạn vừa hoàn thành', 'You have just finished'),
+    closeLabel: tr('Đóng', 'Close'),
     builder: (_) => _PracticeNoteSheet(stepTitle: stepTitle),
   );
 }
@@ -67,133 +68,106 @@ class _PracticeNoteSheetState extends State<_PracticeNoteSheet> {
   @override
   Widget build(BuildContext context) {
     final note = _controller.text.trim();
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: bottomInset),
-      child: Container(
-        decoration: const BoxDecoration(
-          color: WrColors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 8),
+        Text(
+          wrKeepCompounds(widget.stepTitle),
+          style: TextStyle(
+            fontFamily: 'Lora',
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: WrTokens.textTitle,
+            height: 1.35,
+          ),
         ),
-        padding: const EdgeInsets.fromLTRB(22, 12, 22, 22),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 38,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: WrColors.navy.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              wrKeepCompounds(tr('BẠN VỪA HOÀN THÀNH', 'YOU HAVE JUST FINISHED')),
-              style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w700,
-                color: WrColors.navy,
-                letterSpacing: 0.8,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              wrKeepCompounds(widget.stepTitle),
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                color: WrColors.navy,
-                height: 1.35,
-              ),
-            ),
-            const SizedBox(height: 14),
-            WrParagraph(
-              tr(
-                'Có điều gì đáng nhớ khi bạn làm bước này không? '
-                    'Không viết cũng không sao.',
-                'Anything worth remembering from this step? '
-                    'Not writing is fine too.',
-              ),
-              style: TextStyle(
-                fontSize: 15,
-                color: WrColors.muted,
-                height: 1.5,
-              ),
-            ),
-            const SizedBox(height: 16),
-            WrVoiceField(
-              fieldKey: const Key('wr_practice_note_field'),
-              controller: _controller,
-              hintText: tr(
-                'Điều mình nhận ra khi thử…',
-                'What I noticed when I tried…',
-              ),
-              minLines: 3,
-              maxLines: 5,
-              onChanged: () => setState(() {}),
-            ),
-            const SizedBox(height: 18),
-            SizedBox(
-              width: double.infinity,
-              child: GestureDetector(
-                key: const Key('wr_practice_note_save'),
-                behavior: HitTestBehavior.opaque,
-                // Ô trống thì nút lưu không có gì để lưu — để nó vô hiệu thay vì
-                // ghi một mục Career Memory rỗng.
-                onTap: note.isEmpty
-                    ? null
-                    : () => Navigator.of(context).pop(
-                        PracticeNoteResult(
-                          action: PracticeNoteAction.saveWithNote,
-                          note: note,
-                        ),
-                      ),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 15),
-                  decoration: BoxDecoration(
-                    color: note.isEmpty
-                        ? WrColors.dark.withValues(alpha: 0.25)
-                        : WrColors.dark,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Center(
-                    child: Text(
-                      wrKeepCompounds(tr('Lưu và hoàn thành', 'Save and finish')),
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: WrColors.white,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 6),
-            Center(
-              child: GestureDetector(
-                key: const Key('wr_practice_note_skip'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () => Navigator.of(context).pop(
-                  const PracticeNoteResult(action: PracticeNoteAction.skip),
-                ),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Text(
-                    wrKeepCompounds(tr('Bỏ qua, chỉ đánh dấu xong', 'Skip, just mark it done')),
-                    style: TextStyle(fontSize: 14.5, color: WrColors.muted),
-                  ),
-                ),
-              ),
-            ),
-          ],
+        const SizedBox(height: 10),
+        WrParagraph(
+          tr(
+            'Có điều gì đáng nhớ khi bạn làm bước này không? '
+                'Không viết cũng không sao.',
+            'Anything worth remembering from this step? '
+                'Not writing is fine too.',
+          ),
+          textAlign: TextAlign.start,
+          style: TextStyle(
+            fontSize: 15,
+            color: WrTokens.textSecondary,
+            height: 1.55,
+          ),
         ),
-      ),
+        const SizedBox(height: 16),
+        WrVoiceField(
+          fieldKey: const Key('wr_practice_note_field'),
+          controller: _controller,
+          hintText: tr(
+            'Điều mình nhận ra khi thử…',
+            'What I noticed when I tried…',
+          ),
+          minLines: 3,
+          maxLines: 5,
+          onChanged: () => setState(() {}),
+        ),
+        const SizedBox(height: 18),
+        FilledButton(
+          key: const Key('wr_practice_note_save'),
+          onPressed: note.isEmpty
+              ? null
+              : () => Navigator.of(context).pop(
+                  PracticeNoteResult(
+                    action: PracticeNoteAction.saveWithNote,
+                    note: note,
+                  ),
+                ),
+          style: FilledButton.styleFrom(
+            backgroundColor: WrTokens.ctaBg,
+            foregroundColor: WrTokens.ctaFg,
+            disabledBackgroundColor: WrTokens.ctaBg.withValues(alpha: 0.4),
+            disabledForegroundColor: WrTokens.ctaFg.withValues(alpha: 0.55),
+            minimumSize: const Size(double.infinity, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(
+                color: note.isEmpty
+                    ? WrTokens.accentCoralMotif.withValues(alpha: 0.4)
+                    : WrTokens.accentCoralMotif,
+              ),
+            ),
+            elevation: 0,
+          ),
+          child: Text(
+            wrKeepCompounds(tr('Lưu và hoàn thành', 'Save and finish')),
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Center(
+          child: GestureDetector(
+            key: const Key('wr_practice_note_skip'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => Navigator.of(context).pop(
+              const PracticeNoteResult(action: PracticeNoteAction.skip),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(
+                wrKeepCompounds(
+                  tr('Bỏ qua, chỉ đánh dấu xong', 'Skip, just mark it done'),
+                ),
+                style: TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w500,
+                  color: WrTokens.textMuted,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

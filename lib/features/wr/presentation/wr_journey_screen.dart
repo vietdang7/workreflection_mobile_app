@@ -17,7 +17,12 @@ import 'package:go_router/go_router.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_career_memory_rules.dart';
 import '../../../core/logic/wr_chapters.dart'
-    show buildChapters, kWrChaptersVisible;
+    show
+        WrChapter,
+        buildChapters,
+        chapterDimensions,
+        kChapterSwitchConsecutive,
+        kWrChaptersVisible;
 import '../../../core/logic/wr_dominant_need.dart';
 import '../../../core/logic/wr_reflect_flow.dart';
 import '../../../core/logic/wr_entitlement.dart';
@@ -29,17 +34,22 @@ import '../../../core/models/wr_content.dart';
 import '../../../core/models/wr_episode.dart';
 import '../../../core/models/wr_intelligence.dart';
 import '../../../core/models/wr_mood_content.dart';
-import '../../../core/theme/wr_colors.dart';
-import '../../../core/theme/wr_text.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/tab_back_link.dart';
 import '../../../core/widgets/wr_card.dart';
-import '../../../core/widgets/wr_detail_scaffold.dart';
+import '../../../core/widgets/wr_chip.dart';
+import '../../../core/widgets/wr_empty_card.dart';
 import '../../../core/widgets/wr_hero_header.dart';
+import '../../../core/widgets/wr_list_more.dart';
+import '../../../core/widgets/wr_motif.dart';
+import '../../../core/widgets/wr_option_row.dart';
+import '../../../core/widgets/wr_paragraph.dart';
+import '../../../core/widgets/wr_pill_back.dart';
 import '../../../core/widgets/wr_profile_avatar.dart';
-import '../../../core/widgets/wr_small_button.dart';
+import '../../../core/widgets/wr_sheet.dart';
+import '../../../core/widgets/wr_tile.dart';
 import '../growth_providers.dart';
 import '../wr_providers.dart';
-import '../../../core/widgets/wr_paragraph.dart';
 
 /// Số dòng mặc định khi thu gọn bản kể
 const int kNarrativeCollapsedLines = 4;
@@ -53,7 +63,10 @@ enum JourneyLearnedKind { milestone, tried }
 /// Nhãn hiển thị ([JourneyEntry.label]) không đủ để phân loại: STORY mang nhãn
 /// "Câu chuyện" ở Career Memory nhưng "Phản chiếu" ở phần xem trước của tab
 /// Hành trình, và INSIGHT phải khoá với bản miễn phí ở mọi nơi hiện nó.
-enum JourneyEntryKind { story, milestone, theme, insight, other }
+///
+/// [chapter]: chặng đã khép. Chỉ nằm trong Ký ức nghề nghiệp, không cộng vào ô
+/// Cột mốc và không mời "Mang về Hôm nay".
+enum JourneyEntryKind { story, milestone, theme, insight, chapter, other }
 
 /// Bản ghi hiển thị trên dòng thời gian — Episode hoặc Career Memory event.
 class JourneyEntry {
@@ -226,10 +239,7 @@ final _frozenChapterLine = RegExp(
 /// đọc ra tiếng Việt (máy thật 16/10: "Bạn xác nhận một tâm thế đang hình
 /// thành"). Chỉ nhận đúng những câu app tự viết; Cột mốc người dùng tự viết
 /// (màn Tâm thế, "Ghi lại") không khớp mẫu nào nên giữ nguyên văn.
-String localizeFrozenMilestoneText(
-  String frozen,
-  Map<String, String> labels,
-) {
+String localizeFrozenMilestoneText(String frozen, Map<String, String> labels) {
   final s = frozen.trim();
   for (final (vi, en) in _kFrozenMilestoneSentences) {
     if (s == vi || s == en) return tr(vi, en);
@@ -271,6 +281,9 @@ List<JourneyEntry> buildJourneyEntries({
   // Để dựng lại câu Insight v47 đã lưu theo ngôn ngữ đang bật
   // (`rebuildEpisodeInsight`).
   List<WrStory> stories = const [],
+  // Các chặng từ [buildChapters]. Chặng đã khép đi vào Ký ức nghề nghiệp
+  // (rules/chapters.json → switched); chặng đang mở thì không.
+  List<WrChapter> chapters = const [],
 }) {
   final entries = <JourneyEntry>[];
 
@@ -338,7 +351,7 @@ List<JourneyEntry> buildJourneyEntries({
           countThisMonth: needCountThisMonth(e, closed),
           milestoneText: milestone,
         ),
-        color: milestone == null ? WrColors.navy : WrColors.coral,
+        color: milestone == null ? WrTokens.accentNavy : WrTokens.accentCoral,
         episodeId: e.id,
       ),
     );
@@ -374,7 +387,7 @@ List<JourneyEntry> buildJourneyEntries({
             'Bạn đã thử bước đầu tiên của chủ đề này.',
             'You tried the first step of this theme.',
           ),
-          color: WrColors.coral,
+          color: WrTokens.accentCoral,
           learned: JourneyLearnedKind.milestone,
           kind: JourneyEntryKind.milestone,
         ),
@@ -391,7 +404,7 @@ List<JourneyEntry> buildJourneyEntries({
             'You just learned something useful',
           ),
           subtitle: hasText ? text : null,
-          color: WrColors.coral,
+          color: WrTokens.accentCoral,
           learned: JourneyLearnedKind.milestone,
           kind: JourneyEntryKind.milestone,
         ),
@@ -491,6 +504,31 @@ List<JourneyEntry> buildJourneyEntries({
         title: title,
         subtitle: mood == title ? null : mood,
         color: eventColor(ev),
+      ),
+    );
+  }
+
+  // Chặng đã khép: dựng lúc hiển thị từ chính các lần nhìn lại, giống Cột mốc
+  // trên STORY. Không ghi thêm hàng vào `wr_career_memory_events`: chặng là
+  // kết quả của luật trên dữ liệu đã có, cùng dữ liệu luôn ra cùng chặng.
+  for (final c in chapters) {
+    if (c.isOpen) continue;
+    entries.add(
+      JourneyEntry(
+        at: c.end,
+        label: kChapterLabel,
+        title: tr('${c.label} đã khép lại', '${c.label} has closed'),
+        subtitle: '${c.range}. ${c.lead}',
+        detail: tr(
+          'Một chặng khép lại khi một mảng mới giữ ưu thế qua '
+              '$kChapterSwitchConsecutive lần ghi nhận liên tiếp. Chặng sau trở '
+              'thành chặng đang mở.',
+          'A chapter closes when a new area stays dominant over '
+              '$kChapterSwitchConsecutive entries in a row. The next chapter '
+              'becomes the open one.',
+        ),
+        color: WrTokens.accentNavy,
+        kind: JourneyEntryKind.chapter,
       ),
     );
   }
@@ -728,6 +766,7 @@ String emotionLabel(String? emotion) => switch (emotion) {
 /// của chính đời mình không nên phải tra nghĩa.
 String get kStoryLabel => tr('CÂU CHUYỆN', 'STORY');
 String get kMilestoneLabel => tr('CỘT MỐC', 'MILESTONE');
+String get kChapterLabel => tr('CHẶNG ĐÃ KHÉP', 'CLOSED CHAPTER');
 String get kThemeLabel => tr('CHỦ ĐỀ', 'THEME');
 // "Insight" vào danh sách từ đã bỏ ("Logic đọc hiểu mình" §8, 15/10/2026),
 // thay bằng "Phần đọc", dù mockup v77 vẫn ghi Insight.
@@ -766,26 +805,25 @@ String eventTypeLabel(CareerMemoryEvent e) {
 }
 
 Color eventColor(CareerMemoryEvent e) {
-  if (e.behavior == kEpisodeBehavior) return WrColors.navy;
+  if (e.behavior == kEpisodeBehavior) return WrTokens.accentNavy;
   // Bốn màu đúng `TYPE_META` của mockup v16: Cột mốc coral · Câu chuyện navy ·
-  // Chủ đề teal · Insight coral. Bản trước dùng hổ phách cho Chủ đề và xanh
-  // dương cho Insight — hai màu không có trong bảng màu nào của thiết kế.
+  // Chủ đề aqua · Insight coral.
   if (e.behavior == kMilestoneBehavior || e.behavior == kLearningBehavior) {
-    return WrColors.coral;
+    return WrTokens.accentCoral;
   }
-  if (e.behavior == kThemeBehavior) return WrColors.teal;
-  if (e.behavior == kInsightBehavior) return WrColors.coral;
-  if (e.behavior == 'skill_certified') return WrColors.teal;
-  if (e.behavior == 'user_action_completed') return WrColors.teal;
-  if (e.behavior == kPracticeStepNoteBehavior) return const Color(0xFF5E7A5A);
+  if (e.behavior == kThemeBehavior) return WrTokens.accentAquaText;
+  if (e.behavior == kInsightBehavior) return WrTokens.accentCoral;
+  if (e.behavior == 'skill_certified') return WrTokens.accentAquaText;
+  if (e.behavior == 'user_action_completed') return WrTokens.accentAquaText;
+  if (e.behavior == kPracticeStepNoteBehavior) return WrTokens.success;
   if (e.behavior == 'practice_step_done' ||
       e.behavior == 'practice_theme_done') {
-    return WrColors.teal;
+    return WrTokens.accentAquaText;
   }
-  if (e.behavior == 'insight') return const Color(0xFF5B8CC9);
-  if (e.behavior == 'decision') return WrColors.coral;
-  if (e.storyId != null) return const Color(0xFF5E7A5A);
-  return WrColors.muted;
+  if (e.behavior == 'insight') return WrTokens.accentNavy;
+  if (e.behavior == 'decision') return WrTokens.accentCoral;
+  if (e.storyId != null) return WrTokens.success;
+  return WrTokens.textMuted;
 }
 
 // ---------------------------------------------------------------------------
@@ -824,6 +862,12 @@ List<JourneyEntry> watchJourneyEntries(WidgetRef ref) {
               const <PracticeTheme>[])
         t.themeId: t.title,
     },
+    chapters: buildChapters(
+      episodes,
+      labels: {for (final s in situations) s.code: s.text},
+      dimensions: chapterDimensions(situations),
+      now: DateTime.now(),
+    ),
   );
 }
 
@@ -832,16 +876,19 @@ class WrJourneyScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final entitlement =
-        ref.watch(wrEntitlementProvider).valueOrNull ??
-        WrEntitlement(plan: WrPlan.free);
-
     final all = watchJourneyEntries(ref);
-    final shown = all.take(kJourneyPreviewCount).toList();
-    // Script `screenGrow`: phần xem trước KHÔNG khoá theo tuần, mục nào cũng
-    // chỉ mở ra / thu lại tại chỗ. Thứ duy nhất khoá là INSIGHT với bản miễn
-    // phí (script: "INSIGHT … luôn gắn nhãn Premium").
-    bool isLocked(JourneyEntry e) => e.premiumOnly && !entitlement.isPremium;
+    final storyCount = all
+        .where((e) => e.kind == JourneyEntryKind.story)
+        .length;
+    final milestoneCount = all
+        .where((e) => e.kind == JourneyEntryKind.milestone)
+        .length;
+    final themeCount = all
+        .where((e) => e.kind == JourneyEntryKind.theme)
+        .length;
+    final insightCount = all
+        .where((e) => e.kind == JourneyEntryKind.insight)
+        .length;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -850,95 +897,96 @@ class WrJourneyScreen extends ConsumerWidget {
         // trạng thái khỏi `MediaQuery` của con, ảnh hero hết tràn lên.
         padding: const EdgeInsets.only(bottom: 34),
         children: [
-          WrHeroHeader.inner(
+          WrHeroHeader(
             key: const Key('wr_journey_hero'),
-            art: WrHeroArt.grow,
-            eyebrow: tr('Hành trình', 'Journey'),
-            title: tr('Hành trình của bạn', 'Your journey'),
+            asset: WrHeroArt.grow.asset,
+            title: tr('Hành trình', 'Journey'),
             subtitle: tr(
-              // Ngắt cho hai dòng dài gần bằng nhau: dòng dài quá thì cả khối
-              // bị thu nhỏ theo nó (máy thật 15/10).
-              'Nhìn lại những gì đã ở lại, để thấy\nmình đã thật sự đi qua '
-                  'điều gì.',
-              'Look back at what stayed, to see\nwhat you have truly been '
-                  'through.',
+              'Nhìn lại để thấy bạn đã thực sự đi qua những điều gì.',
+              'Look back to see what you have truly been through.',
             ),
-            // v1.6 §9.1: "Tôi" là avatar ở mọi màn tab.
             trailing: const WrProfileAvatar(),
           ),
           const SizedBox(height: WrHeroHeader.kContentGap),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 22),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const WrTabBackLink(currentTab: WrTab.journey),
-
-                // ── Dấu ấn hành trình ─────────────────────────────────────
-                // Script khách: Career Memory lên ĐẦU TRANG.
-                Text(wrKeepCompounds(tr('Dấu ấn hành trình', 'Journey marks')), style: _h2),
-                const SizedBox(height: 4),
-                Text(
-                  wrKeepCompounds(tr(
-                    'Những lần bạn dừng lại và ghi nhận, thực hành một điều gì đó, giờ các dấu ấn đang cùng ở đây.',
-                    'The moments you paused, noticed, and practiced something are all gathered here.',
-                  )),
-                  style: _muted,
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  wrKeepCompounds(tr(
-                    '${all.length} ghi nhận đã lưu',
-                    '${all.length} saved entries',
-                  )),
-                  key: const Key('wr_journey_memory_count'),
-                  style: _tiny,
-                ),
-                const SizedBox(height: 12),
-                if (all.isEmpty)
-                  WrCard(
-                    key: const Key('wr_journey_memory_empty'),
-                    child: Text(
-                      wrKeepCompounds(tr(
-                        'Nhật ký sự nghiệp của bạn chưa có ghi nhận nào. Hãy '
-                            'bắt đầu một lần nhìn lại để lưu giữ những dấu ấn '
-                            'của riêng bạn.',
-                        'Your career journal has nothing in it yet. Start a '
-                            'look back to keep the marks that are yours.',
-                      )),
-                      style: _muted,
+                WrTileGrid(
+                  tiles: [
+                    WrTile(
+                      key: const Key('wr_journey_tile_story'),
+                      icon: Icons.chat_bubble_outline_rounded,
+                      title: tr('Câu chuyện', 'Stories'),
+                      description: tr(
+                        'Những lần bạn nhìn lại',
+                        'The times you looked back',
+                      ),
+                      badgeCount: storyCount,
+                      onTap: () => context.push('/wr/career-memory?type=story'),
                     ),
-                  )
-                else ...[
-                  _TimelinePreview(entries: shown, isLocked: isLocked),
-                  const SizedBox(height: 4),
-                  Center(
-                    child: WrSmallButton(
-                      key: const Key('wr_journey_memory_see_all'),
-                      kind: WrSmallButtonKind.ghost,
-                      label: tr('Xem toàn bộ lịch sử', 'See the whole history'),
+                    WrTile(
+                      key: const Key('wr_journey_tile_milestone'),
+                      icon: Icons.flag_outlined,
+                      title: tr('Cột mốc', 'Milestones'),
+                      description: tr('Điều đã khác đi', 'What has shifted'),
+                      badgeCount: milestoneCount,
+                      onTap: () =>
+                          context.push('/wr/career-memory?type=milestone'),
+                    ),
+                    WrTile(
+                      key: const Key('wr_journey_tile_theme'),
+                      icon: Icons.spa_outlined,
+                      title: tr('Chủ đề đã gọi tên', 'Named themes'),
+                      description: tr(
+                        'Điều lặp lại bạn đã đặt tên',
+                        'Recurring things you named',
+                      ),
+                      badgeCount: themeCount,
+                      onTap: () => context.push('/wr/career-memory?type=theme'),
+                    ),
+                    WrTile(
+                      key: const Key('wr_journey_tile_insight'),
+                      icon: Icons.auto_awesome_outlined,
+                      title: tr('Điều đã giữ lại', 'Kept insights'),
+                      description: tr(
+                        'Giả thuyết bạn đã xác nhận',
+                        'Hypotheses you confirmed',
+                      ),
+                      badgeCount: insightCount,
+                      onTap: () =>
+                          context.push('/wr/career-memory?type=insight'),
+                    ),
+                    WrTile(
+                      key: const Key('wr_journey_tile_memory'),
+                      icon: Icons.schedule_rounded,
+                      title: tr('Ký ức nghề nghiệp', 'Career memory'),
+                      description: tr(
+                        'Hành trình công việc qua từng giai đoạn',
+                        'Your work journey across stages',
+                      ),
+                      badgeCount: all.length,
+                      wide: true,
                       onTap: () => context.push('/wr/career-memory'),
                     ),
-                  ),
-                ],
-                const SizedBox(height: 26),
+                  ],
+                ),
+                const SizedBox(height: 18),
 
                 // ── HÀNH TRÌNH THEO CHẶNG ─────────────────────────────────
-                // Mockup v47 / screenGrow.js: các mốc đã khép lại. Tạm ẩn
-                // theo họp khách 14/10, xem [kWrChaptersVisible].
                 if (kWrChaptersVisible) ...[
                   const _ChapterJourneyCard(),
-                  const SizedBox(height: 26),
+                  const SizedBox(height: 16),
                 ],
 
-                // ── Trò chuyện về hành trình ──────────────────────────────
-                // Script khách: thẻ nổi bật, bấm vào mở trợ lý chat.
-                const _AskCard(),
-                const SizedBox(height: 26),
-
-                // ── Dòng nhìn lại thời gian ───────────────────────────────
-                // Script khách: đẩy xuống dưới Career Memory.
+                // ── Diễn biến: Nhìn lại dòng thời gian ────────────────────
                 const _NarrativeCard(),
+                const SizedBox(height: 16),
+
+                // ── Tiếp nối ──────────────────────────────────────────────
+                _ContinueCard(entries: all),
               ],
             ),
           ),
@@ -978,9 +1026,9 @@ class _TypeLabel extends StatelessWidget {
     final text = Text(
       wrKeepCompounds(label),
       style: TextStyle(
-        fontSize: 11.5,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.4,
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.3,
         color: color,
       ),
     );
@@ -991,18 +1039,18 @@ class _TypeLabel extends StatelessWidget {
         const SizedBox(width: 6),
         Container(
           key: const Key('wr_journey_insight_premium_tag'),
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
           decoration: BoxDecoration(
-            color: WrColors.coral,
-            borderRadius: BorderRadius.circular(6),
+            color: WrTokens.ctaBg,
+            borderRadius: BorderRadius.circular(8),
           ),
-          child: const Text(
+          child: Text(
             'PREMIUM',
             style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.4,
-              color: WrColors.navy,
+              color: WrTokens.ctaFg,
             ),
           ),
         ),
@@ -1011,239 +1059,31 @@ class _TypeLabel extends StatelessWidget {
   }
 }
 
-const _h2 = TextStyle(
-  fontSize: 17,
-  fontWeight: FontWeight.w700,
-  color: WrColors.navy,
-  height: 1.35,
-);
-
-const _tiny = TextStyle(fontSize: 12.5, color: WrColors.text3);
-
-const _muted = TextStyle(fontSize: 14, color: WrColors.text2, height: 1.6);
+TextStyle get _muted =>
+    TextStyle(fontSize: 15, color: WrTokens.textSecondary, height: 1.55);
 
 String _ddmm(DateTime d) {
   final l = d.toLocal();
   return '${_dd(l.day)}/${_dd(l.month)}';
 }
 
-// ---------------------------------------------------------------------------
-// Dấu ấn hành trình — dòng thời gian 4 mục (mockup v47 `.timeline-*`)
-// ---------------------------------------------------------------------------
-
-class _TimelinePreview extends StatelessWidget {
-  const _TimelinePreview({required this.entries, required this.isLocked});
-
-  final List<JourneyEntry> entries;
-  final bool Function(JourneyEntry) isLocked;
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        // `.timeline-line`: kẻ dọc 2px nối các chấm.
-        const Positioned(
-          left: 4,
-          top: 6,
-          bottom: 0,
-          child: SizedBox(
-            width: 2,
-            child: ColoredBox(color: WrColors.lineSoft),
-          ),
-        ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var i = 0; i < entries.length; i++)
-              _TimelineItem(
-                key: Key('wr_journey_timeline_$i'),
-                entry: entries[i],
-                locked: isLocked(entries[i]),
-              ),
-          ],
-        ),
-      ],
-    );
+String _relativeOrDdmm(DateTime d) {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final l = d.toLocal();
+  final day = DateTime(l.year, l.month, l.day);
+  final diff = today.difference(day).inDays;
+  if (diff == 0) return tr('Hôm nay', 'Today');
+  if (diff == 1) return tr('Hôm qua', 'Yesterday');
+  if (diff > 1 && diff < 30) {
+    return tr('$diff ngày trước', '$diff days ago');
   }
-}
-
-class _TimelineItem extends StatefulWidget {
-  const _TimelineItem({super.key, required this.entry, required this.locked});
-
-  final JourneyEntry entry;
-  final bool locked;
-
-  @override
-  State<_TimelineItem> createState() => _TimelineItemState();
-}
-
-class _TimelineItemState extends State<_TimelineItem> {
-  bool _expanded = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final e = widget.entry;
-    final excerpt = e.subtitle?.trim();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          // `.timeline-dot`: chấm 10px, viền trắng 4px.
-          Positioned(
-            left: 0,
-            top: 6,
-            child: Container(
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(
-                color: e.color,
-                shape: BoxShape.circle,
-                boxShadow: const [
-                  BoxShadow(color: Colors.white, spreadRadius: 4),
-                ],
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(left: 20),
-            child: Material(
-              color: _expanded ? const Color(0x05093774) : Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: const BorderSide(color: WrColors.line),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: widget.locked
-                    ? () => context.push('/wr/paywall?trigger=ai_insight')
-                    : () => setState(() => _expanded = !_expanded),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _TypeLabel(
-                        // Script `screenGrow` TYPE_META: ở phần xem trước STORY
-                        // mang nhãn "Phản chiếu" (Career Memory: "Câu chuyện").
-                        label: e.kind == JourneyEntryKind.story
-                            ? kStoryPreviewLabel
-                            : e.label.toUpperCase(),
-                        color: e.color,
-                        premium: e.premiumOnly,
-                      ),
-                      const SizedBox(height: 2),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            // Khoá thì giấu cả tiêu đề: với nhiều loại mục,
-                            // tiêu đề chính là lời người dùng viết.
-                            child: Text(
-                              wrKeepCompounds(widget.locked ? kLockedEntryTitle : e.title),
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                color: widget.locked
-                                    ? WrColors.text2
-                                    : WrColors.navy,
-                                height: 1.35,
-                              ),
-                            ),
-                          ),
-                          if (e.at != null) ...[
-                            const SizedBox(width: 10),
-                            Text(
-                              wrKeepCompounds(_ddmm(e.at!)),
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                color: WrColors.text3,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      if (_expanded &&
-                          excerpt != null &&
-                          excerpt.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          wrKeepCompounds('“$excerpt”'),
-                          key: Key('wr_journey_timeline_excerpt_${e.title}'),
-                          style: WrText.serifQuote(
-                            fontSize: 14,
-                            color: WrColors.text2,
-                            height: 1.5,
-                          ),
-                        ),
-                        if (e.episodeId != null) ...[
-                          const SizedBox(height: 8),
-                          GestureDetector(
-                            onTap: () =>
-                                context.push('/wr/episode/${e.episodeId}'),
-                            child: Text(
-                              wrKeepCompounds(tr(
-                                'Đọc lại lần nhìn lại này',
-                                'Read this look back',
-                              )),
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: WrColors.navy,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                      if (!_expanded) ...[
-                        const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            Text(
-                              wrKeepCompounds(widget.locked
-                                  ? tr('Premium · Mở khoá', 'Premium · Unlock')
-                                  : tr('Chạm để xem', 'Tap to see')),
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                color: WrColors.text3,
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            Icon(
-                              widget.locked
-                                  ? Icons.lock_outline
-                                  : Icons.expand_more,
-                              size: 14,
-                              color: WrColors.text3,
-                            ),
-                          ],
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  return _ddmm(d);
 }
 
 // ---------------------------------------------------------------------------
-// Hành trình theo chặng — mockup v47 / screenGrow.js
+// Hành trình theo chặng
 // ---------------------------------------------------------------------------
-
-/// Số ngày kể từ lúc chặng gần nhất khép mà thẻ vẫn gắn nhãn "Có chặng mới".
-///
-/// Script `screenGrow` gắn pill khi `latestChapter().isNew`; app chưa lưu trạng
-/// thái "đã đọc" của từng chặng, nên "mới" ở đây là chặng vừa khép trong vòng
-/// hai tuần.
-const int kChapterNewDays = 14;
 
 class _ChapterJourneyCard extends ConsumerWidget {
   const _ChapterJourneyCard();
@@ -1254,17 +1094,14 @@ class _ChapterJourneyCard extends ConsumerWidget {
         ref.watch(wrEpisodeHistoryProvider).valueOrNull ?? const [];
     final situations = ref.watch(wrSituationsProvider).valueOrNull ?? const [];
     final now = DateTime.now();
-    // Chặng tính từ Episode thật (`buildChapters`, luật khép chặng của
-    // script), không còn ước lượng "mỗi 5 lần là một chặng".
     final chapters = buildChapters(
       episodes,
       labels: {for (final s in situations) s.code: s.text},
+      dimensions: chapterDimensions(situations),
       now: now,
     );
     final latest = chapters.isEmpty ? null : chapters.last;
-    final hasNew =
-        latest != null &&
-        now.difference(latest.end).inDays < kChapterNewDays;
+    final hasNew = latest != null && latest.isNewAt(now);
 
     return WrCard(
       key: const Key('wr_journey_chapters_card'),
@@ -1276,12 +1113,14 @@ class _ChapterJourneyCard extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                wrKeepCompounds(tr('HÀNH TRÌNH THEO CHẶNG', 'JOURNEY BY CHAPTERS')),
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: WrColors.text3,
-                  letterSpacing: 0.6,
+                wrKeepCompounds(
+                  tr('HÀNH TRÌNH THEO CHẶNG', 'JOURNEY BY CHAPTERS'),
+                ),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: WrTokens.textSecondary,
+                  letterSpacing: 0.4,
                 ),
               ),
               if (hasNew)
@@ -1292,54 +1131,52 @@ class _ChapterJourneyCard extends ConsumerWidget {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: WrColors.coral,
+                    color: WrTokens.ctaBg,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
                     wrKeepCompounds(tr('Có chặng mới', 'New chapter')),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
-                      color: WrColors.navy,
+                      color: WrTokens.ctaFg,
                     ),
                   ),
                 )
               else
-                const Text(
-                  '›',
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: WrColors.text3,
-                    fontWeight: FontWeight.w300,
-                  ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18,
+                  color: WrTokens.textMuted,
                 ),
             ],
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 6),
           Text(
-            wrKeepCompounds(chapters.isEmpty
-                ? tr('Chưa có chặng nào khép lại', 'No chapter closed yet')
-                : tr(
-                    '${chapters.length} chặng đã đi qua',
-                    '${chapters.length} chapters passed',
-                  )),
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: WrColors.navy,
+            wrKeepCompounds(
+              chapters.isEmpty
+                  ? tr('Chưa có chặng nào', 'No chapter yet')
+                  : tr(
+                      'Đang ở chặng ${chapters.length}',
+                      'In chapter ${chapters.length}',
+                    ),
+            ),
+            style: TextStyle(
+              fontFamily: 'Lora',
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              color: WrTokens.textTitle,
             ),
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 6),
           Text(
-            wrKeepCompounds(tr(
-              'Cứ sau một quãng đủ dài, hệ thống đọc lại quãng đó và ghi ra điều gì đã đổi so với chặng trước.',
-              'After a long enough stretch, the system reads through it and notes what changed compared to previous chapter.',
-            )),
-            style: const TextStyle(
-              fontSize: 13.5,
-              color: WrColors.text2,
-              height: 1.55,
+            wrKeepCompounds(
+              tr(
+                'Chặng mới bắt đầu khi điều bạn ghi lại nhiều nhất đổi hướng và giữ như vậy qua vài lần liên tiếp.',
+                'A new chapter begins when what you write down most shifts and stays that way for a few entries in a row.',
+              ),
             ),
+            style: _muted,
           ),
         ],
       ),
@@ -1348,172 +1185,8 @@ class _ChapterJourneyCard extends ConsumerWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Trò chuyện về hành trình — thẻ nổi bật (script khách)
+// Diễn biến: Nhìn lại dòng thời gian (ảnh 28)
 // ---------------------------------------------------------------------------
-
-class _AskCard extends StatelessWidget {
-  const _AskCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return WrCardNavy(
-      key: const Key('wr_journey_ask_card'),
-      padding: EdgeInsets.zero,
-      child: InkWell(
-        onTap: () => context.push('/wr/ask'),
-        borderRadius: BorderRadius.circular(WrCard.kRadius),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ClipRRect(
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(WrCard.kRadius),
-              ),
-              child: Stack(
-                children: [
-                  SizedBox(
-                    height: 88,
-                    width: double.infinity,
-                    child: Image.asset(
-                      'assets/images/card_chat.webp',
-                      fit: BoxFit.cover,
-                      alignment: const Alignment(0, 0.08),
-                    ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: 30,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            WrColors.navy.withValues(alpha: 0.0),
-                            WrColors.navy,
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(17, 6, 17, 17),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    wrKeepCompounds(tr('NGƯỜI ĐỒNG HÀNH', 'COMPANION')),
-                    style: TextStyle(
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.4,
-                      color: WrColors.cream.withValues(alpha: 0.78),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    wrKeepCompounds(tr('Trò chuyện về hành trình', 'Talk about your journey')),
-                    style: const TextStyle(
-                      fontFamily: 'Lora',
-                      fontSize: 19,
-                      fontWeight: FontWeight.w600,
-                      color: WrColors.cream,
-                      height: 1.32,
-                    ),
-                  ),
-                  const SizedBox(height: 7),
-                  Text(
-                    wrKeepCompounds(tr(
-                      'Bạn còn những suy tư chưa chia sẻ, cũng như những câu chuyện chưa được sáng tỏ. Hãy trò chuyện cùng người đồng hành để khơi mở sâu hơn nhé.',
-                      'You still have thoughts left unsaid and stories waiting to unfold. Talk to your companion to explore deeper.',
-                    )),
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      height: 1.6,
-                      color: WrColors.cream.withValues(alpha: 0.84),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      key: const Key('wr_journey_ask_row'),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: WrColors.coral,
-                        borderRadius: BorderRadius.circular(11),
-                        boxShadow: [
-                          BoxShadow(
-                            color: WrColors.coral.withValues(alpha: 0.28),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            wrKeepCompounds(tr('Bắt đầu trò chuyện', 'Start a conversation')),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          const Icon(
-                            Icons.arrow_forward_rounded,
-                            size: 13,
-                            color: Colors.white,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Diễn biến theo thời gian — thẻ mở đầu tab Hành trình
-// ---------------------------------------------------------------------------
-
-/// Thẻ navy mở đầu tab: hệ thống đọc ra điều gì đang đổi trong bạn.
-///
-/// Đây là DIỄN GIẢI nên thuộc Premium (Hai Lớp v1.2 §III). Bản miễn phí thấy
-/// thẻ và biết mình đang bỏ lỡ gì, nhưng không thấy một chữ nào của nội dung —
-/// khác với làm mờ, vì chữ mờ vẫn là chữ đã gửi xuống máy người dùng.
-/// Câu hiện ra khi chưa có bản kể nào.
-///
-/// Bản cũ luôn nói đúng một câu: "Ghi thêm vài lần nữa". Câu đó sai ở hai điểm
-/// cùng lúc — nó không đếm ngược được nên người ghi lần thứ 30 vẫn đọc y hệt
-/// người ghi lần thứ hai, và nó hứa rằng ghi thêm sẽ có, trong khi thứ đứng sau
-/// lời hứa ấy chưa hề tồn tại.
-///
-/// [refresh] null nghĩa là chưa hỏi xong máy chủ — giữ câu trung tính, đừng nói
-/// "chưa đủ" khi chưa biết có đủ hay không.
-///
-/// NÓI RÕ "có chọn tình huống". `wr-narrative` chỉ đếm Episode CÓ
-/// `situation_code` (nó so hai giai đoạn theo tình huống, không có mã thì không
-/// có gì để so), trong khi thẻ Career Health ở tab Hiểu mình đếm MỌI Episode.
-/// Bỏ mấy chữ này là hai màn nói hai con số cho cùng một chữ "lần nhìn lại" —
-/// đúng cái khách gọi tên là "dữ liệu trong app chưa được kết nối với nhau".
-
 
 class _NarrativeCard extends StatelessWidget {
   const _NarrativeCard();
@@ -1524,59 +1197,54 @@ class _NarrativeCard extends StatelessWidget {
       key: const Key('wr_journey_narrative_card'),
       padding: EdgeInsets.zero,
       onTap: () => context.push('/wr/journey/narrative'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Stack(
         children: [
-          ClipRRect(
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(WrCard.kRadius),
-            ),
-            child: SizedBox(
-              height: 110,
-              child: ShaderMask(
-                shaderCallback: (bounds) => const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: [0.66, 1.0],
-                  colors: [Colors.black, Colors.transparent],
-                ).createShader(bounds),
-                blendMode: BlendMode.dstIn,
-                child: Image.asset(
-                  'assets/images/card_timeline.webp',
-                  fit: BoxFit.cover,
-                ),
-              ),
-            ),
-          ),
+          const WrMotif(kind: WrMotifKind.arcs),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 13, 16, 15),
+            key: const Key('wr_journey_narrative_row'),
+            padding: const EdgeInsets.all(18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  wrKeepCompounds(tr('Nhìn lại dòng thời gian', 'Looking back along the timeline')),
-                  style: const TextStyle(
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w700,
-                    color: WrColors.navy,
-                    height: 1.35,
+                  wrKeepCompounds(tr('Diễn biến', 'Timeline')),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: WrTokens.textSecondary,
                   ),
                 ),
-                const SizedBox(height: 5),
-                Text(
-                  wrKeepCompounds(tr(
-                    'Những lần nhìn lại của bạn đang chuyển dịch theo một hướng. Dành vài phút đọc chậm.',
-                    'Your look-backs are shifting in a meaningful direction. Take a few minutes to read slowly.',
-                  )),
-                  style: _muted,
+                const SizedBox(height: 6),
+                Padding(
+                  padding: const EdgeInsets.only(right: 52),
+                  child: Text(
+                    wrKeepCompounds(
+                      tr(
+                        'Nhìn lại dòng thời gian',
+                        'Looking back along the timeline',
+                      ),
+                    ),
+                    style: TextStyle(
+                      fontFamily: 'Lora',
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      color: WrTokens.textTitle,
+                      height: 1.35,
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 12),
-                WrSmallButton(
-                  key: const Key('wr_journey_narrative_row'),
-                  // Script: `btn btn-primary btn-sm` — nút coral.
-                  kind: WrSmallButtonKind.primary,
-                  label: tr('Đọc diễn giải', 'Read interpretation'),
-                  onTap: () => context.push('/wr/journey/narrative'),
+                const SizedBox(height: 6),
+                Padding(
+                  padding: const EdgeInsets.only(right: 40),
+                  child: Text(
+                    wrKeepCompounds(
+                      tr(
+                        'Những điều bạn chú ý đang dịch chuyển theo một hướng. Dành vài phút đọc chậm.',
+                        'What you notice is shifting in one direction. Take a few minutes to read slowly.',
+                      ),
+                    ),
+                    style: _muted,
+                  ),
                 ),
               ],
             ),
@@ -1585,6 +1253,142 @@ class _NarrativeCard extends StatelessWidget {
       ),
     );
   }
+}
+
+// ---------------------------------------------------------------------------
+// Tiếp nối (ảnh 28)
+// ---------------------------------------------------------------------------
+
+class _ContinueCard extends StatelessWidget {
+  const _ContinueCard({required this.entries});
+
+  final List<JourneyEntry> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    return WrCard(
+      key: const Key('wr_journey_continue_card'),
+      color: WrTokens.bgSubtle,
+      padding: EdgeInsets.zero,
+      onTap: () => _openPickCarrySheet(context, entries),
+      child: Stack(
+        children: [
+          const WrMotif(kind: WrMotifKind.ring),
+          Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  wrKeepCompounds(tr('Tiếp nối', 'Carry forward')),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: WrTokens.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Padding(
+                  padding: const EdgeInsets.only(right: 48),
+                  child: Text(
+                    wrKeepCompounds(
+                      tr(
+                        'Chọn một điều từ hành trình để mang theo vào những ngày tới.',
+                        'Pick one thing from your journey to carry into the days ahead.',
+                      ),
+                    ),
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: WrTokens.textPrimary,
+                      height: 1.55,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  wrKeepCompounds(
+                    tr(
+                      'Điều bạn muốn nhìn lại →',
+                      'Something to carry forward →',
+                    ),
+                  ),
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: WrTokens.accentNavy,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+void _openPickCarrySheet(BuildContext context, List<JourneyEntry> entries) {
+  final candidates = entries
+      .where(
+        (e) =>
+            e.kind != JourneyEntryKind.story &&
+            e.kind != JourneyEntryKind.chapter,
+      )
+      .take(5)
+      .toList();
+  final items = candidates.isNotEmpty ? candidates : entries.take(5).toList();
+
+  showWrSheet<void>(
+    context: context,
+    label: tr('Mang về Hôm nay', 'Carry to Today'),
+    closeLabel: tr('Đóng', 'Close'),
+    builder: (sheetCtx) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 6),
+          Text(
+            wrKeepCompounds(
+              tr(
+                'Điều nào bạn muốn nhớ trong tuần này?',
+                'What would you like to remember this week?',
+              ),
+            ),
+            style: TextStyle(
+              fontFamily: 'Lora',
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              color: WrTokens.textTitle,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 14),
+          if (items.isEmpty)
+            WrEmptyCard(
+              body: tr(
+                'Chưa có ghi nhận nào để mang theo. Hãy ghi lại một câu chuyện hoặc cột mốc trước nhé.',
+                'No entries to carry forward yet. Log a story or milestone first.',
+              ),
+            )
+          else
+            for (var i = 0; i < items.length; i++) ...[
+              if (i > 0) const SizedBox(height: 10),
+              WrOptionRow(
+                title: items[i].title,
+                subtitle: items[i].at != null
+                    ? '${items[i].label} · ${_relativeOrDdmm(items[i].at!)}'
+                    : items[i].label,
+                onTap: () {
+                  Navigator.of(sheetCtx).pop();
+                  if (!context.mounted) return;
+                  context.go('/home');
+                },
+              ),
+            ],
+        ],
+      );
+    },
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -1656,14 +1460,14 @@ List<Widget> buildJourneyTimeline(
       final weekLabel = week.label.isNotEmpty ? week.label : month.label;
       out.add(
         Padding(
-          padding: const EdgeInsets.only(bottom: 4),
+          padding: const EdgeInsets.only(bottom: 6),
           child: Text(
             wrKeepCompounds(weekLabel),
             style: TextStyle(
-              fontSize: 11.5,
+              fontSize: 12,
               fontWeight: FontWeight.w700,
-              letterSpacing: 0.06,
-              color: WrColors.navy.withValues(alpha: 0.6),
+              letterSpacing: 0.4,
+              color: WrTokens.textMuted,
             ),
           ),
         ),
@@ -1677,26 +1481,24 @@ List<Widget> buildJourneyTimeline(
               padding: const EdgeInsets.only(bottom: 10),
               child: Text(
                 wrKeepCompounds(day.label),
-                style: const TextStyle(
+                style: TextStyle(
+                  fontFamily: 'Lora',
                   fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  color: WrColors.navy,
+                  fontWeight: FontWeight.w600,
+                  color: WrTokens.textTitle,
                 ),
               ),
             ),
           );
         }
-        for (final entry in day.entries) {
-          out.add(
-            _EntryRow(
-              entry: entry,
-              locked: weekLocked || (lockOlderWeeks && entry.premiumOnly),
-              onTap: entry.episodeId == null
-                  ? null
-                  : () => context.push('/wr/episode/${entry.episodeId}'),
-            ),
-          );
-        }
+        final cappedEntries = day.entries;
+        out.add(
+          _TimelineGroupList(
+            entries: cappedEntries,
+            isLocked: (e) => weekLocked || (lockOlderWeeks && e.premiumOnly),
+            showDate: false,
+          ),
+        );
       }
       out.add(const SizedBox(height: 14));
     }
@@ -1704,20 +1506,60 @@ List<Widget> buildJourneyTimeline(
   return out;
 }
 
+JourneyEntryKind? _parseJourneyKind(String? raw) => switch (raw) {
+  'story' => JourneyEntryKind.story,
+  'milestone' => JourneyEntryKind.milestone,
+  'theme' => JourneyEntryKind.theme,
+  'insight' => JourneyEntryKind.insight,
+  _ => null,
+};
+
+({String title, String subtitle}) _categoryCopy(JourneyEntryKind? kind) =>
+    switch (kind) {
+      JourneyEntryKind.story => (
+        title: tr('Câu chuyện', 'Stories'),
+        subtitle: tr(
+          'Những lần bạn đã nhìn lại.',
+          'The times you have looked back.',
+        ),
+      ),
+      JourneyEntryKind.milestone => (
+        title: tr('Cột mốc', 'Milestones'),
+        subtitle: tr('Những điều đã khác đi.', 'What has shifted.'),
+      ),
+      JourneyEntryKind.theme => (
+        title: tr('Chủ đề đã gọi tên', 'Named themes'),
+        subtitle: tr(
+          'Những điều lặp lại bạn đã đặt tên.',
+          'Recurring things you named.',
+        ),
+      ),
+      JourneyEntryKind.insight => (
+        title: tr('Điều đã giữ lại', 'Kept insights'),
+        subtitle: tr(
+          'Giả thuyết bạn đã xác nhận.',
+          'Hypotheses you confirmed.',
+        ),
+      ),
+      JourneyEntryKind.chapter || JourneyEntryKind.other || null => (
+        title: tr('Ký ức nghề nghiệp', 'Career memory'),
+        subtitle: tr(
+          'Toàn bộ ghi nhận nối theo thời gian.',
+          'All entries connected over time.',
+        ),
+      ),
+    };
+
 // ---------------------------------------------------------------------------
-// Career Memory đầy đủ — màn riêng, mở từ tab Hành trình
+// Career Memory & 4 danh sách theo loại (ảnh 29, 30, 31)
 // ---------------------------------------------------------------------------
 
-/// Toàn bộ dòng thời gian, không cắt bớt.
-///
-/// Tab Hành trình chỉ hiện [kJourneyPreviewCount] mảnh gần nhất; ai muốn đọc
-/// hết thì sang đây. Cùng một hàm dựng dữ liệu ([watchJourneyEntries]) và cùng
-/// một dòng ([_EntryRow]) với tab, nên hai nơi không thể lệch nhau.
-///
-/// Vẫn là nội dung Premium: khoá ở đây y như ở tab, để mở thẳng bằng đường dẫn
-/// không thành lối đi vòng qua cổng.
 class WrCareerMemoryScreen extends ConsumerStatefulWidget {
-  const WrCareerMemoryScreen({super.key});
+  const WrCareerMemoryScreen({super.key, this.initialType});
+
+  /// `'story'`, `'milestone'`, `'theme'`, `'insight'`, hoặc `null` cho toàn bộ
+  /// Ký ức nghề nghiệp.
+  final String? initialType;
 
   @override
   ConsumerState<WrCareerMemoryScreen> createState() =>
@@ -1725,8 +1567,25 @@ class WrCareerMemoryScreen extends ConsumerStatefulWidget {
 }
 
 class _WrCareerMemoryScreenState extends ConsumerState<WrCareerMemoryScreen> {
-  /// Loại đang lọc. null = xem tất cả.
+  /// Loại đang lọc (khi xem toàn bộ Ký ức nghề nghiệp). null = xem tất cả.
   String? _type;
+  String _query = '';
+  final _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<JourneyEntry> _applySearch(List<JourneyEntry> input) {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return input;
+    return input.where((e) {
+      final hay = '${e.title} ${e.subtitle ?? ''}'.toLowerCase();
+      return hay.contains(q);
+    }).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1735,17 +1594,104 @@ class _WrCareerMemoryScreenState extends ConsumerState<WrCareerMemoryScreen> {
         WrEntitlement(plan: WrPlan.free);
     final all = watchJourneyEntries(ref);
     final locked = !entitlement.isPremium;
+    final kind = _parseJourneyKind(widget.initialType);
+    final copy = _categoryCopy(kind);
+    final top = MediaQuery.paddingOf(context).top;
 
-    // Các chip dựng từ TOÀN BỘ danh sách, không phải từ danh sách đã lọc —
-    // nếu không, chọn một loại xong là mọi chip khác biến mất và không còn
-    // đường quay lại.
+    // Lọc cố định theo 1 trong 4 loại từ lưới tab Hành trình (ảnh 29, 30).
+    if (kind != null) {
+      final ofKind = all.where((e) => e.kind == kind).toList();
+      final shown = _applySearch(ofKind);
+      final now = DateTime.now();
+      final currentMonday = _mondayOf(now);
+      bool isEntryLocked(JourneyEntry e) {
+        if (!locked) return false;
+        if (e.premiumOnly) return true;
+        final at = e.at;
+        if (at == null) return true;
+        return _mondayOf(at) != currentMonday;
+      }
+
+      final visibleEntries = locked
+          ? shown.where((e) => !isEntryLocked(e) || e.premiumOnly).toList()
+          : shown;
+      final olderCount = locked
+          ? shown.where((e) => !e.premiumOnly && isEntryLocked(e)).length
+          : 0;
+      final hasLocked =
+          locked && (olderCount > 0 || shown.any((e) => e.premiumOnly));
+
+      return Scaffold(
+        backgroundColor: Colors.transparent,
+        body: ListView(
+          padding: const EdgeInsets.only(bottom: 40),
+          children: [
+            _JourneyCompactHero(
+              title: copy.title,
+              subtitle: copy.subtitle,
+              topInset: top,
+            ),
+            const SizedBox(height: WrHeroHeader.kContentGap),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (ofKind.isEmpty)
+                    WrEmptyCard(
+                      key: const Key('wr_career_memory_empty'),
+                      body: tr(
+                        'Chưa có gì ở mục này.',
+                        'Nothing in this section yet.',
+                      ),
+                    )
+                  else ...[
+                    _JourneySearchField(
+                      controller: _searchController,
+                      hint: tr('Tìm theo từ khoá', 'Search by keyword'),
+                      onChanged: (v) => setState(() => _query = v),
+                      onClear: () {
+                        _searchController.clear();
+                        setState(() => _query = '');
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    if (shown.isEmpty)
+                      WrEmptyCard(
+                        key: const Key('wr_career_memory_filter_empty'),
+                        body: tr(
+                          'Không tìm thấy ghi nhận phù hợp.',
+                          'No matching entries found.',
+                        ),
+                      )
+                    else ...[
+                      if (visibleEntries.isNotEmpty)
+                        _TimelineGroupList(
+                          entries: visibleEntries,
+                          isLocked: isEntryLocked,
+                          showDate: true,
+                        ),
+                      if (hasLocked && olderCount > 0) ...[
+                        const SizedBox(height: 14),
+                        _OlderWeeksLockCard(olderCount: olderCount),
+                      ],
+                    ],
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Toàn bộ Ký ức nghề nghiệp (ảnh 31).
     final facets = journeyTypeFacets(all);
-    final shown = filterJourneyByType(all, _type);
+    final byType = filterJourneyByType(all, _type);
+    final shown = _applySearch(byType);
 
     final now = DateTime.now();
     final grouped = groupJourneyByWeekAndDay(shown, now: now);
-    // Số mảnh thuộc các tuần trước — bản miễn phí không đọc được (script
-    // `screenCareerMemory`: `remaining`).
     final olderCount = locked
         ? grouped
               .expand((m) => m.weeks)
@@ -1754,131 +1700,436 @@ class _WrCareerMemoryScreenState extends ConsumerState<WrCareerMemoryScreen> {
               .expand((d) => d.entries)
               .length
         : 0;
-    // INSIGHT tuần này cũng khoá với bản miễn phí.
+    final currentGrouped = locked
+        ? [
+            for (final m in grouped)
+              if (m.weeks.any((w) => w.isCurrent))
+                JourneyMonthDetailed(
+                  label: m.label,
+                  weeks: m.weeks.where((w) => w.isCurrent).toList(),
+                ),
+          ]
+        : grouped;
     final hasLocked =
         locked && (olderCount > 0 || shown.any((e) => e.premiumOnly));
 
-    return WrDetailScaffold(
-      art: WrHeroArt.grow,
-      eyebrow: tr('DẤU ẤN HÀNH TRÌNH', 'JOURNEY MARKS'),
-      // Mockup v16: "Bạn đã để lại N mảnh ký ức nghề nghiệp." — con số TỔNG,
-      // kể cả với bản miễn phí. Việc mình đã làm thì luôn được nói ra; cái bị
-      // khoá là nội dung từng mục.
-      //
-      // Từ dùng cho VẬT CHỨA là "ghi nhận" (Changelog CareerSnapshot §9). Đợt 1
-      // đổi sang "cột mốc" theo §12.2, và §9.1 bác lại chính cách đó: "Cột mốc"
-      // là tên của MỘT trong bốn loại (Câu chuyện · Cột mốc · Chủ đề · Insight),
-      // nên gọi vật chứa như vậy sẽ ra "42 cột mốc" ở tiêu đề trong khi bên dưới
-      // chỉ vài mục thật sự mang nhãn đó. Luật đếm không đổi.
-      title: all.isEmpty
-          ? tr('Dấu ấn hành trình', 'Journey marks')
-          : _type == null
-          ? tr(
-              'Bạn đã để lại ${all.length} ghi nhận trên hành trình sự nghiệp.',
-              'You have left ${all.length} entries on your career journey.',
-            )
-          : tr(
-              '${shown.length} ghi nhận · ${_type!.toLowerCase()}',
-              '${shown.length} entries · ${_type!.toLowerCase()}',
-            ),
-      children: [
-        if (all.isEmpty)
-          WrParagraph(
-            tr(
-              'Nhật ký sự nghiệp của bạn chưa có ghi nhận nào. Hãy bắt đầu '
-                  'một lần nhìn lại để lưu giữ những dấu ấn của riêng bạn.',
-              'Your career journal has nothing in it yet. Start a look back '
-                  'to keep the marks that are yours.',
-            ),
-            key: Key('wr_career_memory_empty'),
-            style: TextStyle(
-              fontSize: 16.5,
-              color: WrColors.muted,
-              height: 1.65,
-            ),
+    final summaryText = all.isEmpty
+        ? null
+        : _type == null
+        ? tr(
+            'Bạn đã để lại ${all.length} ghi nhận trên hành trình sự nghiệp.',
+            'You have left ${all.length} entries on your career journey.',
           )
-        else ...[
-          // Một loại duy nhất thì không có gì để lọc — hàng chip khi đó chỉ là
-          // hai nút cùng cho ra một kết quả.
-          if (facets.length > 1) ...[
-            _TypeFilterBar(
-              facets: facets,
-              total: all.length,
-              selected: _type,
-              onSelect: (t) => setState(() => _type = t),
-            ),
-            const SizedBox(height: 20),
-          ],
-          if (shown.isEmpty)
-            Text(
-              wrKeepCompounds(tr(
-                'Không có ghi nhận nào thuộc loại này.',
-                'No entries of this type.',
-              )),
-              key: Key('wr_career_memory_filter_empty'),
-              style: TextStyle(
-                fontSize: 16.5,
-                color: WrColors.muted,
-                height: 1.65,
-              ),
-            )
-          else
-            ...buildJourneyTimeline(context, grouped, lockOlderWeeks: locked),
+        : tr(
+            '${shown.length} ghi nhận · ${_type!.toLowerCase()}',
+            '${shown.length} entries · ${_type!.toLowerCase()}',
+          );
 
-          // Chân màn — mockup v16 có hai câu khác nhau cho hai bản.
-          const SizedBox(height: 8),
-          if (hasLocked)
-            // Script: chân bản miễn phí CHỈ có một câu và một nút.
-            WrCard(
-              key: const Key('wr_career_memory_lock'),
-              child: Column(
-                children: [
-                  if (olderCount > 0) ...[
-                    Text(
-                      wrKeepCompounds(tr(
-                        'Còn $olderCount ghi nhận nữa, thuộc các tuần và '
-                            'tháng trước đó.',
-                        '$olderCount more entries, from earlier weeks and '
-                            'months.',
-                      )),
-                      textAlign: TextAlign.center,
-                      style: _muted,
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 40),
+        children: [
+          _JourneyCompactHero(
+            title: copy.title,
+            subtitle: copy.subtitle,
+            topInset: top,
+          ),
+          const SizedBox(height: WrHeroHeader.kContentGap),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (all.isEmpty)
+                  WrEmptyCard(
+                    key: const Key('wr_career_memory_empty'),
+                    body: tr(
+                      'Nhật ký sự nghiệp của bạn chưa có ghi nhận nào. Hãy bắt đầu '
+                          'một lần nhìn lại để lưu giữ những dấu ấn của riêng bạn.',
+                      'Your career journal has nothing in it yet. Start a look back '
+                          'to keep the marks that are yours.',
                     ),
-                    const SizedBox(height: 10),
-                  ],
-                  WrSmallButton(
-                    key: const Key('wr_career_memory_unlock'),
-                    kind: WrSmallButtonKind.primary,
-                    label: tr(
-                      'Mở khoá toàn bộ Dấu ấn hành trình',
-                      'Unlock all of your Journey marks',
-                    ),
-                    onTap: () =>
-                        context.push('/wr/paywall?trigger=career_memory'),
+                  )
+                else ...[
+                  _JourneySearchField(
+                    controller: _searchController,
+                    hint: tr('Tìm theo từ khoá', 'Search by keyword'),
+                    onChanged: (v) => setState(() => _query = v),
+                    onClear: () {
+                      _searchController.clear();
+                      setState(() => _query = '');
+                    },
                   ),
+                  if (summaryText != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      wrKeepCompounds(summaryText),
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        color: WrTokens.textSecondary,
+                      ),
+                    ),
+                  ],
+                  // Một loại duy nhất thì không có gì để lọc.
+                  if (facets.length > 1) ...[
+                    const SizedBox(height: 12),
+                    _TypeFilterBar(
+                      facets: facets,
+                      total: all.length,
+                      selected: _type,
+                      onSelect: (t) => setState(() => _type = t),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  if (shown.isEmpty)
+                    WrEmptyCard(
+                      key: const Key('wr_career_memory_filter_empty'),
+                      body: _query.trim().isNotEmpty
+                          ? tr(
+                              'Không tìm thấy ghi nhận phù hợp.',
+                              'No matching entries found.',
+                            )
+                          : tr(
+                              'Không có ghi nhận nào thuộc loại này.',
+                              'No entries of this type.',
+                            ),
+                    )
+                  else ...[
+                    ...buildJourneyTimeline(
+                      context,
+                      currentGrouped,
+                      lockOlderWeeks: locked,
+                    ),
+                    if (hasLocked) ...[
+                      if (olderCount > 0) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Text(
+                            wrKeepCompounds(tr('Trước đó', 'Earlier')),
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: WrTokens.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                      _OlderWeeksLockCard(olderCount: olderCount),
+                    ] else if (!locked) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        wrKeepCompounds(
+                          tr(
+                            'Đã hiện ${shown.length}/${all.length} ghi nhận gần nhất.',
+                            'Showing the ${shown.length} most recent of ${all.length}.',
+                          ),
+                        ),
+                        key: const Key('wr_career_memory_shown_count'),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: WrTokens.textMuted,
+                        ),
+                      ),
+                    ],
+                  ],
                 ],
-              ),
-            )
-          else if (!locked)
-            Text(
-              wrKeepCompounds(tr(
-                'Đã hiện ${shown.length}/${all.length} ghi nhận gần nhất.',
-                'Showing the ${shown.length} most recent of ${all.length}.',
-              )),
-              key: const Key('wr_career_memory_shown_count'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13.5, color: WrColors.muted),
+              ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _JourneyCompactHero extends StatelessWidget {
+  const _JourneyCompactHero({
+    required this.title,
+    required this.subtitle,
+    required this.topInset,
+  });
+
+  final String title;
+  final String subtitle;
+  final double topInset;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        WrHeroHeader.compact(
+          art: WrHeroArt.grow,
+          title: title,
+          subtitle: subtitle,
+        ),
+        Positioned(
+          top: topInset + 8,
+          left: 16,
+          right: 16,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: WrPillBack(
+                  key: const Key('wr_detail_back'),
+                  label: tr('Hành trình', 'Journey'),
+                  onTap: () => context.pop(),
+                ),
+              ),
+              const SizedBox(width: 12),
+              const WrProfileAvatar(),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _JourneySearchField extends StatelessWidget {
+  const _JourneySearchField({
+    required this.controller,
+    required this.hint,
+    required this.onChanged,
+    required this.onClear,
+  });
+
+  final TextEditingController controller;
+  final String hint;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      onChanged: onChanged,
+      style: TextStyle(fontSize: 15, color: WrTokens.textPrimary),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: TextStyle(fontSize: 15, color: WrTokens.textMuted),
+        filled: true,
+        fillColor: WrTokens.bgSubtle,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 12,
+        ),
+        suffixIcon: controller.text.isNotEmpty
+            ? IconButton(
+                icon: Icon(
+                  Icons.close_rounded,
+                  size: 18,
+                  color: WrTokens.textMuted,
+                ),
+                onPressed: onClear,
+              )
+            : null,
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: WrTokens.borderControl),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: WrTokens.accentNavy, width: 1.5),
+        ),
+      ),
+    );
+  }
+}
+
+class _OlderWeeksLockCard extends StatelessWidget {
+  const _OlderWeeksLockCard({required this.olderCount});
+
+  final int olderCount;
+
+  @override
+  Widget build(BuildContext context) {
+    return WrCard(
+      key: const Key('wr_career_memory_lock'),
+      onTap: () => context.push('/wr/paywall?trigger=career_memory'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  wrKeepCompounds(
+                    olderCount > 0
+                        ? tr(
+                            'Còn $olderCount ghi nhận nữa, thuộc các tuần và '
+                                'tháng trước đó.',
+                            '$olderCount more entries, from earlier weeks and '
+                                'months.',
+                          )
+                        : tr(
+                            'Mở khoá toàn bộ Dấu ấn hành trình.',
+                            'Unlock all of your Journey marks.',
+                          ),
+                  ),
+                  style: _muted,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: WrTokens.bgSubtle,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  'Premium',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: WrTokens.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          GestureDetector(
+            key: const Key('wr_career_memory_unlock'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => context.push('/wr/paywall?trigger=career_memory'),
+            child: Text(
+              wrKeepCompounds(
+                tr(
+                  'Mở khoá toàn bộ Dấu ấn hành trình →',
+                  'Unlock all of your Journey marks →',
+                ),
+              ),
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: WrTokens.accentNavy,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Danh sách dòng thời gian có chấm màu + đường kẻ dọc, giới hạn 5 mục với
+/// [WrCappedList] theo `rules/display.json` → `list_rule`.
+class _TimelineGroupList extends StatefulWidget {
+  const _TimelineGroupList({
+    required this.entries,
+    required this.isLocked,
+    required this.showDate,
+  });
+
+  final List<JourneyEntry> entries;
+  final bool Function(JourneyEntry) isLocked;
+  final bool showDate;
+
+  @override
+  State<_TimelineGroupList> createState() => _TimelineGroupListState();
+}
+
+class _TimelineGroupListState extends State<_TimelineGroupList> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = _expanded || widget.entries.length <= kWrListMax
+        ? widget.entries
+        : widget.entries.take(kWrListMax).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Stack(
+          children: [
+            if (shown.length > 1)
+              Positioned(
+                left: 4.5,
+                top: 24,
+                bottom: 28,
+                child: Container(width: 1.5, color: WrTokens.divider),
+              ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final entry in shown)
+                  _TimelineEntryItem(
+                    entry: entry,
+                    locked: widget.isLocked(entry),
+                    showDate: widget.showDate,
+                  ),
+              ],
+            ),
+          ],
+        ),
+        if (widget.entries.length > kWrListMax) ...[
+          const SizedBox(height: 4),
+          WrListMoreButton(
+            totalCount: widget.entries.length,
+            expanded: _expanded,
+            onToggle: () => setState(() => _expanded = !_expanded),
+            noun: 'ghi nhận',
+            nounEn: 'entries',
+          ),
         ],
       ],
     );
   }
 }
 
+class _TimelineEntryItem extends StatelessWidget {
+  const _TimelineEntryItem({
+    required this.entry,
+    required this.locked,
+    required this.showDate,
+  });
+
+  final JourneyEntry entry;
+  final bool locked;
+  final bool showDate;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Positioned(
+          left: 1,
+          top: 20,
+          child: Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: entry.color,
+              shape: BoxShape.circle,
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(left: 20),
+          child: _EntryRow(
+            entry: entry,
+            locked: locked,
+            showDate: showDate,
+            onTap: entry.episodeId == null
+                ? null
+                : () => context.push('/wr/episode/${entry.episodeId}'),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Hàng chip lọc theo loại, cuộn ngang.
-///
-/// Cuộn ngang chứ không xuống dòng: tối đa 9 loại, gói thành ba hàng chip sẽ
-/// đẩy dòng thời gian xuống quá sâu trên màn điện thoại.
 class _TypeFilterBar extends StatelessWidget {
   const _TypeFilterBar({
     required this.facets,
@@ -1895,24 +2146,30 @@ class _TypeFilterBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 32,
+      height: 38,
       child: ListView(
         key: const Key('wr_career_memory_filter_bar'),
         scrollDirection: Axis.horizontal,
         padding: EdgeInsets.zero,
         children: [
-          _Chip(
-            label: tr('Tất cả', 'All'),
-            count: total,
-            active: selected == null,
-            onTap: () => onSelect(null),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: WrChip(
+              key: Key('wr_career_memory_filter_${tr('Tất cả', 'All')}'),
+              label: '${tr('Tất cả', 'All')} $total',
+              selected: selected == null,
+              onTap: () => onSelect(null),
+            ),
           ),
           for (final f in facets)
-            _Chip(
-              label: f.label,
-              count: f.count,
-              active: selected == f.label,
-              onTap: () => onSelect(selected == f.label ? null : f.label),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: WrChip(
+                key: Key('wr_career_memory_filter_${f.label}'),
+                label: '${f.label} ${f.count}',
+                selected: selected == f.label,
+                onTap: () => onSelect(selected == f.label ? null : f.label),
+              ),
             ),
         ],
       ),
@@ -1920,68 +2177,15 @@ class _TypeFilterBar extends StatelessWidget {
   }
 }
 
-class _Chip extends StatelessWidget {
-  const _Chip({
-    required this.label,
-    required this.count,
-    required this.active,
-    required this.onTap,
-  });
-
-  final String label;
-  final int count;
-  final bool active;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: GestureDetector(
-        key: Key('wr_career_memory_filter_$label'),
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Container(
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 13),
-          decoration: BoxDecoration(
-            color: active ? WrColors.navy : Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: active
-                  ? WrColors.navy
-                  : WrColors.navy.withValues(alpha: 0.16),
-            ),
-          ),
-          child: Text(
-            wrKeepCompounds('$label $count'),
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.04,
-              color: active ? WrColors.white : WrColors.navy,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Một mảnh ký ức trong Career Memory — một thẻ riêng, đúng script
-/// `screenCareerMemory`:
-///
-///   chấm màu 8px · nhãn loại · tiêu đề · trích     — luôn hiện
-///   chi tiết ("vì sao mảnh này có mặt")             — chỉ hiện khi bấm mở
-///
-/// Mảnh bị khoá: thẻ mờ, tiêu đề "Nội dung đã khoá", trích thay bằng câu mời mở
-/// khoá, không mũi tên, không mở ra được. INSIGHT bị khoá thì bấm vào mở paywall
-/// `ai_insight`.
-///
-/// Mở màn đọc riêng của Episode qua "Xem chi tiết" bên trong phần mở ra (tính
-/// năng thêm của app, script không có nhưng không mâu thuẫn).
+/// Một mảnh ký ức trong Career Memory — thẻ `WrCard` chuẩn bo 18, thu gọn 2
+/// dòng trích, bấm mở ra chi tiết ("vì sao mảnh này có mặt") và nút Xem chi tiết.
 class _EntryRow extends StatefulWidget {
-  const _EntryRow({required this.entry, this.onTap, this.locked = false});
+  const _EntryRow({
+    required this.entry,
+    this.onTap,
+    this.locked = false,
+    this.showDate = false,
+  });
 
   final JourneyEntry entry;
 
@@ -1990,6 +2194,8 @@ class _EntryRow extends StatefulWidget {
 
   /// Mảnh nằm ngoài phần bản miễn phí đọc được.
   final bool locked;
+
+  final bool showDate;
 
   @override
   State<_EntryRow> createState() => _EntryRowState();
@@ -2008,9 +2214,9 @@ class _EntryRowState extends State<_EntryRow> {
         excerpt != null && excerpt.isNotEmpty && excerpt != entry.title;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Opacity(
-        opacity: locked ? 0.45 : 1,
+        opacity: locked ? 0.55 : 1,
         child: WrCard(
           onTap: locked
               ? (entry.premiumOnly
@@ -2021,126 +2227,111 @@ class _EntryRowState extends State<_EntryRow> {
             duration: const Duration(milliseconds: 160),
             curve: Curves.easeOut,
             alignment: Alignment.topCenter,
-            child: Row(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: entry.color,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _TypeLabel(
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: _TypeLabel(
                         label: entry.label.toUpperCase(),
                         color: entry.color,
                         premium: entry.premiumOnly,
                       ),
-                      const SizedBox(height: 3),
-                      WrParagraph(
-                        locked ? kLockedEntryTitle : entry.title,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: WrColors.navy,
-                          height: 1.4,
+                    ),
+                    if (widget.showDate && entry.at != null) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        wrKeepCompounds(_relativeOrDdmm(entry.at!)),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: WrTokens.textMuted,
                         ),
-                        textAlign: TextAlign.start,
                       ),
-                      if (locked) ...[
-                        const SizedBox(height: 3),
-                        WrParagraph(
-                          kLockedEntryBody,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: WrColors.text2,
-                            height: 1.5,
-                          ),
-                          textAlign: TextAlign.start,
-                        ),
-                      ] else if (hasExcerpt) ...[
-                        const SizedBox(height: 3),
-                        WrParagraph(
-                          excerpt,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: WrColors.text2,
-                            height: 1.5,
-                          ),
-                          textAlign: TextAlign.start,
-                        ),
-                      ],
-                      if (_open && !locked) ...[
-                        if (entry.detail != null &&
-                            entry.detail!.trim().isNotEmpty) ...[
-                          const SizedBox(height: 8),
-                          Container(height: 1, color: WrColors.lineSoft),
-                          const SizedBox(height: 8),
-                          WrParagraph(
-                            entry.detail!,
-                            key: const Key('wr_journey_entry_detail'),
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: WrColors.text2,
-                              height: 1.5,
-                            ),
-                            textAlign: TextAlign.start,
-                          ),
-                        ],
-                        if (onTap != null) ...[
-                          const SizedBox(height: 8),
-                          GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: onTap,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  wrKeepCompounds(tr('Xem chi tiết', 'See details')),
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: entry.color,
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                Icon(
-                                  Icons.arrow_forward_ios,
-                                  size: 11,
-                                  color: entry.color,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ],
                     ],
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  wrKeepCompounds(locked ? kLockedEntryTitle : entry.title),
+                  style: TextStyle(
+                    fontFamily: 'Lora',
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w600,
+                    color: WrTokens.textTitle,
+                    height: 1.35,
                   ),
                 ),
-                // Mảnh đã khoá thì KHÔNG có mũi tên — script cũng vậy.
-                if (!locked) ...[
-                  const SizedBox(width: 8),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: AnimatedRotation(
-                      turns: _open ? 0.5 : 0,
-                      duration: const Duration(milliseconds: 160),
-                      child: const Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        size: 20,
-                        color: WrColors.muted,
-                      ),
+                if (locked) ...[
+                  const SizedBox(height: 4),
+                  WrParagraph(
+                    kLockedEntryBody,
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      color: WrTokens.textSecondary,
+                      height: 1.5,
+                    ),
+                    textAlign: TextAlign.start,
+                  ),
+                ] else if (hasExcerpt) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    wrKeepCompounds(excerpt),
+                    maxLines: _open ? null : 2,
+                    overflow: _open
+                        ? TextOverflow.visible
+                        : TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      color: WrTokens.textSecondary,
+                      height: 1.5,
                     ),
                   ),
+                ],
+                if (_open && !locked) ...[
+                  if (entry.detail != null &&
+                      entry.detail!.trim().isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Divider(height: 1, color: WrTokens.divider),
+                    const SizedBox(height: 10),
+                    WrParagraph(
+                      entry.detail!,
+                      key: const Key('wr_journey_entry_detail'),
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        color: WrTokens.textSecondary,
+                        height: 1.5,
+                      ),
+                      textAlign: TextAlign.start,
+                    ),
+                  ],
+                  if (onTap != null) ...[
+                    const SizedBox(height: 10),
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: onTap,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            wrKeepCompounds(tr('Xem chi tiết', 'See details')),
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: WrTokens.accentNavy,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 14,
+                            color: WrTokens.accentNavy,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ],
             ),

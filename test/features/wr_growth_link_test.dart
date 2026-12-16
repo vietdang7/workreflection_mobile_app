@@ -356,7 +356,7 @@ void main() {
         // "BẠN VỪA CÓ CHỦ ĐỀ MỚI" ngày 2026-08-04 vì nó chồng lên thẻ chủ đề
         // ngay bên dưới. (Script Sprint 2: một dòng trong "Đang làm quen".)
         expect(
-          find.byKey(const Key('wr_growth_theme_row_t-culture')),
+          find.byKey(const Key('wr_growth_active_t-culture')),
           findsOneWidget,
         );
       },
@@ -610,13 +610,13 @@ void main() {
       await _pumpLarge(tester, _wrapThemes(intel: intel));
 
       // Chưa có dữ liệu để đề xuất thì thư viện nằm sau dòng xổ — màn này không
-      // bày danh sách trần nữa (khách 2026-08-04).
-      expect(find.text('HOẠT ĐỘNG KHÁC'), findsOneWidget);
+      // bày danh sách gợi ý trần nữa (khách 2026-08-04).
+      expect(find.byKey(const Key('wr_growth_themes_show_all')), findsOneWidget);
       expect(find.text('Chủ đề chưa làm'), findsNothing);
       await showAllThemes(tester);
 
-      expect(find.text('Chủ đề chưa làm'), findsOneWidget);
-      expect(find.text('Chủ đề đang làm'), findsNothing);
+      expect(find.byKey(const Key('wr_growth_theme_t2')), findsOneWidget);
+      expect(find.byKey(const Key('wr_growth_theme_t1')), findsNothing);
     });
 
     testWidgets('tap Bắt đầu → enrollTheme gọi đúng themeId', (tester) async {

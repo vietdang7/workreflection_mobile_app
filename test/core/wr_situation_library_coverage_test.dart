@@ -1,5 +1,5 @@
-// Coverage contract for the canonical v2 catalog generated from
-// SITUATIONS_v2.js. Run with:
+// Coverage contract for the canonical catalog generated from the client's
+// 81 situations (scripts/import_situations_spec_13_12.js). Run with:
 //   flutter test test/core/wr_situation_library_coverage_test.dart
 
 import 'dart:convert';
@@ -37,9 +37,9 @@ void main() {
   });
 
   group('canonical v2 catalog', () {
-    test('contains exactly 73 real rows plus client custom option', () {
-      expect(raw, hasLength(74));
-      expect(real, hasLength(73));
+    test('contains exactly 80 real rows plus client custom option', () {
+      expect(raw, hasLength(81));
+      expect(real, hasLength(80));
       expect(raw.where((row) => row['custom'] == true), hasLength(1));
       expect(parsed['other']!.isCustom, isTrue);
     });
@@ -50,9 +50,14 @@ void main() {
       expect(raw.singleWhere((row) => row['custom'] == true)['id'], 'other');
     });
 
-    test('real rows have valid explicit v2 classification', () {
+    // Bộ 13/12 không còn `mood`/`subgroup` cho từng tình huống. Dòng mới chưa
+    // có hai trường này nên bộ chọn hiện tại chưa gợi ý chúng; Bước 3 của
+    // docs/plans/2026-12-16-ke-hoach-viec-6-tinh-huong-va-luat.md bỏ điều kiện đó.
+    test('rows that keep legacy mood have valid explicit v2 classification', () {
+      final withMood = real.where((row) => row['mood'] != null).toList();
+      expect(withMood, hasLength(59));
       expect(
-        real.every((row) => parsed[row['code']]!.hasV2Classification),
+        withMood.every((row) => parsed[row['code']]!.hasV2Classification),
         isTrue,
       );
       expect(parsed['other']!.hasV2Classification, isFalse);
@@ -65,10 +70,19 @@ void main() {
         isTrue,
       );
       expect(
-        real.every((row) => kWrV2SubgroupCodes.contains(row['subgroup'])),
+        real.every(
+          (row) =>
+              row['subgroup'] == null ||
+              kWrV2SubgroupCodes.contains(row['subgroup']),
+        ),
         isTrue,
       );
-      expect(real.every((row) => kWrV2MoodCodes.contains(row['mood'])), isTrue);
+      expect(
+        real.every(
+          (row) => row['mood'] == null || kWrV2MoodCodes.contains(row['mood']),
+        ),
+        isTrue,
+      );
       expect(
         real.every(
           (row) =>
@@ -79,34 +93,20 @@ void main() {
       );
     });
 
-    test('valence split is 49 challenge and 24 positive (S2-04 back)', () {
+    test('valence split is 67 challenge and 13 positive', () {
       expect(
         real.where((row) => row['valence'] == 'thach-thuc'),
-        hasLength(49),
+        hasLength(67),
       );
-      expect(real.where((row) => row['valence'] == 'tich-cuc'), hasLength(24));
+      expect(real.where((row) => row['valence'] == 'tich-cuc'), hasLength(13));
     });
 
-    test('each mood has exactly 12 real situations', () {
-      for (final mood in kWrV2MoodCodes) {
-        expect(
-          real.where((row) => row['mood'] == mood),
-          hasLength(mood == 'outofsync' ? 13 : 12),
-          reason: '$mood must have 12 rows',
-        );
-      }
-    });
-
-    test('each challenge subgroup has exactly 8 challenge rows', () {
-      for (final subgroup in const ['S1', 'S2', 'C1', 'C2', 'A1', 'A3']) {
-        expect(
-          real.where(
-            (row) =>
-                row['subgroup'] == subgroup && row['valence'] == 'thach-thuc',
-          ),
-          hasLength(subgroup == 'S2' ? 9 : 8),
-          reason: '$subgroup must have 8 challenge rows',
-        );
+    test('sca_dimension follows dim inside the SCA framework', () {
+      for (final row in real) {
+        final dim = row['dim'] as String;
+        if (dim == 'P' || dim == 'N') continue;
+        expect(row['sca_dimension'], dim, reason: '${row['id']}');
+        expect(row['pillar'], dim[0], reason: '${row['id']}');
       }
     });
 
@@ -132,7 +132,7 @@ void main() {
       () {
         final audit = _retirementAudit();
         expect(audit['pass'], isTrue);
-        expect(audit['retiredCount'], 10);
+        expect(audit['retiredCount'], 15);
         expect(audit['activeRealCount'], real.length);
         expect(audit['customCount'], 1);
         expect(audit['activeRetiredCodes'], isEmpty);
@@ -169,7 +169,7 @@ void main() {
         expect(first.textVi, 'Tôi đang đi rất nhanh, nhưng đi đâu?');
         expect(
           raw.firstWhere((row) => row['id'] == 'A1-01')['story'],
-          contains('Buổi đánh giá cuối kỳ diễn ra suôn sẻ'),
+          contains('Tôi vẫn hoàn thành công việc, vẫn đạt KPI'),
         );
       },
     );

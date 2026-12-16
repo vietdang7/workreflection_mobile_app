@@ -19,15 +19,16 @@ import '../../../../core/data/wr_user_action_repository.dart';
 import '../../../../core/l10n/wr_tr.dart';
 import '../../../../core/models/wr_content.dart';
 import '../../../../core/models/wr_user_action.dart';
-import '../../../../core/theme/wr_colors.dart';
+import '../../../../core/theme/wr_tokens.dart';
 import '../../../../core/widgets/eyebrow.dart';
 import '../../../../core/widgets/wr_card.dart';
+import '../../../../core/widgets/wr_chip.dart';
+import '../../../../core/widgets/wr_paragraph.dart';
+import '../../../../core/widgets/wr_step_bars.dart';
 import '../../../../core/widgets/wr_title_text.dart';
 import '../../user_action_providers.dart';
 import '../../wr_providers.dart'
     show currentUserIdProvider, wrMemoryEventsProvider;
-import '../wr_practice_theme_screen.dart' show WrPracticeProgressDots;
-import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
 
 class WrUserActionsSection extends ConsumerStatefulWidget {
   const WrUserActionsSection({super.key});
@@ -149,7 +150,7 @@ class _WrUserActionsSectionState extends ConsumerState<WrUserActionsSection> {
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(
               wrKeepCompounds(tr('Xoá', 'Delete')),
-              style: const TextStyle(color: WrColors.destructive),
+              style: TextStyle(color: WrTokens.destructive),
             ),
           ),
         ],
@@ -195,23 +196,23 @@ class _WrUserActionsSectionState extends ConsumerState<WrUserActionsSection> {
       children: [
         Row(
           children: [
-            WrEyebrow(tr('VIỆC BẠN TỰ ĐẶT', 'YOUR OWN ACTIONS')),
+            WrEyebrow(tr('Việc bạn tự đặt', 'Your own actions')),
             const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(
-                horizontal: 7,
+                horizontal: 8,
                 vertical: 2,
               ),
               decoration: BoxDecoration(
-                color: WrColors.teal.withValues(alpha: 0.12),
+                color: WrTokens.accentAquaSoft,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
                 wrKeepCompounds(tr('5 ngày', '5 days')),
-                style: const TextStyle(
-                  fontSize: 10.5,
+                style: TextStyle(
+                  fontSize: 11,
                   fontWeight: FontWeight.w700,
-                  color: WrColors.teal,
+                  color: WrTokens.accentAquaText,
                 ),
               ),
             ),
@@ -219,13 +220,15 @@ class _WrUserActionsSectionState extends ConsumerState<WrUserActionsSection> {
         ),
         const SizedBox(height: 6),
         Text(
-          wrKeepCompounds(tr(
-            'Mục tiêu nhỏ 5 ngày bạn tự đặt, thực hành song song cùng chủ đề mỗi ngày.',
-            '5-day micro-habits you set yourself, practiced daily alongside your themes.',
-          )),
-          style: const TextStyle(
+          wrKeepCompounds(
+            tr(
+              'Mục tiêu nhỏ 5 ngày bạn tự đặt, thực hành song song cùng chủ đề mỗi ngày.',
+              '5-day micro-habits you set yourself, practiced daily alongside your themes.',
+            ),
+          ),
+          style: TextStyle(
             fontSize: 13.5,
-            color: WrColors.muted,
+            color: WrTokens.textSecondary,
             height: 1.5,
           ),
         ),
@@ -242,18 +245,18 @@ class _WrUserActionsSectionState extends ConsumerState<WrUserActionsSection> {
         Container(
           padding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
           decoration: BoxDecoration(
-            color: WrColors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: WrColors.line),
+            color: WrTokens.bgSubtle,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: WrTokens.borderControl),
           ),
           child: Row(
             children: [
-              const Padding(
-                padding: EdgeInsets.only(left: 4, right: 8),
+              Padding(
+                padding: const EdgeInsets.only(left: 4, right: 8),
                 child: Icon(
                   Icons.edit_note_rounded,
                   size: 22,
-                  color: WrColors.coral,
+                  color: WrTokens.accentCoral,
                 ),
               ),
               Expanded(
@@ -263,9 +266,9 @@ class _WrUserActionsSectionState extends ConsumerState<WrUserActionsSection> {
                   maxLength: kUserActionTitleMax,
                   textInputAction: TextInputAction.done,
                   onSubmitted: (_) => _canAdd ? _add() : null,
-                  style: const TextStyle(
-                    fontSize: 15.5,
-                    color: WrColors.navy,
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: WrTokens.textPrimary,
                     height: 1.4,
                   ),
                   decoration: InputDecoration(
@@ -275,9 +278,9 @@ class _WrUserActionsSectionState extends ConsumerState<WrUserActionsSection> {
                       'Thêm một việc bạn muốn tự thực hành',
                       'Add something you want to practise',
                     ),
-                    hintStyle: const TextStyle(
-                      fontSize: 14.5,
-                      color: WrColors.muted,
+                    hintStyle: TextStyle(
+                      fontSize: 15,
+                      color: WrTokens.textMuted,
                     ),
                   ),
                 ),
@@ -287,15 +290,12 @@ class _WrUserActionsSectionState extends ConsumerState<WrUserActionsSection> {
                 key: const Key('wr_growth_user_action_add'),
                 onPressed: _canAdd ? _add : null,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: WrColors.coral,
-                  foregroundColor: WrColors.navy,
-                  disabledBackgroundColor: WrColors.coral.withValues(
-                    alpha: 0.3,
-                  ),
-                  disabledForegroundColor: WrColors.navy.withValues(
-                    alpha: 0.45,
-                  ),
+                  backgroundColor: WrTokens.ctaBg,
+                  foregroundColor: WrTokens.ctaFg,
+                  disabledBackgroundColor: WrTokens.ctaBg.withValues(alpha: 0.35),
+                  disabledForegroundColor: WrTokens.ctaFg.withValues(alpha: 0.45),
                   elevation: 0,
+                  minimumSize: const Size(0, 40),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 10,
@@ -308,7 +308,7 @@ class _WrUserActionsSectionState extends ConsumerState<WrUserActionsSection> {
                   wrKeepCompounds(tr('Thêm', 'Add')),
                   style: const TextStyle(
                     fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -323,27 +323,9 @@ class _WrUserActionsSectionState extends ConsumerState<WrUserActionsSection> {
               for (final s in _kSuggestions)
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
-                  child: ActionChip(
-                    label: Text(
-                      wrKeepCompounds(tr(s.vi, s.en)),
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        color: WrColors.navy,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    backgroundColor: WrColors.white,
-                    side: BorderSide(
-                      color: WrColors.navy.withValues(alpha: 0.12),
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 2,
-                    ),
-                    onPressed: _busy
+                  child: WrChip(
+                    label: tr(s.vi, s.en),
+                    onTap: _busy
                         ? null
                         : () {
                             _controller.text = tr(s.vi, s.en);
@@ -358,7 +340,7 @@ class _WrUserActionsSectionState extends ConsumerState<WrUserActionsSection> {
           const SizedBox(height: 8),
           Text(
             wrKeepCompounds(_error!),
-            style: const TextStyle(fontSize: 13.5, color: WrColors.coral),
+            style: TextStyle(fontSize: 13.5, color: WrTokens.destructive),
           ),
         ],
       ],
@@ -404,23 +386,26 @@ class _UserActionCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          wrKeepCompounds(a.isCompleted
-                              ? tr('ĐÃ HOÀN THÀNH', 'COMPLETED')
-                              : tr('MỤC TIÊU 5 NGÀY', '5-DAY GOAL')),
-                          style: const TextStyle(
+                          wrKeepCompounds(
+                            a.isCompleted
+                                ? tr('ĐÃ HOÀN THÀNH', 'COMPLETED')
+                                : tr('MỤC TIÊU 5 NGÀY', '5-DAY GOAL'),
+                          ),
+                          style: TextStyle(
                             fontSize: 11,
                             letterSpacing: 0.8,
                             fontWeight: FontWeight.w700,
-                            color: WrColors.teal,
+                            color: WrTokens.accentAquaText,
                           ),
                         ),
                         const SizedBox(height: 3),
                         WrTitleText(
                           a.title,
-                          style: const TextStyle(
-                            fontSize: 16.5,
-                            fontWeight: FontWeight.w700,
-                            color: WrColors.navy,
+                          style: TextStyle(
+                            fontFamily: 'Lora',
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                            color: WrTokens.textTitle,
                             height: 1.35,
                           ),
                         ),
@@ -437,16 +422,18 @@ class _UserActionCard extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: a.isCompleted
-                        ? WrColors.teal.withValues(alpha: 0.1)
-                        : WrColors.pageBg,
+                        ? WrTokens.accentAquaSoft
+                        : WrTokens.bgSubtle,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
                     wrKeepCompounds('$shown/${a.targetCount}'),
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: a.isCompleted ? WrColors.teal : WrColors.navy,
+                      color: a.isCompleted
+                          ? WrTokens.accentAquaText
+                          : WrTokens.textTitle,
                     ),
                   ),
                 ),
@@ -455,18 +442,22 @@ class _UserActionCard extends StatelessWidget {
                   tooltip: tr('Xoá', 'Delete'),
                   onPressed: busy ? null : onDelete,
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.close,
                     size: 18,
-                    color: WrColors.muted,
+                    color: WrTokens.textMuted,
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 10),
-            WrPracticeProgressDots(
-              total: a.targetCount,
-              done: shown,
+            Padding(
+              padding: const EdgeInsets.only(right: 10),
+              child: WrStepBars(
+                completedCount: shown,
+                totalSteps: a.targetCount,
+                activeColor: WrTokens.accentAquaText,
+              ),
             ),
             const SizedBox(height: 12),
             Padding(
@@ -485,33 +476,32 @@ class _UserActionCard extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
         decoration: BoxDecoration(
-          color: WrColors.teal.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(10),
+          color: WrTokens.accentAquaSoft,
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.check_circle_rounded,
               size: 18,
-              color: WrColors.teal,
+              color: WrTokens.accentAquaText,
             ),
             const SizedBox(width: 8),
             Text(
               wrKeepCompounds(tr('Đã xong', 'Done')),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w700,
-                color: WrColors.teal,
+                color: WrTokens.accentAquaText,
               ),
             ),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                wrKeepCompounds(tr('· Đã lưu vào Hành trình', '· Saved to Journey')),
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: WrColors.muted,
+                wrKeepCompounds(
+                  tr('· Đã lưu vào Hành trình', '· Saved to Journey'),
                 ),
+                style: TextStyle(fontSize: 13, color: WrTokens.textMuted),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -523,34 +513,38 @@ class _UserActionCard extends StatelessWidget {
     if (a.reachedTarget) {
       return Row(
         children: [
-          const Icon(
+          Icon(
             Icons.emoji_events_outlined,
             size: 20,
-            color: WrColors.teal,
+            color: WrTokens.accentAquaText,
           ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               wrKeepCompounds(tr('Hoàn thành', 'Target reached')),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w700,
-                color: WrColors.pillTealText,
+                color: WrTokens.accentAquaText,
               ),
             ),
           ),
           OutlinedButton(
             key: Key('wr_growth_user_action_complete_${a.id}'),
             onPressed: busy ? null : onComplete,
-            style: _outlined.copyWith(
-              side: const WidgetStatePropertyAll(
-                BorderSide(color: WrColors.teal, width: 1.5),
+            style: OutlinedButton.styleFrom(
+              backgroundColor: WrTokens.bgSubtle,
+              foregroundColor: WrTokens.accentAquaText,
+              side: BorderSide(color: WrTokens.accentAquaText, width: 1.5),
+              minimumSize: const Size(0, 44),
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
               ),
-              foregroundColor: const WidgetStatePropertyAll(WrColors.teal),
             ),
             child: Text(
               wrKeepCompounds(tr('Đánh dấu xong', 'Mark as done')),
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
             ),
           ),
         ],
@@ -564,45 +558,40 @@ class _UserActionCard extends StatelessWidget {
         key: Key('wr_growth_user_action_done_${a.id}'),
         onPressed: (busy || today) ? null : onLogToday,
         icon: Icon(
-          today ? Icons.check_circle_rounded : Icons.check_circle_outline_rounded,
+          today
+              ? Icons.check_circle_rounded
+              : Icons.check_circle_outline_rounded,
           size: 18,
-          color: today ? WrColors.teal : WrColors.coral,
+          color: today ? WrTokens.accentAquaText : WrTokens.accentCoral,
         ),
         label: Text(
-          wrKeepCompounds(today
-              ? tr('Đã ghi hôm nay', 'Logged today')
-              : tr('Hôm nay tôi đã làm', 'Done today')),
+          wrKeepCompounds(
+            today
+                ? tr('Đã ghi hôm nay', 'Logged today')
+                : tr('Hôm nay tôi đã làm', 'Done today'),
+          ),
           style: TextStyle(
             fontSize: 15,
-            fontWeight: FontWeight.w700,
-            color: today ? WrColors.teal : WrColors.navy,
+            fontWeight: FontWeight.w600,
+            color: today ? WrTokens.accentAquaText : WrTokens.textPrimary,
           ),
         ),
         style: OutlinedButton.styleFrom(
-          foregroundColor: WrColors.navy,
-          disabledForegroundColor: WrColors.teal,
-          disabledBackgroundColor:
-              today ? WrColors.teal.withValues(alpha: 0.08) : null,
+          backgroundColor: today ? WrTokens.accentAquaSoft : WrTokens.bgSubtle,
+          foregroundColor: WrTokens.textPrimary,
+          disabledForegroundColor: WrTokens.accentAquaText,
+          disabledBackgroundColor: today ? WrTokens.accentAquaSoft : null,
+          minimumSize: const Size(double.infinity, 44),
           side: BorderSide(
-            color: today
-                ? WrColors.teal.withValues(alpha: 0.3)
-                : WrColors.coral,
+            color: today ? WrTokens.accentAquaText : WrTokens.borderControl,
             width: 1.2,
           ),
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
           ),
         ),
       ),
     );
   }
-
-  static final ButtonStyle _outlined = OutlinedButton.styleFrom(
-    foregroundColor: WrColors.navy,
-    disabledForegroundColor: WrColors.muted,
-    side: BorderSide(color: WrColors.navy.withValues(alpha: 0.22)),
-    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-  );
 }

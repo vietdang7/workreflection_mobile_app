@@ -6,8 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/data/workshop_repository.dart';
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_theme.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/action_link.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../features/profile/profile_providers.dart';
@@ -65,9 +65,9 @@ class _WorkshopSurveyScreenState extends ConsumerState<WorkshopSurveyScreen> {
     final surveyAsync = ref.watch(workshopSurveySetProvider(widget.workshopId));
 
     return Scaffold(
-      backgroundColor: WrColors.pageBg,
+      backgroundColor: WrTokens.bgApp,
       appBar: AppBar(
-        backgroundColor: WrColors.pageBg,
+        backgroundColor: WrTokens.bgApp,
         elevation: 0,
         title: Text(wrKeepCompounds(l10n.wsSurveyTitle), style: WrTextStyles.hMedium),
       ),
@@ -137,7 +137,7 @@ class _WorkshopSurveyScreenState extends ConsumerState<WorkshopSurveyScreen> {
                           Text(
                             wrKeepCompounds(questionText),
                             style: WrTextStyles.hMedium.copyWith(
-                              color: WrColors.dark,
+                              color: WrTokens.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 12),
@@ -155,11 +155,20 @@ class _WorkshopSurveyScreenState extends ConsumerState<WorkshopSurveyScreen> {
                                     _answers[question.id] = value;
                                   });
                                 },
-                                selectedColor: WrColors.coral,
+                                selectedColor: WrTokens.ctaBg,
+                                backgroundColor: WrTokens.bgSubtle,
+                                side: BorderSide(
+                                  color: isSelected
+                                      ? WrTokens.accentCoralMotif
+                                      : WrTokens.borderControl,
+                                ),
                                 labelStyle: TextStyle(
                                   color: isSelected
-                                      ? WrColors.navy
-                                      : WrColors.dark,
+                                      ? WrTokens.ctaFg
+                                      : WrTokens.textPrimary,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
                                 ),
                               );
                             }),

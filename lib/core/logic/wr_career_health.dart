@@ -67,6 +67,9 @@ SelfCheckPillar? pillarOfDimension(ScaDimension dim) {
 /// are absent.
 SelfCheckPillar? pillarOfSituation(WrSituation s) {
   if (!s.hasV2Classification || s.isRetired) return null;
+  // Nhóm N (định hướng nghề nghiệp cá nhân) đứng ngoài khung SCA: không thuộc
+  // trụ nào dù cột pillar tương thích vẫn ghi 'A' (rules/sca.json).
+  if (s.isCareerOrientation) return null;
   return switch (s.pillarCode) {
     'S' => SelfCheckPillar.s,
     'C' => SelfCheckPillar.c,

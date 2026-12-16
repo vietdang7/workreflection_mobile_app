@@ -44,6 +44,8 @@
 //
 // ignore_for_file: prefer_const_constructors
 
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -51,6 +53,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../l10n/wr_locale_scope.dart';
 import '../logic/wr_self_check_questions.dart';
+import '../theme/wr_tokens.dart';
 import '../../features/auth/presentation/auth_screen.dart';
 import '../../features/auth/presentation/wr_save_account_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
@@ -238,6 +241,7 @@ GoRoute wrRoute({
   GoRouterRedirect? redirect,
   ExitCallback? onExit,
   List<RouteBase> routes = const <RouteBase>[],
+  bool sheet = false,
 }) {
   return GoRoute(
     path: path,
@@ -246,9 +250,50 @@ GoRoute wrRoute({
     redirect: redirect,
     onExit: onExit,
     routes: routes,
-    builder: builder == null
-        ? null
-        : (context, state) => wrLocaleAware(context, builder(context, state)),
+    builder: (!sheet && builder != null)
+        ? (context, state) => wrLocaleAware(context, builder(context, state))
+        : null,
+    pageBuilder: (sheet && builder != null)
+        ? (context, state) => CustomTransitionPage<void>(
+            key: state.pageKey,
+            opaque: false,
+            barrierDismissible: true,
+            barrierColor: WrTokens.sheetBarrier,
+            barrierLabel: 'Đóng',
+            transitionDuration: const Duration(milliseconds: 280),
+            reverseTransitionDuration: const Duration(milliseconds: 220),
+            child: wrLocaleAware(context, builder(context, state)),
+            transitionsBuilder: (context, animation, _, child) {
+              final curved = CurvedAnimation(
+                parent: animation,
+                curve: const Cubic(0.22, 1, 0.36, 1),
+                reverseCurve: Curves.easeIn,
+              );
+              return Stack(
+                children: [
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: FadeTransition(
+                        opacity: animation,
+                        child: BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 3, sigmaY: 3),
+                          child: const SizedBox.expand(),
+                        ),
+                      ),
+                    ),
+                  ),
+                  SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, 1),
+                      end: Offset.zero,
+                    ).animate(curved),
+                    child: child,
+                  ),
+                ],
+              );
+            },
+          )
+        : null,
   );
 }
 
@@ -399,6 +444,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       wrRoute(
         path: '/profile/edit',
+        sheet: true,
         builder: (context, state) => ProfileEditScreen(),
       ),
       wrRoute(
@@ -408,6 +454,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // "Thông tin của bạn" — mockup Sprint 2 bản (4), `screenMyInfo`.
       wrRoute(
         path: '/profile/my-info',
+        sheet: true,
         builder: (context, state) => MyInfoScreen(),
       ),
       // "Hướng dẫn sử dụng" — yêu cầu §4 họp 26_1. Route riêng chứ không phải
@@ -415,11 +462,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // tiếp mà không mất chỗ đang đứng trong Hồ sơ.
       wrRoute(
         path: '/profile/guide',
+        sheet: true,
         builder: (context, state) => GuideScreen(),
       ),
-      wrRoute(path: '/vouchers', builder: (context, state) => VouchersScreen()),
+      wrRoute(
+        path: '/vouchers',
+        sheet: true,
+        builder: (context, state) => VouchersScreen(),
+      ),
       wrRoute(
         path: '/invitations',
+        sheet: true,
         builder: (context, state) => InvitationsScreen(),
       ),
       wrRoute(path: '/insights', builder: (context, state) => InsightsScreen()),
@@ -441,6 +494,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // to avoid GoRouter duplicate-path error.
       wrRoute(
         path: '/wr/self-check',
+        sheet: true,
         builder: (context, state) => WrSelfCheckScreen(),
       ),
 
@@ -451,6 +505,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       wrRoute(
         path: '/wr/context-docs',
+        sheet: true,
         builder: (context, state) => WrContextDocScreen(),
       ),
 
@@ -468,30 +523,37 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // check-in, và cũng dẫn về `step`.
       wrRoute(
         path: '/wr/flow/energy',
+        sheet: true,
         builder: (context, state) => WrEnergyScreen(),
       ),
       wrRoute(
         path: '/wr/flow/moment',
+        sheet: true,
         builder: (context, state) => WrMomentScreen(),
       ),
       wrRoute(
         path: '/wr/flow/step',
+        sheet: true,
         builder: (context, state) => WrStepScreen(),
       ),
       wrRoute(
         path: '/wr/flow/detail',
+        sheet: true,
         builder: (context, state) => WrDetailScreen(),
       ),
       wrRoute(
         path: '/wr/flow/meaning',
+        sheet: true,
         builder: (context, state) => WrMeaningScreen(),
       ),
       wrRoute(
         path: '/wr/flow/commit',
+        sheet: true,
         builder: (context, state) => WrCommitScreen(),
       ),
       wrRoute(
         path: '/wr/flow/done',
+        sheet: true,
         builder: (context, state) => WrDoneScreen(),
       ),
 
@@ -510,17 +572,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // ── Màn đọc tách khỏi tab (một màn – một hành động) ────────────────
       wrRoute(
         path: '/wr/episode/:id',
+        sheet: true,
         builder: (context, state) =>
             WrEpisodeDetailScreen(episodeId: state.pathParameters['id'] ?? ''),
       ),
       wrRoute(
         path: '/wr/journey/narrative',
+        sheet: true,
         builder: (context, state) => const WrTimelineReadScreen(),
       ),
       // "Đọc toàn bộ diễn biến" của bản Premium — mọi bản kể theo giai đoạn,
       // kèm lời xin phép xử lý bằng AI (Guideline 5.1.1(i)).
       wrRoute(
         path: '/wr/journey/narrative/full',
+        sheet: true,
         builder: (context, state) => const WrJourneyNarrativeScreen(),
       ),
       // Xử lý dữ liệu bằng AI — xem lại bản công bố và bật/tắt.
@@ -530,12 +595,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // câu đó khi duyệt Guideline 5.1.1(i).
       wrRoute(
         path: kWrAiRevokePath,
+        sheet: true,
         builder: (context, state) => WrAiConsentScreen(),
       ),
       // Career Memory đầy đủ — tab Hành trình chỉ hiện vài mảnh gần nhất.
       wrRoute(
         path: '/wr/career-memory',
-        builder: (context, state) => WrCareerMemoryScreen(),
+        builder: (context, state) => WrCareerMemoryScreen(
+          initialType: state.uri.queryParameters['type'],
+        ),
+      ),
+      wrRoute(
+        path: '/wr/growth/expand',
+        builder: (context, state) => WrExpandScreen(),
       ),
       wrRoute(
         path: '/wr/growth/themes',
@@ -545,6 +617,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // Đặt SAU /wr/growth/themes để đường tĩnh không bị nuốt bởi :id.
       wrRoute(
         path: '/wr/growth/theme/:id',
+        sheet: true,
         builder: (context, state) =>
             WrPracticeThemeScreen(themeId: state.pathParameters['id']!),
       ),
@@ -556,6 +629,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // nhận một điều · Bạn vừa học được điều hữu ích".
       wrRoute(
         path: '/wr/growth/add-theme',
+        sheet: true,
         builder: (context, state) => const WrAddPracticeThemeScreen(),
       ),
       wrRoute(
@@ -565,7 +639,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       // Ô hỏi về hành trình nghề nghiệp (họp khách 2026-07-29). Mở từ bong
       // bóng nổi ở mọi tab và từ một dòng dẫn trong tab Hành trình.
-      wrRoute(path: '/wr/ask', builder: (context, state) => WrAskScreen()),
+      wrRoute(
+        path: '/wr/ask',
+        sheet: true,
+        builder: (context, state) => WrAskScreen(),
+      ),
 
       // Trà Chiều Nghề Nghiệp — chương trình offline riêng (họp khách
       // 2026-07-29). Đường tĩnh '/lich' đặt trước để không đụng route khác.
@@ -623,6 +701,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       wrRoute(
         path: '/wr/payment',
+        sheet: true,
         // Paywall đẩy kèm gói người dùng vừa chọn (năm hay tháng). Mở thẳng
         // đường dẫn này thì không có `extra` — màn tự lấy gói chọn sẵn.
         //
@@ -639,6 +718,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       wrRoute(
         path: '/wr/paywall',
+        sheet: true,
         builder: (context, state) {
           final triggerStr = state.uri.queryParameters['trigger'];
           final trigger = switch (triggerStr) {
@@ -717,7 +797,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
 
       // /profile — màn đẩy toàn màn hình, mở từ avatar (v1.6 §9.1).
-      wrRoute(path: '/profile', builder: (context, state) => ProfileScreen()),
+      wrRoute(
+        path: '/profile',
+        sheet: true,
+        builder: (context, state) => ProfileScreen(),
+      ),
 
       // /wr/story — fullscreen push, uses root navigator implicitly (not nested in shell).
       wrRoute(path: '/wr/story', builder: (context, state) => WrStoryScreen()),
@@ -731,6 +815,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // ở màn Thông tin công việc, không có lối vào nào khác.
       wrRoute(
         path: '/wr/jd-builder',
+        sheet: true,
         builder: (context, state) => WrJdBuilderScreen(),
       ),
 
@@ -748,14 +833,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // được từ Hồ sơ mà không phải đi qua bài khảo sát.
       wrRoute(
         path: '/wr/org-survey',
+        sheet: true,
         builder: (context, state) => WrOrgSurveyIntroScreen(),
       ),
       wrRoute(
         path: '/wr/org-survey/flow',
+        sheet: true,
         builder: (context, state) => WrOrgSurveyFlowScreen(),
       ),
       wrRoute(
         path: '/wr/org-survey/result',
+        sheet: true,
         // `extra` là bản vừa gửi xong, để không phải chờ một vòng đọc lại. Mở
         // từ Hồ sơ thì không có extra và màn tự đọc bản gần nhất.
         builder: (context, state) => WrOrgSurveyResultScreen(
@@ -811,6 +899,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => WrStanceKeepScreen(),
       ),
       wrRoute(
+        path: '/wr/practice-options',
+        builder: (context, state) => WrStepOptionsScreen(themeId: ''),
+      ),
+      wrRoute(
         path: '/wr/practice-options/:themeId',
         builder: (context, state) => WrStepOptionsScreen(
           themeId: state.pathParameters['themeId'] ?? '',
@@ -818,6 +910,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       wrRoute(
         path: '/wr/timeline-read',
+        sheet: true,
         builder: (context, state) => WrTimelineReadScreen(),
       ),
       wrRoute(

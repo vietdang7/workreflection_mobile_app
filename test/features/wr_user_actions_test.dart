@@ -17,7 +17,7 @@ import 'package:workreflection_mobile/core/data/wr_user_action_repository.dart';
 import 'package:workreflection_mobile/core/models/wr_content.dart';
 import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
 import 'package:workreflection_mobile/core/models/wr_user_action.dart';
-import 'package:workreflection_mobile/core/theme/wr_colors.dart';
+import 'package:workreflection_mobile/core/theme/wr_tokens.dart';
 import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
 import 'package:workreflection_mobile/features/wr/presentation/widgets/wr_user_actions_section.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_growth_screen.dart';
@@ -113,8 +113,8 @@ void main() {
     await _pump(tester, _wrap(actions: repo, intel: intel));
 
     // Tab vẫn dựng bình thường với chủ đề đang theo…
-    // (Script Sprint 2: mỗi chủ đề một dòng trong khối "Đang làm quen".)
-    expect(find.byKey(const Key('wr_growth_theme_row_t1')), findsOneWidget);
+    // (v568: thẻ "Đang thực hành" cho chủ đề mới nhất.)
+    expect(find.byKey(const Key('wr_growth_active_t1')), findsOneWidget);
     // …nhưng không còn khối tự đặt, kể cả khi có sẵn dữ liệu.
     expect(find.byType(WrUserActionsSection), findsNothing);
     expect(find.text('VIỆC BẠN TỰ ĐẶT'), findsNothing);
@@ -135,6 +135,6 @@ void main() {
     );
 
     expect(eventTypeLabel(event), 'TỰ RÈN LUYỆN');
-    expect(eventColor(event), WrColors.teal);
+    expect(eventColor(event), WrTokens.accentAquaText);
   });
 }

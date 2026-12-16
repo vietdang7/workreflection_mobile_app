@@ -3,11 +3,9 @@
 // Ba thứ được khoá ở đây:
 //   1. Bộ chữ không được gõ tay các ngưỡng — nó phải đọc từ hằng số app đang
 //      chạy, nếu không hướng dẫn sẽ nói khác phần mềm ngay lần đổi ngưỡng đầu.
-//   2. Trợ lý AI phải NỔI BẬT: nằm ngoài danh sách gập/mở, luôn thấy, và nút
-//      mở thẳng được trợ lý.
-//   3. Gập/mở hoạt động, và có lối vào từ màn Hồ sơ.
-//   4. Mỗi cụm mục in nhãn ĐÚNG MỘT LẦN — bản v4 chia mười một mục thành bốn
-//      cụm, in lại nhãn ở từng mục là hỏng hẳn ý chia cụm.
+//   2. Màn dựng theo bản mẫu v568: ba ô cam kết, mục gập mở (mục đầu mở
+//      sẵn), câu hỏi thường gặp gập mở từng câu, nút "Ghi nhận đầu tiên".
+//   3. Không in câu về tính năng app chưa làm thật.
 //
 // Run: flutter test test/features/guide_test.dart
 
@@ -20,6 +18,7 @@ import 'package:workreflection_mobile/core/logic/wr_practice_theme_grant.dart';
 import 'package:workreflection_mobile/core/logic/wr_repeated_situations.dart';
 import 'package:workreflection_mobile/core/logic/wr_self_check_questions.dart';
 import 'package:workreflection_mobile/core/logic/wr_skill_formation.dart';
+import 'package:workreflection_mobile/core/logic/wr_thresholds.dart';
 import 'package:workreflection_mobile/core/logic/wr_user_guide.dart';
 import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
 import 'package:workreflection_mobile/features/profile/presentation/guide_screen.dart';
@@ -33,6 +32,10 @@ Widget _wrap({String initial = '/profile/guide'}) {
       GoRoute(
         path: '/wr/ask',
         builder: (_, __) => const Scaffold(body: Text('CHATBOT')),
+      ),
+      GoRoute(
+        path: '/home',
+        builder: (_, __) => const Scaffold(body: Text('HOME')),
       ),
     ],
   );
@@ -169,181 +172,140 @@ void main() {
   });
 
   // -------------------------------------------------------------------------
-  // Màn hình
+  // Màn hình (bản mẫu v568, openGuide)
   // -------------------------------------------------------------------------
 
   group('màn Hướng dẫn sử dụng', () {
-    testWidgets('mở ra là thấy tiêu đề, thẻ Chatbot và mọi mục', (t) async {
+    const sectionIds = [
+      'helps',
+      'start',
+      'tabs',
+      'rhythm',
+      'companion',
+      'stance',
+      'premium',
+      'privacy',
+      'faq',
+    ];
+
+    testWidgets('mở ra là thấy tiêu đề, ba ô cam kết và mọi mục', (t) async {
       await t.pumpWidget(_wrap());
       await t.pumpAndSettle();
 
       expect(find.text('Hướng dẫn sử dụng'), findsOneWidget);
-      expect(find.byKey(const Key('guide_chat_card')), findsOneWidget);
-
-      for (final s in wrGuideSections()) {
+      expect(find.text('Chào bạn đến với WorkReflection'), findsOneWidget);
+      for (final vow in ['Không chấm điểm', 'Theo nhịp của bạn', 'Riêng tư']) {
+        expect(find.text(vow), findsOneWidget, reason: vow);
+      }
+      for (final id in sectionIds) {
         expect(
-          find.byKey(Key('guide_section_${s.id}')),
+          find.byKey(Key('guide_section_$id')),
           findsOneWidget,
-          reason: s.id,
+          reason: id,
         );
       }
     });
 
-    testWidgets('thẻ Chatbot nêu ví dụ câu hỏi thật', (t) async {
+    testWidgets('mục đầu và khối câu hỏi mở sẵn, các mục khác gập', (t) async {
       await t.pumpWidget(_wrap());
       await t.pumpAndSettle();
 
-      for (final q in kGuideChatExamples) {
-        expect(find.text('“$q”'), findsOneWidget, reason: q);
-      }
+      expect(find.text('Ba việc app không làm'), findsOneWidget);
+      expect(find.byKey(const Key('guide_q_0')), findsOneWidget);
+      // "Bắt đầu" đang gập: chưa thấy thân mục.
+      expect(find.textContaining('Bối cảnh công việc.'), findsNothing);
     });
 
-    testWidgets('nút trên thẻ Trợ lý AI mở thẳng trợ lý', (t) async {
+    testWidgets('chạm tiêu đề mục thì mở, chạm nữa thì gập', (t) async {
       await t.pumpWidget(_wrap());
       await t.pumpAndSettle();
 
-      await t.tap(find.byKey(const Key('guide_chat_cta')));
-      await t.pumpAndSettle();
-
-      expect(find.text('CHATBOT'), findsOneWidget);
-    });
-
-    testWidgets('thẻ chốt màn cũng mở được trợ lý', (t) async {
-      await t.pumpWidget(_wrap());
-      await t.pumpAndSettle();
-
-      await t.tap(find.byKey(const Key('guide_closing_cta')));
-      await t.pumpAndSettle();
-
-      expect(find.text('CHATBOT'), findsOneWidget);
-    });
-
-    testWidgets('mỗi nhãn cụm chỉ in một lần', (t) async {
-      await t.pumpWidget(_wrap());
-      await t.pumpAndSettle();
-
-      for (final group in wrGuideSections().map((s) => s.group).toSet()) {
-        expect(find.text(group.toUpperCase()), findsOneWidget, reason: group);
-      }
-    });
-
-    testWidgets('mục đóng hiện tóm tắt; chạm thì mở ra, chạm nữa thì đóng', (
-      t,
-    ) async {
-      await t.pumpWidget(_wrap());
-      await t.pumpAndSettle();
-
-      final faq = wrGuideSections().firstWhere((s) => s.id == 'faq');
-      final firstQa = faq.blocks
-          .whereType<WrGuideQa>()
-          .single
-          .items
-          .first
-          .question;
-
-      // Đóng: thấy tóm tắt, chưa thấy nội dung.
-      expect(find.text(faq.summary), findsOneWidget);
-      expect(find.text(firstQa), findsNothing);
-
-      await t.tap(find.byKey(const Key('guide_section_faq')));
-      await t.pumpAndSettle();
-      expect(find.text(firstQa), findsOneWidget);
-      expect(find.text(faq.summary), findsNothing);
-
-      await t.tap(find.byKey(const Key('guide_section_faq')));
-      await t.pumpAndSettle();
-      expect(find.text(firstQa), findsNothing);
-      expect(find.text(faq.summary), findsOneWidget);
-    });
-
-    testWidgets('mở được nhiều mục cùng lúc để đối chiếu', (t) async {
-      await t.pumpWidget(_wrap());
-      await t.pumpAndSettle();
-
-      await t.tap(find.byKey(const Key('guide_section_understand')));
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('guide_section_growth')));
-      await t.pumpAndSettle();
-
-      final understand = wrGuideSections().firstWhere(
-        (s) => s.id == 'understand',
+      final header = find.descendant(
+        of: find.byKey(const Key('guide_section_start')),
+        matching: find.text('Bắt đầu'),
       );
-      final growth = wrGuideSections().firstWhere((s) => s.id == 'growth');
+      await t.tap(header);
+      await t.pumpAndSettle();
+      expect(find.textContaining('Bối cảnh công việc.'), findsOneWidget);
 
-      // Cả hai đang mở → không mục nào còn hiện dòng tóm tắt.
-      expect(find.text(understand.summary), findsNothing);
-      expect(find.text(growth.summary), findsNothing);
+      await t.tap(header);
+      await t.pumpAndSettle();
+      expect(find.textContaining('Bối cảnh công việc.'), findsNothing);
     });
 
-    // Nhãn nhóm là thứ giữ tám thẻ trắng khỏi đọc thành một danh sách không có
-    // hình dạng. Khoá hai điều: nhãn có ra màn hình, và các mục CÙNG NHÓM đứng
-    // liền nhau — màn hình chỉ in nhãn khi nhóm đổi, nên nhóm bị xen kẽ sẽ in
-    // một nhãn hai lần và `findsOneWidget` bắt được.
-    testWidgets('mỗi nhóm in nhãn đúng một lần, ở mục đầu nhóm', (t) async {
+    testWidgets('mở được nhiều mục cùng lúc', (t) async {
       await t.pumpWidget(_wrap());
       await t.pumpAndSettle();
 
-      final groups = <String>[];
-      for (final s in wrGuideSections()) {
-        if (groups.isEmpty || groups.last != s.group) groups.add(s.group);
-      }
+      await t.tap(find.text('Nhịp dùng'));
+      await t.pumpAndSettle();
 
-      expect(
-        groups.toSet().length,
-        groups.length,
-        reason: 'các mục cùng nhóm phải đứng liền nhau',
-      );
-
-      for (final g in groups) {
-        expect(find.text(g.toUpperCase()), findsOneWidget, reason: g);
-      }
+      // Mục đầu vẫn mở, mục vừa chạm cũng mở.
+      expect(find.text('Ba việc app không làm'), findsOneWidget);
+      expect(find.textContaining('Vài lần một tuần.'), findsOneWidget);
     });
 
-    // Người đọc hết các mục mà vẫn chưa thấy câu trả lời là người cần Chatbot
-    // nhất, nhưng lúc đó thẻ coral đã trôi khỏi màn từ lâu.
-    //
-    // Khoá đổi từ `guide_chat_footer` sang `guide_closing_cta` khi màn này
-    // được dựng lại theo mockup InApp v4. Chỉ TÊN đổi — dòng chốt cuối màn vẫn
-    // còn và vẫn mở thẳng Chatbot, nên điều bài này canh không suy suyển.
-    testWidgets('dòng chốt cuối màn cũng mở được Chatbot', (t) async {
+    testWidgets('từng câu hỏi gập mở riêng', (t) async {
       await t.pumpWidget(_wrap());
       await t.pumpAndSettle();
 
-      await t.tap(find.byKey(const Key('guide_closing_cta')));
-      await t.pumpAndSettle();
+      const answer =
+          'Không. App không tính chuỗi ngày liên tục và không có điểm để mất.';
+      expect(find.text(answer), findsNothing);
 
-      expect(find.text('CHATBOT'), findsOneWidget);
+      await t.tap(find.text('Bỏ mấy tuần không ghi thì có mất gì không?'));
+      await t.pumpAndSettle();
+      expect(find.text(answer), findsOneWidget);
+
+      await t.tap(find.text('Bỏ mấy tuần không ghi thì có mất gì không?'));
+      await t.pumpAndSettle();
+      expect(find.text(answer), findsNothing);
     });
 
-    testWidgets('mục đầu mở sẵn — vào màn là đã đọc được ngay', (t) async {
+    // Ngưỡng in trên màn phải đọc từ hằng số app.
+    testWidgets('ngưỡng tâm thế đọc từ hằng số', (t) async {
       await t.pumpWidget(_wrap());
       await t.pumpAndSettle();
 
       expect(
-        find.text('WorkReflection không đơn thuần là một ứng dụng ghi chú.'),
+        find.text(
+          'Hiện ra sau $kWrStanceMinPractices lần thực hành trên '
+          '$kWrStanceMinThemes chủ đề',
+        ),
         findsOneWidget,
       );
     });
 
-    testWidgets('thẻ Video hướng dẫn hiển thị và chuyển đổi các chủ đề', (t) async {
+    // Không đưa lên màn những điều app chưa làm thật.
+    testWidgets('không có câu về tính năng app chưa làm', (t) async {
+      await t.pumpWidget(_wrap());
+      await t.pumpAndSettle();
+
+      await t.tap(find.text('Bắt đầu'));
+      await t.tap(find.text('Người đồng hành'));
+      await t.pumpAndSettle();
+
+      expect(find.textContaining('Apple'), findsNothing);
+      expect(find.textContaining('Trải nghiệm trước'), findsNothing);
+      expect(find.textContaining('Tự chọn từng ghi nhận'), findsNothing);
+    });
+
+    testWidgets('nút Ghi nhận đầu tiên về /home', (t) async {
+      await t.pumpWidget(_wrap());
+      await t.pumpAndSettle();
+
+      await t.tap(find.byKey(const Key('guide_first_entry_cta')));
+      await t.pumpAndSettle();
+
+      expect(find.text('HOME'), findsOneWidget);
+    });
+
+    testWidgets('còn dòng nhỏ Xem video hướng dẫn', (t) async {
       await t.pumpWidget(_wrap());
       await t.pumpAndSettle();
 
       expect(find.byKey(const Key('guide_replay_video')), findsOneWidget);
-      expect(find.text('Xem lại video hướng dẫn'), findsOneWidget);
-      expect(find.text('VIDEO HƯỚNG DẪN'), findsOneWidget);
-
-      // Chuyển sang chủ đề "Hôm nay"
-      await t.tap(find.byKey(const Key('guide_video_chip_reflect')));
-      await t.pumpAndSettle();
-
-      expect(find.text('Tab Hôm nay & Check-in cảm xúc'), findsOneWidget);
-
-      // Chuyển sang chủ đề "Hiểu mình"
-      await t.tap(find.byKey(const Key('guide_video_chip_understand')));
-      await t.pumpAndSettle();
-
-      expect(find.text('Hiểu mình & Kế hoạch phát triển'), findsOneWidget);
+      expect(find.text('Xem video hướng dẫn'), findsOneWidget);
     });
   });
 }

@@ -39,6 +39,7 @@ const _situations = <WrSituation>[
     code: 'S1-01',
     text: 'Vai trò chưa rõ',
     scaDimension: ScaDimension.s1,
+    groupCode: 'S1',
     pillarCode: 'S',
     subgroup: 'S1',
     mood: 'foggy',
@@ -49,6 +50,7 @@ const _situations = <WrSituation>[
     code: 'C2-01',
     text: 'Không dám nói',
     scaDimension: ScaDimension.c2,
+    groupCode: 'C2',
     pillarCode: 'C',
     subgroup: 'C2',
     mood: 'stress',
@@ -59,6 +61,7 @@ const _situations = <WrSituation>[
     code: 'A3-01',
     text: 'Việc bị cắt ngang',
     scaDimension: ScaDimension.a3,
+    groupCode: 'A3',
     pillarCode: 'A',
     subgroup: 'A3',
     mood: 'tired',
@@ -71,23 +74,23 @@ void main() {
   group('Lớp 1 · mức điểm dùng chung với màn Kết quả', () {
     // Script `pillarLevelText`: >=3 / >=2 trên thang 0–4 (LIKERT lưu theo
     // chỉ số). App lưu thang 1–5 (chỉ số + 1), nên ngưỡng là 4.0 / 3.0.
-    test('ba mức theo ngưỡng của script, quy sang thang 1–5: 4.0 / 3.0', () {
+    test('ba mức theo condition_bands (đặc tả 13/12/2026): 4.2 / 3.4', () {
       expect(scaPillarStatus(4.2), ScaPillarStatus.developing);
-      expect(scaPillarStatus(4.0), ScaPillarStatus.developing);
-      expect(scaPillarStatus(3.99), ScaPillarStatus.needsAttention);
-      expect(scaPillarStatus(3.8), ScaPillarStatus.needsAttention);
-      expect(scaPillarStatus(3.0), ScaPillarStatus.needsAttention);
-      expect(scaPillarStatus(2.99), ScaPillarStatus.priority);
+      expect(scaPillarStatus(4.19), ScaPillarStatus.needsAttention);
+      expect(scaPillarStatus(4.0), ScaPillarStatus.needsAttention);
+      expect(scaPillarStatus(3.4), ScaPillarStatus.needsAttention);
+      expect(scaPillarStatus(3.39), ScaPillarStatus.priority);
+      expect(scaPillarStatus(3.0), ScaPillarStatus.priority);
       expect(scaPillarStatus(2.5), ScaPillarStatus.priority);
     });
 
-    test('"Thường xuyên" đều cả trụ (script: 3) là mức cao nhất', () {
-      // Mức thứ tư của LIKERT lưu là 4 trên thang app.
-      expect(scaPillarStatus(4), ScaPillarStatus.developing);
-      // "Đôi khi" đều cả trụ (script: 2) là mức giữa.
-      expect(scaPillarStatus(3), ScaPillarStatus.needsAttention);
-      // "Hiếm khi" đều cả trụ (script: 1) là "Đang cản trở".
-      expect(scaPillarStatus(2), ScaPillarStatus.priority);
+    test('mức LIKERT đều cả trụ rơi vào dải nào', () {
+      // "Luôn luôn" (5) đều cả trụ là mức cao nhất.
+      expect(scaPillarStatus(5), ScaPillarStatus.developing);
+      // "Thường xuyên" (4) đều cả trụ chưa tới 4.2: nâng đỡ nhưng chưa đều.
+      expect(scaPillarStatus(4), ScaPillarStatus.needsAttention);
+      // "Đôi khi" (3) đều cả trụ dưới 3.4: điều kiện yếu.
+      expect(scaPillarStatus(3), ScaPillarStatus.priority);
     });
 
     test('câu đối chiếu của script theo từng trụ', () {
@@ -364,7 +367,7 @@ void main() {
     test('đủ ba trụ, đúng thứ tự S · C · A, lấy điểm của lần mới nhất', () {
       final history = [
         _check(at: DateTime(2026, 7, 1), s: 2.0, c: 2.0, a: 2.0),
-        _check(at: DateTime(2026, 8, 20), s: 4.0, c: 3.0, a: 2.0),
+        _check(at: DateTime(2026, 8, 20), s: 4.4, c: 3.0, a: 2.0),
       ];
       final pillars = buildScaDeepDive(
         history: history,
@@ -374,7 +377,7 @@ void main() {
       );
 
       expect(pillars.map((p) => p.pillar).toList(), SelfCheckPillar.values);
-      expect(pillars[0].score, 4.0);
+      expect(pillars[0].score, 4.4);
       expect(pillars[0].status, ScaPillarStatus.developing);
       // Lần mới nhất là 20/08, lần trước là 01/07 — cả ba trụ đều tăng.
       expect(pillars[0].trendText, contains('01/07/2026'));

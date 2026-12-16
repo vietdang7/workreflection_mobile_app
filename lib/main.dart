@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app.dart';
 import 'core/l10n/wr_tr.dart';
 import 'core/supabase/supabase_config.dart';
+import 'core/theme/wr_theme_mode.dart';
 import 'features/profile/profile_providers.dart';
 
 Future<void> main() async {
@@ -19,6 +20,7 @@ Future<void> main() async {
   // Read persisted locale before first frame so the app starts in the correct
   // language without a locale flash.
   final initialLocale = await readPersistedLocale();
+  final initialThemeMode = await readPersistedThemeMode();
 
   // Phần WorkReflection không đi qua `AppLocalizations` mà qua `tr()`, và `tr()`
   // đọc một biến toàn cục. Đặt ở đây, TRƯỚC `runApp`, để không có khung hình
@@ -38,7 +40,12 @@ Future<void> main() async {
 
   runApp(
     ProviderScope(
-      overrides: [appLocaleProvider.overrideWith((ref) => initialLocale)],
+      overrides: [
+        appLocaleProvider.overrideWith((ref) => initialLocale),
+        appThemeModeProvider.overrideWith(
+          (ref) => WrThemeModeNotifier(initialThemeMode, false),
+        ),
+      ],
       child: const WrApp(),
     ),
   );

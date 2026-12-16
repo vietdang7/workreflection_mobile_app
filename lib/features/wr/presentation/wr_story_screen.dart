@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/l10n/wr_tr.dart';
-import '../../../core/theme/wr_colors.dart';
+import '../../../core/theme/wr_text.dart';
+import '../../../core/theme/wr_tokens.dart';
+import '../../../core/widgets/pill_button.dart';
 import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
 import 'package:workreflection_mobile/core/widgets/wr_back_circle.dart';
 
@@ -12,7 +14,7 @@ class WrStoryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: WrColors.pageBg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: CustomScrollView(
           slivers: [
@@ -36,37 +38,38 @@ class WrStoryScreen extends StatelessWidget {
             ),
             SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(22, 12, 22, 20),
+                padding: const EdgeInsets.fromLTRB(22, 12, 22, 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       wrKeepCompounds(tr('Trải nghiệm của tôi', 'My experience')),
                       style: TextStyle(
-                        fontSize: 11.5,
-                        color: WrColors.text3,
-                        letterSpacing: 0.02,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: WrTokens.textMuted,
                       ),
                     ),
-                    SizedBox(height: 3),
+                    const SizedBox(height: 4),
                     Text(
                       wrKeepCompounds(tr('Story của tôi', 'My Story')),
                       style: TextStyle(
-                        fontSize: 21,
-                        fontWeight: FontWeight.w700,
-                        color: WrColors.dark,
+                        fontFamily: WrText.serifFamily,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w600,
+                        color: WrTokens.textTitle,
                       ),
                     ),
-                    SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     Text(
                       wrKeepCompounds(tr(
                         'Câu chuyện từ Dấu ấn hành trình của bạn sẽ hiện ra tại đây.',
                         'Stories from your Journey marks will appear here.',
                       )),
                       style: TextStyle(
-                        fontSize: 14.5,
-                        color: WrColors.muted,
-                        height: 1.6,
+                        fontSize: 15,
+                        color: WrTokens.textSecondary,
+                        height: 1.55,
                       ),
                     ),
                   ],
@@ -76,41 +79,31 @@ class WrStoryScreen extends StatelessWidget {
             SliverFillRemaining(
               hasScrollBody: false,
               child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      wrKeepCompounds(tr(
-                        'Đọc câu chuyện phù hợp với bạn lúc này.',
-                        'Read a story that fits where you are right now.',
-                      )),
-                      style: TextStyle(
-                        fontSize: 14.5,
-                        color: WrColors.muted,
-                        height: 1.6,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: () => context.push('/wr/story/flow'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: WrColors.navy,
-                        foregroundColor: WrColors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 22),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        wrKeepCompounds(tr(
+                          'Đọc câu chuyện phù hợp với bạn lúc này.',
+                          'Read a story that fits where you are right now.',
+                        )),
+                        style: TextStyle(
+                          fontSize: 15,
+                          color: WrTokens.textSecondary,
+                          height: 1.55,
                         ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 24,
-                          vertical: 14,
-                        ),
+                        textAlign: TextAlign.center,
                       ),
-                      child: Text(
-                        wrKeepCompounds(tr('Bắt đầu đọc', 'Start reading')),
-                        style: TextStyle(fontWeight: FontWeight.w600),
+                      const SizedBox(height: 16),
+                      WrPillButton(
+                        label: tr('Bắt đầu đọc', 'Start reading'),
+                        variant: WrPillVariant.coral,
+                        onPressed: () => context.push('/wr/story/flow'),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

@@ -235,10 +235,10 @@ void main() {
       expect(find.byType(BackButton), findsNothing);
     });
 
-    testWidgets('normal mode still shows back button', (tester) async {
+    testWidgets('normal mode still shows close button on sheet', (tester) async {
       final repo = _seedRepo();
       await _pumpEdit(tester, _wrapEdit(const ProfileEditScreen(), repo));
-      expect(find.byType(BackButton), findsOneWidget);
+      expect(find.byKey(const Key('wr_sheet_close')), findsOneWidget);
     });
 
     testWidgets('normal mode shows "Lưu thay đổi" label', (tester) async {

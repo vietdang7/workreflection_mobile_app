@@ -1,83 +1,105 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'wr_colors.dart';
+
 import '../widgets/wr_back_circle.dart';
+import 'wr_palette.dart';
+import 'wr_tokens.dart';
 
 /// Build the app's [ColorScheme]. Pure function — no font loading.
-ColorScheme wrColorScheme() {
+ColorScheme wrColorScheme({Brightness brightness = Brightness.light}) {
+  final palette = brightness == Brightness.dark
+      ? WrPalette.dark
+      : WrPalette.light;
   return ColorScheme.fromSeed(
-    seedColor: WrColors.navy,
-    primary: WrColors.navy,
-    secondary: WrColors.coral,
-    tertiary: WrColors.teal,
-    surface: WrColors.white,
+    seedColor: palette.accentNavy,
+    brightness: brightness,
+    primary: palette.accentNavy,
+    onPrimary: palette.onDark,
+    secondary: palette.ctaBg,
+    onSecondary: palette.ctaFg,
+    tertiary: palette.accentAqua,
+    surface: palette.bgCard,
+    onSurface: palette.textPrimary,
+    error: palette.destructive,
   );
 }
 
 /// Full app theme including Be Vietnam Pro font. Requires Flutter binding
 /// (call after [WidgetsFlutterBinding.ensureInitialized]).
-ThemeData wrTheme({bool isWatercolor = false}) {
+ThemeData wrTheme({
+  bool isWatercolor = false,
+  Brightness brightness = Brightness.light,
+}) {
+  final palette = brightness == Brightness.dark
+      ? WrPalette.dark
+      : WrPalette.light;
+  final baseTextTheme = GoogleFonts.beVietnamProTextTheme(
+    ThemeData(brightness: brightness).textTheme,
+  );
   return ThemeData(
     useMaterial3: true,
-    colorScheme: wrColorScheme(),
-    // Spec §01: nền toàn màn hình là Cream BG, không phải trắng thuần — thẻ
-    // trắng nổi lên được là nhờ nền này.
-    scaffoldBackgroundColor: isWatercolor ? Colors.transparent : WrColors.pageBg,
+    brightness: brightness,
+    colorScheme: wrColorScheme(brightness: brightness),
+    scaffoldBackgroundColor: isWatercolor ? Colors.transparent : palette.bgApp,
     appBarTheme: AppBarTheme(
-      backgroundColor: isWatercolor ? Colors.transparent : WrColors.pageBg,
+      backgroundColor: isWatercolor ? Colors.transparent : palette.bgApp,
+      foregroundColor: palette.textTitle,
       elevation: 0,
       scrolledUnderElevation: 0,
     ),
-    // Nút Quay lại / Đóng mặc định của AppBar cũng mang vòng tròn navy, để mọi
-    // màn cùng một kiểu (họp khách 14/10).
     actionIconTheme: ActionIconThemeData(
       backButtonIconBuilder: (_) => const WrNavCircle.back(),
       closeButtonIconBuilder: (_) => const WrNavCircle.close(),
     ),
-    textTheme: GoogleFonts.beVietnamProTextTheme(),
+    textTheme: baseTextTheme.apply(
+      bodyColor: palette.textPrimary,
+      displayColor: palette.textTitle,
+    ),
   );
 }
 
 abstract final class WrTextStyles {
-  static TextStyle get eyebrow => const TextStyle(
-    fontSize: 12.5,
-    fontWeight: FontWeight.w700,
-    letterSpacing: 0.55,
-    // Spec §01b: eyebrow/tiny dùng text-3, không phải text-2.
-    color: WrColors.text3,
+  static TextStyle get eyebrow => TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    color: WrTokens.textSecondary,
   );
 
-  static TextStyle get hLarge => const TextStyle(
+  static TextStyle get hLarge => TextStyle(
     fontSize: 22,
     fontWeight: FontWeight.w700,
-    color: WrColors.navy,
+    color: WrTokens.textTitle,
   );
 
-  static TextStyle get hMedium => const TextStyle(
+  static TextStyle get hMedium => TextStyle(
     fontSize: 16,
     fontWeight: FontWeight.w600,
-    color: WrColors.dark,
+    color: WrTokens.textPrimary,
   );
 
   static TextStyle get body => TextStyle(
-    fontSize: 15.5,
-    color: WrColors.dark.withValues(alpha: 0.8),
-    height: 1.5,
+    fontSize: 15,
+    color: WrTokens.textPrimary,
+    height: 1.55,
   );
 
-  static TextStyle get insightQuote => const TextStyle(
-    fontSize: 20,
+  static TextStyle get insightQuote => TextStyle(
+    fontFamily: 'Lora',
+    fontSize: 17,
     fontStyle: FontStyle.italic,
-    color: WrColors.navy,
-    height: 1.45,
+    color: WrTokens.textTitle,
+    height: 1.55,
   );
 
-  static TextStyle get dateTitle => const TextStyle(
-    fontSize: 32,
-    fontWeight: FontWeight.w800,
-    color: WrColors.navy,
+  static TextStyle get dateTitle => TextStyle(
+    fontFamily: 'Lora',
+    fontSize: 24,
+    fontWeight: FontWeight.w600,
+    color: WrTokens.textTitle,
   );
 
-  static TextStyle get greeting =>
-      const TextStyle(fontSize: 15.5, color: WrColors.muted);
+  static TextStyle get greeting => TextStyle(
+    fontSize: 15,
+    color: WrTokens.textSecondary,
+  );
 }

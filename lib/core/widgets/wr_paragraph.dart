@@ -3,7 +3,7 @@ import 'package:flutter/rendering.dart';
 
 import '../l10n/wr_tr.dart';
 import '../l10n/wr_vi_compounds.g.dart';
-import '../theme/wr_colors.dart';
+import '../theme/wr_tokens.dart';
 
 /// Khoảng trắng KHÔNG cho ngắt dòng (U+00A0). Hai chữ nối bằng ký tự này luôn
 /// nằm chung một dòng.
@@ -157,10 +157,10 @@ class WrParagraph extends StatelessWidget {
   final TextAlign textAlign;
 
   /// Kiểu chữ mặc định của một đoạn đọc chậm.
-  static const TextStyle defaultStyle = TextStyle(
-    fontSize: 15.5,
-    color: WrColors.muted,
-    height: 1.6,
+  static TextStyle get defaultStyle => TextStyle(
+    fontSize: 15,
+    color: WrTokens.textSecondary,
+    height: 1.55,
   );
 
   /// Căn đều được giãn mỗi khoảng trắng thêm tối đa bấy nhiêu lần cỡ chữ.

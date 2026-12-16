@@ -1,68 +1,47 @@
-// Màn xin phép gửi dữ liệu sang dịch vụ AI bên thứ ba.
-//
-// Đây là thứ Apple đòi ở Guideline 5.1.1(i) / 5.1.2(i) và là thứ bản 1.0 (6)
-// không có. Nội dung lấy từ `wr_ai_disclosure.dart` chứ không viết thẳng ở đây:
-// cùng một bản công bố phải dùng cho cả lần hỏi đầu lẫn màn xem lại trong Tài
-// khoản, hai chỗ nói khác nhau là tự mâu thuẫn.
-//
-// ---------------------------------------------------------------------------
-// BA QUY TẮC CỦA MÀN NÀY, ĐỀU CÓ LÝ DO
-//
-//   1. KHÔNG có nút X, không đóng được bằng cách chạm ra ngoài. Đóng bằng cách
-//      lơ đi thì không rõ người dùng đã trả lời gì, mà app thì cần một câu trả
-//      lời rõ ràng trước khi gửi bất cứ thứ gì.
-//
-//   2. Nút "Để sau" NGANG HÀNG với nút "Đồng ý", không phải một dòng chữ mờ ở
-//      góc. Một lựa chọn bị vẽ cho khó thấy thì không còn là lựa chọn.
-//
-//   3. Danh sách bên nhận nêu ĐÍCH DANH và kèm link chính sách của từng bên.
-//      "các đối tác công nghệ" là cách nói tránh, và Apple đòi "identify who the
-//      data is sent to".
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../features/wr/ai_consent_providers.dart';
 import '../l10n/wr_tr.dart';
 import '../logic/wr_ai_disclosure.dart';
-import '../theme/wr_colors.dart';
+import '../theme/wr_tokens.dart';
 import 'wr_paragraph.dart';
-import '../../features/wr/ai_consent_providers.dart';
 
 /// Kết quả người dùng chọn.
 enum WrAiConsentChoice { granted, declined }
 
 /// Mở màn xin phép và trả về lựa chọn.
 ///
-/// Trả null khi màn bị đóng mà không có lựa chọn nào (chỉ xảy ra nếu người dùng
-/// bấm nút Back cứng của Android) — người gọi phải coi đó là CHƯA đồng ý.
-Future<WrAiConsentChoice?> showWrAiConsentSheet(BuildContext context) {
+/// [companion] true khi mở từ Người đồng hành (trò chuyện): đầu tấm có phần
+/// giới thiệu theo bản mẫu v568 (`aiIntro()`). Các lối vào khác (đọc thành
+/// tiếng, đọc JD, báo cáo khảo sát…) giữ tiêu đề chung.
+Future<WrAiConsentChoice?> showWrAiConsentSheet(
+  BuildContext context, {
+  bool companion = false,
+}) {
   return showModalBottomSheet<WrAiConsentChoice>(
     context: context,
     isScrollControlled: true,
     isDismissible: false,
     enableDrag: false,
+    barrierColor: WrTokens.sheetBarrier,
     backgroundColor: Colors.transparent,
-    builder: (_) => const _ConsentSheet(),
+    builder: (_) => _ConsentSheet(companion: companion),
   );
 }
 
-/// Cổng chặn đặt trước MỌI hành động có gửi dữ liệu sang AI.
-///
-/// Trả true khi được phép đi tiếp. Chưa trả lời thì hỏi ngay tại chỗ; đã từ
-/// chối thì trả false mà KHÔNG hỏi lại — hỏi tới hỏi lui cho tới khi người ta
-/// bấm bừa là ép buộc, không phải xin phép. Muốn bật lại thì vào Tài khoản, và
-/// [kWrAiRevokeNote] đã nói với họ điều đó ngay lúc từ chối.
-///
-/// Người gọi phải `await` và dừng lại khi trả false. Đây là chốt chặn ở phía
-/// app; máy chủ còn kiểm lại lần nữa trước khi gọi OpenRouter.
-Future<bool> ensureAiConsent(BuildContext context, WidgetRef ref) async {
+Future<bool> ensureAiConsent(
+  BuildContext context,
+  WidgetRef ref, {
+  bool companion = false,
+}) async {
   final consent = await ref.read(wrAiConsentProvider.future);
   if (consent.isGranted) return true;
   if (consent.hasAnswered) return false;
   if (!context.mounted) return false;
 
-  final choice = await showWrAiConsentSheet(context);
+  final choice = await showWrAiConsentSheet(context, companion: companion);
   return choice == WrAiConsentChoice.granted;
 }
 
@@ -80,7 +59,9 @@ Future<void> openAiPrivacyUrl(BuildContext context, String url) async {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          wrKeepCompounds(tr('Không mở được trang này.', 'Could not open this page.')),
+          wrKeepCompounds(
+            tr('Không mở được trang này.', 'Could not open this page.'),
+          ),
         ),
       ),
     );
@@ -88,7 +69,9 @@ Future<void> openAiPrivacyUrl(BuildContext context, String url) async {
 }
 
 class _ConsentSheet extends ConsumerStatefulWidget {
-  const _ConsentSheet();
+  const _ConsentSheet({this.companion = false});
+
+  final bool companion;
 
   @override
   ConsumerState<_ConsentSheet> createState() => _ConsentSheetState();
@@ -105,16 +88,15 @@ class _ConsentSheetState extends ConsumerState<_ConsentSheet> {
     setState(() => _saving = false);
 
     if (!ok) {
-      // Ghi hỏng thì KHÔNG đóng màn và KHÔNG trả về "đã đồng ý". Trả về bừa là
-      // app tưởng được phép rồi gửi dữ liệu đi, trong khi máy chủ vẫn thấy chưa
-      // đồng ý và sẽ chặn — người dùng nhận một lỗi khó hiểu ở màn khác.
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            wrKeepCompounds(tr(
-              'Chưa lưu được lựa chọn. Bạn kiểm tra mạng rồi thử lại.',
-              'Your choice was not saved. Check your connection and try again.',
-            )),
+            wrKeepCompounds(
+              tr(
+                'Chưa lưu được lựa chọn. Bạn kiểm tra mạng rồi thử lại.',
+                'Your choice was not saved. Check your connection and try again.',
+              ),
+            ),
           ),
         ),
       );
@@ -131,23 +113,67 @@ class _ConsentSheetState extends ConsumerState<_ConsentSheet> {
     return DraggableScrollableSheet(
       initialChildSize: 0.85,
       minChildSize: 0.5,
-      maxChildSize: 0.95,
+      maxChildSize: 0.9,
       expand: false,
       builder: (context, scrollController) => Container(
-        decoration: const BoxDecoration(
-          color: WrColors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        decoration: BoxDecoration(
+          color: WrTokens.bgCard,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
         ),
         child: Column(
           children: [
+            const SizedBox(height: 10),
+            Container(
+              width: 42,
+              height: 5,
+              decoration: BoxDecoration(
+                color: WrTokens.borderControl,
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  wrKeepCompounds(
+                    widget.companion
+                        ? tr(
+                            'Người đồng hành chiêm nghiệm · AI',
+                            'Reflection companion · AI',
+                          )
+                        : tr('Xử lý dữ liệu bằng AI', 'AI data processing'),
+                  ),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: WrTokens.textSecondary,
+                  ),
+                ),
+              ),
+            ),
             Expanded(
               child: ListView(
                 controller: scrollController,
-                padding: const EdgeInsets.fromLTRB(22, 22, 22, 8),
-                children: const [WrAiDisclosureBody()],
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
+                children: [
+                  if (widget.companion) ...[
+                    const WrCompanionIntro(),
+                    const SizedBox(height: 22),
+                    Divider(height: 1, color: WrTokens.divider),
+                    const SizedBox(height: 20),
+                  ],
+                  const WrAiDisclosureBody(),
+                ],
               ),
             ),
-            _Actions(saving: _saving, onAnswer: _answer),
+            _Actions(
+              saving: _saving,
+              onAnswer: _answer,
+              acceptLabel: widget.companion
+                  ? tr('Hiểu rồi, bắt đầu', "Got it, let's start")
+                  : null,
+            ),
           ],
         ),
       ),
@@ -156,18 +182,23 @@ class _ConsentSheetState extends ConsumerState<_ConsentSheet> {
 }
 
 class _Actions extends StatelessWidget {
-  const _Actions({required this.saving, required this.onAnswer});
+  const _Actions({
+    required this.saving,
+    required this.onAnswer,
+    this.acceptLabel,
+  });
 
   final bool saving;
+  final String? acceptLabel;
   final Future<void> Function(bool grant) onAnswer;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(22, 12, 22, 22),
-      decoration: const BoxDecoration(
-        color: WrColors.white,
-        border: Border(top: BorderSide(color: WrColors.line)),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
+      decoration: BoxDecoration(
+        color: WrTokens.bgCard,
+        border: Border(top: BorderSide(color: WrTokens.divider)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -178,21 +209,29 @@ class _Actions extends StatelessWidget {
               key: const Key('wr_ai_consent_accept'),
               onPressed: saving ? null : () => onAnswer(true),
               style: ElevatedButton.styleFrom(
-                backgroundColor: WrColors.coral,
-                foregroundColor: WrColors.navy,
+                backgroundColor: WrTokens.ctaBg,
+                foregroundColor: WrTokens.ctaFg,
+                minimumSize: const Size(double.infinity, 48),
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(color: WrTokens.accentCoralMotif),
                 ),
                 elevation: 0,
               ),
               child: Text(
-                wrKeepCompounds(saving
-                    ? tr('Đang lưu…', 'Saving…')
-                    : tr('Bật phần đọc hiểu bằng AI', 'Turn on AI understanding')),
+                wrKeepCompounds(
+                  saving
+                      ? tr('Đang lưu…', 'Saving…')
+                      : acceptLabel ??
+                            tr(
+                              'Bật phần đọc hiểu bằng AI',
+                              'Turn on AI understanding',
+                            ),
+                ),
                 style: const TextStyle(
-                  fontSize: 15.5,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -204,9 +243,11 @@ class _Actions extends StatelessWidget {
               key: const Key('wr_ai_consent_decline'),
               onPressed: saving ? null : () => onAnswer(false),
               style: OutlinedButton.styleFrom(
-                foregroundColor: WrColors.navy,
+                backgroundColor: WrTokens.bgSubtle,
+                foregroundColor: WrTokens.textPrimary,
+                minimumSize: const Size(double.infinity, 48),
                 padding: const EdgeInsets.symmetric(vertical: 13),
-                side: const BorderSide(color: WrColors.line),
+                side: BorderSide(color: WrTokens.borderControl),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
@@ -214,7 +255,7 @@ class _Actions extends StatelessWidget {
               child: Text(
                 wrKeepCompounds(tr('Để sau', 'Not now')),
                 style: const TextStyle(
-                  fontSize: 14.5,
+                  fontSize: 15,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -236,28 +277,33 @@ class WrAiDisclosureBody extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          wrKeepCompounds(tr(
-            'Phần đọc hiểu bằng AI hoạt động như thế nào',
-            'How AI understanding works in WorkReflection',
-          )),
+          wrKeepCompounds(
+            tr(
+              'Phần đọc hiểu bằng AI hoạt động như thế nào',
+              'How AI understanding works in WorkReflection',
+            ),
+          ),
           key: const Key('wr_ai_consent_title'),
-          style: const TextStyle(
-            fontSize: 19.5,
-            fontWeight: FontWeight.w800,
-            color: WrColors.navy,
+          style: TextStyle(
+            fontFamily: 'Lora',
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
+            color: WrTokens.textTitle,
             height: 1.35,
           ),
         ),
         const SizedBox(height: 10),
         Text(
-          wrKeepCompounds(tr(
-            'WorkReflection dùng AI ở một vài chỗ để đồng hành cùng bạn:',
-            'WorkReflection uses AI in a few places to accompany you:',
-          )),
-          style: const TextStyle(
+          wrKeepCompounds(
+            tr(
+              'WorkReflection dùng AI ở một vài chỗ để đồng hành cùng bạn:',
+              'WorkReflection uses AI in a few places to accompany you:',
+            ),
+          ),
+          style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: WrColors.navy,
+            color: WrTokens.textPrimary,
             height: 1.5,
           ),
         ),
@@ -271,18 +317,13 @@ class WrAiDisclosureBody extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         _OverviewFeatureCard(
-          title: tr('Diễn biến trong tab Hành trình', 'Your story in Journey tab'),
+          title: tr(
+            'Diễn biến trong tab Hành trình',
+            'Your story in Journey tab',
+          ),
           desc: tr(
             'Đọc lại nhiều lần nhìn lại của bạn để viết bản tổng kết một chặng.',
             'Reflect on your look-backs to summarize a period.',
-          ),
-        ),
-        const SizedBox(height: 8),
-        _OverviewFeatureCard(
-          title: tr('Bạn đang khó ở chỗ nào (tab Hiểu mình)', 'Where it is hard for you (Understand tab)'),
-          desc: tr(
-            'Đọc ra điểm khó thật từ những gì bạn đã viết.',
-            'Identify genuine challenges from what you have logged.',
           ),
         ),
         const SizedBox(height: 8),
@@ -295,34 +336,40 @@ class WrAiDisclosureBody extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          wrKeepCompounds(tr(
-            'Bốn phần này gửi nội dung tới DeepSeek, một mô hình ngôn ngữ của bên thứ ba.',
-            'These four parts send content to DeepSeek, a third-party language model.',
-          )),
-          style: const TextStyle(
+          wrKeepCompounds(
+            tr(
+              'Ba phần này gửi nội dung tới DeepSeek, một mô hình ngôn ngữ của bên thứ ba.',
+              'These three parts send content to DeepSeek, a third-party language model.',
+            ),
+          ),
+          style: TextStyle(
             fontSize: 13,
-            color: WrColors.muted,
+            color: WrTokens.textSecondary,
             height: 1.5,
           ),
         ),
         const SizedBox(height: 16),
         Container(
           decoration: BoxDecoration(
-            color: WrColors.teal.withValues(alpha: 0.08),
+            color: WrTokens.accentAquaSoft,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: WrColors.teal.withValues(alpha: 0.15)),
+            border: Border.all(
+              color: WrTokens.accentAqua.withValues(alpha: 0.35),
+            ),
           ),
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                wrKeepCompounds(tr('ĐIỀU BẠN NÊN BIẾT', 'WHAT YOU SHOULD KNOW')),
-                style: const TextStyle(
+                wrKeepCompounds(
+                  tr('ĐIỀU BẠN NÊN BIẾT', 'WHAT YOU SHOULD KNOW'),
+                ),
+                style: TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.8,
-                  color: WrColors.pillTealText,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.7,
+                  color: WrTokens.accentAquaText,
                 ),
               ),
               const SizedBox(height: 12),
@@ -343,7 +390,10 @@ class WrAiDisclosureBody extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               _PeaceOfMindRow(
-                title: tr('Bật tắt lúc nào cũng được', 'Switch on or off anytime'),
+                title: tr(
+                  'Bật tắt lúc nào cũng được',
+                  'Switch on or off anytime',
+                ),
                 desc: tr(
                   'Bạn có thể thay đổi trong Cài đặt tài khoản bất kỳ lúc nào.',
                   'You can change this in Account Settings at any time.',
@@ -351,26 +401,25 @@ class WrAiDisclosureBody extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               _PeaceOfMindRow(
-                title: tr('Nếu bạn không chọn tính năng AI', 'If you do not choose AI'),
+                title: tr(
+                  'Nếu bạn không chọn tính năng AI',
+                  'If you do not choose AI',
+                ),
                 desc: tr(
-                  'Chỉ bốn phần kể trên tạm nghỉ, toàn bộ các tính năng khác của WorkReflection vẫn chạy đủ.',
-                  'Only the four parts above pause; all other features of WorkReflection continue working fully.',
+                  'Chỉ ba phần kể trên tạm nghỉ, toàn bộ các tính năng khác của WorkReflection vẫn chạy đủ.',
+                  'Only the three parts above pause; all other features of WorkReflection continue working fully.',
                 ),
               ),
             ],
           ),
         ),
         const SizedBox(height: 22),
-
-        _SectionTitle(
-          tr('CHI TIẾT CÁC LUỒNG DỮ LIỆU', 'DETAILED DATA FLOWS'),
-        ),
+        _SectionTitle(tr('CHI TIẾT CÁC LUỒNG DỮ LIỆU', 'DETAILED DATA FLOWS')),
         const SizedBox(height: 8),
         for (final flow in kWrAiDataFlows) ...[
           _FlowRow(flow: flow),
           const SizedBox(height: 12),
         ],
-
         const SizedBox(height: 8),
         _SectionTitle(tr('GỬI CHO AI', 'WHO IT GOES TO')),
         const SizedBox(height: 8),
@@ -378,14 +427,13 @@ class WrAiDisclosureBody extends StatelessWidget {
           _RecipientRow(recipient: r),
           const SizedBox(height: 10),
         ],
-
         const SizedBox(height: 8),
         _SectionTitle(tr('KHÔNG BAO GIỜ GỬI', 'NEVER SENT')),
         const SizedBox(height: 8),
         Container(
           decoration: BoxDecoration(
-            color: WrColors.teal.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(12),
+            color: WrTokens.accentAquaSoft,
+            borderRadius: BorderRadius.circular(14),
           ),
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -397,19 +445,19 @@ class WrAiDisclosureBody extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         '·  ',
                         style: TextStyle(
                           fontSize: 13,
-                          color: WrColors.pillTealText,
+                          color: WrTokens.accentAquaText,
                         ),
                       ),
                       Expanded(
                         child: WrParagraph(
                           item,
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            color: WrColors.navy,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: WrTokens.textPrimary,
                             height: 1.55,
                           ),
                         ),
@@ -420,14 +468,13 @@ class WrAiDisclosureBody extends StatelessWidget {
             ],
           ),
         ),
-
         const SizedBox(height: 18),
         WrParagraph(
           kWrAiRevokeNote,
           key: const Key('wr_ai_consent_revoke_note'),
-          style: const TextStyle(
-            fontSize: 12,
-            color: WrColors.muted,
+          style: TextStyle(
+            fontSize: 12.5,
+            color: WrTokens.textMuted,
             height: 1.6,
           ),
         ),
@@ -444,11 +491,11 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       wrKeepCompounds(text),
-      style: const TextStyle(
-        fontSize: 11,
-        fontWeight: FontWeight.w800,
-        letterSpacing: 0.8,
-        color: WrColors.muted,
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.7,
+        color: WrTokens.textMuted,
       ),
     );
   }
@@ -462,9 +509,9 @@ class _FlowRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: WrColors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: WrColors.line),
+        color: WrTokens.bgCard,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: WrTokens.borderControl),
       ),
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -472,29 +519,29 @@ class _FlowRow extends StatelessWidget {
         children: [
           Text(
             wrKeepCompounds(flow.trigger),
-            style: const TextStyle(
-              fontSize: 13.5,
+            style: TextStyle(
+              fontSize: 14,
               fontWeight: FontWeight.w700,
-              color: WrColors.navy,
+              color: WrTokens.textTitle,
               height: 1.45,
             ),
           ),
           const SizedBox(height: 5),
           WrParagraph(
             flow.data,
-            style: const TextStyle(
-              fontSize: 12.5,
-              color: WrColors.navy,
-              height: 1.6,
+            style: TextStyle(
+              fontSize: 13,
+              color: WrTokens.textPrimary,
+              height: 1.55,
             ),
           ),
           const SizedBox(height: 6),
           Text(
             wrKeepCompounds('→ ${flow.recipient}'),
-            style: const TextStyle(
-              fontSize: 12,
+            style: TextStyle(
+              fontSize: 12.5,
               fontWeight: FontWeight.w600,
-              color: WrColors.pillTealText,
+              color: WrTokens.accentAquaText,
               height: 1.5,
             ),
           ),
@@ -519,18 +566,18 @@ class _RecipientRow extends StatelessWidget {
             children: [
               Text(
                 wrKeepCompounds(recipient.name),
-                style: const TextStyle(
-                  fontSize: 13,
+                style: TextStyle(
+                  fontSize: 13.5,
                   fontWeight: FontWeight.w700,
-                  color: WrColors.navy,
+                  color: WrTokens.textTitle,
                 ),
               ),
               const SizedBox(height: 2),
               WrParagraph(
                 recipient.role,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: WrColors.muted,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: WrTokens.textSecondary,
                   height: 1.55,
                 ),
               ),
@@ -544,9 +591,9 @@ class _RecipientRow extends StatelessWidget {
             padding: const EdgeInsets.only(top: 2),
             child: Text(
               wrKeepCompounds(tr('Chính sách', 'Policy')),
-              style: const TextStyle(
-                fontSize: 11.5,
-                color: WrColors.pillTealText,
+              style: TextStyle(
+                fontSize: 12,
+                color: WrTokens.accentAquaText,
                 decoration: TextDecoration.underline,
               ),
             ),
@@ -566,9 +613,9 @@ class _OverviewFeatureCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: WrColors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: WrColors.line),
+        color: WrTokens.bgCard,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: WrTokens.borderControl),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: Column(
@@ -576,18 +623,18 @@ class _OverviewFeatureCard extends StatelessWidget {
         children: [
           Text(
             wrKeepCompounds(title),
-            style: const TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w700,
-              color: WrColors.navy,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: WrTokens.textTitle,
             ),
           ),
           const SizedBox(height: 3),
           Text(
             wrKeepCompounds(desc),
-            style: const TextStyle(
-              fontSize: 12.5,
-              color: WrColors.muted,
+            style: TextStyle(
+              fontSize: 13,
+              color: WrTokens.textSecondary,
               height: 1.45,
             ),
           ),
@@ -609,19 +656,19 @@ class _PeaceOfMindRow extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Icon(
+            Icon(
               Icons.check_circle_outline_rounded,
               size: 15,
-              color: WrColors.pillTealText,
+              color: WrTokens.accentAquaText,
             ),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
                 wrKeepCompounds(title),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: WrColors.navy,
+                  color: WrTokens.textTitle,
                 ),
               ),
             ),
@@ -632,9 +679,9 @@ class _PeaceOfMindRow extends StatelessWidget {
           padding: const EdgeInsets.only(left: 21),
           child: Text(
             wrKeepCompounds(desc),
-            style: const TextStyle(
-              fontSize: 12.5,
-              color: WrColors.navy,
+            style: TextStyle(
+              fontSize: 13,
+              color: WrTokens.textPrimary,
               height: 1.5,
             ),
           ),
@@ -644,3 +691,126 @@ class _PeaceOfMindRow extends StatelessWidget {
   }
 }
 
+/// Phần giới thiệu Người đồng hành theo bản mẫu v568 (`aiIntro()`): tiêu đề,
+/// đoạn dẫn, ba thẻ "Có thể làm" / "Không làm" / "Dữ liệu của bạn". Dùng ở màn
+/// /wr/ai-consent và ở tấm xin phép khi mở từ Người đồng hành.
+///
+/// Thẻ "Dữ liệu của bạn" nói đúng cách app đang làm (một công tắc chung), không
+/// dùng câu "tự chọn từng ghi nhận" của bản mẫu: tính năng đó đang chờ khách.
+class WrCompanionIntro extends StatelessWidget {
+  const WrCompanionIntro({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SizedBox(height: 4),
+        WrParagraph(
+          tr(
+            'Một trợ lý AI để nghĩ cùng bạn',
+            'An AI assistant to think things through with you',
+          ),
+          style: TextStyle(
+            fontFamily: 'Lora',
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+            color: WrTokens.textTitle,
+            height: 1.4,
+          ),
+          textAlign: TextAlign.start,
+        ),
+        const SizedBox(height: 6),
+        WrParagraph(
+          tr(
+            'Người đồng hành là AI, không phải người thật, ở đây để '
+                'cùng bạn gỡ rối một tình huống, nhìn lại điều đang '
+                'lặp lại và chọn một bước nhỏ để thử.',
+            'The companion is an AI, not a real person. It is here to '
+                'help you untangle a situation, look back at what keeps '
+                'repeating and choose one small step to try.',
+          ),
+          style: _subStyle,
+        ),
+        const SizedBox(height: 16),
+        _IntroCard(
+          title: tr('Có thể làm', 'What it can do'),
+          body: tr(
+            'Đặt câu hỏi giúp bạn nhìn rõ hơn · Chỉ ra điều đang lặp '
+                'lại trong những tình huống bạn đã ghi · Gợi ý một '
+                'phép thử nhỏ.',
+            'Ask questions that help you see more clearly · Point out '
+                'what keeps repeating in the situations you logged · '
+                'Suggest one small experiment.',
+          ),
+        ),
+        const SizedBox(height: 12),
+        _IntroCard(
+          title: tr('Không làm', 'What it does not do'),
+          body: tr(
+            'Không đánh giá con người bạn, không chẩn đoán, không '
+                'thay thế chuyên gia tâm lý hay y tế.',
+            'It does not judge who you are, does not diagnose, and '
+                'does not replace a psychologist or a doctor.',
+          ),
+        ),
+        const SizedBox(height: 12),
+        _IntroCard(
+          key: const Key('wr_ai_consent_data_card'),
+          title: tr('Dữ liệu của bạn', 'Your data'),
+          body: tr(
+            'Khi bạn bật, những gì bạn viết và khai trong app được '
+                'gửi sang DeepSeek để xử lý, đoạn chữ cần đọc thành '
+                'tiếng gửi sang Ausynclab. Không gửi tên, email, mật '
+                'khẩu hay thông tin thanh toán. Tắt lại bất cứ lúc nào '
+                'ngay tại đây.',
+            'When you switch it on, what you write and enter in the '
+                'app is sent to DeepSeek for processing, and text to be '
+                'read aloud goes to Ausynclab. Your name, email, '
+                'password and payment details are never sent. Switch '
+                'it off here at any time.',
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+TextStyle get _subStyle =>
+    TextStyle(fontSize: 15, color: WrTokens.textSecondary, height: 1.55);
+
+/// Thẻ nền phụ của bản mẫu (`.card-subtle.box`).
+class _IntroCard extends StatelessWidget {
+  const _IntroCard({super.key, required this.title, required this.body});
+
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: WrTokens.bgSubtle,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: WrTokens.borderControl),
+      ),
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            wrKeepCompounds(title),
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: WrTokens.textSecondary,
+              height: 1.55,
+            ),
+          ),
+          WrParagraph(body, style: _subStyle),
+        ],
+      ),
+    );
+  }
+}

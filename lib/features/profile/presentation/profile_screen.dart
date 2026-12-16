@@ -14,11 +14,13 @@ import '../../../core/data/wr_repository.dart';
 import '../../../core/logic/wr_ai_disclosure.dart';
 import '../../../core/logic/wr_entitlement.dart';
 import '../../../core/models/wr_intelligence.dart' show WrPlan;
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_theme.dart';
+import '../../../core/theme/wr_theme_mode.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/wr_renewal_notice_card.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/wr_card.dart';
+import '../../../core/widgets/wr_sheet.dart';
 import '../../../features/auth/data/auth_repository.dart';
 import '../../../features/auth/guest_session.dart';
 import '../../../l10n/app_localizations.dart';
@@ -37,118 +39,88 @@ class ProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return WrInnerBandBackdrop(
-      art: WrHeroArt.grow,
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: SafeArea(
-          child: CustomScrollView(
-            physics: const BouncingScrollPhysics(),
-            slivers: [
-              SliverToBoxAdapter(child: _ProfileHeader()),
-              const SliverToBoxAdapter(child: SizedBox(height: 28)),
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                sliver: SliverList(
-                  delegate: SliverChildListDelegate([
-                    // Thứ tự và mặt phẳng lấy nguyên từ mockup Sprint 2 bản (4)
-                    // §screenProfile: khối nhận diện căn giữa → THẺ số liệu → thẻ
-                    // mời Premium → THẺ danh sách cài đặt → thẻ Khảo sát tổ chức
-                    // → nút đăng xuất.
-                    //
-                    // Không còn đường kẻ ngang nào: mockup phân đoạn bằng thẻ chứ
-                    // không bằng vạch. Ba vạch cũ chia màn thành các dải rời rạc
-                    // trong khi mọi màn khác của app đã là hệ thẻ.
-                    _AvatarSection(),
-                    const SizedBox(height: 20),
-                    // Khách chưa lưu hành trình: lối lưu đứng trên cùng, vì
-                    // đây là thứ duy nhất ở màn này có thể làm mất dữ liệu nếu
-                    // bị bỏ qua.
-                    const _GuestSaveCard(),
-                    _StatsCard(),
-                    const SizedBox(height: 12),
-                    // Nhắc kỳ thuê bao sắp kết thúc. Đứng NGAY TRÊN thẻ mời nâng
-                    // cấp vì hai thẻ này loại trừ nhau: người đang có gói thấy
-                    // lời nhắc, người chưa có thấy lời mời.
-                    const WrRenewalNoticeCard(),
-                    _PremiumCard(),
-                    _SettingsSection(),
-                    const SizedBox(height: 12),
-                    const _AppearanceCard(),
-                    const SizedBox(height: 12),
-                    _OrgSurveyCard(),
-                    const SizedBox(height: 12),
-                    _LogoutButton(),
-                    const SizedBox(height: 8),
-                    _DeleteAccountButton(),
-                    const SizedBox(height: 80),
-                  ]),
-                ),
-              ),
-            ],
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      resizeToAvoidBottomInset: false,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => Navigator.of(context).maybePop(),
+            ),
           ),
-        ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: WrSheetFrame(
+              avoidKeyboard: true,
+              label: tr('Tài khoản', 'Account'),
+              closeLabel: tr('Đóng', 'Close'),
+              onClose: () => Navigator.of(context).maybePop(),
+              contentPadding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _ProfileHeroAndAvatar(),
+                  const SizedBox(height: 16),
+                  const _GuestSaveCard(),
+                  _StatsCard(),
+                  const SizedBox(height: 12),
+                  const WrRenewalNoticeCard(),
+                  _PremiumCard(),
+                  _SettingsSection(),
+                  const SizedBox(height: 12),
+                  const _AppearanceCard(),
+                  const SizedBox(height: 12),
+                  _OrgSurveyCard(),
+                  const SizedBox(height: 12),
+                  _LogoutButton(),
+                  const SizedBox(height: 8),
+                  _DeleteAccountButton(),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-// ---------------------------------------------------------------------------
-// Header
-// ---------------------------------------------------------------------------
-
-class _ProfileHeader extends StatelessWidget {
+class _ProfileHeroAndAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // v1.6 §9.1: màn này không còn là tab, nên phải tự có lối quay lại.
-          // Không có nút này thì mở từ avatar xong là kẹt.
-          if (GoRouter.maybeOf(context) != null && context.canPop())
-            GestureDetector(
-              key: const Key('profile_back'),
-              behavior: HitTestBehavior.opaque,
-              onTap: () => context.pop(),
-              child: Padding(
-                padding: EdgeInsets.only(bottom: 8),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.arrow_back_ios_new,
-                      size: 14,
-                      color: WrColors.muted,
-                    ),
-                    SizedBox(width: 6),
-                    Text(
-                      wrKeepCompounds(tr('Quay lại', 'Back')),
-                      style: TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w500,
-                        color: WrColors.muted,
-                      ),
-                    ),
-                  ],
-                ),
+    return Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.topCenter,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: SizedBox(
+            height: 86,
+            width: double.infinity,
+            child: WrHeroBackdrop(
+              asset: WrHeroArt.grow.asset,
+              compact: true,
+              overlay: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  WrTokens.bgCard.withValues(alpha: 0.05),
+                  WrTokens.bgCard.withValues(alpha: 0.65),
+                  WrTokens.bgCard,
+                ],
+                stops: const [0, 0.6, 1],
               ),
             ),
-          // Tên đã nằm ở khối nhận diện căn giữa ngay bên dưới — in lại ở đây
-          // là đọc tên người dùng hai lần trong một màn hình.
-          // Nằm đè lên dải ảnh đầu màn (v55): chữ xám nhạt chìm vào ảnh, nên
-          // dùng navy đậm.
-          Text(
-            wrKeepCompounds(l10n.profileGreeting),
-            style: WrTextStyles.greeting.copyWith(
-              color: WrColors.navy,
-              fontWeight: FontWeight.w600,
-            ),
           ),
-        ],
-      ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 38),
+          child: _AvatarSection(),
+        ),
+      ],
     );
   }
 }
@@ -259,18 +231,18 @@ class _AvatarSection extends ConsumerWidget {
                   width: 64,
                   height: 64,
                   decoration: BoxDecoration(
-                    color: WrColors.navy.withValues(alpha: 0.08),
+                    color: WrTokens.ctaBg,
                     shape: BoxShape.circle,
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: isUploadingAvatar
-                      ? const Center(
+                      ? Center(
                           child: SizedBox(
                             width: 20,
                             height: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: WrColors.coral,
+                              color: WrTokens.ctaFg,
                             ),
                           ),
                         )
@@ -281,10 +253,10 @@ class _AvatarSection extends ConsumerWidget {
                           errorBuilder: (_, __, ___) => Center(
                             child: Text(
                               wrKeepCompounds(_initials(name)),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w700,
-                                color: WrColors.navy,
+                                color: WrTokens.ctaFg,
                               ),
                             ),
                           ),
@@ -292,10 +264,10 @@ class _AvatarSection extends ConsumerWidget {
                       : Center(
                           child: Text(
                             wrKeepCompounds(_initials(name)),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
-                              color: WrColors.navy,
+                              color: WrTokens.ctaFg,
                             ),
                           ),
                         ),
@@ -307,16 +279,17 @@ class _AvatarSection extends ConsumerWidget {
                     width: 22,
                     height: 22,
                     decoration: BoxDecoration(
-                      color: WrColors.coral,
+                      color: WrTokens.bgCard,
                       shape: BoxShape.circle,
-                      border: Border.all(color: WrColors.pageBg, width: 2),
+                      border: Border.all(
+                        color: WrTokens.borderControl,
+                        width: 1.5,
+                      ),
                     ),
-                    // Icon trên nền Coral là Navy — đặc tả UX/UI §01, không
-                    // phải trắng.
-                    child: const Icon(
+                    child: Icon(
                       Icons.photo_camera_outlined,
                       size: 11,
-                      color: WrColors.navy,
+                      color: WrTokens.textTitle,
                     ),
                   ),
                 ),
@@ -327,11 +300,12 @@ class _AvatarSection extends ConsumerWidget {
           WrParagraph(
             name,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
+              fontFamily: 'Lora',
               fontSize: 22,
-              fontWeight: FontWeight.w800,
-              color: WrColors.navy,
-              height: 1.2,
+              fontWeight: FontWeight.w600,
+              color: WrTokens.textTitle,
+              height: 1.25,
             ),
           ),
           if (email.isNotEmpty) ...[
@@ -349,8 +323,8 @@ class _AvatarSection extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
             decoration: BoxDecoration(
               color: isPremium
-                  ? WrColors.coral.withValues(alpha: 0.14)
-                  : WrColors.navy.withValues(alpha: 0.06),
+                  ? WrTokens.accentCoralSoft
+                  : WrTokens.bgSubtle,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
@@ -360,7 +334,9 @@ class _AvatarSection extends ConsumerWidget {
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.5,
-                color: isPremium ? WrColors.coral : WrColors.navy,
+                color: isPremium
+                    ? WrTokens.accentCoral
+                    : WrTokens.textSecondary,
               ),
             ),
           ),
@@ -427,7 +403,7 @@ class _PremiumCard extends ConsumerWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: WrColors.coral,
+            color: WrTokens.ctaBg,
             borderRadius: BorderRadius.circular(18),
           ),
           child: Column(
@@ -438,14 +414,12 @@ class _PremiumCard extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
-                  color: WrColors.navy,
+                  color: WrTokens.ctaFg,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
-                wrKeepCompounds(// §03: chữ trên nền coral là navy, pha loãng cho dòng phụ chứ
-                // không đổi sang trắng hay xám.
-                tr(
+                wrKeepCompounds(tr(
                   '${price}Tổng quan hai nguồn, xu hướng điều kiện làm việc, Dấu ấn '
                       'hành trình đầy đủ.',
                   '${price}Both sources side by side, working conditions '
@@ -453,7 +427,7 @@ class _PremiumCard extends ConsumerWidget {
                 )),
                 style: TextStyle(
                   fontSize: 13.5,
-                  color: WrColors.navy.withValues(alpha: 0.75),
+                  color: WrTokens.ctaFg.withValues(alpha: 0.8),
                   height: 1.55,
                 ),
               ),
@@ -462,20 +436,20 @@ class _PremiumCard extends ConsumerWidget {
                 key: const Key('profile_premium_cta'),
                 onPressed: () => context.push('/wr/paywall'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: WrColors.navy,
-                  foregroundColor: WrColors.white,
+                  backgroundColor: WrTokens.ctaFg,
+                  foregroundColor: WrTokens.onDark,
                   elevation: 0,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 18,
                     vertical: 10,
                   ),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
                 child: Text(
                   wrKeepCompounds(tr('Xem chi tiết', 'See details')),
-                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
                 ),
               ),
             ],
@@ -556,10 +530,10 @@ class _StatBlock extends StatelessWidget {
       children: [
         Text(
           wrKeepCompounds(number),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.w800,
-            color: WrColors.navy,
+            color: WrTokens.textTitle,
             height: 1.2,
           ),
         ),
@@ -568,9 +542,9 @@ class _StatBlock extends StatelessWidget {
         // + chữ lớn là vỡ giữa từ ("Refle/ct", "insi/ghts").
         Text(
           wrKeepCompounds(label),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12.5,
-            color: WrColors.text3,
+            color: WrTokens.textMuted,
             height: 1.4,
           ),
           textAlign: TextAlign.center,
@@ -581,25 +555,16 @@ class _StatBlock extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Khảo sát tổ chức (ESI + eNPS) — mockup Sprint 2, `screenProfile`
+// Giao diện (Sáng / Tối / Theo máy) & Nền ứng dụng — ảnh 36
 // ---------------------------------------------------------------------------
 
-/// Lối vào duy nhất của Khảo sát tổ chức.
-///
-/// Là một THẺ riêng chứ không phải một dòng trong danh sách Cài đặt, đúng như
-/// mockup. Bài này không phải một thiết lập của app: nó là một lời mời tham
-/// gia, kèm chữ "tuỳ chọn" ngay trên tiêu đề, và người dùng cần thấy đủ để
-/// quyết định có bấm hay không.
-///
-/// Không có cổng Premium ở đây. Màn giới thiệu hứa "không đổi lấy quyền lợi hay
-/// tính năng nào trong ứng dụng" — gắn nó vào gói trả tiền theo bất kỳ chiều
-/// nào cũng là phá lời hứa đó.
 class _AppearanceCard extends ConsumerWidget {
   const _AppearanceCard();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mode = ref.watch(appBackgroundModeProvider);
+    final bgMode = ref.watch(appBackgroundModeProvider);
+    final themeMode = ref.watch(appThemeModeProvider);
 
     return WrCard(
       padding: const EdgeInsets.all(18),
@@ -608,15 +573,17 @@ class _AppearanceCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.palette_outlined, size: 18, color: WrColors.navy),
+              Icon(Icons.palette_outlined, size: 18, color: WrTokens.textTitle),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  wrKeepCompounds(tr('Giao diện & Nền ứng dụng', 'Appearance & Background')),
-                  style: const TextStyle(
+                  wrKeepCompounds(
+                    tr('Giao diện & Nền ứng dụng', 'Appearance & Background'),
+                  ),
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: WrColors.navy,
+                    color: WrTokens.textTitle,
                   ),
                 ),
               ),
@@ -625,12 +592,12 @@ class _AppearanceCard extends ConsumerWidget {
           const SizedBox(height: 6),
           Text(
             wrKeepCompounds(tr(
-              'Thử nghiệm hiển thị vân giấy vẽ màu nước hoặc nền trơn trên thiết bị của bạn.',
-              'Experiment with watercolor paper texture or plain paper background.',
+              'Chọn chế độ sáng/tối và hiển thị vân giấy vẽ màu nước hoặc nền trơn.',
+              'Choose light or dark mode and watercolor paper texture or plain background.',
             )),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
-              color: WrColors.text2,
+              color: WrTokens.textSecondary,
               height: 1.5,
             ),
           ),
@@ -639,8 +606,45 @@ class _AppearanceCard extends ConsumerWidget {
             children: [
               Expanded(
                 child: _BgOptionButton(
+                  key: const Key('profile_theme_light'),
+                  label: tr('Sáng', 'Light'),
+                  selected: themeMode == ThemeMode.light,
+                  onTap: () => ref
+                      .read(appThemeModeProvider.notifier)
+                      .setMode(ThemeMode.light),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _BgOptionButton(
+                  key: const Key('profile_theme_dark'),
+                  label: tr('Tối', 'Dark'),
+                  selected: themeMode == ThemeMode.dark,
+                  onTap: () => ref
+                      .read(appThemeModeProvider.notifier)
+                      .setMode(ThemeMode.dark),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _BgOptionButton(
+                  key: const Key('profile_theme_system'),
+                  label: tr('Theo máy', 'System'),
+                  selected: themeMode == ThemeMode.system,
+                  onTap: () => ref
+                      .read(appThemeModeProvider.notifier)
+                      .setMode(ThemeMode.system),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _BgOptionButton(
                   label: tr('Nền giấy trơn', 'Plain Paper'),
-                  selected: mode == AppBackgroundMode.plain,
+                  selected: bgMode == AppBackgroundMode.plain,
                   onTap: () => ref
                       .read(appBackgroundModeProvider.notifier)
                       .setMode(AppBackgroundMode.plain),
@@ -650,7 +654,7 @@ class _AppearanceCard extends ConsumerWidget {
               Expanded(
                 child: _BgOptionButton(
                   label: tr('Nền màu nước', 'Watercolor'),
-                  selected: mode == AppBackgroundMode.watercolor,
+                  selected: bgMode == AppBackgroundMode.watercolor,
                   onTap: () => ref
                       .read(appBackgroundModeProvider.notifier)
                       .setMode(AppBackgroundMode.watercolor),
@@ -666,6 +670,7 @@ class _AppearanceCard extends ConsumerWidget {
 
 class _BgOptionButton extends StatelessWidget {
   const _BgOptionButton({
+    super.key,
     required this.label,
     required this.selected,
     required this.onTap,
@@ -677,27 +682,29 @@ class _BgOptionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final selectedFg = WrTokens.isDark ? WrTokens.bgApp : WrTokens.onDark;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(14),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
         decoration: BoxDecoration(
-          color: selected ? WrColors.navy : WrColors.white,
-          borderRadius: BorderRadius.circular(12),
+          color: selected ? WrTokens.accentNavy : WrTokens.bgSubtle,
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: selected ? WrColors.navy : WrColors.line,
-            width: selected ? 1.5 : 1,
+            color: selected ? WrTokens.accentNavy : WrTokens.borderControl,
+            width: 1,
           ),
         ),
         child: Center(
           child: Text(
             wrKeepCompounds(label),
+            textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              color: selected ? WrColors.white : WrColors.navy,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+              color: selected ? selectedFg : WrTokens.textPrimary,
             ),
           ),
         ),
@@ -714,7 +721,7 @@ class _OrgSurveyCard extends ConsumerWidget {
     final done = ref.watch(wrOrgSurveyLatestProvider).valueOrNull != null;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.only(bottom: 12),
       child: WrCard(
         padding: const EdgeInsets.all(18),
         child: Column(
@@ -722,8 +729,12 @@ class _OrgSurveyCard extends ConsumerWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.apartment_outlined, size: 16, color: WrColors.navy),
-                SizedBox(width: 8),
+                Icon(
+                  Icons.apartment_outlined,
+                  size: 16,
+                  color: WrTokens.textTitle,
+                ),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     wrKeepCompounds(tr(
@@ -733,7 +744,7 @@ class _OrgSurveyCard extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: WrColors.navy,
+                      color: WrTokens.textTitle,
                     ),
                   ),
                 ),
@@ -750,33 +761,38 @@ class _OrgSurveyCard extends ConsumerWidget {
               style: TextStyle(
                 fontSize: 12.5,
                 height: 1.6,
-                color: WrColors.text2,
+                color: WrTokens.textSecondary,
               ),
             ),
             const SizedBox(height: 12),
-            OutlinedButton(
-              key: const Key('profile_org_survey_btn'),
-              onPressed: () => context.push(
-                done ? '/wr/org-survey/result' : '/wr/org-survey',
-              ),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: WrColors.navy,
-                side: const BorderSide(color: WrColors.line),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                key: const Key('profile_org_survey_btn'),
+                onPressed: () => context.push(
+                  done ? '/wr/org-survey/result' : '/wr/org-survey',
                 ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: WrTokens.textPrimary,
+                  backgroundColor: WrTokens.bgSubtle,
+                  side: BorderSide(color: WrTokens.borderControl),
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                 ),
-              ),
-              child: Text(
-                wrKeepCompounds(done
-                    ? tr('Xem lại kết quả', 'See your results')
-                    : tr('Tìm hiểu & tham gia', 'Find out & take part')),
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
+                child: Text(
+                  wrKeepCompounds(done
+                      ? tr('Xem lại kết quả', 'See your results')
+                      : tr('Tìm hiểu & tham gia', 'Find out & take part')),
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),
@@ -847,9 +863,9 @@ class _SettingsSection extends ConsumerWidget {
                   },
                 ),
                 const SizedBox(width: 4),
-                const Icon(
+                Icon(
                   Icons.chevron_right,
-                  color: WrColors.muted,
+                  color: WrTokens.textMuted,
                   size: 16,
                 ),
               ],
@@ -873,9 +889,9 @@ class _SettingsSection extends ConsumerWidget {
                     key: const Key('profile_avatar_uploading_label'),
                     style: WrTextStyles.body.copyWith(fontSize: 14.5),
                   )
-                : const Icon(
+                : Icon(
                     Icons.chevron_right,
-                    color: WrColors.muted,
+                    color: WrTokens.textMuted,
                     size: 16,
                   ),
           ),
@@ -891,7 +907,9 @@ class _SettingsSection extends ConsumerWidget {
               width: 40,
               height: 22,
               decoration: BoxDecoration(
-                color: reminderEnabled ? WrColors.teal : WrColors.muted,
+                color: reminderEnabled
+                    ? WrTokens.accentAquaText
+                    : WrTokens.textMuted,
                 borderRadius: BorderRadius.circular(11),
               ),
               child: AnimatedAlign(
@@ -903,8 +921,8 @@ class _SettingsSection extends ConsumerWidget {
                   width: 16,
                   height: 16,
                   margin: const EdgeInsets.all(3),
-                  decoration: const BoxDecoration(
-                    color: WrColors.white,
+                  decoration: BoxDecoration(
+                    color: WrTokens.bgCard,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -926,9 +944,9 @@ class _SettingsSection extends ConsumerWidget {
                   style: WrTextStyles.body.copyWith(fontSize: 14.5),
                 ),
                 const SizedBox(width: 4),
-                const Icon(
+                Icon(
                   Icons.chevron_right,
-                  color: WrColors.muted,
+                  color: WrTokens.textMuted,
                   size: 16,
                 ),
               ],
@@ -943,11 +961,6 @@ class _SettingsSection extends ConsumerWidget {
           // để không ai phải bấm vào mới biết mình đang có gì.
           _SettingRow(
             key: const Key('profile_paywall_btn'),
-            // Mục 17.2 — không dùng icon tô đặc. Bản trước phân biệt Premium bằng
-            // ngôi sao ĐẶC so với ngôi sao viền; đổi cả hai về viền thì hai nhánh
-            // giống nhau và mất thông tin. Nên đổi GLYPH thay vì đổi độ đặc: cả
-            // hai đều là line art, và huy hiệu vs ngôi sao đọc ra khác nhau rõ
-            // hơn cả đặc-vs-viền.
             icon: isPremium
                 ? Icons.workspace_premium_outlined
                 : Icons.star_outline,
@@ -962,14 +975,14 @@ class _SettingsSection extends ConsumerWidget {
                     key: const Key('profile_premium_active_label'),
                     style: WrTextStyles.body.copyWith(
                       fontSize: 14.5,
-                      color: WrColors.pillTealText,
+                      color: WrTokens.accentAquaText,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 if (isPremium) const SizedBox(width: 4),
-                const Icon(
+                Icon(
                   Icons.chevron_right,
-                  color: WrColors.muted,
+                  color: WrTokens.textMuted,
                   size: 16,
                 ),
               ],
@@ -983,9 +996,9 @@ class _SettingsSection extends ConsumerWidget {
               icon: Icons.lock_outline,
               label: l10n.profileSettingChangePassword,
               onTap: () => showChangePasswordDialog(context, ref),
-              trailing: const Icon(
+              trailing: Icon(
                 Icons.chevron_right,
-                color: WrColors.muted,
+                color: WrTokens.textMuted,
                 size: 16,
               ),
             ),
@@ -995,47 +1008,36 @@ class _SettingsSection extends ConsumerWidget {
             icon: Icons.download_outlined,
             label: l10n.profileSettingExport,
             onTap: () => _exportData(context, ref),
-            trailing: const Icon(
+            trailing: Icon(
               Icons.chevron_right,
-              color: WrColors.muted,
+              color: WrTokens.textMuted,
               size: 16,
             ),
           ),
 
           // Xử lý dữ liệu bằng AI.
-          //
-          // Bản công bố hứa với người dùng là chỗ này nằm "trong Tài khoản → Xử
-          // lý dữ liệu bằng AI" (`kWrAiRevokeNote`), nên NHÃN PHẢI ĐÚNG NGUYÊN
-          // VĂN như thế — người đọc câu hứa rồi đi tìm mà không thấy đúng chữ đó
-          // sẽ tưởng mình nhớ nhầm. Apple cũng dò theo đúng đường này khi duyệt
-          // Guideline 5.1.1(i).
           _SettingRow(
             key: const Key('profile_ai_consent_btn'),
             icon: Icons.privacy_tip_outlined,
             label: tr('Xử lý dữ liệu bằng AI', 'AI data processing'),
             onTap: () => context.push(kWrAiRevokePath),
-            trailing: const Icon(
+            trailing: Icon(
               Icons.chevron_right,
-              color: WrColors.muted,
+              color: WrTokens.textMuted,
               size: 16,
             ),
           ),
 
-          // Hướng dẫn sử dụng — yêu cầu §4 họp 26_1. Đứng CUỐI theo quy ước quen
-          // thuộc của mọi màn thiết lập (trợ giúp nằm dưới cùng), nên không kẻ
-          // vạch dưới: vạch cuối sẽ nằm sát mép thẻ và đọc ra như viền thừa.
-          //
-          // Là dòng trong danh sách chứ không phải thẻ riêng: nó không phải lời
-          // mời như Khảo sát tổ chức hay Premium, mà là chỗ để tra khi cần.
+          // Hướng dẫn sử dụng
           _SettingRow(
             key: const Key('profile_guide_btn'),
             icon: Icons.help_outline,
             label: tr('Hướng dẫn sử dụng', 'User guide'),
             showBorder: false,
             onTap: () => context.push('/profile/guide'),
-            trailing: const Icon(
+            trailing: Icon(
               Icons.chevron_right,
-              color: WrColors.muted,
+              color: WrTokens.textMuted,
               size: 16,
             ),
           ),
@@ -1190,9 +1192,9 @@ class _SettingRow extends StatelessWidget {
       onTap: onTap,
       child: Container(
         decoration: showBorder
-            ? const BoxDecoration(
+            ? BoxDecoration(
                 border: Border(
-                  bottom: BorderSide(color: WrColors.lineSoft, width: 1),
+                  bottom: BorderSide(color: WrTokens.divider, width: 1),
                 ),
               )
             : null,
@@ -1200,10 +1202,12 @@ class _SettingRow extends StatelessWidget {
         child: Row(
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 18, color: WrColors.navy),
+              Icon(icon, size: 18, color: WrTokens.textTitle),
               const SizedBox(width: 10),
             ],
-            Expanded(child: Text(wrKeepCompounds(label), style: WrTextStyles.hMedium)),
+            Expanded(
+              child: Text(wrKeepCompounds(label), style: WrTextStyles.hMedium),
+            ),
             trailing,
           ],
         ),
@@ -1213,10 +1217,6 @@ class _SettingRow extends StatelessWidget {
 }
 
 /// Đăng xuất — NÚT viền riêng dưới cùng, ngoài thẻ cài đặt.
-///
-/// Mockup bản (4) tách nó ra khỏi danh sách vì nó không phải một thiết lập: sáu
-/// dòng kia mở ra một màn khác, dòng này kết thúc phiên. Để lẫn trong danh sách
-/// thì một cú chạm trượt sẽ đá người dùng ra ngoài.
 class _LogoutButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1227,11 +1227,13 @@ class _LogoutButton extends ConsumerWidget {
         key: const Key('profile_logout_btn'),
         onPressed: () => _logout(context, ref),
         style: OutlinedButton.styleFrom(
-          foregroundColor: WrColors.navy,
-          side: const BorderSide(color: WrColors.line),
+          foregroundColor: WrTokens.textTitle,
+          backgroundColor: WrTokens.bgCard,
+          side: BorderSide(color: WrTokens.borderControl),
+          minimumSize: const Size(0, 48),
           padding: const EdgeInsets.symmetric(vertical: 14),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
           ),
         ),
         child: Text(
@@ -1268,7 +1270,7 @@ class _LogoutButton extends ConsumerWidget {
               key: const Key('profile_guest_logout_confirm'),
               onPressed: () => Navigator.of(ctx).pop(true),
               style: TextButton.styleFrom(
-                foregroundColor: WrColors.destructive,
+                foregroundColor: WrTokens.destructive,
               ),
               child: Text(wrKeepCompounds(tr('Vẫn đăng xuất', 'Sign out anyway'))),
             ),
@@ -1293,13 +1295,6 @@ class _LogoutButton extends ConsumerWidget {
 }
 
 /// Xoá tài khoản — App Store Review Guideline 5.1.1(v).
-///
-/// Apple bắt buộc app nào cho tạo tài khoản thì phải cho xoá NGAY TRONG APP,
-/// không được đẩy sang email hay trang web. Thiếu là bị từ chối thẳng.
-///
-/// Cố ý làm nút chữ mờ nằm dưới nút đăng xuất chứ không phải nút đỏ nổi bật:
-/// đây là việc không hoàn tác được, không nên mời gọi. Nhưng cũng KHÔNG được
-/// giấu vào tầng thiết lập sâu — Apple xem việc chôn nút này là vi phạm.
 class _DeleteAccountButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1308,7 +1303,7 @@ class _DeleteAccountButton extends ConsumerWidget {
       key: const Key('profile_delete_account_btn'),
       onPressed: () => _confirmThenDelete(context, ref),
       style: TextButton.styleFrom(
-        foregroundColor: WrColors.muted,
+        foregroundColor: WrTokens.textMuted,
         padding: const EdgeInsets.symmetric(vertical: 10),
       ),
       child: Text(
@@ -1328,8 +1323,6 @@ class _DeleteAccountButton extends ConsumerWidget {
 
     try {
       await ref.read(authRepositoryProvider).deleteAccount();
-      // Không tự điều hướng: `deleteAccount` đã signOut, router thấy mất phiên
-      // là tự đá về /auth. Tự `go` thêm ở đây là đua với redirect của router.
     } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(
@@ -1340,10 +1333,6 @@ class _DeleteAccountButton extends ConsumerWidget {
   }
 }
 
-/// Hộp xác nhận: phải gõ đúng chữ mới bấm được nút xoá.
-///
-/// Một cú chạm "Đồng ý" là quá rẻ cho hành động không hoàn tác được — gõ tay
-/// buộc người dùng đọc xong mới làm được tiếp.
 class _DeleteAccountDialog extends StatefulWidget {
   const _DeleteAccountDialog();
 
@@ -1363,8 +1352,6 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    // So khớp bỏ qua hoa/thường và khoảng trắng thừa: người dùng gõ đúng ý rồi
-    // mà bị chặn vì cái dấu cách cuối dòng thì vô lý.
     final ok =
         _controller.text.trim().toUpperCase() ==
         l10n.profileDeleteAccountConfirmWord.toUpperCase();
@@ -1403,7 +1390,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
         TextButton(
           key: const Key('profile_delete_confirm_btn'),
           onPressed: ok ? () => Navigator.of(context).pop(true) : null,
-          style: TextButton.styleFrom(foregroundColor: WrColors.coral),
+          style: TextButton.styleFrom(foregroundColor: WrTokens.accentCoral),
           child: Text(wrKeepCompounds(l10n.profileDeleteAccountCta)),
         ),
       ],
@@ -1411,8 +1398,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
   }
 }
 
-/// Thẻ mời khách lưu hành trình (khách bấm "Để sau" ở sheet sau lần nhìn lại
-/// đầu tiên thì vào lại được từ đây).
+/// Thẻ mời khách lưu hành trình
 class _GuestSaveCard extends ConsumerWidget {
   const _GuestSaveCard();
 
@@ -1430,10 +1416,10 @@ class _GuestSaveCard extends ConsumerWidget {
             const SizedBox(height: 6),
             Text(
               wrKeepCompounds(tr('Lưu lại hành trình của bạn', 'Keep your journey')),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
-                color: WrColors.navy,
+                color: WrTokens.textTitle,
               ),
             ),
             const SizedBox(height: 6),
@@ -1444,9 +1430,9 @@ class _GuestSaveCard extends ConsumerWidget {
                 'Until you save it, your journey lives only on this device and '
                     'will be lost if you delete the app.',
               )),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
-                color: WrColors.text2,
+                color: WrTokens.textSecondary,
                 height: 1.55,
               ),
             ),
@@ -1457,8 +1443,10 @@ class _GuestSaveCard extends ConsumerWidget {
                 key: const Key('profile_guest_save_btn'),
                 onPressed: () => context.push('/auth/save'),
                 style: FilledButton.styleFrom(
-                  backgroundColor: WrColors.navy,
-                  foregroundColor: WrColors.cream,
+                  backgroundColor: WrTokens.accentNavy,
+                  foregroundColor: WrTokens.isDark
+                      ? WrTokens.bgApp
+                      : WrTokens.onDark,
                   padding: const EdgeInsets.symmetric(vertical: 13),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),

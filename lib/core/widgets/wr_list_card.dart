@@ -1,20 +1,8 @@
-// Một nhóm danh sách nằm trong một khối thẻ chung.
-//
-// Bản đối chiếu UX/UI 05/08: các dòng đang nằm TRẦN trên nền trang, nên không
-// có gì nói cho người dùng biết chúng thuộc về nhau và bắt đầu/kết thúc ở đâu.
-// Thẻ trắng viền mảnh gom chúng lại; các dòng bên trong ngăn nhau bằng
-// `--line-soft`, dòng cuối không có viền.
-
 import 'package:flutter/material.dart';
 
-import '../theme/wr_colors.dart';
+import '../theme/wr_tokens.dart';
 
-/// Bo góc thẻ theo `.card` của Đặc tả UX/UI (mục 05): `border-radius:18px`.
-///
-/// Cố ý KHÔNG dùng [WrCardMinimal] (bo 20, lấy theo mockup Sprint 2): hai con
-/// số này đang lệch nhau trong hai tài liệu, và đổi hằng số của một widget
-/// dùng chung khắp app để chiều đúng một màn là việc phải hỏi trước, không
-/// phải việc lặng lẽ làm kèm.
+/// Bo góc thẻ chuẩn dùng chung toàn app (`design-tokens.md` §5): `18`.
 const double kWrCardRadius = 18;
 
 class WrListCard extends StatelessWidget {
@@ -26,8 +14,7 @@ class WrListCard extends StatelessWidget {
 
   final List<Widget> children;
 
-  /// Đệm của mỗi dòng. Danh sách chữ ngắn dùng mặc định; khối nội dung dài
-  /// (chuỗi bước thực hành) cần rộng rãi hơn.
+  /// Đệm của mỗi dòng.
   final EdgeInsets rowPadding;
 
   @override
@@ -35,9 +22,10 @@ class WrListCard extends StatelessWidget {
     if (children.isEmpty) return const SizedBox.shrink();
     return Container(
       decoration: BoxDecoration(
-        color: WrColors.white,
-        border: Border.all(color: WrColors.line),
+        color: WrTokens.bgCard,
+        border: Border.all(color: WrTokens.borderControl),
         borderRadius: BorderRadius.circular(kWrCardRadius),
+        boxShadow: WrTokens.shadowCard,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -49,9 +37,9 @@ class WrListCard extends StatelessWidget {
               padding: rowPadding,
               decoration: i == children.length - 1
                   ? null
-                  : const BoxDecoration(
+                  : BoxDecoration(
                       border: Border(
-                        bottom: BorderSide(color: WrColors.lineSoft),
+                        bottom: BorderSide(color: WrTokens.divider),
                       ),
                     ),
               child: children[i],

@@ -43,6 +43,7 @@ WrSituation _sit(String code, ScaDimension dim, {String? pillar}) {
     code: code,
     text: code,
     scaDimension: dim,
+    groupCode: dim.isPositive ? 'P' : dim.dbValue,
     pillarCode: inferredPillar,
     subgroup: inferredSubgroup,
     mood: mood,

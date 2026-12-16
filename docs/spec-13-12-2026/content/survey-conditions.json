@@ -1,0 +1,255 @@
+{
+  "_doc": "Khao sat dieu kien lam viec. 20 cau, 2 cau moi tieu cau phan. Cho ra dai dieu kien de xep o ma tran. KHONG suy ra ba chieu Availability/Accessibility/Usability tu bo nay.",
+  "_voice": {
+    "text": "system"
+  },
+  "scale": {
+    "1": "Hoàn toàn không đúng",
+    "5": "Hầu như luôn luôn"
+  },
+  "count": 20,
+  "items": [
+    {
+      "id": 1,
+      "pillar": "S",
+      "dim": "S1",
+      "src": 1,
+      "text": "Ở công ty bạn, trước khi bắt tay vào một công việc, bạn luôn được làm rõ ai là người chịu trách nhiệm chính và ai sẽ phối hợp cùng bạn."
+    },
+    {
+      "id": 2,
+      "pillar": "S",
+      "dim": "S1",
+      "src": 3,
+      "text": "Khi được giao việc mới, bạn được thống nhất rõ ngay từ đầu về kết quả mong đợi, như thời hạn hay mức chất lượng cần đạt."
+    },
+    {
+      "id": 3,
+      "pillar": "S",
+      "dim": "S2",
+      "src": 7,
+      "text": "Nguyên tắc phối hợp trong nhóm bạn được thống nhất rõ ràng và cập nhật đầy đủ đến những người liên quan."
+    },
+    {
+      "id": 4,
+      "pillar": "S",
+      "dim": "S2",
+      "src": 8,
+      "text": "Trong công việc hằng ngày, mọi người trong nhóm bạn hiểu và áp dụng quy trình tương đối thống nhất với nhau."
+    },
+    {
+      "id": 5,
+      "pillar": "S",
+      "dim": "S3",
+      "src": 9,
+      "text": "Khi công việc có thay đổi, bạn được cập nhật thông tin kịp thời."
+    },
+    {
+      "id": 6,
+      "pillar": "S",
+      "dim": "S3",
+      "src": 12,
+      "text": "Thông tin quan trọng được lưu trữ theo quy định rõ ràng và được mọi người tuân thủ, nên khi cần bạn tra cứu lại được nhanh chóng."
+    },
+    {
+      "id": 7,
+      "pillar": "C",
+      "dim": "C1",
+      "src": 13,
+      "text": "Quản lý của bạn làm đúng những gì đã cam kết; khi có thay đổi, bạn luôn được giải thích rõ ràng."
+    },
+    {
+      "id": 8,
+      "pillar": "C",
+      "dim": "C1",
+      "src": 15,
+      "text": "Khi làm việc cùng đồng nghiệp, bạn thấy lời nói và hành động của mọi người nhất quán với nhau."
+    },
+    {
+      "id": 9,
+      "pillar": "C",
+      "dim": "C2",
+      "src": 18,
+      "text": "Khi làm sai, bạn có thể thẳng thắn thừa nhận và rút kinh nghiệm mà không lo bị đánh giá hay khiển trách."
+    },
+    {
+      "id": 10,
+      "pillar": "C",
+      "dim": "C2",
+      "src": 20,
+      "text": "Bạn vẫn có thể chia sẻ quan điểm một cách cởi mở, kể cả khi có mặt quản lý."
+    },
+    {
+      "id": 11,
+      "pillar": "C",
+      "dim": "C3",
+      "src": 22,
+      "text": "Khi đưa ra ý kiến phản hồi, bạn nhận thấy các đồng nghiệp tập trung vào sự việc cụ thể, có ví dụ rõ ràng hoặc gợi ý cách cải thiện."
+    },
+    {
+      "id": 12,
+      "pillar": "C",
+      "dim": "C3",
+      "src": 23,
+      "text": "Khi có bất đồng quan điểm trong công việc, cuộc trao đổi tập trung vào vấn đề và nguyên nhân cụ thể, không nhắm vào cá nhân."
+    },
+    {
+      "id": 13,
+      "pillar": "A",
+      "dim": "A1",
+      "src": 25,
+      "text": "Trong công việc hằng ngày, bạn hiểu rõ phần việc của bạn đang đóng góp thế nào vào mục tiêu chung."
+    },
+    {
+      "id": 14,
+      "pillar": "A",
+      "dim": "A1",
+      "src": 26,
+      "text": "Trong các buổi họp, khi chia sẻ nhiệm vụ, đề xuất ý kiến hay ra quyết định, mọi thứ đều được gắn rõ với mục tiêu chung."
+    },
+    {
+      "id": 15,
+      "pillar": "A",
+      "dim": "A2",
+      "src": 29,
+      "text": "Nhịp phân công công việc trong nhóm bạn diễn ra đều đặn và ổn định, không bị xáo trộn liên tục."
+    },
+    {
+      "id": 16,
+      "pillar": "A",
+      "dim": "A2",
+      "src": 30,
+      "text": "Nhóm bạn luôn duy trì một nhịp phối hợp ổn định, như check-in, cập nhật tiến độ hay họp ngắn định kỳ."
+    },
+    {
+      "id": 17,
+      "pillar": "A",
+      "dim": "A3",
+      "src": 33,
+      "text": "Sau mỗi giai đoạn công việc hay dự án, nhóm bạn dành thời gian chính thức để cùng nhìn lại và đánh giá những gì đã làm."
+    },
+    {
+      "id": 18,
+      "pillar": "A",
+      "dim": "A3",
+      "src": 34,
+      "text": "Khi nhìn lại công việc đã làm, nhóm bạn tìm ra được nguyên nhân gốc rễ của vấn đề, không chỉ dừng ở bề mặt."
+    },
+    {
+      "id": 19,
+      "pillar": "A",
+      "dim": "A4",
+      "src": 37,
+      "text": "Những điều cần điều chỉnh sau khi nhìn lại, được chuyển thành hành động cụ thể ở các công việc tiếp theo."
+    },
+    {
+      "id": 20,
+      "pillar": "A",
+      "dim": "A4",
+      "src": 39,
+      "text": "Các đề xuất cải tiến thường có người phụ trách theo dõi, cập nhật và đánh giá tiến độ thực hiện."
+    }
+  ],
+  "condition_phrase_by_question": {
+    "1": {
+      "up": "Trách nhiệm được làm rõ từ đầu",
+      "mid": "Việc làm rõ trách nhiệm từ đầu",
+      "down": "Trách nhiệm chưa được làm rõ từ đầu"
+    },
+    "2": {
+      "up": "Kết quả mong đợi được thống nhất trước",
+      "mid": "Việc thống nhất kết quả mong đợi",
+      "down": "Kết quả mong đợi chưa được thống nhất"
+    },
+    "3": {
+      "up": "Nguyên tắc phối hợp đã thống nhất",
+      "mid": "Nguyên tắc phối hợp trong nhóm",
+      "down": "Nguyên tắc phối hợp chưa thống nhất"
+    },
+    "4": {
+      "up": "Quy trình được áp dụng thống nhất",
+      "mid": "Mức thống nhất khi áp dụng quy trình",
+      "down": "Mỗi người áp dụng quy trình một kiểu"
+    },
+    "5": {
+      "up": "Thay đổi được cập nhật kịp thời",
+      "mid": "Việc cập nhật khi có thay đổi",
+      "down": "Thay đổi thường đến muộn"
+    },
+    "6": {
+      "up": "Thông tin tra cứu lại được",
+      "mid": "Cách lưu trữ thông tin quan trọng",
+      "down": "Phải mất công đi tìm thông tin"
+    },
+    "7": {
+      "up": "Cấp quản lý giữ đúng cam kết",
+      "mid": "Việc giữ cam kết của cấp quản lý",
+      "down": "Cam kết của cấp quản lý hay đổi"
+    },
+    "8": {
+      "up": "Người làm cùng nói sao làm vậy",
+      "mid": "Sự nhất quán của người làm cùng",
+      "down": "Người làm cùng nói một đằng làm một nẻo"
+    },
+    "9": {
+      "up": "Nhận sai mà không bị phán xét",
+      "mid": "Cách nhóm phản ứng khi có người làm sai",
+      "down": "Nhận sai thường kéo theo phán xét"
+    },
+    "10": {
+      "up": "Nói được kể cả trước cấp quản lý",
+      "mid": "Mức thoải mái khi có mặt cấp quản lý",
+      "down": "Khó nói thật khi có mặt cấp quản lý"
+    },
+    "11": {
+      "up": "Phản hồi mang tính xây dựng",
+      "mid": "Cách người làm cùng đưa phản hồi",
+      "down": "Phản hồi thường chung chung"
+    },
+    "12": {
+      "up": "Bất đồng được bàn trên sự việc",
+      "mid": "Cách nhóm xử lý khi có bất đồng",
+      "down": "Bất đồng dễ chuyển thành chuyện cá nhân"
+    },
+    "13": {
+      "up": "Thấy rõ việc mình đóng góp vào đâu",
+      "mid": "Sự liên hệ giữa việc của bạn và mục tiêu chung",
+      "down": "Chưa thấy việc mình đóng góp vào đâu"
+    },
+    "14": {
+      "up": "Quyết định được gắn với mục tiêu chung",
+      "mid": "Sự hiện diện của mục tiêu chung trong quyết định",
+      "down": "Mục tiêu chung ít được nhắc tới"
+    },
+    "15": {
+      "up": "Nhịp phân công việc đều đặn",
+      "mid": "Nhịp phân công việc trong nhóm",
+      "down": "Nhịp phân công việc hay bị xáo trộn"
+    },
+    "16": {
+      "up": "Có nhịp phối hợp định kỳ",
+      "mid": "Nhịp phối hợp trong nhóm",
+      "down": "Chưa có nhịp phối hợp định kỳ"
+    },
+    "17": {
+      "up": "Có thời gian chính thức để nhìn lại",
+      "mid": "Việc dành thời gian nhìn lại",
+      "down": "Chưa có lúc nào để cùng nhìn lại"
+    },
+    "18": {
+      "up": "Nhìn lại đi tới gốc rễ",
+      "mid": "Độ sâu của những lần nhìn lại",
+      "down": "Nhìn lại thường chỉ dừng ở bề mặt"
+    },
+    "19": {
+      "up": "Điều chỉnh được chuyển thành hành động",
+      "mid": "Việc chuyển điều chỉnh thành hành động",
+      "down": "Điều chỉnh ít đi tới hành động"
+    },
+    "20": {
+      "up": "Cải tiến có người theo dõi",
+      "mid": "Việc theo dõi các đề xuất cải tiến",
+      "down": "Đề xuất cải tiến không ai theo dõi"
+    }
+  }
+}

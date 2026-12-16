@@ -9,10 +9,11 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/models/workshop_models.dart';
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_theme.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/wr_card.dart';
+import '../../../core/widgets/wr_list_card.dart';
 import '../../../l10n/app_localizations.dart';
 import '../workshops_providers.dart';
 import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
@@ -26,12 +27,12 @@ class WorkshopsScreen extends ConsumerWidget {
     final workshopsAsync = ref.watch(activeWorkshopsProvider);
 
     return Scaffold(
-      backgroundColor: WrColors.pageBg,
+      backgroundColor: WrTokens.bgApp,
       appBar: AppBar(
-        backgroundColor: WrColors.pageBg,
+        backgroundColor: WrTokens.bgApp,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: WrColors.navy),
+          icon: Icon(Icons.arrow_back, color: WrTokens.accentNavy),
           onPressed: () => context.pop(),
         ),
         title: Text(wrKeepCompounds(l10n.wsListTitle), style: WrTextStyles.hMedium),
@@ -90,7 +91,7 @@ class _WorkshopCard extends StatelessWidget {
             if (workshop.imageUrl != null)
               ClipRRect(
                 borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(20),
+                  top: Radius.circular(kWrCardRadius),
                 ),
                 child: Image.network(
                   workshop.imageUrl!,
@@ -134,11 +135,11 @@ class _WorkshopCard extends StatelessWidget {
                             ? l10n.wsFree
                             : _formatPrice(workshop.price, workshop.currency),
                         backgroundColor: workshop.isFree
-                            ? WrColors.teal.withValues(alpha: 0.1)
-                            : WrColors.navy.withValues(alpha: 0.08),
+                            ? WrTokens.accentAquaSoft
+                            : WrTokens.accentNavySoft,
                         textColor: workshop.isFree
-                            ? WrColors.pillTealText
-                            : WrColors.dark,
+                            ? WrTokens.accentAquaText
+                            : WrTokens.textPrimary,
                       ),
 
                       // Full badge
@@ -146,10 +147,10 @@ class _WorkshopCard extends StatelessWidget {
                         const SizedBox(width: 8),
                         _Chip(
                           label: l10n.wsFullBadge,
-                          backgroundColor: WrColors.destructive.withValues(
-                            alpha: 0.1,
+                          backgroundColor: WrTokens.destructive.withValues(
+                            alpha: 0.12,
                           ),
-                          textColor: WrColors.destructive,
+                          textColor: WrTokens.destructive,
                         ),
                       ],
                     ],
@@ -219,7 +220,7 @@ class _ErrorCard extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.error_outline, color: WrColors.coral, size: 48),
+          Icon(Icons.error_outline, color: WrTokens.accentCoral, size: 48),
           const SizedBox(height: 16),
           TextButton(
             onPressed: onRetry,

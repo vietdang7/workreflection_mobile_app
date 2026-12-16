@@ -1,295 +1,190 @@
-// Toàn bộ điều lặp lại — Màn hình tầng trong của tab Hiểu mình.
-// Theo đặc tả Sprint 2 (WorkReflection_ Sprint 2 · Companion with a Memory.html §screenRepeatList).
+// Điểm lặp lại — Màn hình tầng trong của tab Hiểu mình (ảnh 08).
+// Nguồn sự thật: `repeatedSituations` trên `kRecentSituationsWindow` (30) lần
+// nhìn lại gần nhất. Chạm một thẻ để mở chi tiết `/wr/pattern/:code` (ảnh 09).
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/wr_tr.dart';
+import '../../../core/logic/wr_career_health.dart';
 import '../../../core/logic/wr_repeated_situations.dart';
-import '../../../core/models/wr_episode.dart';
-import '../../../core/theme/wr_colors.dart';
-import '../../../core/widgets/wr_detail_scaffold.dart';
+import '../../../core/models/wr_content.dart';
+import '../../../core/theme/wr_tokens.dart';
+import '../../../core/widgets/wr_app_background.dart';
+import '../../../core/widgets/wr_card.dart';
+import '../../../core/widgets/wr_empty_card.dart';
 import '../../../core/widgets/wr_hero_header.dart';
+import '../../../core/widgets/wr_list_more.dart';
+import '../../../core/widgets/wr_paragraph.dart';
+import '../../../core/widgets/wr_pill_back.dart';
+import '../../../core/widgets/wr_profile_avatar.dart';
 import '../wr_providers.dart';
 import 'wr_discover_screen.dart' show situationLabelFor;
-import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
 
-class _RepeatLogItem {
-  const _RepeatLogItem({required this.date, required this.text});
-  final String date;
-  final String text;
-}
-
-class WrPatternsScreen extends ConsumerStatefulWidget {
+class WrPatternsScreen extends ConsumerWidget {
   const WrPatternsScreen({super.key});
 
   @override
-  ConsumerState<WrPatternsScreen> createState() => _WrPatternsScreenState();
-}
-
-class _WrPatternsScreenState extends ConsumerState<WrPatternsScreen> {
-  String? _expandedCode;
-
-  /// Từng lần của một tình huống — CHÍNH những lần đứng sau con số "n lần"
-  /// của dòng đó: cùng `episodesForSituation`, cùng cửa sổ
-  /// [kRecentSituationsWindow] lần gần nhất, mới nhất đứng đầu. Lấy tập khác
-  /// (toàn bộ lịch sử) là để dòng ghi "3 lần" mà xổ ra năm mục.
-  ///
-  /// Không có Episode thì không có mục nào; không bao giờ bày dữ liệu mẫu.
-  List<_RepeatLogItem> _resolveLogs(
-    String code,
-    List<ReflectionEpisode> episodes,
-  ) => [
-    for (final e in episodesForSituation(episodes, code))
-      _RepeatLogItem(
-        date: _dayMonth(e.openedAt ?? e.updatedAt ?? e.closedAt),
-        // Câu người dùng đã kể ở bước "Kể lại khoảnh khắc".
-        text: e.notes[ReflectionPattern.explore.dbValue]?.trim() ?? '',
-      ),
-  ];
-
-  static String _dayMonth(DateTime? d) {
-    if (d == null) return '';
-    final l = d.toLocal();
-    return '${l.day.toString().padLeft(2, '0')}/'
-        '${l.month.toString().padLeft(2, '0')}';
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final episodes =
         ref.watch(wrEpisodeHistoryProvider).valueOrNull ?? const [];
     final situations = ref.watch(wrSituationsProvider).valueOrNull ?? const [];
     final sitMap = {for (final s in situations) s.code: s.text};
+    final sitObjMap = {for (final s in situations) s.code: s};
 
     final repeated = repeatedSituations(
       episodes,
       minCount: kRepeatedSituationsMinCount,
     );
-    // Mẫu số phải cùng phạm vi với số đếm: số đếm lấy trong cửa sổ
-    // `recentSituationIds` (30 lần gần nhất), nên mẫu số cũng là số lần trong
-    // cửa sổ đó. Lấy tổng mọi lần sẽ ra câu sai nghĩa "4 lần trong 50 lần"
-    // trong khi 4 chỉ đếm trên 30 lần (máy thật 13/10). Cùng con số với thẻ
-    // "Quay lại nhiều nhất" của tab Hiểu mình.
-    final total = recentSituationIds(episodes).length;
+    final topPad = MediaQuery.paddingOf(context).top;
 
-    return WrDetailScaffold(
-      art: WrHeroArt.understand,
-      eyebrow: tr('HIỂU MÌNH', 'UNDERSTAND'),
-      title: tr('Những điều đang lặp lại', 'What keeps coming back'),
-      children: [
-        if (repeated.isEmpty)
-          Text(
-            wrKeepCompounds(recentSituationIds(episodes).isEmpty
-                ? tr(
-                    'Sau vài lần nhìn lại có chọn tình huống, những điều lặp lại '
-                        'sẽ hiện ra ở đây.',
-                    'After a few look-backs where you pick a situation, the things '
-                        'that repeat will show up here.',
-                  )
-                : tr(
-                    'Chưa điều nào trở lại đủ $kRepeatedSituationsMinCount lần. '
-                        'Những gì bạn đã ghi vẫn còn nguyên trong Hành trình.',
-                    'Nothing has come back $kRepeatedSituationsMinCount times yet. '
-                        'Everything you recorded is still there in your Journey.',
-                  )),
-            style: const TextStyle(
-              fontSize: 14.5,
-              color: WrColors.muted,
-              height: 1.6,
-            ),
-          )
-        else ...[
-          Text(
-            wrKeepCompounds(tr(
-              'Xếp theo số lần quay lại trong $total lần nhìn lại gần đây. '
-                  'Chạm vào một dòng để xem bạn đã viết gì những lần đó.',
-              'Sorted by recurrences in your last $total look-backs. '
-                  'Tap a row to see what you wrote each time.',
-            )),
-            style: const TextStyle(
-              fontSize: 14,
-              color: WrColors.muted,
-              height: 1.65,
-            ),
-          ),
-          const SizedBox(height: 15),
-          Container(
-            decoration: BoxDecoration(
-              color: WrColors.white,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: WrColors.line),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: Column(
+    return WrAppBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: ListView(
+          padding: const EdgeInsets.only(bottom: 120),
+          children: [
+            Stack(
               children: [
-                for (var idx = 0; idx < repeated.length; idx++) ...[
-                  _RepeatSituationRow(
-                    code: repeated[idx].situationCode,
-                    title: situationLabelFor(sitMap, repeated[idx].situationCode),
-                    count: repeated[idx].count,
-                    isOpen: _expandedCode == repeated[idx].situationCode,
-                    onToggle: () {
-                      setState(() {
-                        _expandedCode =
-                            _expandedCode == repeated[idx].situationCode
-                                ? null
-                                : repeated[idx].situationCode;
-                      });
-                    },
-                    entries: _resolveLogs(
-                      repeated[idx].situationCode,
-                      episodes,
-                    ),
-                  ),
-                  if (idx < repeated.length - 1)
-                    const Divider(height: 1, color: WrColors.lineSoft),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _RepeatSituationRow extends StatelessWidget {
-  const _RepeatSituationRow({
-    required this.code,
-    required this.title,
-    required this.count,
-    required this.isOpen,
-    required this.onToggle,
-    required this.entries,
-  });
-
-  final String code;
-  final String title;
-  final int count;
-  final bool isOpen;
-  final VoidCallback onToggle;
-  final List<_RepeatLogItem> entries;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 13),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          InkWell(
-            key: Key('wr_patterns_row_$code'),
-            onTap: onToggle,
-            borderRadius: BorderRadius.circular(8),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Text(
-                    wrKeepCompounds(title),
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                      color: WrColors.navy,
-                      height: 1.4,
-                    ),
+                WrHeroHeader.compact(
+                  art: WrHeroArt.understand,
+                  title: tr('Điểm lặp lại', 'What keeps coming back'),
+                  subtitle: tr(
+                    'Điều đang quay lại trong $kRecentSituationsWindow ngày qua.',
+                    'What has been returning over the past '
+                        '$kRecentSituationsWindow days.',
                   ),
                 ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2.5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: WrColors.navy.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(100),
-                  ),
-                  child: Text(
-                    wrKeepCompounds(tr('$count lần', '$count times')),
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      color: WrColors.navy,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                AnimatedRotation(
-                  turns: isOpen ? 0.5 : 0.0,
-                  duration: const Duration(milliseconds: 200),
-                  child: const Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    size: 18,
-                    color: WrColors.text3,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (isOpen) ...[
-            Container(
-              key: Key('wr_patterns_row_log_$code'),
-              margin: const EdgeInsets.only(top: 11),
-              padding: const EdgeInsets.only(left: 11),
-              decoration: const BoxDecoration(
-                border: Border(
-                  left: BorderSide(
-                    color: WrColors.lineSoft,
-                    width: 2,
-                  ),
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final l in entries)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            wrKeepCompounds(l.date),
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: WrColors.navy,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          if (l.text.isNotEmpty)
-                            Text(
-                              wrKeepCompounds('“${l.text}”'),
-                              style: const TextStyle(
-                                fontFamily: 'Lora',
-                                fontStyle: FontStyle.italic,
-                                fontSize: 13,
-                                color: WrColors.muted,
-                                height: 1.55,
-                              ),
-                            )
-                          else
-                            Text(
-                              wrKeepCompounds(tr(
-                                'Bạn không viết gì lần này',
-                                'You wrote nothing this time',
-                              )),
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: WrColors.muted.withValues(alpha: 0.55),
-                              ),
-                            ),
-                        ],
+                Positioned(
+                  top: topPad + 8,
+                  left: 20,
+                  right: 20,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Flexible(
+                        child: WrPillBack(
+                          label: tr('Hiểu mình', 'Understand'),
+                          onTap: () {
+                            final router = GoRouter.maybeOf(context);
+                            if (router != null && router.canPop()) {
+                              router.pop();
+                            } else if (router != null) {
+                              router.go('/wr/discover');
+                            } else {
+                              Navigator.of(context).maybePop();
+                            }
+                          },
+                        ),
                       ),
+                      const SizedBox(width: 12),
+                      const WrProfileAvatar(),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: WrHeroHeader.kContentGap),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: repeated.isEmpty
+                  ? WrEmptyCard(
+                      body: recentSituationIds(episodes).isEmpty
+                          ? tr(
+                              'Sau vài lần nhìn lại có chọn tình huống, những '
+                                  'điều lặp lại sẽ hiện ra ở đây.',
+                              'After a few look-backs where you pick a '
+                                  'situation, the things that repeat will show '
+                                  'up here.',
+                            )
+                          : tr(
+                              'Chưa điều nào trở lại đủ '
+                                  '$kRepeatedSituationsMinCount lần. Những gì '
+                                  'bạn đã ghi vẫn còn nguyên trong Hành trình.',
+                              'Nothing has come back '
+                                  '$kRepeatedSituationsMinCount times yet. '
+                                  'Everything you recorded is still there in '
+                                  'your Journey.',
+                            ),
+                    )
+                  : WrCappedList<RepeatedSituation>(
+                      items: repeated,
+                      noun: tr('điểm lặp lại', 'patterns'),
+                      nounEn: 'patterns',
+                      maxVisible: kWrListMax,
+                      gap: 12,
+                      itemBuilder: (context, item, _) {
+                        final sit = sitObjMap[item.situationCode];
+                        final pillarName = sit == null
+                            ? null
+                            : _pillarDisplay(sit);
+                        final sub = tr(
+                          '${item.count} lần trong $kRecentSituationsWindow ngày',
+                          '${item.count} times in $kRecentSituationsWindow days',
+                        );
+                        return WrCard(
+                          key: Key('wr_patterns_row_${item.situationCode}'),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 16,
+                          ),
+                          onTap: () =>
+                              context.push('/wr/pattern/${item.situationCode}'),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      wrKeepCompounds(
+                                        situationLabelFor(
+                                          sitMap,
+                                          item.situationCode,
+                                        ),
+                                      ),
+                                      style: TextStyle(
+                                        fontSize: 15.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: WrTokens.textTitle,
+                                        height: 1.4,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      wrKeepCompounds(
+                                        pillarName == null
+                                            ? sub
+                                            : '$sub · $pillarName',
+                                      ),
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        color: WrTokens.textSecondary,
+                                        height: 1.4,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                size: 20,
+                                color: WrTokens.textMuted,
+                              ),
+                            ],
+                          ),
+                        );
+                      },
                     ),
-                ],
-              ),
             ),
           ],
-        ],
+        ),
       ),
     );
   }
+
+  static String? _pillarDisplay(WrSituation situation) =>
+      pillarOfSituation(situation)?.displayName;
 }

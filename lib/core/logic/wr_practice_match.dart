@@ -54,7 +54,7 @@ List<({ScaDimension dim, String situationCode, int count})> _dimensionRanking(
   List<String> recent,
   List<WrSituation> situations,
 ) {
-  final codeToDim = {for (final s in situations) s.code: s.scaDimension};
+  final codeToDim = {for (final s in situations) s.code: s.needDimension};
   final totals = <ScaDimension, int>{};
   // Tình huống tiêu biểu của mỗi chiều = tình huống lặp nhiều nhất trong chiều.
   final perCode = <String, int>{};

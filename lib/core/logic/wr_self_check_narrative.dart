@@ -1,7 +1,7 @@
 // SCA Self-Check — tầng diễn giải.
 //
 // Spec: Kiến trúc Dữ liệu Hai Lớp v1.2 §II
-//   Free : 15 câu, kết quả tức thời cho từng trụ tại thời điểm trả lời,
+//   Free : bộ khảo sát, kết quả tức thời cho từng trụ tại thời điểm trả lời,
 //          không lưu xu hướng.
 //   Paid : diễn giải sâu theo bộ narrative sẵn có (theo khoảng điểm),
 //          phát hiện mất cân bằng giữa các trụ, theo dõi xu hướng qua nhiều
@@ -481,6 +481,12 @@ SelfCheckTrend? trendFromHistory(List<ScaSelfCheckResponse> history) {
           )
           .toList()
         ..sort((a, b) => b.takenAt.compareTo(a.takenAt));
+  // Không so bộ 20 câu với bộ 15 câu cũ: đổi bộ câu hỏi không phải là đổi
+  // điều kiện làm việc.
+  if (scored.isNotEmpty) {
+    final legacy = isLegacySurvey(scored.first.answers);
+    scored.removeWhere((r) => isLegacySurvey(r.answers) != legacy);
+  }
   if (scored.length < 2) return null;
   return SelfCheckTrend(
     latest: scored[0],
@@ -515,7 +521,7 @@ List<RepeatedSituation> patternsForPillar(
   List<WrSituation> situations, {
   int limit = 3,
 }) {
-  final codeToDim = {for (final s in situations) s.code: s.scaDimension};
+  final codeToDim = {for (final s in situations) s.code: s.needDimension};
   return rankSituations(recent)
       .where((r) {
         final dim = codeToDim[r.situationCode];

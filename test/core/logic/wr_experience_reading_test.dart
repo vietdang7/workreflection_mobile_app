@@ -32,9 +32,9 @@ void main() {
 
     // Tài liệu đặt trần chín chữ mỗi cụm; cụm câu 11 mức giữa của tài liệu
     // dài mười chữ nên đã rút "của" (15/10).
-    test('đủ 45 cụm, mỗi cụm tối đa chín chữ', () {
-      expect(kCondPhrases.keys, _ids);
-      for (final p in kCondPhrases.values) {
+    test('bộ 15 câu cũ đủ 45 cụm, mỗi cụm tối đa chín chữ', () {
+      expect(kCondPhrases.keys.where((k) => k.startsWith('scq-')), _ids);
+      for (final p in _ids.map((id) => kCondPhrases[id]!)) {
         for (final t in [p.up, p.mid, p.down]) {
           expect(t.split(' ').length, lessThanOrEqualTo(9), reason: t);
         }
@@ -63,11 +63,16 @@ void main() {
       expect(l.blocked, isTrue);
     });
 
-    test('ngưỡng 3,8 / 2,6 trên thang 1–5', () {
-      // 4,4,4,3,4 → 3,8.
+    test('ngưỡng 4,2 / 2,6 trên thang 1–5 (condition_bands)', () {
+      // 4,4,4,5,4 → 4,2.
+      expect(
+        pillarCondLabel(_answers({4: 5}), SelfCheckPillar.s).text,
+        'Đang nâng đỡ bạn',
+      );
+      // 4,4,4,3,4 → 3,8: chưa tới 4,2.
       expect(
         pillarCondLabel(_answers({4: 3}), SelfCheckPillar.s).text,
-        'Đang nâng đỡ bạn',
+        'Nâng đỡ nhưng chưa đều',
       );
       // 4,3,3,3,4 → 3,4.
       expect(
@@ -156,94 +161,6 @@ void main() {
     });
   });
 
-  group('Tổng quan', () {
-    OverviewInputs inputs(Map<String, dynamic> answers, {int dom = 9}) =>
-        OverviewInputs(
-          dom: SelfCheckPillar.c,
-          domCount: dom,
-          total: 16,
-          answers: answers,
-        );
-
-    test('không cản trở: bắt đầu từ nhóm dom', () {
-      final o = buildOverview(inputs(_answers({})));
-      expect(o.kind, OverviewCase.noBlock);
-      expect(o.startPillar, SelfCheckPillar.c);
-      expect(o.link, isNull);
-    });
-
-    test('hoà số điều cản trở mà dom nằm trong đó: trùng nhau', () {
-      final o = buildOverview(inputs(_answers({1: 2, 8: 2})));
-      expect(o.kind, OverviewCase.aligned);
-      expect(o.key, 'aligned:c:c');
-    });
-
-    test('lệch nhau: bắt đầu từ nhóm blocked, câu nối ghép từ dữ liệu', () {
-      final o = buildOverview(inputs(_answers({4: 1, 5: 2})));
-      expect(o.kind, OverviewCase.diverged);
-      expect(o.startPillar, SelfCheckPillar.s);
-      expect(
-        o.link,
-        startsWith(
-          'Hai chuyện này thường có liên hệ. Khi thông tin nằm rải '
-          'nhiều nơi và thay đổi thường đến bất ngờ, những chuyện bạn ghi lại '
-          'ở Mối quan hệ cũng khó tự nhẹ đi.',
-        ),
-      );
-    });
-
-    test('chưa quá nửa thì không nói "phần lớn"', () {
-      final o = buildOverview(inputs(_answers({4: 1}), dom: 6));
-      expect(o.body, startsWith('Những gì bạn ghi lại nằm nhiều nhất ở'));
-    });
-
-    test('lệch nhau: có mảnh AI thì câu nối dùng mảnh đó', () {
-      final i = OverviewInputs(
-        dom: SelfCheckPillar.c,
-        domCount: 9,
-        total: 16,
-        answers: _answers({4: 1, 5: 2}),
-        hardPart: 'việc nói ra mà không đến nơi',
-        hardPartLocale: 'vi',
-      );
-      expect(
-        buildOverview(i).link,
-        contains(', việc nói ra mà không đến nơi cũng khó tự nhẹ đi.'),
-      );
-      // Mảnh viết bằng tiếng Anh thì không ghép vào câu tiếng Việt.
-      final en = OverviewInputs.fromJson({
-        ...i.toJson(),
-        'hard_part_locale': 'en',
-      })!;
-      expect(
-        buildOverview(en).link,
-        contains('những chuyện bạn ghi lại ở Mối quan hệ cũng khó tự nhẹ đi'),
-      );
-    });
-
-    test('mảnh AI được lưu cùng bản đọc', () {
-      final i = OverviewInputs(
-        dom: SelfCheckPillar.c,
-        domCount: 9,
-        total: 16,
-        answers: _answers({4: 1}),
-        hardPart: 'việc nói ra mà không đến nơi',
-        hardPartLocale: 'vi',
-      );
-      final back = OverviewInputs.fromJson(i.toJson())!;
-      expect(back.hardPart, i.hardPart);
-      expect(buildOverview(back).link, buildOverview(i).link);
-    });
-
-    test('đầu vào lưu được rồi dựng lại đúng bản cũ', () {
-      final i = inputs(_answers({11: 2, 12: 2, 14: 2}));
-      final back = OverviewInputs.fromJson(i.toJson())!;
-      expect(buildOverview(back).key, buildOverview(i).key);
-      expect(buildOverview(back).link, buildOverview(i).link);
-      expect(OverviewInputs.fromJson(const {}), isNull);
-    });
-  });
-
   test('khảo sát quá ba tháng thì cũ', () {
     final t = DateTime(2026, 7, 10);
     expect(surveyIsStale(t, DateTime(2026, 10, 9)), isFalse);
@@ -259,7 +176,7 @@ void main() {
       'and adjustments get talked about, then dropped.',
     );
     expect(
-      pillarCondLabel(_answers({}), SelfCheckPillar.a).text,
+      pillarCondLabel(_answers({}, base: 5), SelfCheckPillar.a).text,
       'Supporting you',
     );
   });
@@ -270,6 +187,7 @@ void main() {
         code: 'C2-01',
         text: 'Không dám nói',
         scaDimension: ScaDimension.c2,
+        groupCode: 'C2',
         wave: 1,
         pillarCode: 'C',
         subgroup: 'C2',
@@ -280,6 +198,7 @@ void main() {
         code: 'C2-02',
         text: 'Ý kiến bị bỏ qua',
         scaDimension: ScaDimension.c2,
+        groupCode: 'C2',
         wave: 1,
         pillarCode: 'C',
         subgroup: 'C2',
@@ -290,6 +209,7 @@ void main() {
         code: 'C3-P',
         text: 'Đồng nghiệp hỗ trợ',
         scaDimension: ScaDimension.c3,
+        groupCode: 'C3',
         wave: 1,
         pillarCode: 'C',
         subgroup: 'C3',

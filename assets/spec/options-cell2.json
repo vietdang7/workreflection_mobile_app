@@ -1,0 +1,172 @@
+{
+  "_doc": "Lua chon phep thu cho O 2 (nhu cau cao, dieu kien tot). Khoa theo cap tieu cau phan va nhanh. Chi 7 tieu cau phan thuoc Cau truc va Hoat dong, vi Van hoa khong co hien vat co the ton tai ma khong duoc dung. Ba tieu cau phan Van hoa o O 2 quay ve dung bo O 1.",
+  "_branches": [
+    {
+      "k": "availability",
+      "t": "Tôi chưa biết là có"
+    },
+    {
+      "k": "accessibility",
+      "t": "Biết là có nhưng chưa tiếp cận được"
+    },
+    {
+      "k": "usability",
+      "t": "Đã dùng nhưng chưa phù hợp với việc của tôi"
+    }
+  ],
+  "_fields": {
+    "t": "tieu de",
+    "f": "cau dan",
+    "x": "danh doi",
+    "p": "noi dung thuc hanh"
+  },
+  "_voice": {
+    "t": "system",
+    "f": "system",
+    "x": "system",
+    "p": "user"
+  },
+  "count": 21,
+  "sets": {
+    "S1": {
+      "availability": {
+        "t": "Tìm nơi làm rõ vai trò",
+        "f": "Bạn chưa biết công ty có tài liệu nào nói về vai trò.",
+        "x": "Tài liệu tìm được có thể đã cũ.",
+        "p": "Trước một đầu việc mới, tôi sẽ tìm trong tài liệu giao việc hoặc nơi lưu trữ nội bộ xem có phần quy định người chịu trách nhiệm và kết quả mong đợi không; nếu chưa thấy, tôi sẽ hỏi người giao việc hướng dẫn đó nằm ở đâu."
+      },
+      "accessibility": {
+        "t": "Xin quyền xem phân công",
+        "f": "Bạn biết có bảng phân công nhưng chưa xem được.",
+        "x": "Việc cấp quyền có thể phải chờ phê duyệt.",
+        "p": "Lần tới khi nhận một đầu việc, tôi sẽ xác định đúng tài liệu mình cần xem, rồi gửi người quản lý tài liệu một yêu cầu nêu rõ phần việc đang phụ trách; nếu chưa cấp quyền được, tôi sẽ hỏi ai xác nhận trực tiếp được phần trách nhiệm đó."
+      },
+      "usability": {
+        "t": "Đề nghị làm rõ phần việc",
+        "f": "Bảng phân công có nhưng chưa khớp việc thật của bạn.",
+        "x": "Phải mở thêm một cuộc trao đổi với người giao việc.",
+        "p": "Trong lần trao đổi tiếp theo, tôi sẽ chọn một điểm chưa khớp cụ thể, đối chiếu với phần việc mình đang làm, rồi hỏi người giao việc tôi nên chịu trách nhiệm đến đâu và cần bàn giao cho ai."
+      }
+    },
+    "S2": {
+      "availability": {
+        "t": "Tìm quy ước phối hợp",
+        "f": "Bạn chưa biết nhóm đang theo quy ước phối hợp nào.",
+        "x": "Có thể gặp nhiều bản khác nhau giữa các nhóm.",
+        "p": "Trước lần phối hợp tiếp theo, tôi sẽ tìm trong kênh chung hoặc thư mục nội bộ xem nhóm có quy ước về cách nhận việc và bàn giao không; nếu chưa thấy, tôi sẽ hỏi người phụ trách nhóm đang tham chiếu quy ước ở đâu."
+      },
+      "accessibility": {
+        "t": "Xin tham gia kênh phối hợp",
+        "f": "Nhóm có kênh phối hợp mà bạn chưa được thêm vào.",
+        "x": "Việc được thêm vào phụ thuộc vai trò của bạn.",
+        "p": "Khi nhận một việc cần phối hợp, tôi sẽ xác định kênh hoặc tài liệu nhóm đang dùng mà mình chưa vào được, rồi đề nghị người phụ trách thêm mình vào; nếu không được, tôi sẽ hỏi cách nhận cập nhật qua một đầu mối."
+      },
+      "usability": {
+        "t": "Đề nghị thống nhất cách phối hợp",
+        "f": "Quy ước có nhưng chưa vừa với đầu việc của bạn.",
+        "x": "Cách hợp với bạn có thể không hợp với người khác.",
+        "p": "Trong lần phối hợp tiếp theo khi điểm vướng xuất hiện, tôi sẽ mô tả ngắn quy ước hiện tại và tình huống khiến mình khó làm theo, rồi hỏi người phụ trách có thể thống nhất một cách làm rõ hơn cho đầu việc này không."
+      }
+    },
+    "S3": {
+      "availability": {
+        "t": "Tìm nguồn cập nhật chính",
+        "f": "Bạn chưa biết thay đổi được báo qua kênh nào.",
+        "x": "Phải lọc giữa nhiều kênh đang cùng chạy.",
+        "p": "Khi chuẩn bị một việc có liên quan đến thay đổi, tôi sẽ kiểm tra các kênh nội bộ đang dùng; nếu chưa xác định được nguồn chính, tôi sẽ hỏi người phụ trách nên theo dõi kênh nào và tra cứu lại ở đâu."
+      },
+      "accessibility": {
+        "t": "Xin quyền nhận thông tin",
+        "f": "Có kênh thông báo mà bạn chưa nhận được tin.",
+        "x": "Không phải thông báo nào cũng mở cho mọi vai trò.",
+        "p": "Khi thiếu một thông tin cần để xử lý việc, tôi sẽ xác định thông tin đó thường phát qua kênh nào, rồi đề nghị người phụ trách cho vào danh sách nhận tin hoặc chỉ cho một cách tra cứu phù hợp."
+      },
+      "usability": {
+        "t": "Đề nghị cách cập nhật phù hợp",
+        "f": "Tin vẫn tới nhưng bạn khó nhận ra điều quan trọng.",
+        "x": "Phải thống nhất với người phụ trách kênh.",
+        "p": "Lần tới khi một thay đổi ảnh hưởng tới phần việc của mình, tôi sẽ xác định điều gì khiến mình khó nhận biết, chẳng hạn thông báo thiếu ngày hiệu lực, rồi gửi người phụ trách một đề nghị cụ thể."
+      }
+    },
+    "A1": {
+      "availability": {
+        "t": "Tìm cách nối việc với mục tiêu",
+        "f": "Bạn chưa biết tìm mục tiêu chung ở đâu.",
+        "x": "Mục tiêu có thể viết ở mức khó áp vào việc cụ thể.",
+        "p": "Trước một nhiệm vụ quan trọng, tôi sẽ tìm tài liệu mục tiêu hoặc kế hoạch nhóm gần nhất và thử đối chiếu việc của mình với một mục tiêu; nếu chưa rõ, tôi sẽ hỏi người giao việc đầu việc này đóng góp vào ưu tiên nào."
+      },
+      "accessibility": {
+        "t": "Xin tham gia buổi định hướng",
+        "f": "Có buổi bàn mục tiêu mà bạn chưa được mời.",
+        "x": "Thêm một buổi họp vào lịch của bạn.",
+        "p": "Khi nhận một nhiệm vụ mà thứ tự ưu tiên chưa rõ, tôi sẽ xác định buổi định hướng nhóm đang dùng, rồi hỏi quản lý xem mình tham gia phần liên quan hoặc nhận bản tóm tắt mục tiêu được không."
+      },
+      "usability": {
+        "t": "Đề nghị làm rõ ưu tiên",
+        "f": "Bạn biết mục tiêu nhưng vẫn không rõ làm việc nào trước.",
+        "x": "Có thể phải lùi một việc bạn đang muốn làm.",
+        "p": "Khi có từ hai đầu việc cùng cần xử lý, tôi sẽ liệt kê ngắn yêu cầu, thời hạn và mục tiêu mỗi việc đang phục vụ, rồi hỏi quản lý việc nào cần ưu tiên trước và căn cứ là gì."
+      }
+    },
+    "A2": {
+      "availability": {
+        "t": "Tìm nhịp phối hợp hiện có",
+        "f": "Bạn chưa biết nhóm cập nhật tiến độ theo lịch nào.",
+        "x": "Lịch có thể đổi theo từng giai đoạn.",
+        "p": "Trong tuần tới, tôi sẽ kiểm tra lịch nhóm hoặc công cụ quản lý công việc để tìm nhịp cập nhật đang được duy trì; nếu chưa rõ, tôi sẽ hỏi người phụ trách nhóm nhận phân công theo lịch nào."
+      },
+      "accessibility": {
+        "t": "Xin tham gia nhịp cập nhật",
+        "f": "Nhóm có buổi cập nhật định kỳ mà bạn chưa dự.",
+        "x": "Mất thêm một khoảng thời gian mỗi kỳ.",
+        "p": "Khi cần thông tin tiến độ để làm tiếp phần của mình, tôi sẽ xác định buổi cập nhật nhóm đang dùng, rồi đề nghị người tổ chức thêm mình vào; nếu không cần dự, tôi sẽ hỏi cách nhận nội dung sau buổi."
+      },
+      "usability": {
+        "t": "Đề nghị điều chỉnh nhịp cập nhật",
+        "f": "Bạn có dự nhưng tin đến muộn hơn lúc cần.",
+        "x": "Đổi nhịp chung phải cân lịch của nhiều bên.",
+        "p": "Lần tới khi nhận cập nhật muộn hơn mốc xử lý, tôi sẽ ghi lại lúc mình cần tin và lúc thực sự nhận được, rồi trao đổi với người phụ trách một điều chỉnh nhỏ cho đầu việc đó."
+      }
+    },
+    "A3": {
+      "availability": {
+        "t": "Tìm nơi lưu kết quả nhìn lại",
+        "f": "Bạn chưa biết nhóm lưu bài học sau dự án ở đâu.",
+        "x": "Bản tổng kết cũ có thể không còn hợp hoàn cảnh nay.",
+        "p": "Sau một giai đoạn công việc, tôi sẽ tìm trong thư mục dự án hoặc lịch hoạt động xem có buổi nhìn lại và bản tổng kết nào được lưu; nếu chưa thấy, tôi sẽ hỏi người phụ trách dự án nhóm lưu ở đâu."
+      },
+      "accessibility": {
+        "t": "Xin tiếp cận buổi nhìn lại",
+        "f": "Có buổi nhìn lại mà bạn không được mời.",
+        "x": "Một phần nội dung có thể giới hạn theo vai trò.",
+        "p": "Khi việc của mình liên quan tới một dự án vừa xong, tôi sẽ hỏi người phụ trách xem có thể dự phần nhìn lại phù hợp hoặc nhận bản tổng kết được phép chia sẻ không, nêu rõ phần việc mình đã tham gia."
+      },
+      "usability": {
+        "t": "Đề nghị nhìn lại điểm gốc",
+        "f": "Buổi nhìn lại có nhưng mới dừng ở mô tả sự việc.",
+        "x": "Đi tới gốc có thể chạm vào chuyện nhạy cảm.",
+        "p": "Sau một sự việc lặp lại, tôi sẽ chọn một ví dụ cụ thể, tách điều quan sát được khỏi suy đoán, rồi trong buổi nhìn lại hỏi về các bước trong công việc có thể đã góp phần tạo ra nó; nếu chưa có chỗ phù hợp, tôi sẽ ghi lại câu hỏi và tìm một đầu mối an toàn."
+      }
+    },
+    "A4": {
+      "availability": {
+        "t": "Tìm đầu mối theo dõi cải tiến",
+        "f": "Bạn chưa biết ai theo dõi các điều chỉnh sau nhìn lại.",
+        "x": "Không phải đề xuất nào cũng được triển khai.",
+        "p": "Sau khi thấy một việc cần cải thiện, tôi sẽ tìm trong công cụ quản lý công việc hoặc biên bản họp xem đề xuất được ghi nhận ở đâu; nếu chưa rõ, tôi sẽ hỏi người phụ trách ai là đầu mối cập nhật."
+      },
+      "accessibility": {
+        "t": "Xin quyền theo dõi cải tiến",
+        "f": "Có bảng theo dõi cải tiến mà bạn chưa xem được.",
+        "x": "Chỉ xin được phần liên quan tới việc của bạn.",
+        "p": "Khi cần biết một đề xuất ảnh hưởng tới phần việc của mình đang ở đâu, tôi sẽ xác định mục cần tra cứu, rồi xin người phụ trách theo dõi cho xem phần thông tin đó hoặc chỉ cách nhận cập nhật."
+      },
+      "usability": {
+        "t": "Đề nghị tiêu chí theo dõi rõ",
+        "f": "Bảng theo dõi có nhưng không cho biết bước tiếp theo.",
+        "x": "Thêm tiêu chí là thêm việc cập nhật cho người khác.",
+        "p": "Khi theo dõi một đề xuất liên quan tới việc của mình, tôi sẽ kiểm xem đã có người phụ trách, bước tiếp theo và mốc cập nhật chưa, rồi gửi người phụ trách một đề nghị bổ sung đúng phần còn thiếu."
+      }
+    }
+  }
+}

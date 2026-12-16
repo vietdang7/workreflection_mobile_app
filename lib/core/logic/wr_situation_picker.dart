@@ -1,7 +1,8 @@
-// Lọc tình huống theo cảm xúc + xoay vòng chống lặp lại.
+// Chọn tình huống để gợi ý + xoay vòng chống lặp lại.
 //
-// Kiến trúc Dữ liệu Hai Lớp v1.6 §III (lọc theo cảm xúc), §IV (xoay vòng),
-// §VI (bể Lựa chọn).
+// Kiến trúc Dữ liệu Hai Lớp v1.6 §IV (xoay vòng), §VI (bể Lựa chọn). Bước chọn
+// tình huống không còn lọc theo cảm xúc (bộ tình huống 13/12/2026).
+// Thẻ "Ghi nhận từ hệ thống" ở Hôm nay cũng không lọc theo cảm xúc (16/12/2026).
 //
 // Pure Dart, không phụ thuộc Flutter → test được trực tiếp.
 //
@@ -11,52 +12,7 @@
 
 import 'dart:math';
 
-import '../models/checkin.dart';
 import '../models/wr_content.dart';
-
-// ---------------------------------------------------------------------------
-// §III — Ánh xạ cảm xúc check-in sang cụm chiều liên quan
-// ---------------------------------------------------------------------------
-
-/// Cụm chiều (dims) tương ứng với từng cảm xúc check-in, theo bảng §III.
-///
-/// Lý do từng cặp, giữ nguyên theo tài liệu:
-///   stressed  → A3 (phản ứng cảm xúc, mất cân bằng) + C2 (né tránh lên tiếng,
-///               thường đi kèm căng thẳng giao tiếp)
-///   tired     → A3 (kiệt sức, mắc kẹt) + A1 (mất phương hướng, thường xuất
-///               hiện cùng mệt mỏi kéo dài)
-///   foggy     → S1 (rõ ràng vai trò & trách nhiệm)
-///   outofsync → S2 (luồng thông tin & phối hợp)
-///   okay      → P-STEADY (tình huống ổn định tự soạn, không dùng chiều vấn đề)
-///   happy     → P-ACHIEVE (tình huống thành tựu tự soạn)
-///
-/// Hai cảm xúc tích cực cố tình KHÔNG trỏ vào chiều S/C/A nào: thư viện gốc chỉ
-/// có tình huống dạng vấn đề, nên lọc vào đó sẽ ra gợi ý gượng ép (§2.3).
-///
-/// Hai dòng `foggy`/`outofsync` thêm 24/08/2026 (changelog mockup §2 và §3).
-/// Chúng chỉ có MỘT chiều mỗi cảm xúc, khác hai dòng đầu — cố ý: nhóm Structure
-/// đủ 6 tình huống mỗi chiều trong thư viện, thừa cho 5 chip của bước Notice,
-/// nên không cần ghép thêm chiều thứ hai để lấp chỗ. Ghép thêm chỉ làm loãng
-/// đúng cái mà người dùng vừa nói ra.
-const Map<Mood, List<ScaDimension>> kMoodDimensions = {
-  Mood.stressed: [ScaDimension.a3, ScaDimension.c2],
-  Mood.tired: [ScaDimension.a3, ScaDimension.a1],
-  Mood.foggy: [ScaDimension.s1],
-  Mood.outofsync: [ScaDimension.s2],
-  Mood.okay: [ScaDimension.pSteady],
-  Mood.happy: [ScaDimension.pAchieve],
-};
-
-/// The v2 mood codes used by the editorial catalog. Keep this mapping next to
-/// the picker so enum values never get compared with raw strings ad hoc.
-const Map<Mood, String> kMoodCodes = {
-  Mood.stressed: 'stress',
-  Mood.tired: 'tired',
-  Mood.foggy: 'foggy',
-  Mood.outofsync: 'outofsync',
-  Mood.okay: 'ok',
-  Mood.happy: 'happy',
-};
 
 /// Số tình huống hiện mỗi lần ở bước 1 (script Sprint 2: `slice(0,5)`).
 const int kSituationChoiceCount = 5;
@@ -74,41 +30,21 @@ const int kChoicePoolSampleWithoutPractice = 4;
 // §IV.1 — Chọn tình huống
 // ---------------------------------------------------------------------------
 
-/// Mã tình huống "hoàn thành một khoá học / buổi đào tạo" mà script Sprint 2
-/// (`getSituationChoices`) thỉnh thoảng chèn vào danh sách.
-const String kCompletionSituationCode = 'P-11';
-
-/// Xác suất chèn [kCompletionSituationCode] vào ô cuối khi nó chưa có mặt
-/// (script Sprint 2: `Math.random() < 0.45`).
-const double kCompletionSituationOdds = 0.45;
-
-final RegExp _scaCodePrefix = RegExp(r'^(S1|S2|C1|C2|A1|A3)-');
-
-/// Chiều (`dim` của script) dùng để lọc theo cảm xúc.
+/// Năm tình huống cho bước Chiêm nghiệm sâu.
 ///
-/// Script gán `dim` theo đúng tiền tố mã cho sáu nhóm vấn đề (S1-01 → S1), kể
-/// cả C1-10 mà catalog v2 xếp vào P-STEADY. Nhóm P-xx không có tiền tố chiều,
-/// nên đọc `sca_dimension` (P-STEADY / P-ACHIEVE), khớp cột `dim` của script.
-ScaDimension situationDim(WrSituation situation) {
-  final m = _scaCodePrefix.firstMatch(situation.code);
-  if (m != null) return ScaDimension.fromDb(m.group(1)!);
-  return situation.scaDimension;
-}
-
-/// Năm tình huống cho bước 1, theo `getSituationChoices` của script Sprint 2:
+/// Theo sơ đồ logic của khách (16/12/2026) và bản mẫu v568: người dùng tự chọn
+/// trong cả bộ 81 tình huống, KHÔNG lọc theo cảm xúc check-in. Bộ tình huống
+/// 13/12 không còn gắn tình huống với cảm xúc.
 ///
-///   1. Lọc theo chiều của cảm xúc ([kMoodDimensions]); có từ 5 mục liên quan
-///      trở lên thì lấy từ đó, không thì dùng toàn bộ thư viện.
-///   2. Bỏ các mục đã gặp (cả lịch sử [recentIds], tối đa 30 mã); còn ít hơn 5
-///      mục chưa gặp thì cho lặp lại.
-///   3. Xáo, lấy 5.
-///   4. Với xác suất [kCompletionSituationOdds], đặt [kCompletionSituationCode]
-///      vào ô cuối nếu nó chưa có mặt.
+///   1. Chỉ lấy tình huống của bộ hiện hành ([WrSituation.hasV2Classification]),
+///      bỏ mục đã nghỉ và ô "Điều khác".
+///   2. Bỏ các mục đã gặp gần đây ([recentIds], tối đa 30 mã); còn ít hơn
+///      [count] mục chưa gặp thì cho lặp lại.
+///   3. Xáo, lấy [count].
 ///
 /// Mục "Điều khác, để tôi tự mô tả" do tầng UI tự thêm vào cuối.
 List<WrSituation> pickSituationChoices({
   required List<WrSituation> all,
-  Mood? mood,
   List<String> recentIds = const [],
   int count = kSituationChoiceCount,
   Random? random,
@@ -119,34 +55,13 @@ List<WrSituation> pickSituationChoices({
     // Bỏ trùng mã phòng khi người gọi truyền hàng lặp.
     if (_isPickerEligible(s) && codes.add(s.code)) real.add(s);
   }
-  if (real.isEmpty) return const [];
-
   final wanted = count < 0 ? 0 : count;
-  if (wanted == 0) return const [];
+  if (real.isEmpty || wanted == 0) return const [];
 
-  final rng = random ?? Random();
-  final dims = mood == null ? null : kMoodDimensions[mood];
-  final relevant = dims == null
-      ? real
-      : real.where((s) => dims.contains(situationDim(s))).toList();
-  final basePool = relevant.length >= wanted ? relevant : real;
   final seen = recentIds.toSet();
-  final unseen = basePool.where((s) => !seen.contains(s.code)).toList();
-  final pool = unseen.length >= wanted ? unseen : basePool;
-
-  final picked = _shuffle(pool, rng).take(wanted).toList();
-
-  WrSituation? completion;
-  for (final s in real) {
-    if (s.code == kCompletionSituationCode) completion = s;
-  }
-  if (completion != null &&
-      picked.isNotEmpty &&
-      !picked.any((s) => s.code == kCompletionSituationCode) &&
-      rng.nextDouble() < kCompletionSituationOdds) {
-    picked[picked.length - 1] = completion;
-  }
-  return picked;
+  final unseen = real.where((s) => !seen.contains(s.code)).toList();
+  final pool = unseen.length >= wanted ? unseen : real;
+  return _shuffle(pool, random).take(wanted).toList();
 }
 
 bool _isPickerEligible(WrSituation situation) {
@@ -159,7 +74,7 @@ bool _isPickerEligible(WrSituation situation) {
 ///
 /// [recentIds] có mới nhất đứng đầu (§4.1), nên duyệt xuôi là ra ngay cái gần
 /// nhất. Trả về null khi chưa chọn lần nào, hoặc khi mọi mã đã chọn đều nằm
-/// ngoài bể hiện tại — ví dụ đổi cảm xúc check-in sang một cụm chiều khác hẳn.
+/// ngoài bể hiện tại.
 ///
 /// Tầng UI gọi lại hàm này trên chính danh sách đang hiện để biết chip nào là ô
 /// neo mà gắn nhãn "Lần trước". An toàn: mọi mã khác trong danh sách nếu có mặt

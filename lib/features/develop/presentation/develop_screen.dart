@@ -5,8 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/models/development_theme.dart';
 import '../../../core/models/practice.dart';
 import '../../../core/models/workshop.dart';
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_theme.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/action_link.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/progress_track.dart';
@@ -86,14 +86,9 @@ class _ThemeFocusSection extends ConsumerWidget {
       data: (theme) {
         if (theme == null) {
           final l10n = AppLocalizations.of(context)!;
-          return Container(
+          return WrCard(
             key: const Key('develop_no_theme'),
             padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: WrColors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: WrColors.line),
-            ),
             child: Text(wrKeepCompounds(l10n.developNoTheme), style: WrTextStyles.body),
           );
         }
@@ -114,36 +109,39 @@ class _ThemeCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          WrEyebrow(l10n.developEyebrowFocus),
+          WrEyebrow(
+            l10n.developEyebrowFocus,
+            color: WrTokens.onDark.withValues(alpha: 0.72),
+          ),
           const SizedBox(height: 8),
           Text(
             wrKeepCompounds(theme.code),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 40,
               fontWeight: FontWeight.w800,
-              color: WrColors.white,
+              color: WrTokens.onDark,
               letterSpacing: -0.03 * 40,
             ),
           ),
           Text(
             wrKeepCompounds(theme.title),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15.5,
-              color: Color(0xB3FFFFFF), // white 70%
+              color: WrTokens.onDark.withValues(alpha: 0.75),
             ),
           ),
           const SizedBox(height: 16),
           WrProgressTrack(
             value: theme.progress,
-            color: WrColors.white,
-            trackColor: WrColors.white.withValues(alpha: 0.2),
+            color: WrTokens.onDark,
+            trackColor: WrTokens.onDark.withValues(alpha: 0.2),
           ),
           const SizedBox(height: 8),
           Text(
             wrKeepCompounds(l10n.developStage(theme.stage, theme.totalStages)),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13.5,
-              color: Color(0x80FFFFFF), // white 50%
+              color: WrTokens.onDark.withValues(alpha: 0.65),
             ),
           ),
         ],
@@ -203,20 +201,20 @@ class _PracticeRow extends ConsumerWidget {
 
     switch (practice.status) {
       case PracticeStatus.done:
-        iconColor = WrColors.teal;
+        iconColor = WrTokens.accentAqua;
         iconData = Icons.check_circle_outlined;
         statusLabel = l10n.developStatusDone;
-        statusColor = WrColors.teal;
+        statusColor = WrTokens.accentAquaText;
       case PracticeStatus.doing:
-        iconColor = WrColors.coral;
+        iconColor = WrTokens.accentCoral;
         iconData = Icons.play_circle_outlined;
         statusLabel = l10n.developStatusDoing;
-        statusColor = WrColors.coral;
+        statusColor = WrTokens.accentCoral;
       case PracticeStatus.todo:
-        iconColor = WrColors.muted;
+        iconColor = WrTokens.textMuted;
         iconData = Icons.radio_button_unchecked;
         statusLabel = l10n.developStatusTodo;
-        statusColor = WrColors.muted;
+        statusColor = WrTokens.textMuted;
     }
 
     return GestureDetector(
@@ -293,26 +291,20 @@ class _OpportunityCard extends StatelessWidget {
       children: [
         WrEyebrow(l10n.developEyebrowOpportunity),
         const SizedBox(height: 12),
-        // Opportunity card uses r16 per HTML .opp-card spec (not the standard r20 card)
-        Container(
+        WrCard(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: WrColors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: WrColors.line),
-          ),
           child: Row(
             children: [
               Container(
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: WrColors.white,
+                  color: WrTokens.bgSubtle,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.mic_none_outlined,
-                  color: WrColors.navy,
+                  color: WrTokens.accentNavy,
                   size: 22,
                 ),
               ),
@@ -323,10 +315,10 @@ class _OpportunityCard extends StatelessWidget {
                   children: [
                     Text(
                       wrKeepCompounds(l10n.developWorkshopTag.toUpperCase()),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
-                        color: WrColors.navy,
+                        color: WrTokens.accentNavy,
                         letterSpacing: 0.04 * 11,
                       ),
                     ),

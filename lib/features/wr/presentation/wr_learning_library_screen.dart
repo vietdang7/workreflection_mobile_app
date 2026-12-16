@@ -15,12 +15,15 @@ import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 import '../../../core/data/wr_learning_repository.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/models/wr_learning_resource.dart';
-import '../../../core/theme/wr_colors.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/wr_card.dart';
 import '../../../core/widgets/wr_detail_scaffold.dart';
 import '../../../core/widgets/wr_hero_header.dart';
 import '../../../core/widgets/wr_link_row.dart';
-import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
+import '../../../core/widgets/wr_motif.dart';
+import '../../../core/widgets/wr_paragraph.dart';
+import '../../workshops/workshops_providers.dart' show activeWorkshopsProvider;
+import '../../../core/logic/wr_tra_chieu.dart' show upcomingTraChieu;
 
 /// Nhãn chương trình — dùng chung cho thẻ ở tab Phát triển và màn danh sách.
 String get kLearningLibraryLabel => tr(
@@ -60,6 +63,197 @@ void openLearningResource(BuildContext context, LearningResource resource) {
 
 // ---------------------------------------------------------------------------
 
+/// Màn Mở rộng (ảnh 23): hai lối đi — Khoá học (`/wr/learning-library`) và
+/// Workshop (`/wr/tra-chieu`).
+class WrExpandScreen extends ConsumerWidget {
+  const WrExpandScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final resources = ref.watch(wrLearningResourcesProvider).valueOrNull ?? const [];
+    final workshops = ref.watch(activeWorkshopsProvider).valueOrNull ?? const [];
+    final teaCount = upcomingTraChieu(workshops, now: DateTime.now()).length;
+    final epCount = resources.isNotEmpty ? resources.length : 4;
+    final sessionCount = teaCount > 0 ? teaCount : 7;
+
+    return WrDetailScaffold(
+      art: WrHeroArt.act,
+      backLabel: tr('Phát triển', 'Develop'),
+      eyebrow: tr('Mở rộng', 'Expand'),
+      title: tr('Mở rộng', 'Expand'),
+      children: [
+        Text(
+          wrKeepWords(
+            tr(
+              'Chương trình Đào tạo & Workshop thực chiến để giúp bạn phát triển bền vững.',
+              'Practical training & workshop programmes to help you grow sustainably.',
+            ),
+          ),
+          style: TextStyle(
+            fontSize: 15,
+            color: WrTokens.textSecondary,
+            height: 1.55,
+          ),
+        ),
+        const SizedBox(height: 16),
+        _ExpandMenuCard(
+          key: const Key('wr_expand_course_card'),
+          isVideo: true,
+          tag: tr('Khoá học', 'Course'),
+          eyebrow: tr('Khoá học', 'Course'),
+          title: tr('Đi làm, mình có lựa chọn', 'At work, we have choices'),
+          meta: tr(
+            '$epCount tập · khoảng 9 phút mỗi tập',
+            '$epCount episodes · about 9 min each',
+          ),
+          onTap: () => context.push('/wr/learning-library'),
+        ),
+        const SizedBox(height: 12),
+        _ExpandMenuCard(
+          key: const Key('wr_expand_workshop_card'),
+          isVideo: false,
+          tag: tr('Workshop', 'Workshop'),
+          eyebrow: tr('Workshop', 'Workshop'),
+          title: tr('Trà chiều nghề nghiệp', 'Career Tea Time'),
+          meta: tr(
+            'Nơi gặp gỡ và trò chuyện về nghề nghiệp · $sessionCount buổi',
+            'A place to meet and talk about career · $sessionCount sessions',
+          ),
+          onTap: () => context.push('/wr/tra-chieu'),
+        ),
+      ],
+    );
+  }
+}
+
+class _ExpandMenuCard extends StatelessWidget {
+  const _ExpandMenuCard({
+    super.key,
+    required this.isVideo,
+    required this.tag,
+    required this.eyebrow,
+    required this.title,
+    required this.meta,
+    required this.onTap,
+  });
+
+  final bool isVideo;
+  final String tag;
+  final String eyebrow;
+  final String title;
+  final String meta;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final thumbBg = isVideo
+        ? (WrTokens.isDark ? WrTokens.bgSubtle : WrTokens.textTitle)
+        : WrTokens.bgSubtle;
+    return WrCard(
+      padding: const EdgeInsets.all(14),
+      onTap: onTap,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              width: 104,
+              height: 78,
+              color: thumbBg,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  WrMotif(
+                    kind: isVideo ? WrMotifKind.arcs : WrMotifKind.halfs,
+                    small: true,
+                  ),
+                  Positioned(
+                    left: 8,
+                    top: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: WrTokens.bgCard.withValues(alpha: 0.92),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        wrKeepCompounds(tag),
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: WrTokens.textTitle,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (isVideo)
+                    Positioned(
+                      right: 8,
+                      bottom: 8,
+                      child: Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: WrTokens.ctaBg,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.play_arrow_rounded,
+                          color: WrTokens.ctaFg,
+                          size: 18,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  wrKeepCompounds(eyebrow),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: WrTokens.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  wrKeepCompounds(title),
+                  style: TextStyle(
+                    fontFamily: 'Lora',
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w600,
+                    color: WrTokens.textTitle,
+                    height: 1.3,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  wrKeepCompounds(meta),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: WrTokens.textMuted,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class WrLearningLibraryScreen extends ConsumerWidget {
   const WrLearningLibraryScreen({super.key});
 
@@ -69,12 +263,17 @@ class WrLearningLibraryScreen extends ConsumerWidget {
 
     return WrDetailScaffold(
       art: WrHeroArt.understand,
+      backLabel: tr('Mở rộng', 'Expand'),
       eyebrow: tr('Mở rộng · YouTube', 'Expand · YouTube'),
       title: kLearningLibraryLabel,
       children: [
         Text(
           wrKeepWords(kTamTheScreenIntro),
-          style: const TextStyle(fontSize: 14.5, color: WrColors.muted, height: 1.6),
+          style: TextStyle(
+            fontSize: 15,
+            color: WrTokens.textSecondary,
+            height: 1.55,
+          ),
         ),
         const SizedBox(height: 16),
         ...async.when(
@@ -193,20 +392,24 @@ class _TamTheEpisodeCard extends StatelessWidget {
                   left: 12,
                   top: 11,
                   child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.93),
-                      borderRadius: BorderRadius.circular(5),
+                      color: WrTokens.bgCard.withValues(alpha: 0.93),
+                      borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
                       wrKeepCompounds(
-                        tr('TẬP $episodeNumber · $duration', 'EPISODE $episodeNumber · $duration')
-                            .toUpperCase(),
+                        tr(
+                          'TẬP $episodeNumber · $duration',
+                          'EPISODE $episodeNumber · $duration',
+                        ).toUpperCase(),
                       ),
-                      style: const TextStyle(
-                        color: WrColors.navy,
-                        fontSize: 9.5,
+                      style: TextStyle(
+                        color: WrTokens.textTitle,
+                        fontSize: 10,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -218,13 +421,13 @@ class _TamTheEpisodeCard extends StatelessWidget {
                   child: Container(
                     width: 38,
                     height: 38,
-                    decoration: const BoxDecoration(
-                      color: WrColors.coral,
+                    decoration: BoxDecoration(
+                      color: WrTokens.ctaBg,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.play_arrow_rounded,
-                      color: WrColors.navy,
+                      color: WrTokens.ctaFg,
                       size: 22,
                     ),
                   ),
@@ -236,10 +439,11 @@ class _TamTheEpisodeCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(15, 13, 15, 14),
             child: Text(
               wrKeepCompounds(title),
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: WrColors.navy,
+              style: TextStyle(
+                fontFamily: 'Lora',
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: WrTokens.textTitle,
                 height: 1.38,
               ),
             ),
@@ -265,7 +469,11 @@ class _Notice extends StatelessWidget {
         children: [
           Text(
             wrKeepCompounds(text),
-            style: TextStyle(fontSize: 15.5, color: WrColors.dark, height: 1.6),
+            style: TextStyle(
+              fontSize: 15.5,
+              color: WrTokens.textPrimary,
+              height: 1.6,
+            ),
           ),
           if (action != null) ...[
             const SizedBox(height: 8),
@@ -278,10 +486,6 @@ class _Notice extends StatelessWidget {
 }
 
 /// Tông màu của một tài liệu, chọn theo danh mục.
-///
-/// Ba tông của thương hiệu, xoay vòng theo tên danh mục: cùng danh mục thì
-/// cùng màu ở mọi lần mở, khác danh mục thì danh sách có nhịp màu thay vì một
-/// cột thẻ trắng giống hệt nhau.
 typedef LearningTone = ({
   Color tile,
   Color markBg,
@@ -294,38 +498,37 @@ typedef LearningTone = ({
 LearningTone learningTone(String? category) {
   final key = (category ?? '').trim().toLowerCase();
   final index = key.isEmpty ? 0 : key.codeUnits.fold(0, (a, c) => a + c) % 3;
+  final onDark = WrTokens.isDark ? WrTokens.bgApp : WrTokens.onDark;
   return switch (index) {
     0 => (
-      tile: WrColors.navy,
-      markBg: WrColors.coral,
-      markIcon: WrColors.navy,
-      onTile: WrColors.white,
-      chipBg: WrColors.navy.withValues(alpha: 0.08),
-      chipFg: WrColors.navy,
+      tile: WrTokens.accentNavy,
+      markBg: WrTokens.ctaBg,
+      markIcon: WrTokens.ctaFg,
+      onTile: onDark,
+      chipBg: WrTokens.accentNavySoft,
+      chipFg: WrTokens.accentNavy,
     ),
     1 => (
-      tile: WrColors.teal,
-      markBg: WrColors.white,
-      markIcon: WrColors.navy,
-      onTile: WrColors.navy,
-      chipBg: WrColors.teal.withValues(alpha: 0.14),
-      chipFg: const Color(0xFF0B7A76),
+      tile: WrTokens.accentAqua,
+      markBg: WrTokens.bgCard,
+      markIcon: WrTokens.textTitle,
+      onTile: WrTokens.ctaFg,
+      chipBg: WrTokens.accentAquaSoft,
+      chipFg: WrTokens.accentAquaText,
     ),
     _ => (
-      tile: WrColors.coral,
-      markBg: WrColors.navy,
-      markIcon: WrColors.white,
-      onTile: WrColors.navy,
-      chipBg: WrColors.coral.withValues(alpha: 0.14),
-      chipFg: const Color(0xFFB8402F),
+      tile: WrTokens.ctaBg,
+      markBg: WrTokens.accentNavy,
+      markIcon: onDark,
+      onTile: WrTokens.ctaFg,
+      chipBg: WrTokens.accentCoralSoft,
+      chipFg: WrTokens.accentCoral,
     ),
   };
 }
 
-
-
 /// Dấu tròn coral thay cho ảnh bìa: nút phát cho video, mũi tên ra ngoài cho
-/// tài liệu khác. Nút coral chữ navy — quy ước nút chính của app.
+/// tài liệu khác.
 class LearningPlayMark extends StatelessWidget {
   const LearningPlayMark({super.key, required this.resource, this.size = 44});
 
@@ -337,14 +540,14 @@ class LearningPlayMark extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: const BoxDecoration(
-        color: WrColors.coral,
+      decoration: BoxDecoration(
+        color: WrTokens.ctaBg,
         shape: BoxShape.circle,
       ),
       child: Icon(
         resource.isVideo ? Icons.play_arrow_rounded : Icons.open_in_new,
         size: resource.isVideo ? size * 0.6 : size * 0.45,
-        color: WrColors.navy,
+        color: WrTokens.ctaFg,
       ),
     );
   }
@@ -360,15 +563,15 @@ class _CategoryPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(
-        color: WrColors.teal.withValues(alpha: 0.14),
+        color: WrTokens.accentAquaSoft,
         borderRadius: BorderRadius.circular(100),
       ),
       child: Text(
         wrKeepCompounds(label),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w700,
-          color: WrColors.navy,
+          color: WrTokens.accentAquaText,
           letterSpacing: 0.2,
         ),
       ),
@@ -400,13 +603,15 @@ class WrLearningVideoScreen extends ConsumerWidget {
             const Center(child: CircularProgressIndicator())
           else
             Text(
-              wrKeepCompounds(tr(
-                'Video này có thể đã được gỡ khỏi thư viện.',
-                'This video may have been removed from the library.',
-              )),
+              wrKeepCompounds(
+                tr(
+                  'Video này có thể đã được gỡ khỏi thư viện.',
+                  'This video may have been removed from the library.',
+                ),
+              ),
               style: TextStyle(
                 fontSize: 15.5,
-                color: WrColors.muted,
+                color: WrTokens.textSecondary,
                 height: 1.6,
               ),
             ),
@@ -439,7 +644,7 @@ class WrLearningVideoScreen extends ConsumerWidget {
             wrKeepCompounds(resource.description!),
             style: TextStyle(
               fontSize: 15.5,
-              color: WrColors.dark,
+              color: WrTokens.textPrimary,
               height: 1.75,
             ),
           ),
@@ -537,16 +742,16 @@ class WrLearningLibrarySection extends StatelessWidget {
                               'See all (${items.length})',
                             )
                           : tr('Xem tất cả', 'See all')),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
-                        color: WrColors.navy,
+                        color: WrTokens.accentNavy,
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.chevron_right,
                       size: 18,
-                      color: WrColors.navy,
+                      color: WrTokens.accentNavy,
                     ),
                   ],
                 ),
@@ -560,10 +765,6 @@ class WrLearningLibrarySection extends StatelessWidget {
     );
   }
 }
-
-/// Màu kem của mockup v55 (`rgba(255,247,238,…)`) — tách thẻ này khỏi các thẻ
-/// trắng và thẻ Trà Chiều navy ngay trên.
-const Color _kCreamWash = Color(0xFFFFF7EE);
 
 class _FeaturedCard extends StatelessWidget {
   const _FeaturedCard({required this.resource});
@@ -582,10 +783,10 @@ class _FeaturedCard extends StatelessWidget {
 
     return Material(
       key: const Key('wr_growth_learning_library'),
-      color: _kCreamWash,
+      color: WrTokens.bgCard,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(WrCard.kRadius),
-        side: const BorderSide(color: WrColors.line),
+        side: BorderSide(color: WrTokens.borderControl),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -605,19 +806,19 @@ class _FeaturedCard extends StatelessWidget {
                         if (isNew) ...[
                           _Chip(
                             label: tr('MỚI', 'NEW'),
-                            background: WrColors.coral,
-                            foreground: WrColors.navy,
+                            background: WrTokens.ctaBg,
+                            foreground: WrTokens.ctaFg,
                           ),
                           const SizedBox(width: 6),
                         ],
                         Flexible(
                           child: Text(
                             wrKeepCompounds(meta),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.8,
-                              color: WrColors.teal,
+                              color: WrTokens.accentAquaText,
                             ),
                           ),
                         ),
@@ -628,10 +829,10 @@ class _FeaturedCard extends StatelessWidget {
                       wrKeepCompounds(resource.title),
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: WrColors.navy,
+                        fontWeight: FontWeight.w600,
+                        color: WrTokens.textTitle,
                         height: 1.38,
                       ),
                     ),
@@ -639,10 +840,10 @@ class _FeaturedCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              const Icon(
+              Icon(
                 Icons.arrow_forward_ios,
                 size: 13,
-                color: WrColors.muted,
+                color: WrTokens.textMuted,
               ),
             ],
           ),

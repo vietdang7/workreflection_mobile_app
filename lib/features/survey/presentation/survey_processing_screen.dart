@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_theme.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../l10n/app_localizations.dart';
 import '../survey_providers.dart';
@@ -51,14 +51,14 @@ class SurveyProcessingScreen extends ConsumerWidget {
     final submitAsync = ref.watch(_submitProvider);
 
     return Scaffold(
-      backgroundColor: WrColors.pageBg,
+      backgroundColor: WrTokens.bgApp,
       body: SafeArea(
         child: submitAsync.when(
           loading: () => Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const CircularProgressIndicator(color: WrColors.coral),
+                CircularProgressIndicator(color: WrTokens.accentCoral),
                 const SizedBox(height: 24),
                 Text(
                   wrKeepCompounds(l10n.surveyProcessingTitle),
@@ -98,8 +98,8 @@ class SurveyProcessingScreen extends ConsumerWidget {
                 context.pushReplacement('/survey/report/$reportId');
               }
             });
-            return const Center(
-              child: CircularProgressIndicator(color: WrColors.teal),
+            return Center(
+              child: CircularProgressIndicator(color: WrTokens.accentAqua),
             );
           },
         ),

@@ -57,6 +57,7 @@ const _situations = [
     code: 'A3-01',
     text: 'Chuyện này sao lại xảy ra lần nữa?',
     scaDimension: ScaDimension.a3,
+    groupCode: 'A3',
     wave: 1,
     pillarCode: 'A',
     subgroup: 'A3',
@@ -67,6 +68,7 @@ const _situations = [
     code: 'C2-01',
     text: 'Ý tưởng của tôi biến mất trong cuộc họp',
     scaDimension: ScaDimension.c2,
+    groupCode: 'C2',
     wave: 1,
     pillarCode: 'C',
     subgroup: 'C2',
@@ -77,6 +79,7 @@ const _situations = [
     code: 'A1-01',
     text: 'Tôi đang đi rất nhanh, nhưng đi đâu?',
     scaDimension: ScaDimension.a1,
+    groupCode: 'A1',
     wave: 1,
     pillarCode: 'A',
     subgroup: 'A1',
@@ -87,6 +90,7 @@ const _situations = [
     code: 'P-01',
     text: 'Tôi vừa hoàn thành một việc khó hơn mong đợi',
     scaDimension: ScaDimension.pAchieve,
+    groupCode: 'P',
     wave: 1,
     pillarCode: 'A',
     subgroup: 'Ap',
@@ -97,6 +101,7 @@ const _situations = [
     code: 'P-06',
     text: 'Công việc hôm nay diễn ra đúng như tôi mong đợi',
     scaDimension: ScaDimension.pSteady,
+    groupCode: 'P',
     wave: 1,
     pillarCode: 'S',
     subgroup: 'Sp',
@@ -178,6 +183,11 @@ void main() {
       await tester.ensureVisible(cell);
       await tester.pumpAndSettle();
       await tester.tap(cell);
+      await tester.pumpAndSettle();
+      final deep = find.byKey(const Key('wr_home_deep_reflect'));
+      await tester.ensureVisible(deep);
+      await tester.pumpAndSettle();
+      await tester.tap(deep);
       await tester.pumpAndSettle();
 
       expect(
@@ -321,6 +331,11 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('wr_home_checkin_stress')));
+    await tester.pumpAndSettle();
+    final deep = find.byKey(const Key('wr_home_deep_reflect'));
+    await tester.ensureVisible(deep);
+    await tester.pumpAndSettle();
+    await tester.tap(deep);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.byKey(const Key('wr_situation_other')),

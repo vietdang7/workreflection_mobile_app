@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/models/survey_models.dart';
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_theme.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../l10n/app_localizations.dart';
@@ -19,12 +19,12 @@ class SurveyGuideScreen extends ConsumerWidget {
     final typeAsync = ref.watch(surveyTypeProvider);
 
     return Scaffold(
-      backgroundColor: WrColors.pageBg,
+      backgroundColor: WrTokens.bgApp,
       appBar: AppBar(
-        backgroundColor: WrColors.pageBg,
+        backgroundColor: WrTokens.bgApp,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: WrColors.navy),
+          icon: Icon(Icons.arrow_back, color: WrTokens.accentNavy),
           onPressed: () => context.pop(),
         ),
       ),
@@ -97,10 +97,10 @@ class _GuideBody extends StatelessWidget {
                 key: Key('guide_benefit_${e.key}'),
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.check_circle_outlined,
                     size: 18,
-                    color: WrColors.teal,
+                    color: WrTokens.accentAquaText,
                   ),
                   const SizedBox(width: 10),
                   Expanded(child: Text(wrKeepCompounds(e.value), style: WrTextStyles.body)),
@@ -122,10 +122,10 @@ class _GuideBody extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.check_circle_outlined,
                       size: 18,
-                      color: WrColors.coral,
+                      color: WrTokens.accentCoral,
                     ),
                     const SizedBox(width: 10),
                     Expanded(child: Text(wrKeepCompounds(e.value), style: WrTextStyles.body)),
@@ -140,7 +140,7 @@ class _GuideBody extends StatelessWidget {
               wrKeepCompounds(l10n.surveyGuideFreeNote),
               style: WrTextStyles.body.copyWith(
                 fontStyle: FontStyle.italic,
-                color: WrColors.muted,
+                color: WrTokens.textMuted,
               ),
             ),
           ],

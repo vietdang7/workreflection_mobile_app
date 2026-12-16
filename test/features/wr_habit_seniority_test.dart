@@ -20,7 +20,7 @@ import 'package:workreflection_mobile/core/logic/wr_skill_formation.dart';
 import 'package:workreflection_mobile/core/logic/wr_skill_jd_match.dart';
 import 'package:workreflection_mobile/core/models/wr_content.dart';
 import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
-import 'package:workreflection_mobile/core/theme/wr_colors.dart';
+import 'package:workreflection_mobile/core/theme/wr_tokens.dart';
 import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
 import 'package:workreflection_mobile/core/widgets/wr_card.dart';
 import 'package:workreflection_mobile/core/widgets/wr_list_card.dart';
@@ -201,7 +201,7 @@ void main() {
   group('Yêu cầu 05/08 — màn chủ đề', () {
     // Script `practiceDetail`: các bước nằm chung MỘT thẻ, mỗi bước là một hàng
     // ngăn bằng kẻ mảnh.
-    testWidgets('các bước nằm chung một khung, hàng ngăn bằng kẻ mảnh', (
+    testWidgets('các bước dùng khung riêng của tấm trượt 4 bước, không dùng nối dọc hay divider', (
       tester,
     ) async {
       await _pumpLarge(
@@ -215,27 +215,17 @@ void main() {
       expect(find.byType(WrListCard), findsNothing);
       expect(find.byKey(const Key('wr_practice_step_connector')), findsNothing);
 
-      final frame = find.ancestor(
-        of: find.byKey(const Key('wr_practice_step_pt-c1-1')),
-        matching: find.byType(WrCard),
-      );
-      expect(frame, findsOneWidget);
-      for (final id in ['pt-c1-2', 'pt-c1-3']) {
-        expect(
-          find.descendant(
-            of: frame,
-            matching: find.byKey(Key('wr_practice_step_$id')),
-          ),
-          findsOneWidget,
-          reason: id,
+      for (final id in ['pt-c1-1', 'pt-c1-2', 'pt-c1-3']) {
+        final step = find.byKey(Key('wr_practice_step_$id'));
+        expect(step, findsOneWidget, reason: id);
+        final container = tester.widget<Container>(
+          find.descendant(of: step, matching: find.byType(Container)).first,
         );
+        final deco = container.decoration! as BoxDecoration;
+        expect(deco.color, WrTokens.bgSubtle);
+        expect(deco.border, isNotNull);
       }
-      // Ba hàng, hai đường kẻ mảnh giữa chúng.
-      final dividers = tester.widgetList<Divider>(
-        find.descendant(of: frame, matching: find.byType(Divider)),
-      );
-      expect(dividers, hasLength(2));
-      expect(dividers.every((d) => d.color == WrColors.lineSoft), isTrue);
+      expect(find.byType(Divider), findsNothing);
     });
 
     testWidgets('bước đã xong không mờ đi; bước chưa tới chữ nhạt', (
@@ -258,8 +248,8 @@ void main() {
           .style
           ?.color;
 
-      expect(colorOf('pt-c1-1', 'Nhận diện'), WrColors.text2);
-      expect(colorOf('pt-c1-3', 'Chuyển hoá'), WrColors.text3);
+      expect(colorOf('pt-c1-1', 'Nhận diện'), WrTokens.textTitle);
+      expect(colorOf('pt-c1-3', 'Chuyển hoá'), WrTokens.textMuted);
     });
 
     testWidgets('bước đã xong KHÔNG bị gạch ngang chữ', (tester) async {
@@ -483,16 +473,18 @@ void main() {
     ) async {
       await _pumpLarge(tester, _wrap(const WrGrowthSkillsScreen()));
 
+      final card = find.byKey(const Key('wr_skills_how_it_works'));
+      expect(tester.widget<WrCard>(card), isNotNull);
       final box =
           tester
                   .widget<Container>(
-                    find.byKey(const Key('wr_skills_how_it_works')),
+                    find.descendant(of: card, matching: find.byType(Container)).first,
                   )
                   .decoration
               as BoxDecoration;
-      expect(box.color, WrColors.white);
+      expect(box.color, WrTokens.bgCard);
       expect(box.border, isNotNull);
-      expect(box.borderRadius, BorderRadius.circular(kWrCardRadius));
+      expect(box.borderRadius, BorderRadius.circular(WrCard.kRadius));
     });
 
     testWidgets('mỗi nhóm danh sách nằm trong một khối thẻ chung', (
@@ -562,14 +554,14 @@ void main() {
     testWidgets('màu nhãn Premium chỉ còn ở đúng khối khoá Premium', (
       tester,
     ) async {
-      // `WrColors.amber` là token dành riêng cho nhãn Premium. Dùng nó làm
+      // `WrTokens.amber` là token dành riêng cho nhãn Premium. Dùng nó làm
       // chấm bullet cho khoảng trống JD nói với người dùng một điều sai: rằng
       // khoảng trống đó là hàng trả phí. Ở khối khoá Premium thì nó đúng chỗ,
       // nên test không cấm màu — test cấm nó ĐI RA khỏi chỗ của nó.
       await _pumpLarge(tester, _wrap(const WrGrowthSkillsScreen()));
 
       final amber = find.byWidgetPredicate(
-        (w) => w is Icon && w.color == WrColors.amber,
+        (w) => w is Icon && w.color == WrTokens.amber,
       );
       final insideLock = find.descendant(
         of: find.byType(WrPremiumLock),

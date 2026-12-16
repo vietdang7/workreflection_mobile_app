@@ -17,15 +17,15 @@ import '../../../core/logic/wr_career_memory_rules.dart'
     show kMilestoneBehavior;
 import '../../../core/logic/wr_practice_v47.dart';
 import '../../../core/models/wr_content.dart';
-import '../../../core/theme/wr_colors.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/wr_card.dart';
 import '../../../core/widgets/wr_detail_scaffold.dart';
 import '../../../core/widgets/wr_hero_header.dart';
+import '../../../core/widgets/wr_paragraph.dart';
 import '../../../core/widgets/wr_small_button.dart';
 import '../growth_providers.dart';
 import '../wr_providers.dart';
 import 'wr_growth_screen.dart' show WrKeepRow;
-import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
 
 /// Số dòng "Đang duy trì" hiện sẵn, và số thêm mỗi lần "Xem thêm" (script
 /// `keepShow`).
@@ -197,10 +197,10 @@ class _WrStanceKeepScreenState extends ConsumerState<WrStanceKeepScreen> {
           const SizedBox(height: 24),
           Text(
             wrKeepCompounds(tr('ĐANG DUY TRÌ', 'MAINTAINING')),
-            style: const TextStyle(
-              fontSize: 11,
+            style: TextStyle(
+              fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: WrColors.text3,
+              color: WrTokens.textMuted,
               letterSpacing: 0.6,
             ),
           ),
@@ -212,10 +212,10 @@ class _WrStanceKeepScreenState extends ConsumerState<WrStanceKeepScreen> {
               children: [
                 for (var i = 0; i < visibleItems.length; i++) ...[
                   if (i > 0)
-                    const Divider(
+                    Divider(
                       height: 1,
                       thickness: 1,
-                      color: WrColors.lineSoft,
+                      color: WrTokens.divider,
                     ),
                   WrKeepRow(
                     item: visibleItems[i],
@@ -224,10 +224,10 @@ class _WrStanceKeepScreenState extends ConsumerState<WrStanceKeepScreen> {
                   ),
                 ],
                 if (remaining > 0) ...[
-                  const Divider(
+                  Divider(
                     height: 1,
                     thickness: 1,
-                    color: WrColors.lineSoft,
+                    color: WrTokens.divider,
                   ),
                   InkWell(
                     key: const Key('wr_stance_keep_more'),
@@ -238,14 +238,16 @@ class _WrStanceKeepScreenState extends ConsumerState<WrStanceKeepScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 13),
                       child: Center(
                         child: Text(
-                          wrKeepCompounds(tr(
-                            'Xem thêm ${remaining < kStanceKeepPreview ? remaining : kStanceKeepPreview} chủ đề',
-                            'See ${remaining < kStanceKeepPreview ? remaining : kStanceKeepPreview} more themes',
-                          )),
-                          style: const TextStyle(
+                          wrKeepCompounds(
+                            tr(
+                              'Xem thêm ${remaining < kStanceKeepPreview ? remaining : kStanceKeepPreview} chủ đề',
+                              'See ${remaining < kStanceKeepPreview ? remaining : kStanceKeepPreview} more themes',
+                            ),
+                          ),
+                          style: TextStyle(
                             fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: WrColors.pillTealText,
+                            fontWeight: FontWeight.w600,
+                            color: WrTokens.accentAquaText,
                           ),
                         ),
                       ),
@@ -257,13 +259,15 @@ class _WrStanceKeepScreenState extends ConsumerState<WrStanceKeepScreen> {
           ),
           const SizedBox(height: 10),
           Text(
-            wrKeepCompounds(tr(
-              'Mỗi lần bạn thực hành trong công việc thật, bấm “Ghi nhận” để lưu giữ hành trình.',
-              'Each time you practise in real work, tap “Record” to keep it in your journey.',
-            )),
-            style: const TextStyle(
-              fontSize: 12.5,
-              color: WrColors.text3,
+            wrKeepCompounds(
+              tr(
+                'Mỗi lần bạn thực hành trong công việc thật, bấm “Ghi nhận” để lưu giữ hành trình.',
+                'Each time you practise in real work, tap “Record” to keep it in your journey.',
+              ),
+            ),
+            style: TextStyle(
+              fontSize: 13,
+              color: WrTokens.textMuted,
               height: 1.55,
             ),
           ),
@@ -272,12 +276,12 @@ class _WrStanceKeepScreenState extends ConsumerState<WrStanceKeepScreen> {
     );
   }
 
-  Widget _eyebrow(String text, {Color color = WrColors.teal}) => Text(
+  Widget _eyebrow(String text, {Color? color}) => Text(
     wrKeepCompounds(text),
     style: TextStyle(
-      fontSize: 11,
+      fontSize: 12,
       fontWeight: FontWeight.w700,
-      color: color,
+      color: color ?? WrTokens.accentAquaText,
       letterSpacing: 0.6,
     ),
   );
@@ -293,23 +297,26 @@ class _WrStanceKeepScreenState extends ConsumerState<WrStanceKeepScreen> {
             const SizedBox(height: 9),
             Text(
               wrKeepCompounds('“$_ownText”'),
-              style: const TextStyle(
+              style: TextStyle(
+                fontFamily: 'Lora',
                 fontSize: 16,
                 fontStyle: FontStyle.italic,
                 height: 1.6,
-                color: WrColors.navy,
+                color: WrTokens.textTitle,
                 fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 10),
             Text(
-              wrKeepCompounds(tr(
-                'Cách gọi này là của bạn. Những lần thực hành tới sẽ được đọc lại dựa trên nó.',
-                'This wording is yours. Your next practices will be read back with it as the base.',
-              )),
-              style: const TextStyle(
-                fontSize: 12.5,
-                color: WrColors.text2,
+              wrKeepCompounds(
+                tr(
+                  'Cách gọi này là của bạn. Những lần thực hành tới sẽ được đọc lại dựa trên nó.',
+                  'This wording is yours. Your next practices will be read back with it as the base.',
+                ),
+              ),
+              style: TextStyle(
+                fontSize: 13.5,
+                color: WrTokens.textSecondary,
                 height: 1.55,
               ),
             ),
@@ -329,11 +336,13 @@ class _WrStanceKeepScreenState extends ConsumerState<WrStanceKeepScreen> {
               },
               child: Center(
                 child: Text(
-                  wrKeepCompounds(tr(
-                    'Xem lại quan sát của hệ thống',
-                    'See the app’s observation again',
-                  )),
-                  style: const TextStyle(fontSize: 12.5, color: WrColors.text3),
+                  wrKeepCompounds(
+                    tr(
+                      'Xem lại quan sát của hệ thống',
+                      'See the app’s observation again',
+                    ),
+                  ),
+                  style: TextStyle(fontSize: 13, color: WrTokens.textMuted),
                 ),
               ),
             ),
@@ -351,13 +360,15 @@ class _WrStanceKeepScreenState extends ConsumerState<WrStanceKeepScreen> {
             _eyebrow(tr('BẠN GỌI TÊN NÓ THẾ NÀO?', 'HOW WOULD YOU NAME IT?')),
             const SizedBox(height: 7),
             Text(
-              wrKeepCompounds(tr(
-                'Không cần đúng chữ nghĩa. Viết theo cách bạn hay nói với chính mình cũng được.',
-                'It does not have to be precise. Write it the way you talk to yourself.',
-              )),
-              style: const TextStyle(
-                fontSize: 13.5,
-                color: WrColors.text2,
+              wrKeepCompounds(
+                tr(
+                  'Không cần đúng chữ nghĩa. Viết theo cách bạn hay nói với chính mình cũng được.',
+                  'It does not have to be precise. Write it the way you talk to yourself.',
+                ),
+              ),
+              style: TextStyle(
+                fontSize: 14,
+                color: WrTokens.textSecondary,
                 height: 1.55,
               ),
             ),
@@ -365,26 +376,23 @@ class _WrStanceKeepScreenState extends ConsumerState<WrStanceKeepScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: WrColors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: WrColors.line),
+                color: WrTokens.bgSubtle,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: WrTokens.borderControl),
               ),
               child: TextField(
                 key: const Key('wr_stance_own_field'),
                 controller: _ownController,
                 minLines: 3,
                 maxLines: 5,
-                style: const TextStyle(fontSize: 15, color: WrColors.navy),
+                style: TextStyle(fontSize: 15, color: WrTokens.textPrimary),
                 decoration: InputDecoration(
                   border: InputBorder.none,
                   hintText: tr(
                     'Ví dụ: Mình không nói ra sớm hơn, mình chỉ bớt thấy ngại khi chưa biết hết.',
                     'For example: I am not speaking up sooner, I just feel less uneasy when I do not know everything.',
                   ),
-                  hintStyle: const TextStyle(
-                    fontSize: 14,
-                    color: WrColors.muted,
-                  ),
+                  hintStyle: TextStyle(fontSize: 14, color: WrTokens.textMuted),
                 ),
               ),
             ),
@@ -425,17 +433,19 @@ class _WrStanceKeepScreenState extends ConsumerState<WrStanceKeepScreen> {
           children: [
             _eyebrow(
               tr('QUAN SÁT CHƯA KHỚP', 'OBSERVATION DOES NOT FIT'),
-              color: WrColors.text3,
+              color: WrTokens.textMuted,
             ),
             const SizedBox(height: 8),
             Text(
-              wrKeepCompounds(tr(
-                'Quan sát này được cất đi, sẽ không hiện lại nữa. Hệ thống sẽ đọc lại sau vài lần thực hành nữa.',
-                'This observation is put away and will not show again. The app will read again after a few more practices.',
-              )),
-              style: const TextStyle(
-                fontSize: 14,
-                color: WrColors.text2,
+              wrKeepCompounds(
+                tr(
+                  'Quan sát này được cất đi, sẽ không hiện lại nữa. Hệ thống sẽ đọc lại sau vài lần thực hành nữa.',
+                  'This observation is put away and will not show again. The app will read again after a few more practices.',
+                ),
+              ),
+              style: TextStyle(
+                fontSize: 14.5,
+                color: WrTokens.textSecondary,
                 height: 1.6,
               ),
             ),
@@ -500,20 +510,22 @@ class _WrStanceKeepScreenState extends ConsumerState<WrStanceKeepScreen> {
           Text(
             wrKeepCompounds(stance),
             key: const Key('wr_stance_text'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
-              height: 1.62,
-              color: WrColors.navy,
+              height: 1.6,
+              color: WrTokens.textTitle,
             ),
           ),
           if (_feedback == 'yes') ...[
             const SizedBox(height: 12),
             Text(
-              wrKeepCompounds(tr('✓ Bạn thấy điều này đúng', '✓ You found this true')),
-              style: const TextStyle(
-                fontSize: 12.5,
+              wrKeepCompounds(
+                tr('✓ Bạn thấy điều này đúng', '✓ You found this true'),
+              ),
+              style: TextStyle(
+                fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: WrColors.teal,
+                color: WrTokens.accentAquaText,
               ),
             ),
           ] else ...[
@@ -542,13 +554,15 @@ class _WrStanceKeepScreenState extends ConsumerState<WrStanceKeepScreen> {
           ],
           const SizedBox(height: 11),
           Text(
-            wrKeepCompounds(tr(
-              'Đây là một quan sát từ hệ thống, bạn xem lại với những gì mình trải nghiệm và chọn để lưu lại hành trình nhé.',
-              'This is an observation from the app. Check it against what you have lived through, and choose whether to keep it in your journey.',
-            )),
-            style: const TextStyle(
-              fontSize: 12,
-              color: WrColors.text3,
+            wrKeepCompounds(
+              tr(
+                'Đây là một quan sát từ hệ thống, bạn xem lại với những gì mình trải nghiệm và chọn để lưu lại hành trình nhé.',
+                'This is an observation from the app. Check it against what you have lived through, and choose whether to keep it in your journey.',
+              ),
+            ),
+            style: TextStyle(
+              fontSize: 12.5,
+              color: WrTokens.textMuted,
               height: 1.55,
             ),
           ),
@@ -568,13 +582,13 @@ class _WrStanceKeepScreenState extends ConsumerState<WrStanceKeepScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _eyebrow(eyebrow, color: WrColors.text3),
+          _eyebrow(eyebrow, color: WrTokens.textMuted),
           const SizedBox(height: 8),
           Text(
             wrKeepCompounds(body),
-            style: const TextStyle(
-              fontSize: 14,
-              color: WrColors.text2,
+            style: TextStyle(
+              fontSize: 14.5,
+              color: WrTokens.textSecondary,
               height: 1.6,
             ),
           ),
@@ -585,10 +599,10 @@ class _WrStanceKeepScreenState extends ConsumerState<WrStanceKeepScreen> {
             child: Center(
               child: Text(
                 wrKeepCompounds(tr('Tự gọi tên bây giờ', 'Name it now')),
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: WrColors.pillTealText,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: WrTokens.accentAquaText,
                 ),
               ),
             ),

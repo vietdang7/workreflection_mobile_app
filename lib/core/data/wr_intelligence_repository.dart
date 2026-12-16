@@ -169,7 +169,13 @@ abstract class WrIntelligenceRepository {
   ///
   /// Trả về bản ghi đã cập nhật. Ném [WrDocAnalysisException] với câu tiếng
   /// Việt do máy chủ soạn khi hỏng — đây là thứ hiện thẳng lên màn hình.
-  Future<WrContextDocument> analyzeContextDocument(String documentId);
+  ///
+  /// [companyName]: tên công ty người dùng gõ; máy chủ xoá tên này khỏi chữ
+  /// của tài liệu trước khi đưa AI đọc (spec 13/12). Không lưu.
+  Future<WrContextDocument> analyzeContextDocument(
+    String documentId, {
+    String? companyName,
+  });
 
   /// Xoá một tài liệu bối cảnh (kèm file trong Storage nếu xoá được).
   Future<void> deleteContextDocument(WrContextDocument doc);
@@ -499,9 +505,9 @@ class SupabaseWrIntelligenceRepository implements WrIntelligenceRepository {
     required List<PracticeStep> steps,
   }) async {
     await _client.from('wr_practice_themes').insert(theme.toUserInsert());
-    await _client
-        .from('wr_practice_steps')
-        .insert([for (final s in steps) s.toInsert()]);
+    await _client.from('wr_practice_steps').insert([
+      for (final s in steps) s.toInsert(),
+    ]);
     await _client
         .from('wr_practice_enrollments')
         .insert(
@@ -533,12 +539,20 @@ class SupabaseWrIntelligenceRepository implements WrIntelligenceRepository {
   }
 
   @override
-  Future<WrContextDocument> analyzeContextDocument(String documentId) async {
+  Future<WrContextDocument> analyzeContextDocument(
+    String documentId, {
+    String? companyName,
+  }) async {
+    final company = companyName?.trim() ?? '';
     try {
       final res = await _client.functions.invoke(
         kWrDocAnalyzeFunction,
         headers: wrLocaleHeaders,
-        body: {'documentId': documentId, 'locale': wrLocaleCode},
+        body: {
+          'documentId': documentId,
+          'locale': wrLocaleCode,
+          if (company.isNotEmpty) 'companyName': company,
+        },
       );
       final data = res.data;
       if (data is! Map || data['status'] != 'ready') {

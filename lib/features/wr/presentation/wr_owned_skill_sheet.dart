@@ -18,12 +18,15 @@ import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_owned_skill_match.dart';
 import '../../../core/models/wr_intelligence.dart';
 import '../../../core/models/wr_owned_skill.dart';
-import '../../../core/theme/wr_colors.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/eyebrow.dart';
+import '../../../core/widgets/pill_button.dart';
+import '../../../core/widgets/wr_chip.dart';
+import '../../../core/widgets/wr_paragraph.dart';
+import '../../../core/widgets/wr_sheet.dart';
 import '../../../core/widgets/wr_title_text.dart';
 import '../growth_providers.dart';
 import '../owned_skill_providers.dart';
-import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
 
 /// Một tệp đã chọn.
 typedef PickedOwnedSkillFile = ({String name, String ext, List<int> bytes});
@@ -56,13 +59,14 @@ Future<void> showOwnedSkillSheet(
   BuildContext context, {
   WrOwnedSkill? existing,
 }) {
-  return showModalBottomSheet<void>(
+  return showWrSheet<void>(
     context: context,
-    isScrollControlled: true,
-    backgroundColor: WrColors.pageBg,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-    ),
+    label: existing == null
+        ? tr('Thêm thứ bạn đã có', 'Add something you have')
+        : tr('Sửa mục đã khai', 'Edit this item'),
+    closeLabel: tr('Đóng', 'Close'),
+    scrollable: false,
+    contentPadding: EdgeInsets.zero,
     builder: (_) => WrOwnedSkillSheet(existing: existing),
   );
 }
@@ -256,7 +260,7 @@ class _WrOwnedSkillSheetState extends ConsumerState<WrOwnedSkillSheet> {
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(
               wrKeepCompounds(tr('Xoá', 'Delete')),
-              style: const TextStyle(color: WrColors.destructive),
+              style: TextStyle(color: WrTokens.destructive),
             ),
           ),
         ],
@@ -322,257 +326,233 @@ class _WrOwnedSkillSheetState extends ConsumerState<WrOwnedSkillSheet> {
       border: InputBorder.none,
       counterText: '',
       hintText: hint,
-      hintStyle: const TextStyle(fontSize: 14.5, color: WrColors.muted),
+      hintStyle: TextStyle(fontSize: 15, color: WrTokens.textMuted),
     );
 
     BoxDecoration box() => BoxDecoration(
-      color: WrColors.white,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: WrColors.line),
+      color: WrTokens.bgSubtle,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: WrTokens.borderControl),
     );
 
-    return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(22, 20, 22, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              WrTitleText(
-                widget.existing == null
-                    ? tr('Thêm thứ bạn đã có', 'Add something you have')
-                    : tr('Sửa mục đã khai', 'Edit this item'),
-                style: const TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w800,
-                  color: WrColors.navy,
-                  height: 1.25,
-                ),
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            WrTitleText(
+              widget.existing == null
+                  ? tr('Thêm thứ bạn đã có', 'Add something you have')
+                  : tr('Sửa mục đã khai', 'Edit this item'),
+              style: TextStyle(
+                fontFamily: 'Lora',
+                fontSize: 19,
+                fontWeight: FontWeight.w600,
+                color: WrTokens.textTitle,
+                height: 1.3,
               ),
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final k in OwnedSkillKind.values)
-                    ChoiceChip(
-                      key: Key('wr_owned_skill_kind_${k.dbValue}'),
-                      label: Text(wrKeepCompounds(k.label)),
-                      selected: _kind == k,
-                      onSelected: (_) => setState(() => _kind = k),
-                      selectedColor: WrColors.navy.withValues(alpha: 0.12),
-                      labelStyle: TextStyle(
-                        fontSize: 14,
-                        fontWeight: _kind == k
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                        color: WrColors.navy,
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 4,
-                ),
-                decoration: box(),
-                child: TextField(
-                  key: const Key('wr_owned_skill_title'),
-                  controller: _title,
-                  maxLength: kOwnedSkillTitleMax,
-                  style: const TextStyle(fontSize: 15.5, color: WrColors.navy),
-                  decoration: fieldDecoration(_hintFor(_kind)),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 4,
-                ),
-                decoration: box(),
-                child: TextField(
-                  key: const Key('wr_owned_skill_issuer'),
-                  controller: _issuer,
-                  maxLength: kOwnedSkillIssuerMax,
-                  style: const TextStyle(fontSize: 15.5, color: WrColors.navy),
-                  decoration: fieldDecoration(
-                    tr('Đơn vị cấp (không bắt buộc)', 'Issued by (optional)'),
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final k in OwnedSkillKind.values)
+                  WrChip(
+                    key: Key('wr_owned_skill_kind_${k.dbValue}'),
+                    label: k.label,
+                    selected: _kind == k,
+                    onTap: () => setState(() => _kind = k),
                   ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              decoration: box(),
+              child: TextField(
+                key: const Key('wr_owned_skill_title'),
+                controller: _title,
+                maxLength: kOwnedSkillTitleMax,
+                style: TextStyle(fontSize: 15, color: WrTokens.textPrimary),
+                decoration: fieldDecoration(_hintFor(_kind)),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              decoration: box(),
+              child: TextField(
+                key: const Key('wr_owned_skill_issuer'),
+                controller: _issuer,
+                maxLength: kOwnedSkillIssuerMax,
+                style: TextStyle(fontSize: 15, color: WrTokens.textPrimary),
+                decoration: fieldDecoration(
+                  tr('Đơn vị cấp (không bắt buộc)', 'Issued by (optional)'),
                 ),
               ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 4,
-                children: [
-                  TextButton.icon(
-                    key: const Key('wr_owned_skill_date'),
-                    onPressed: _busy ? null : _pickDate,
-                    icon: const Icon(Icons.event_outlined, size: 18),
-                    style: TextButton.styleFrom(foregroundColor: WrColors.navy),
-                    label: Text(
-                      wrKeepCompounds(_completedOn == null
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 4,
+              children: [
+                TextButton.icon(
+                  key: const Key('wr_owned_skill_date'),
+                  onPressed: _busy ? null : _pickDate,
+                  icon: const Icon(Icons.event_outlined, size: 18),
+                  style: TextButton.styleFrom(
+                    foregroundColor: WrTokens.accentNavy,
+                  ),
+                  label: Text(
+                    wrKeepCompounds(
+                      _completedOn == null
                           ? tr(
                               'Ngày hoàn thành (không bắt buộc)',
                               'Completion date (optional)',
                             )
-                          : _dateLabel(_completedOn!)),
-                      style: const TextStyle(fontSize: 14),
+                          : _dateLabel(_completedOn!),
                     ),
+                    style: const TextStyle(fontSize: 14),
                   ),
-                  TextButton.icon(
-                    key: const Key('wr_owned_skill_attach'),
-                    onPressed: _busy ? null : _pickFile,
-                    icon: const Icon(Icons.attach_file, size: 18),
-                    style: TextButton.styleFrom(foregroundColor: WrColors.navy),
-                    label: Text(
-                      wrKeepCompounds(fileName ??
+                ),
+                TextButton.icon(
+                  key: const Key('wr_owned_skill_attach'),
+                  onPressed: _busy ? null : _pickFile,
+                  icon: const Icon(Icons.attach_file, size: 18),
+                  style: TextButton.styleFrom(
+                    foregroundColor: WrTokens.accentNavy,
+                  ),
+                  label: Text(
+                    wrKeepCompounds(
+                      fileName ??
                           tr(
                             'Đính kèm tệp (không bắt buộc)',
                             'Attach a file (optional)',
-                          )),
-                      style: const TextStyle(fontSize: 14),
+                          ),
                     ),
+                    style: const TextStyle(fontSize: 14),
                   ),
-                ],
-              ),
-              Text(
-                wrKeepCompounds(tr(
+                ),
+              ],
+            ),
+            Text(
+              wrKeepCompounds(
+                tr(
                   'Tệp chỉ được lưu lại cho bạn, app chưa đọc nội dung tệp.',
                   'The file is only kept for you; the app does not read it.',
-                )),
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: WrColors.muted,
-                  height: 1.45,
                 ),
               ),
-              const SizedBox(height: 18),
-              WrEyebrow(tr('CHỦ ĐỀ TƯƠNG ỨNG', 'MATCHING THEMES')),
-              const SizedBox(height: 6),
-              Text(
-                wrKeepCompounds(tr(
+              style: TextStyle(
+                fontSize: 13,
+                color: WrTokens.textMuted,
+                height: 1.45,
+              ),
+            ),
+            const SizedBox(height: 18),
+            WrEyebrow(tr('Chủ đề tương ứng', 'Matching themes')),
+            const SizedBox(height: 6),
+            Text(
+              wrKeepCompounds(
+                tr(
                   'App gợi ý từ tên bạn nhập và sẽ không đề xuất lại các chủ đề '
                       'đã tích. Bỏ tích nếu không đúng.',
                   'Suggested from the name you typed. Ticked themes will not '
                       'be suggested to you again. Untick any that do not fit.',
-                )),
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  color: WrColors.muted,
-                  height: 1.5,
                 ),
               ),
-              if (hasTitle && _suggested.isEmpty && _selected.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    wrKeepCompounds(tr(
+              style: TextStyle(
+                fontSize: 13.5,
+                color: WrTokens.textSecondary,
+                height: 1.5,
+              ),
+            ),
+            if (hasTitle && _suggested.isEmpty && _selected.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  wrKeepCompounds(
+                    tr(
                       'Chưa thấy chủ đề nào khớp với tên này.',
                       'No theme matches this name yet.',
-                    )),
-                    key: const Key('wr_owned_skill_no_suggestion'),
-                    style: const TextStyle(fontSize: 14, color: WrColors.navy),
-                  ),
-                ),
-              for (final id in visibleIds)
-                if (byId[id] case final t?)
-                  CheckboxListTile(
-                    key: Key('wr_owned_skill_theme_$id'),
-                    value: _selected.contains(id),
-                    onChanged: _busy ? null : (v) => _toggle(id, v ?? false),
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    activeColor: WrColors.navy,
-                    title: Text(
-                      wrKeepCompounds(t.title),
-                      style: const TextStyle(
-                        fontSize: 15,
-                        color: WrColors.navy,
-                      ),
                     ),
                   ),
-              TextButton(
-                key: const Key('wr_owned_skill_more_themes'),
-                onPressed: () =>
-                    setState(() => _showAllThemes = !_showAllThemes),
-                style: TextButton.styleFrom(
-                  foregroundColor: WrColors.navy,
-                  padding: EdgeInsets.zero,
-                ),
-                child: Text(
-                  wrKeepCompounds(_showAllThemes
-                      ? tr('Thu gọn danh sách chủ đề', 'Show fewer themes')
-                      : tr('Chọn chủ đề khác', 'Pick another theme')),
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  key: const Key('wr_owned_skill_no_suggestion'),
+                  style: TextStyle(fontSize: 14, color: WrTokens.textTitle),
                 ),
               ),
-              if (_error != null) ...[
-                const SizedBox(height: 6),
-                Text(
-                  wrKeepCompounds(_error!),
-                  style: const TextStyle(fontSize: 13.5, color: WrColors.coral),
-                ),
-              ],
-              const SizedBox(height: 14),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  key: const Key('wr_owned_skill_save'),
-                  onPressed: _canSave ? _save : null,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: WrColors.coral,
-                    foregroundColor: WrColors.navy,
-                    disabledBackgroundColor: WrColors.coral.withValues(
-                      alpha: 0.3,
-                    ),
-                    disabledForegroundColor: WrColors.navy.withValues(
-                      alpha: 0.45,
-                    ),
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: Text(
-                    wrKeepCompounds(_busy ? tr('Đang lưu…', 'Saving…') : tr('Lưu', 'Save')),
-                    style: const TextStyle(
+            for (final id in visibleIds)
+              if (byId[id] case final t?)
+                CheckboxListTile(
+                  key: Key('wr_owned_skill_theme_$id'),
+                  value: _selected.contains(id),
+                  onChanged: _busy ? null : (v) => _toggle(id, v ?? false),
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  activeColor: WrTokens.accentNavy,
+                  title: Text(
+                    wrKeepCompounds(t.title),
+                    style: TextStyle(
                       fontSize: 15,
-                      fontWeight: FontWeight.w700,
+                      color: WrTokens.textPrimary,
+                    ),
+                  ),
+                ),
+            TextButton(
+              key: const Key('wr_owned_skill_more_themes'),
+              onPressed: () =>
+                  setState(() => _showAllThemes = !_showAllThemes),
+              style: TextButton.styleFrom(
+                foregroundColor: WrTokens.accentNavy,
+                padding: EdgeInsets.zero,
+              ),
+              child: Text(
+                wrKeepCompounds(
+                  _showAllThemes
+                      ? tr('Thu gọn danh sách chủ đề', 'Show fewer themes')
+                      : tr('Chọn chủ đề khác', 'Pick another theme'),
+                ),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                wrKeepCompounds(_error!),
+                style: TextStyle(fontSize: 13.5, color: WrTokens.destructive),
+              ),
+            ],
+            const SizedBox(height: 14),
+            WrPillButton(
+              key: const Key('wr_owned_skill_save'),
+              label: _busy ? tr('Đang lưu…', 'Saving…') : tr('Lưu', 'Save'),
+              variant: WrPillVariant.coral,
+              isLoading: _busy,
+              onPressed: _canSave ? _save : null,
+            ),
+            if (widget.existing != null) ...[
+              const SizedBox(height: 6),
+              Center(
+                child: TextButton(
+                  key: const Key('wr_owned_skill_delete'),
+                  onPressed: _busy ? null : _delete,
+                  child: Text(
+                    wrKeepCompounds(tr('Xoá mục này', 'Delete this item')),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: WrTokens.destructive,
                     ),
                   ),
                 ),
               ),
-              if (widget.existing != null) ...[
-                const SizedBox(height: 6),
-                Center(
-                  child: TextButton(
-                    key: const Key('wr_owned_skill_delete'),
-                    onPressed: _busy ? null : _delete,
-                    child: Text(
-                      wrKeepCompounds(tr('Xoá mục này', 'Delete this item')),
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: WrColors.destructive,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
             ],
-          ),
+          ],
         ),
       ),
     );

@@ -14,10 +14,11 @@ import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_skill_formation.dart';
 import '../../../core/models/wr_content.dart';
 import '../../../core/models/wr_intelligence.dart';
-import '../../../core/theme/wr_colors.dart';
+import '../../../core/theme/wr_tokens.dart';
+import '../../../core/widgets/pill_button.dart';
+import '../../../core/widgets/wr_paragraph.dart';
 import '../growth_providers.dart';
 import '../wr_providers.dart';
-import '../../../core/widgets/wr_paragraph.dart';
 
 /// Chủ đề đang được ghi nhận — lượt ghi chưa xong.
 final Set<String> _maintainInFlight = {};
@@ -178,12 +179,15 @@ Future<void> showSkillFormedCelebration(
 ) {
   return showDialog<void>(
     context: context,
-    barrierColor: WrColors.navy.withValues(alpha: 0.55),
+    barrierColor: WrTokens.dialogBarrier,
     builder: (context) => Dialog(
       key: const Key('wr_skill_formed_celebration'),
-      backgroundColor: WrColors.pageBg,
+      backgroundColor: WrTokens.bgCard,
       insetPadding: const EdgeInsets.symmetric(horizontal: 32),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: WrTokens.borderControl),
+      ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(26, 30, 26, 22),
         child: Column(
@@ -194,14 +198,14 @@ Future<void> showSkillFormedCelebration(
               child: Container(
                 width: 62,
                 height: 62,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: WrColors.teal,
+                  color: WrTokens.accentAquaSoft,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.verified_rounded,
                   size: 32,
-                  color: WrColors.white,
+                  color: WrTokens.accentAquaText,
                 ),
               ),
             ),
@@ -212,19 +216,19 @@ Future<void> showSkillFormedCelebration(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1.2,
-                color: WrColors.navy,
+                color: WrTokens.textTitle,
               ),
             ),
             const SizedBox(height: 10),
             Text(
               wrKeepCompounds(skill.title),
               key: const Key('wr_skill_formed_title'),
-              style: const TextStyle(
+              style: TextStyle(
+                fontFamily: 'Lora',
                 fontSize: 22,
-                fontWeight: FontWeight.w700,
-                color: WrColors.navy,
+                fontWeight: FontWeight.w600,
+                color: WrTokens.textTitle,
                 height: 1.3,
-                letterSpacing: -0.4,
               ),
             ),
             const SizedBox(height: 12),
@@ -232,16 +236,18 @@ Future<void> showSkillFormedCelebration(
             // chưa có câu riêng — ba chủ đề đời đầu, hoặc migration nội dung
             // chưa chạy — thì lùi về đúng câu chốt ở mục A.1.
             Text(
-              wrKeepCompounds(skill.formedLine ??
-                  tr(
-                    '"${skill.title}" giờ là một kỹ năng của bạn.',
-                    '"${skill.title}" is now a skill of yours.',
-                  )),
+              wrKeepCompounds(
+                skill.formedLine ??
+                    tr(
+                      '"${skill.title}" giờ là một kỹ năng của bạn.',
+                      '"${skill.title}" is now a skill of yours.',
+                    ),
+              ),
               key: const Key('wr_skill_formed_line'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16.5,
                 fontWeight: FontWeight.w700,
-                color: WrColors.navy,
+                color: WrTokens.textTitle,
                 height: 1.55,
               ),
             ),
@@ -253,45 +259,33 @@ Future<void> showSkillFormedCelebration(
                 'You have practised this ${skill.practiceCount} times. '
                     'It is no longer something you have to remember to do.',
               ),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15.5,
-                color: WrColors.muted,
+                color: WrTokens.textSecondary,
                 height: 1.65,
               ),
             ),
             const SizedBox(height: 10),
             Text(
-              wrKeepCompounds(tr(
-                'Dấu mốc này đã được ghi vào hành trình của bạn.',
-                'This marker has been written into your journey.',
-              )),
+              wrKeepCompounds(
+                tr(
+                  'Dấu mốc này đã được ghi vào hành trình của bạn.',
+                  'This marker has been written into your journey.',
+                ),
+              ),
               style: TextStyle(
                 fontSize: 14,
-                color: WrColors.muted,
+                color: WrTokens.textMuted,
                 height: 1.6,
                 fontStyle: FontStyle.italic,
               ),
             ),
             const SizedBox(height: 22),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                key: const Key('wr_skill_formed_close'),
-                onPressed: () => Navigator.of(context).pop(),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: WrColors.navy,
-                  foregroundColor: WrColors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 13),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  elevation: 0,
-                ),
-                child: Text(
-                  wrKeepCompounds(tr('Ghi nhận điều này', 'Record this')),
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                ),
-              ),
+            WrPillButton(
+              key: const Key('wr_skill_formed_close'),
+              label: tr('Ghi nhận điều này', 'Record this'),
+              variant: WrPillVariant.coral,
+              onPressed: () => Navigator.of(context).pop(),
             ),
           ],
         ),
@@ -348,17 +342,23 @@ class _WrMaintainPracticeActionState
       return Row(
         key: Key('wr_practice_maintained_today_${theme.themeId}'),
         children: [
-          Icon(Icons.check_circle_outlined, size: 17, color: WrColors.teal),
-          SizedBox(width: 8),
+          Icon(
+            Icons.check_circle_outlined,
+            size: 17,
+            color: WrTokens.accentAquaText,
+          ),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
-              wrKeepCompounds(tr(
-                'Đã ghi nhận hôm nay. Hẹn bạn lần thực hành sau.',
-                'Recorded for today. See you at the next practice.',
-              )),
+              wrKeepCompounds(
+                tr(
+                  'Đã ghi nhận hôm nay. Hẹn bạn lần thực hành sau.',
+                  'Recorded for today. See you at the next practice.',
+                ),
+              ),
               style: TextStyle(
                 fontSize: 14.5,
-                color: WrColors.muted,
+                color: WrTokens.textSecondary,
                 height: 1.5,
               ),
             ),
@@ -373,16 +373,23 @@ class _WrMaintainPracticeActionState
         key: Key('wr_practice_maintain_${theme.themeId}'),
         onPressed: _busy ? null : _press,
         style: OutlinedButton.styleFrom(
-          foregroundColor: WrColors.navy,
-          side: BorderSide(color: WrColors.navy.withValues(alpha: 0.22)),
+          backgroundColor: WrTokens.bgSubtle,
+          foregroundColor: WrTokens.textPrimary,
+          side: BorderSide(color: WrTokens.borderControl),
+          minimumSize: const Size(double.infinity, 44),
           padding: const EdgeInsets.symmetric(vertical: 13),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
           ),
         ),
         child: Text(
-          wrKeepCompounds(tr('Tôi vừa thực hành điều này hôm nay', 'I practised this today')),
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          wrKeepCompounds(
+            tr(
+              'Tôi vừa thực hành điều này hôm nay',
+              'I practised this today',
+            ),
+          ),
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
       ),
     );
@@ -448,10 +455,10 @@ class _WrKeepMarkButtonState extends ConsumerState<WrKeepMarkButton> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
           decoration: BoxDecoration(
-            color: on ? WrColors.teal : WrColors.teal.withValues(alpha: 0.07),
-            borderRadius: BorderRadius.circular(9),
+            color: on ? WrTokens.accentAquaText : WrTokens.accentAquaSoft,
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: on ? WrColors.teal : WrColors.teal.withValues(alpha: 0.5),
+              color: on ? WrTokens.accentAquaText : WrTokens.accentAqua,
             ),
           ),
           // Đang gửi: thay chữ bằng vòng xoay cùng cỡ, để cú bấm đầu có phản
@@ -461,9 +468,9 @@ class _WrKeepMarkButtonState extends ConsumerState<WrKeepMarkButton> {
                   key: Key('wr_keep_mark_busy_${widget.theme.themeId}'),
                   width: 14,
                   height: 14,
-                  child: const CircularProgressIndicator(
+                  child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: WrColors.pillTealText,
+                    color: WrTokens.accentAquaText,
                   ),
                 )
               : Text(
@@ -473,7 +480,9 @@ class _WrKeepMarkButtonState extends ConsumerState<WrKeepMarkButton> {
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
-                    color: on ? WrColors.white : WrColors.pillTealText,
+                    color: on
+                        ? (WrTokens.isDark ? WrTokens.bgApp : WrTokens.onDark)
+                        : WrTokens.accentAquaText,
                   ),
                 ),
         ),

@@ -4,9 +4,10 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/models/survey_models.dart';
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_theme.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/pill_button.dart';
+import '../../../core/widgets/wr_card.dart';
 import '../../../l10n/app_localizations.dart';
 import '../survey_providers.dart';
 import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
@@ -16,11 +17,14 @@ import 'package:workreflection_mobile/core/widgets/wr_back_circle.dart';
 // Score-level badge color — mirrors ReportScreen._ScoreLevelBadge
 // ---------------------------------------------------------------------------
 
-Color _levelColor(ScoreLevel level) => switch (level) {
-  ScoreLevel.high => WrColors.teal,
-  ScoreLevel.good => WrColors.navy,
-  ScoreLevel.warning => WrColors.coral,
-  ScoreLevel.critical => WrColors.destructive,
+(Color, Color) _levelColors(ScoreLevel level) => switch (level) {
+  ScoreLevel.high => (WrTokens.accentAquaSoft, WrTokens.accentAquaText),
+  ScoreLevel.good => (WrTokens.accentNavySoft, WrTokens.accentNavy),
+  ScoreLevel.warning => (WrTokens.accentCoralSoft, WrTokens.accentCoral),
+  ScoreLevel.critical => (
+    WrTokens.destructive.withValues(alpha: 0.12),
+    WrTokens.destructive,
+  ),
 };
 
 String _levelLabel(ScoreLevel level, AppLocalizations l10n) => switch (level) {
@@ -43,9 +47,9 @@ class SurveyHistoryScreen extends ConsumerWidget {
     final reportsAsync = ref.watch(myReportsProvider);
 
     return Scaffold(
-      backgroundColor: WrColors.pageBg,
+      backgroundColor: WrTokens.bgApp,
       appBar: AppBar(
-        backgroundColor: WrColors.pageBg,
+        backgroundColor: WrTokens.bgApp,
         elevation: 0,
         leading: IconButton(
           icon: const WrNavCircle.close(),
@@ -100,18 +104,13 @@ class _ReportRow extends StatelessWidget {
       'dd/MM/yyyy',
       locale,
     ).format(report.createdAt.toLocal());
-    final color = _levelColor(report.scoreLevel);
+    final (badgeBg, badgeFg) = _levelColors(report.scoreLevel);
     final levelLabel = _levelLabel(report.scoreLevel, l10n);
 
     return GestureDetector(
       key: Key('survey_history_row_${report.id}'),
       onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          color: WrColors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: WrColors.line),
-        ),
+      child: WrCard(
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
@@ -139,10 +138,10 @@ class _ReportRow extends StatelessWidget {
                 children: [
                   Text(
                     wrKeepCompounds(report.scoreTotal.toStringAsFixed(1)),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w800,
-                      color: WrColors.navy,
+                      color: WrTokens.textTitle,
                     ),
                   ),
                   Text(
@@ -166,7 +165,7 @@ class _ReportRow extends StatelessWidget {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: color.withValues(alpha: 0.12),
+                        color: badgeBg,
                         borderRadius: BorderRadius.circular(100),
                       ),
                       child: Text(
@@ -174,15 +173,15 @@ class _ReportRow extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
-                          color: color,
+                          color: badgeFg,
                         ),
                       ),
                     ),
                     const SizedBox(height: 6),
-                    const Icon(
+                    Icon(
                       Icons.chevron_right,
                       size: 16,
-                      color: WrColors.muted,
+                      color: WrTokens.textMuted,
                     ),
                   ],
                 ),
@@ -210,12 +209,13 @@ class _TypeChip extends StatelessWidget {
     final label = isPremium
         ? l10n.surveyHistoryTypePremium
         : l10n.surveyHistoryTypeFree;
-    final color = isPremium ? WrColors.coral : WrColors.muted;
+    final bg = isPremium ? WrTokens.accentCoralSoft : WrTokens.bgSubtle;
+    final fg = isPremium ? WrTokens.accentCoral : WrTokens.textMuted;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
+        color: bg,
         borderRadius: BorderRadius.circular(100),
       ),
       child: Text(
@@ -223,7 +223,7 @@ class _TypeChip extends StatelessWidget {
         style: TextStyle(
           fontSize: 11.5,
           fontWeight: FontWeight.w700,
-          color: color,
+          color: fg,
           letterSpacing: 0.3,
         ),
       ),
@@ -245,10 +245,10 @@ class _EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.bar_chart_rounded,
               size: 56,
-              color: WrColors.muted,
+              color: WrTokens.textMuted,
             ),
             const SizedBox(height: 20),
             Text(
@@ -291,7 +291,7 @@ class _ErrorState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.error_outline, color: WrColors.coral, size: 40),
+          Icon(Icons.error_outline, color: WrTokens.accentCoral, size: 40),
           const SizedBox(height: 12),
           Text(wrKeepCompounds(l10n.homeErrorLoadData), style: WrTextStyles.body),
           const SizedBox(height: 12),

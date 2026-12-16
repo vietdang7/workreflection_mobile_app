@@ -23,6 +23,8 @@ import 'package:workreflection_mobile/core/models/wr_learning_resource.dart';
 import 'package:workreflection_mobile/core/models/wr_mood_content.dart';
 import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_growth_screen.dart';
+import 'package:workreflection_mobile/features/wr/presentation/wr_learning_library_screen.dart';
+import 'package:workreflection_mobile/features/wr/presentation/wr_practice_theme_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_stance_keep_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_tra_chieu_screen.dart';
 import 'package:workreflection_mobile/features/wr/wr_providers.dart';
@@ -56,6 +58,7 @@ Widget _wrap(
       GoRoute(path: '/test', builder: (_, __) => home),
       for (final p in [
         '/wr/growth/stance-keep',
+        '/wr/growth/expand',
         '/wr/tra-chieu',
         '/wr/learning-library',
         '/wr/learning-library/:id',
@@ -179,26 +182,22 @@ void main() {
 
       await _pump(tester, _wrap(const WrGrowthScreen(), intel: intel));
 
-      expect(
-        find.byKey(const Key('wr_growth_theme_round_done_pt-s3')),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Hết một vòng · Đưa vào phần duy trì ›'),
-        findsOneWidget,
-      );
-      // Chủ đề đang dở vẫn ghi bước đang làm.
-      expect(
-        find.byKey(const Key('wr_growth_theme_round_done_pt-s2')),
-        findsNothing,
-      );
-      expect(find.text('Bước 2 / 4'), findsOneWidget);
+      expect(find.byKey(const Key('wr_growth_active_pt-s3')), findsOneWidget);
+      expect(find.text('Đang thực hành · bước 4 trên 4'), findsOneWidget);
       // Chưa bấm thì chưa nằm ở "Đang duy trì".
       expect(find.byKey(const Key('wr_keep_row_pt-s3')), findsNothing);
 
-      await tester.tap(find.byKey(const Key('wr_growth_theme_row_pt-s3')));
+      await tester.tap(find.byKey(const Key('wr_growth_continue_step')));
       await tester.pumpAndSettle();
       expect(find.text('ROUTE /wr/growth/theme/pt-s3'), findsOneWidget);
+
+      await _pump(
+        tester,
+        _wrap(const WrPracticeThemeScreen(themeId: 'pt-s3'), intel: intel),
+      );
+      expect(find.byKey(const Key('wr_practice_round_done')), findsOneWidget);
+      expect(find.text('HẾT MỘT VÒNG'), findsOneWidget);
+      expect(find.text('Đưa vào phần duy trì'), findsOneWidget);
     });
 
     testWidgets('chưa có chủ đề nào được đưa vào duy trì thì ẩn cả khối', (
@@ -206,10 +205,10 @@ void main() {
     ) async {
       await _pump(
         tester,
-        _wrap(const WrGrowthScreen(), intel: _kept(keptAll: false)),
+        _wrap(const WrStanceKeepScreen(), intel: _kept(keptAll: false)),
       );
 
-      expect(find.byKey(const Key('wr_growth_keeping')), findsNothing);
+      expect(find.byKey(const Key('wr_stance_keep_list')), findsNothing);
       // Không còn dữ liệu mẫu của script.
       expect(find.text('Thoát khỏi vòng lặp phản ứng'), findsNothing);
       expect(find.text('Giữ năng lượng đường dài'), findsNothing);
@@ -219,7 +218,7 @@ void main() {
     testWidgets('chỉ chủ đề thật đã đưa vào duy trì, số lần và ngày thật', (
       tester,
     ) async {
-      await _pump(tester, _wrap(const WrGrowthScreen(), intel: _kept()));
+      await _pump(tester, _wrap(const WrStanceKeepScreen(), intel: _kept()));
 
       final row = find.byKey(const Key('wr_keep_row_pt-c2'));
       expect(row, findsOneWidget);
@@ -239,7 +238,7 @@ void main() {
       final content = FakeWrContentRepository();
       await _pump(
         tester,
-        _wrap(const WrGrowthScreen(), intel: _kept(), content: content),
+        _wrap(const WrStanceKeepScreen(), intel: _kept(), content: content),
       );
 
       final mark = find.byKey(const Key('wr_keep_mark_pt-c2'));
@@ -257,7 +256,7 @@ void main() {
       expect(logged.single.themeId, 'pt-c2');
       expect(logged.single.reflectionText, 'Duy trì: Dám lên tiếng');
       expect(
-        find.descendant(of: mark, matching: find.text('✓ Đã ghi')),
+        find.descendant(of: mark, matching: find.text('✓ Đã ghi hôm nay')),
         findsOneWidget,
       );
       expect(find.text('2 lần · gần nhất hôm nay'), findsOneWidget);
@@ -272,7 +271,7 @@ void main() {
         hasLength(1),
       );
       expect(
-        find.descendant(of: mark, matching: find.text('✓ Đã ghi')),
+        find.descendant(of: mark, matching: find.text('✓ Đã ghi hôm nay')),
         findsOneWidget,
       );
     });
@@ -286,7 +285,7 @@ void main() {
         ..insertDelay = const Duration(seconds: 2);
       await _pump(
         tester,
-        _wrap(const WrGrowthScreen(), intel: _kept(), content: content),
+        _wrap(const WrStanceKeepScreen(), intel: _kept(), content: content),
       );
 
       final mark = find.byKey(const Key('wr_keep_mark_pt-c2'));
@@ -307,58 +306,62 @@ void main() {
         hasLength(1),
       );
       expect(
-        find.descendant(of: mark, matching: find.text('✓ Đã ghi')),
+        find.descendant(of: mark, matching: find.text('✓ Đã ghi hôm nay')),
         findsOneWidget,
       );
     });
 
-    testWidgets('quá ba chủ đề thì "Còn n chủ đề khác" dẫn sang màn đầy đủ', (
+    testWidgets('quá 5 chủ đề thì nút Xem thêm mở rộng danh sách', (
       tester,
     ) async {
+      final intel = FakeWrIntelligenceRepository()
+        ..seedPracticeThemes([
+          for (var i = 1; i <= 6; i++)
+            PracticeTheme(themeId: 'pt-k$i', title: 'Chủ đề duy trì $i'),
+        ])
+        ..seedEnrollments([
+          for (var i = 1; i <= 6; i++)
+            PracticeEnrollment(
+              userId: 'u1',
+              themeId: 'pt-k$i',
+              completedSteps: const [],
+              completedAt: DateTime.now().subtract(Duration(days: i)),
+            ),
+        ]);
+
       await _pump(
         tester,
-        _wrap(
-          const WrGrowthScreen(),
-          intel: _kept(themeIds: const ['pt-c2', 'pt-c1', 'pt-s1', 'pt-s2']),
-        ),
+        _wrap(const WrStanceKeepScreen(), intel: intel),
       );
 
-      expect(find.text('Còn 1 chủ đề khác'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('wr_growth_keep_all')));
+      expect(find.text('Xem thêm 1 chủ đề'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('wr_stance_keep_more')));
       await tester.pumpAndSettle();
-      expect(find.text('ROUTE /wr/growth/stance-keep'), findsOneWidget);
+      expect(find.byKey(const Key('wr_keep_row_pt-k6')), findsOneWidget);
     });
   });
 
   group('Tab Phát triển — Mở rộng', () {
-    // Người dùng 13/10: Mở rộng giữ đúng bản đã duyệt — hai thẻ cố định
-    // "Chuỗi Series Tâm thế người đi làm" và "Trà chiều nghề nghiệp", luôn
-    // hiện kể cả khi chưa có video hay buổi nào (khách 30/07).
+    // v568: hai thẻ Mở rộng nằm ở WrExpandScreen (/wr/growth/expand), mở từ ô
+    // "Mở rộng" trên tab Phát triển.
     testWidgets('hai thẻ cố định, hiện cả khi chưa có dữ liệu', (tester) async {
-      await _pump(tester, _wrap(const WrGrowthScreen(), intel: _kept()));
+      await _pump(tester, _wrap(const WrExpandScreen(), intel: _kept()));
 
-      final series = find.byKey(const Key('wr_growth_youtube_card'));
-      final tea = find.byKey(const Key('wr_growth_tra_chieu_card'));
-      await tester.scrollUntilVisible(tea, 200);
-      for (final t in [
-        'TẬP MỚI',
-        'YOUTUBE · 9 PHÚT',
-        'Tâm thế người đi làm',
-      ]) {
+      final series = find.byKey(const Key('wr_expand_course_card'));
+      final tea = find.byKey(const Key('wr_expand_workshop_card'));
+      expect(series, findsOneWidget);
+      expect(tea, findsOneWidget);
+      for (final t in ['Khoá học', 'Đi làm, mình có lựa chọn']) {
         expect(
           find.descendant(of: series, matching: find.text(t)),
-          findsOneWidget,
+          findsWidgets,
           reason: t,
         );
       }
-      for (final t in [
-        'OFFLINE · TRÀ CHIỀU',
-        'Trà chiều nghề nghiệp',
-        'T7 22/08 · 10 đến 12 người · 2 giờ',
-      ]) {
+      for (final t in ['Workshop', 'Trà chiều nghề nghiệp']) {
         expect(
           find.descendant(of: tea, matching: find.text(t)),
-          findsOneWidget,
+          findsWidgets,
           reason: t,
         );
       }
@@ -366,10 +369,9 @@ void main() {
     });
 
     testWidgets('chạm thẻ Series mở Thư viện học tập', (tester) async {
-      await _pump(tester, _wrap(const WrGrowthScreen(), intel: _kept()));
+      await _pump(tester, _wrap(const WrExpandScreen(), intel: _kept()));
 
-      final series = find.byKey(const Key('wr_growth_youtube_card'));
-      await tester.scrollUntilVisible(series, 200);
+      final series = find.byKey(const Key('wr_expand_course_card'));
       await tester.tap(series);
       await tester.pumpAndSettle();
       expect(find.text('ROUTE /wr/learning-library'), findsOneWidget);

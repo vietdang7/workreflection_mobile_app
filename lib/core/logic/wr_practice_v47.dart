@@ -16,6 +16,7 @@
 // Pure Dart → test được trực tiếp.
 
 import '../l10n/wr_tr.dart';
+import 'wr_thresholds.dart';
 import '../models/wr_content.dart' show CareerMemoryEvent;
 import '../models/wr_intelligence.dart';
 import '../models/wr_mood_content.dart' show PracticeStepNote;
@@ -727,8 +728,8 @@ String keepLastLabel(DateTime at, DateTime now) {
 
 /// Số lần thực hành tối thiểu, trên số chủ đề tối thiểu, để được sinh câu tâm
 /// thế (script, NGUYÊN TẮC SINH CÂU TÂM THẾ §1).
-const int kStanceMinPractices = 3;
-const int kStanceMinThemes = 2;
+const int kStanceMinPractices = kWrStanceMinPractices;
+const int kStanceMinThemes = kWrStanceMinThemes;
 
 /// Đủ dữ liệu để gọi tên một tâm thế chưa: ít nhất [kStanceMinPractices] lần
 /// thực hành được ghi nhận, trải trên ít nhất [kStanceMinThemes] chủ đề.

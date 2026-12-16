@@ -14,6 +14,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workreflection_mobile/core/logic/wr_ai_voice.dart';
 import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
+import 'package:workreflection_mobile/core/widgets/wr_title_text.dart'
+    show wrKeepTitleTail;
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workreflection_mobile/core/data/ausynclab_tts_service.dart';
@@ -21,6 +23,7 @@ import 'package:workreflection_mobile/core/data/workshop_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_content_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_episode_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_intelligence_repository.dart';
+import 'package:workreflection_mobile/core/data/wr_learning_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_mood_content_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_repository.dart';
 import 'package:workreflection_mobile/core/logic/stt_service.dart';
@@ -33,12 +36,13 @@ import 'package:workreflection_mobile/core/models/wr_episode.dart';
 import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
 import 'package:workreflection_mobile/core/models/wr_mood_content.dart';
 import 'package:workreflection_mobile/core/models/workshop_models.dart';
-import 'package:workreflection_mobile/core/theme/wr_colors.dart';
+import 'package:workreflection_mobile/core/theme/wr_tokens.dart';
 import 'package:workreflection_mobile/features/shell/shell_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_ask_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_growth_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_growth_themes_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_home_screen.dart';
+import 'package:workreflection_mobile/features/wr/presentation/wr_learning_library_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_mood_reader_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_tra_chieu_screen.dart';
 import 'package:workreflection_mobile/features/wr/wr_providers.dart';
@@ -52,6 +56,7 @@ import '../support/fake_wr_content_repository.dart';
 import '../support/fake_wr_episode_repository.dart';
 import '../support/fake_wr_intelligence_repository.dart';
 import '../support/fake_wr_mood_content_repository.dart';
+import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
 import 'package:workreflection_mobile/core/widgets/wr_title_text.dart';
 
 // ---------------------------------------------------------------------------
@@ -203,6 +208,7 @@ Widget _wrap(
       workshopRepositoryProvider.overrideWithValue(
         workshops ?? FakeWorkshopRepository(),
       ),
+      wrLearningResourcesProvider.overrideWith((_) async => const []),
       wrChatRepositoryProvider.overrideWithValue(
         chat ?? FakeWrChatRepository(),
       ),
@@ -291,7 +297,7 @@ void main() {
       expect(find.byKey(const Key('wr_home_mood_content')), findsNothing);
       // Câu hỏi check-in thì vẫn phải còn — đó là việc duy nhất còn lại.
       expect(
-        find.text(wrKeepTitleTail('Ngày hôm nay của bạn như thế nào?')),
+        find.text(wrKeepTitleTail('Hôm nay bạn thế nào?')),
         findsOneWidget,
       );
     });
@@ -386,7 +392,10 @@ void main() {
 
       double top(String key) => tester.getTopLeft(find.byKey(Key(key))).dy;
 
-      expect(top('wr_home_mood_row'), lessThan(top('wr_home_mood_content')));
+      expect(
+        top('wr_home_checkin_stress'),
+        lessThan(top('wr_home_mood_content')),
+      );
       expect(
         top('wr_home_mood_content'),
         lessThan(top('wr_home_continue_today')),
@@ -413,9 +422,19 @@ void main() {
         ),
         findsOneWidget,
       );
-      // Họp khách 14/10: ngắt sẵn thành hai dòng, mỗi dòng một Text.
-      expect(find.text('Dừng lại một chút.'), findsOneWidget);
-      expect(find.text('Hôm nay của bạn đang như thế nào?'), findsOneWidget);
+      // v568: hero thành phố dùng WrHeroHeader.home với lời chào + phụ đề.
+      expect(
+        find.text(
+          wrKeepCompounds(
+            'Dừng lại một chút, lắng nghe trạng thái của bạn hôm nay.',
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(wrKeepTitleTail('Hôm nay bạn thế nào?')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('chưa check-in: chỉ lưới sáu ô', (tester) async {
@@ -448,8 +467,8 @@ void main() {
       expect(checkinTodayPhrase('outofsync'), 'thấy mọi thứ lệch nhau');
     });
 
-    testWidgets('đã check-in: lưới thu thành "Hôm nay bạn … · Đổi", Đổi mở '
-        'lại lưới', (tester) async {
+    testWidgets('đã check-in: lưới 3×2 giữ nguyên, ô đã chọn sáng lên và '
+        'chạm ô khác để đổi trực tiếp', (tester) async {
       await _pump(
         tester,
         _wrap(
@@ -458,24 +477,28 @@ void main() {
         ),
       );
 
-      final row = find.byKey(const Key('wr_home_mood_row'));
-      expect(row, findsOneWidget);
-      expect(
-        find.descendant(
-          of: row,
-          matching: find.textContaining(
-            'mệt mỏi cần nghỉ ngơi',
-            findRichText: true,
-          ),
-        ),
-        findsOneWidget,
-      );
-      expect(find.byKey(const Key('wr_home_checkin_stress')), findsNothing);
-
-      await tester.tap(find.byKey(const Key('wr_home_mood_change')));
-      await tester.pumpAndSettle();
-      expect(row, findsNothing);
+      expect(find.byKey(const Key('wr_home_mood_row')), findsNothing);
       expect(find.byKey(const Key('wr_home_checkin_stress')), findsOneWidget);
+
+      bool isSelected(String id) {
+        final semantics = tester.widget<Semantics>(
+          find
+              .ancestor(
+                of: find.byKey(Key('wr_home_checkin_$id')),
+                matching: find.byType(Semantics),
+              )
+              .first,
+        );
+        return semantics.properties.selected == true;
+      }
+
+      expect(isSelected('tired'), isTrue);
+      expect(isSelected('stress'), isFalse);
+
+      await tester.tap(find.byKey(const Key('wr_home_checkin_stress')));
+      await tester.pumpAndSettle();
+      expect(isSelected('stress'), isTrue);
+      expect(isSelected('tired'), isFalse);
     });
 
     testWidgets('lối vào Thư viện nằm trên đầu thẻ gợi ý', (tester) async {
@@ -536,7 +559,10 @@ void main() {
       await _pump(tester, _wrap(const WrHomeScreen(), intel: withPractice()));
 
       expect(find.byKey(const Key('wr_home_continue_today')), findsOneWidget);
-      expect(find.text('TIẾP TỤC HÔM NAY'), findsOneWidget);
+      expect(
+        find.text(wrKeepCompounds('Tiếp tục hôm nay')),
+        findsOneWidget,
+      );
       expect(find.text('Dám lên tiếng'), findsOneWidget);
       expect(find.text('Bước 2 / 4'), findsOneWidget);
       expect(find.text('Bước số 2 của t1'), findsOneWidget);
@@ -548,9 +574,13 @@ void main() {
       await _pump(tester, _wrap(const WrHomeScreen(), intel: withPractice()));
 
       final button = find.byKey(const Key('wr_home_continue_today_card'));
-      final style = tester.widget<FilledButton>(button).style!;
-      expect(style.backgroundColor!.resolve({}), WrColors.coral);
-      expect(style.foregroundColor!.resolve({}), WrColors.navy);
+      final filled = find.descendant(
+        of: button,
+        matching: find.byType(FilledButton),
+      );
+      final style = tester.widget<FilledButton>(filled).style!;
+      expect(style.backgroundColor!.resolve({}), WrTokens.ctaBg);
+      expect(style.foregroundColor!.resolve({}), WrTokens.ctaFg);
       final card = tester.getRect(
         find.byKey(const Key('wr_home_continue_today')),
       );
@@ -1502,15 +1532,10 @@ void main() {
     });
   });
 
-  // -------------------------------------------------------------------------
-  // Khách 2026-07-30: dòng "Thực hành khác" trên tab Phát triển nhường chỗ cho
-  // thẻ mời Trà Chiều, dựng theo mockup Sprint 2 (`screenAct`).
-  // Script Sprint 2 (PR #48): Trà Chiều là thẻ thứ hai của phần "Mở rộng"
-  // (`upcomingTraChieu() ? … : ''`): ảnh thumb, nhãn "OFFLINE · TRÀ CHIỀU",
-  // "Trà chiều nghề nghiệp", "10 đến 12 người · 2 giờ · một câu hỏi". Người
-  // dùng 13/10: giữ bản đã duyệt, thẻ luôn hiện kể cả khi chưa có buổi nào.
+  // v568: thẻ Trà Chiều nằm trong màn Mở rộng (`WrExpandScreen`), mở từ ô
+  // "Mở rộng" trên tab Phát triển.
   group('Phát triển — thẻ Trà Chiều thay dòng Thực hành khác', () {
-    final card = find.byKey(const Key('wr_growth_tra_chieu_card'));
+    final card = find.byKey(const Key('wr_expand_workshop_card'));
 
     testWidgets('không còn dòng Thực hành khác', (tester) async {
       await _pump(tester, _wrap(const WrGrowthScreen()));
@@ -1525,13 +1550,13 @@ void main() {
       final buoi = _traChieu(date: DateTime.now().add(const Duration(days: 9)));
       final workshops = FakeWorkshopRepository()..seedWorkshops([buoi]);
 
-      await _pump(tester, _wrap(const WrGrowthScreen(), workshops: workshops));
+      await _pump(tester, _wrap(const WrExpandScreen(), workshops: workshops));
 
       expect(card, findsOneWidget);
       Finder inCard(Finder f) => find.descendant(of: card, matching: f);
-      expect(inCard(find.text('OFFLINE · TRÀ CHIỀU')), findsOneWidget);
+      expect(inCard(find.text('Workshop')), findsWidgets);
       expect(inCard(find.text('Trà chiều nghề nghiệp')), findsOneWidget);
-      expect(inCard(find.textContaining('10 đến 12 người')), findsOneWidget);
+      expect(inCard(find.textContaining('1 buổi')), findsOneWidget);
       // Ảnh thumb của script là asset cố định; ảnh của workshop (image_url)
       // vẫn KHÔNG được chèn — nguyên tắc họp 2026-07-29.
       expect(
@@ -1545,7 +1570,7 @@ void main() {
     testWidgets('chạm thẻ mở màn Trà Chiều', (tester) async {
       final workshops = FakeWorkshopRepository()..seedWorkshops([_traChieu()]);
 
-      await _pump(tester, _wrap(const WrGrowthScreen(), workshops: workshops));
+      await _pump(tester, _wrap(const WrExpandScreen(), workshops: workshops));
       await tester.tap(card);
       await tester.pumpAndSettle();
 
@@ -1554,7 +1579,7 @@ void main() {
 
     // Khách 30/07: lịch trống vẫn giữ cửa vào Trà Chiều, thẻ nói thẳng.
     testWidgets('chưa mở buổi nào thì thẻ vẫn hiện', (tester) async {
-      await _pump(tester, _wrap(const WrGrowthScreen()));
+      await _pump(tester, _wrap(const WrExpandScreen()));
 
       expect(card, findsOneWidget);
       expect(
@@ -1575,7 +1600,7 @@ void main() {
           ),
         ]);
 
-      await _pump(tester, _wrap(const WrGrowthScreen(), workshops: workshops));
+      await _pump(tester, _wrap(const WrExpandScreen(), workshops: workshops));
 
       expect(find.textContaining('Buổi tháng trước'), findsNothing);
       expect(card, findsOneWidget);

@@ -185,23 +185,26 @@ void main() {
       expect(find.byKey(const Key('wr_paywall_cta')), findsNothing);
     });
 
-    testWidgets('người đã có Premium: mọi dòng đều ✓, nhãn gói giữ nguyên', (
+    // Bản mẫu v568 bỏ bảng ✓/✕. Người đã có Premium thấy lời xác nhận và
+    // danh sách lợi ích, không thấy hộp giá hay chọn gói.
+    testWidgets('người đã có Premium: đầu đề xác nhận, không hộp giá', (
       tester,
     ) async {
       await tester.pumpWidget(_paywall(WrStorePolicy.open, premium: true));
       await tester.pumpAndSettle();
 
-      // Máy thật 15/10: đầu đề "tất cả tính năng đã mở sẵn" mà dòng Premium
-      // vẫn mang dấu ✕.
-      expect(find.text('✕'), findsNothing);
-      expect(find.text('Premium'), findsWidgets);
+      expect(find.text('Bạn đang dùng bản đầy đủ'), findsOneWidget);
+      expect(find.byKey(const Key('wr_paywall_perks')), findsOneWidget);
+      expect(find.byKey(const Key('wr_paywall_price_box')), findsNothing);
+      expect(find.byKey(const Key('wr_paywall_plan_30')), findsNothing);
     });
 
-    testWidgets('người dùng Free: dòng Premium vẫn ✕', (tester) async {
+    testWidgets('người dùng Free: lời mời mua và hộp giá', (tester) async {
       await tester.pumpWidget(_paywall(WrStorePolicy.open));
       await tester.pumpAndSettle();
 
-      expect(find.text('✕'), findsWidgets);
+      expect(find.text('Nối các mảnh ký ức thành hiểu biết'), findsOneWidget);
+      expect(find.byKey(const Key('wr_paywall_price_box')), findsOneWidget);
     });
   });
 }

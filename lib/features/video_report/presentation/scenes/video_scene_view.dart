@@ -12,27 +12,28 @@ import 'package:flutter/material.dart';
 import 'package:workreflection_mobile/core/models/survey_models.dart';
 import 'package:workreflection_mobile/features/video_report/models/video_report_models.dart';
 import '../../../../core/l10n/wr_tr.dart';
+import '../../../../core/theme/wr_palette.dart';
 import 'video_scene_frame.dart';
 import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
 
 // Colors mirroring the web video renderer, keyed off `.toJson()` strings.
-const _kScoreLevelColors = <String, Color>{
-  'HIGH': Color(0xFF22C55E),
-  'GOOD': Color(0xFF3B82F6),
-  'WARNING': Color(0xFFF59E0B),
-  'CRITICAL': Color(0xFFEF4444),
+final _kScoreLevelColors = <String, Color>{
+  'HIGH': WrPalette.dark.success,
+  'GOOD': WrPalette.dark.accentNavy,
+  'WARNING': WrPalette.dark.amber,
+  'CRITICAL': WrPalette.dark.destructive,
 };
-const _kLayerColors = <String, Color>{
-  'STRUCTURE': Color(0xFF6366F1),
-  'CULTURE': Color(0xFFEC4899),
-  'ACTIVITY': Color(0xFFF59E0B),
+final _kLayerColors = <String, Color>{
+  'STRUCTURE': WrPalette.dark.accentNavy,
+  'CULTURE': WrPalette.dark.accentCoral,
+  'ACTIVITY': WrPalette.dark.amber,
 };
 
-const _kBgTop = Color(0xFF0B1121);
-const _kBgBottom = Color(0xFF151F36);
-const _kInk = Color(0xFFF8FAFC);
-const _kInkMuted = Color(0xFF94A3B8);
-const _kTrack = Color(0x1AFFFFFF);
+Color get _kBgTop => WrPalette.dark.bgNav;
+Color get _kBgBottom => WrPalette.dark.bgApp;
+Color get _kInk => WrPalette.dark.onDark;
+Color get _kInkMuted => WrPalette.dark.textMuted;
+Color get _kTrack => WrPalette.dark.onDark.withValues(alpha: 0.12);
 
 class VideoSceneView extends StatelessWidget {
   const VideoSceneView({
@@ -56,7 +57,7 @@ class VideoSceneView extends StatelessWidget {
   Widget build(BuildContext context) {
     return VideoSceneFrame(
       progress: progress,
-      colors: const [_kBgTop, _kBgBottom],
+      colors: [_kBgTop, _kBgBottom],
       child: _content(),
     );
   }
@@ -102,7 +103,7 @@ class VideoSceneView extends StatelessWidget {
         Text(
           wrKeepCompounds(greeting),
           textAlign: TextAlign.center,
-          style: const TextStyle(color: _kInkMuted, fontSize: 18),
+          style: TextStyle(color: _kInkMuted, fontSize: 18),
         ),
         const SizedBox(height: 8),
         Text(
@@ -113,7 +114,7 @@ class VideoSceneView extends StatelessWidget {
                   'Here is a quick picture of your team.',
                 )),
           textAlign: TextAlign.center,
-          style: const TextStyle(color: _kInkMuted, fontSize: 16.5),
+          style: TextStyle(color: _kInkMuted, fontSize: 16.5),
         ),
       ],
     );
@@ -127,7 +128,7 @@ class VideoSceneView extends StatelessWidget {
       children: [
         Text(
           wrKeepCompounds(_isEn ? 'Overall score' : tr('Điểm tổng quan', 'Scores at a glance')),
-          style: const TextStyle(color: _kInkMuted, fontSize: 16),
+          style: TextStyle(color: _kInkMuted, fontSize: 16),
         ),
         const SizedBox(height: 12),
         Row(
@@ -137,14 +138,14 @@ class VideoSceneView extends StatelessWidget {
           children: [
             Text(
               wrKeepCompounds(report.scoreTotal.toStringAsFixed(1)),
-              style: const TextStyle(
+              style: TextStyle(
                 color: _kInk,
                 fontSize: 76,
                 fontWeight: FontWeight.w800,
                 height: 1,
               ),
             ),
-            const Text(
+            Text(
               ' /5',
               style: TextStyle(color: _kInkMuted, fontSize: 28),
             ),
@@ -197,7 +198,7 @@ class VideoSceneView extends StatelessWidget {
         Center(
           child: Text(
             wrKeepCompounds(value.toStringAsFixed(1)),
-            style: const TextStyle(
+            style: TextStyle(
               color: _kInk,
               fontSize: 56,
               fontWeight: FontWeight.w800,
@@ -235,7 +236,7 @@ class VideoSceneView extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Center(
+        Center(
           child: Text(
             'ESI',
             style: TextStyle(
@@ -265,7 +266,7 @@ class VideoSceneView extends StatelessWidget {
         _LayerBar(
           label: _isEn ? 'Engagement' : tr('Gắn kết', 'Engagement'),
           value: esi ?? 0,
-          color: const Color(0xFF14B8A6),
+          color: WrPalette.dark.accentAqua,
           progress: progress,
         ),
       ],
@@ -278,7 +279,7 @@ class VideoSceneView extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Center(
+        Center(
           child: Text(
             'eNPS',
             style: TextStyle(
@@ -312,7 +313,7 @@ class VideoSceneView extends StatelessWidget {
 
   Widget _bottleneck() {
     final key = report.bottleneckLayer.toJson();
-    final color = _kLayerColors[key] ?? const Color(0xFFF59E0B);
+    final color = _kLayerColors[key] ?? WrPalette.dark.amber;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 22),
       decoration: BoxDecoration(
@@ -327,7 +328,7 @@ class VideoSceneView extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             wrKeepCompounds(_isEn ? 'Bottleneck' : tr('Điểm nghẽn', 'Bottleneck')),
-            style: const TextStyle(color: _kInkMuted, fontSize: 16.5),
+            style: TextStyle(color: _kInkMuted, fontSize: 16.5),
           ),
           const SizedBox(height: 6),
           Text(
@@ -353,7 +354,7 @@ class VideoSceneView extends StatelessWidget {
       children: [
         Text(
           wrKeepCompounds(_isEn ? 'Recommendations' : tr('Khuyến nghị', 'Recommendation')),
-          style: const TextStyle(
+          style: TextStyle(
             color: _kInk,
             fontSize: 22,
             fontWeight: FontWeight.w700,
@@ -376,7 +377,7 @@ class VideoSceneView extends StatelessWidget {
               Expanded(
                 child: Text(
                   wrKeepCompounds(tip),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: _kInk,
                     fontSize: 16.5,
                     height: 1.3,
@@ -397,7 +398,7 @@ class VideoSceneView extends StatelessWidget {
       children: [
         Text(
           wrKeepCompounds(_isEn ? 'Thank you!' : tr('Cảm ơn!', 'Thank you!')),
-          style: const TextStyle(
+          style: TextStyle(
             color: _kInk,
             fontSize: 34,
             fontWeight: FontWeight.w800,
@@ -542,7 +543,7 @@ class _AppTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Text(
+    return Text(
       'WorkReflection',
       textAlign: TextAlign.center,
       style: TextStyle(
@@ -661,12 +662,12 @@ class _GradientBar extends StatelessWidget {
             widthFactor: fill.clamp(0.0, 1.0),
             child: Container(
               height: 12,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    Color(0xFFEF4444),
-                    Color(0xFFF59E0B),
-                    Color(0xFF22C55E),
+                    WrPalette.dark.destructive,
+                    WrPalette.dark.amber,
+                    WrPalette.dark.success,
                   ],
                 ),
               ),

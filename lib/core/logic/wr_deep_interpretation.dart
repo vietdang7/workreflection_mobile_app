@@ -35,6 +35,7 @@
 // Pure Dart, không phụ thuộc Flutter → test được trực tiếp.
 
 import '../l10n/wr_tr.dart';
+import 'wr_thresholds.dart';
 import '../models/wr_content.dart';
 import '../models/wr_episode.dart';
 import '../models/wr_intelligence.dart';
@@ -107,7 +108,7 @@ const double kDeepR4LowShare = 0.20;
 /// người dùng đều đặn rất dễ đủ 15 lượt mở Diễn giải sâu mà chưa mã nào sang
 /// lần thứ hai. Khi đó R3 và R5 vẫn phải gọi tên một tình huống cụ thể — §8 cấm
 /// im lặng — nhưng phải gọi đúng tên sự việc: chưa có gì lặp lại.
-const int kDeepRepeatMinCount = 2;
+const int kDeepRepeatMinCount = kWrNeedMin;
 
 // ---------------------------------------------------------------------------
 // LỚP 1 — dữ kiện
@@ -142,7 +143,8 @@ class DeepSituation {
   /// Null khi thư viện chưa gán trụ cho mã này.
   final SelfCheckPillar? pillar;
 
-  /// Explicit v2 subgroup. Classified deep-reading rows always have one.
+  /// Nhóm của tình huống theo bảng 13/12/2026 ([WrSituation.groupCode]):
+  /// `S1`…`A4` hoặc `P`. Là khoá gom cụm R2. Tên trường giữ như cũ.
   final String? subgroup;
 
   final WrValence valence;
@@ -187,7 +189,7 @@ List<DeepSituation> rankDeepSituations(
           code: s.code,
           label: s.text,
           pillar: pillarOfSituation(s),
-          subgroup: s.subgroup,
+          subgroup: s.groupCode,
           valence: s.valence,
           count: entry.value,
         ),
@@ -728,7 +730,7 @@ String _deepGapBody(DeepFacts f) {
             'affecting you. Worth a thought.',
       ),
       1 => tr(
-        'Bạn từng đánh giá $name là phần đang ổn trong công việc của mình. '
+        'Bạn từng đánh giá $name là phần đang ổn trong công việc của bạn. '
             'Tuy nhiên, $count trong $total lượt thách thức gần đây đều liên quan '
             'đến nhóm này. Hai điều đó chưa hẳn mâu thuẫn, nhưng chúng đang kể '
             'hai câu chuyện khác nhau. Điều gì có thể giải thích cho khoảng '
@@ -909,10 +911,9 @@ class DeepCluster {
 
 /// Cụm mạnh nhất thoả điều kiện R2, hoặc null.
 ///
-/// Group by the explicit (subgroup, valence) key, then take at most
-/// [kDeepR2MaxMembers] highest-count situations from each group. Legacy rows
-/// without an explicit subgroup remain readable in history but cannot qualify
-/// for R2.
+/// Gom theo (trụ, nhóm của bảng 13/12, valence), rồi lấy tối đa
+/// [kDeepR2MaxMembers] tình huống nhiều lần nhất của mỗi nhóm. Dòng cũ không có
+/// nhóm vẫn đọc được trong lịch sử nhưng không vào R2.
 ///
 /// CÓ CHO PHÉP THÀNH VIÊN CHỈ 1 LẦN, và đây là một lựa chọn có hệ quả thật.
 /// Đặc tả chỉ nói "từ 2 đến 3 tình huống cùng pillar và cùng valence, tổng từ 5
@@ -1092,19 +1093,24 @@ String _deepR2Text(DeepFacts f) {
   };
 }
 
-String _deepSubgroupLabel(String? subgroup, SelfCheckPillar pillar) =>
-    switch (subgroup) {
-      'S1' => tr('vai trò và trách nhiệm', 'roles and responsibilities'),
-      'S2' => tr('phối hợp và luồng công việc', 'coordination and workflow'),
-      'C1' => tr('tin tưởng và giao việc', 'trust and delegation'),
-      'C2' => tr('tiếng nói và phản hồi', 'voice and feedback'),
-      'A1' => tr('định hướng và ý nghĩa', 'direction and meaning'),
-      'A3' => tr('năng lượng và phản ứng', 'energy and reactions'),
-      'Sp' => tr('sự ổn định trong công việc', 'steadiness at work'),
-      'Cp' => tr('kết nối trong công việc', 'connection at work'),
-      'Ap' => tr('phát triển trong công việc', 'growth at work'),
-      _ => pillar.displayName.toLowerCase(),
-    };
+/// Tên chủ đề của một cụm R2. Chỉ giữ tên cho nhóm có nghĩa không đổi ở bộ
+/// 13/12 (S1, S2). Các nhóm khác đổi nghĩa hoặc mới có (ví dụ A1 nay là gắn
+/// kết với mục tiêu tổ chức, A3 là học từ trải nghiệm), mà khách chỉ đặt tên
+/// dạng câu hỏi (`rules/sca.json` → labels), nên tạm dùng tên trụ. Chờ khách
+/// duyệt tên ngắn cho 10 tiểu cấu phần.
+String _deepSubgroupLabel(
+  String? subgroup,
+  SelfCheckPillar pillar,
+) => switch (subgroup) {
+  'S1' => tr('vai trò và trách nhiệm', 'roles and responsibilities'),
+  'S2' => tr('phối hợp và luồng công việc', 'coordination and workflow'),
+  'P' => switch (pillar) {
+    SelfCheckPillar.s => tr('sự ổn định trong công việc', 'steadiness at work'),
+    SelfCheckPillar.c => tr('kết nối trong công việc', 'connection at work'),
+    SelfCheckPillar.a => tr('phát triển trong công việc', 'growth at work'),
+  },
+  _ => pillar.displayName.toLowerCase(),
+};
 
 // --- R4 · Cán cân tích cực và thách thức (§5.4) -----------------------------
 
@@ -1460,7 +1466,7 @@ String? deepSelfCheckTrendText(DeepFacts f) {
 String get kDeepNoTrendYet => tr(
   'Phần xu hướng sẽ mở ra khi bạn có thêm một khoảng thời gian nhìn lại nữa. '
       'Khi đó bạn sẽ thấy được điều gì đang tăng lên và điều gì đang lùi lại '
-      'trong công việc của mình.',
+      'trong công việc của bạn.',
   'The trend part opens once you have another stretch of looking back behind '
       'you. Then you will see what is rising and what is stepping back in your '
       'work.',

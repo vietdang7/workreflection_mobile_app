@@ -18,7 +18,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_entitlement.dart';
@@ -29,20 +28,21 @@ import '../../../core/logic/wr_sca_deep_dive.dart'
 import '../../../core/logic/wr_self_check_questions.dart';
 import '../../../core/models/wr_content.dart';
 import '../../../core/models/wr_intelligence.dart';
-import '../../../core/theme/wr_colors.dart';
-import '../../../core/theme/wr_text_scale.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/eyebrow.dart';
+import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/progress_track.dart';
 import '../../../core/widgets/tab_back_link.dart';
-import '../../../core/widgets/wr_profile_avatar.dart';
+import '../../../core/widgets/wr_app_background.dart';
 import '../../../core/widgets/wr_card.dart';
 import '../../../core/widgets/wr_hero_header.dart';
 import '../../../core/widgets/wr_link_row.dart';
-import 'wr_sca_deep_dive_screen.dart' show openScaDeepDive;
-import '../growth_providers.dart'
-    show practiceEnrollmentsProvider, practiceThemesProvider;
-import '../wr_providers.dart';
+import '../../../core/widgets/wr_motif.dart';
 import '../../../core/widgets/wr_paragraph.dart';
+import '../../../core/widgets/wr_profile_avatar.dart';
+import '../../../core/widgets/wr_tile.dart';
+import 'wr_sca_deep_dive_screen.dart' show openScaDeepDive;
+import '../wr_providers.dart';
 
 /// Số lần lặp tối thiểu để hệ thống dám đọc ra nguyên nhân sâu.
 /// Yêu cầu khách: "người dùng lặp lại một vấn đề 5 lần".
@@ -102,31 +102,26 @@ bool pillarStatusIsReassuring(String label) =>
     label == ScaPillarStatus.developing.label;
 
 Color pillarStatusColor(double? score) {
-  if (score == null || score <= 0) return WrColors.muted;
+  if (score == null || score <= 0) return WrTokens.textMuted;
   return scaStatusColor(scaPillarStatus(score));
 }
 
-/// Màu của ba mức, đúng `pillarLevelText` của script: xanh #0E7A76 · vàng nâu
-/// #B8862F · đỏ #C6402F.
 Color scaStatusColor(ScaPillarStatus status) => switch (status) {
-  ScaPillarStatus.developing => WrColors.pillTealText,
-  ScaPillarStatus.needsAttention => const Color(0xFF94681A),
-  ScaPillarStatus.priority => WrColors.pillCoralText,
+  ScaPillarStatus.developing => WrTokens.accentAquaText,
+  ScaPillarStatus.needsAttention => WrTokens.amber,
+  ScaPillarStatus.priority => WrTokens.accentCoral,
 };
 
-/// Màu chấm của ba trụ trong các màn Diễn giải, đúng `SNAPSHOT_PILLARS` của
-/// script: Sự rõ ràng navy · Mối quan hệ coral · Cách làm việc teal.
 Color scriptPillarColor(SelfCheckPillar pillar) => switch (pillar) {
-  SelfCheckPillar.s => WrColors.navy,
-  SelfCheckPillar.c => WrColors.coral,
-  SelfCheckPillar.a => WrColors.teal,
+  SelfCheckPillar.s => WrTokens.accentNavy,
+  SelfCheckPillar.c => WrTokens.accentCoralMotif,
+  SelfCheckPillar.a => WrTokens.accentAqua,
 };
 
-/// Màu nhận diện của từng trụ — trùng với màn Tự đánh giá.
 Color pillarColor(SelfCheckPillar pillar) => switch (pillar) {
-  SelfCheckPillar.s => const Color(0xFF5B8CC9),
-  SelfCheckPillar.c => WrColors.teal,
-  SelfCheckPillar.a => const Color(0xFF5E7A5A),
+  SelfCheckPillar.s => WrTokens.accentNavy,
+  SelfCheckPillar.c => WrTokens.accentAqua,
+  SelfCheckPillar.a => WrTokens.accentCoralMotif,
 };
 
 class WrDiscoverScreen extends ConsumerWidget {
@@ -134,534 +129,106 @@ class WrDiscoverScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final situations = ref.watch(wrSituationsProvider).valueOrNull ?? const [];
     final episodes =
         ref.watch(wrEpisodeHistoryProvider).valueOrNull ?? const [];
     final selfChecks =
         ref.watch(wrSelfCheckHistoryProvider).valueOrNull ?? const [];
-    // Nguồn sự thật duy nhất của cả màn này (Kiến trúc v2.0 §4.3). Không còn
-    // đọc `wr_pattern_counts` ở đâu trên màn Hiểu mình.
     final recent = recentSituationIds(episodes);
-
-    final sitMap = {for (final s in situations) s.code: s.text};
     final latestCheck = selfChecks.isEmpty ? null : selfChecks.first;
-
-    // Những điều đang lặp lại — v2.0 §4.3: đếm số lần xuất hiện của từng
-    // situationId trong recentSituationIds. Chỉ những điều đã trở lại từ
-    // [kRepeatedSituationsMinCount] lần mới được gọi là đang lặp (họp 26_1).
     final repeated = rankSituations(
       recent,
       minCount: kRepeatedSituationsMinCount,
     );
+    const pendingInsightsCount = 0;
+    final topPad = MediaQuery.paddingOf(context).top;
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      // Không bọc SafeArea: ảnh hero tràn lên dưới thanh trạng thái.
-      body: ListView(
-        // Padding tường minh: `ListView` không có padding sẽ xoá phần thanh
-        // trạng thái khỏi `MediaQuery` của con, ảnh hero hết tràn lên.
-        padding: const EdgeInsets.only(bottom: 120),
-        children: [
-          WrHeroHeader.inner(
-            key: const Key('wr_discover_hero'),
-            art: WrHeroArt.understand,
-            eyebrow: tr('Hiểu mình', 'Understand'),
-            title: tr('Những điều đang lặp lại', 'What keeps coming back'),
-            subtitle: tr(
-              // Ngắt sẵn thành hai dòng (họp khách 14/10).
-              'Sau một thời gian nhìn lại,\ncó những điều thường lặp lại.',
-              'After a while of looking back,\ncertain things tend to recur.',
-            ),
-            // v1.6 §9.1: "Tôi" là avatar ở mọi màn tab, không còn tab riêng.
-            trailing: const WrProfileAvatar(),
-          ),
-          const SizedBox(height: WrHeroHeader.kContentGap),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const WrTabBackLink(currentTab: WrTab.discover),
-                _TopPatternCard(
-                  key: const Key('wr_discover_top_pattern'),
-                  recentTotal: recent.length,
-                  reflectionTotal: episodes.length,
-                  repeated: repeated,
-                  labels: sitMap,
-                ),
-                const SizedBox(height: 18),
-                const _SystemExperienceCard(),
-                const SizedBox(height: 18),
-                _SelfCheckInviteCard(
-                  answered: latestCheck?.answers.length ?? 0,
-                  onStart: () => context.push('/wr/self-check'),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Thẻ đầu trang — "Trong N lần nhìn lại gần đây, điều quay lại với bạn nhiều
-// nhất là …" (mockup v47). Hỏi lại người dùng có đúng không; câu trả lời được
-// nhớ theo từng tình huống để lần sau mở tab không hỏi lại.
-// ---------------------------------------------------------------------------
-
-/// Câu trả lời cho "Điều này có đúng với bạn không?".
-enum PatternFeedback { yes, no }
-
-String _patternFeedbackKey(String uid, String code) =>
-    'wr_pattern_feedback_${uid}_$code';
-
-class _TopPatternCard extends ConsumerStatefulWidget {
-  const _TopPatternCard({
-    super.key,
-    required this.recentTotal,
-    required this.reflectionTotal,
-    required this.repeated,
-    required this.labels,
-  });
-
-  /// Số lần nhìn lại có chọn tình huống trong cửa sổ gần đây — mẫu số của
-  /// câu "N lần trong T lần nhìn lại", cùng phạm vi với số đếm N, và cùng con
-  /// số ở màn danh sách.
-  final int recentTotal;
-
-  /// Tổng số lần nhìn lại thật (mọi thời gian).
-  final int reflectionTotal;
-  final List<RepeatedSituation> repeated;
-  final Map<String, String> labels;
-
-  @override
-  ConsumerState<_TopPatternCard> createState() => _TopPatternCardState();
-}
-
-class _TopPatternCardState extends ConsumerState<_TopPatternCard> {
-  PatternFeedback? _feedback;
-
-  String? get _topCode =>
-      widget.repeated.isEmpty ? null : widget.repeated.first.situationCode;
-
-  @override
-  void initState() {
-    super.initState();
-    _clearPersistedFeedback();
-  }
-
-  Future<void> _clearPersistedFeedback() async {
-    final uid = ref.read(currentUserIdProvider);
-    final code = _topCode;
-    if (uid == null || code == null) return;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_patternFeedbackKey(uid, code));
-    } catch (_) {
-      /* ignore */
-    }
-  }
-
-  void _answer(PatternFeedback f) {
-    setState(() => _feedback = f);
-  }
-
-  void _resetAnswer() {
-    setState(() => _feedback = null);
-    _clearPersistedFeedback();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final code = _topCode;
-
-    // Hai kiểu rỗng khác hẳn nhau: chưa chọn tình huống lần nào, và đã chọn
-    // mà chưa điều nào lặp tới ngưỡng. Kiểu thứ hai phải nói rõ là đã ghi
-    // nhận, kẻo người dùng tưởng app nuốt mất dữ liệu.
-    if (code == null) {
-      return WrCard(
-        child: WrParagraph(
-          widget.recentTotal == 0
-              ? tr(
-                  'Sau vài lần nhìn lại có chọn tình huống, những điều lặp lại '
-                      'sẽ hiện ra ở đây.',
-                  'After a few look-backs where you pick a situation, the '
-                      'things that repeat will show up here.',
-                )
-              : tr(
-                  'Bạn đã chọn tình huống ${widget.recentTotal} lần, nhưng chưa '
-                      'điều nào trở lại đủ $kRepeatedSituationsMinCount lần. Khi '
-                      'một điều quay lại tới đó, nó sẽ hiện ở đây.',
-                  'You have picked a situation ${widget.recentTotal} times, but '
-                      'none has come back $kRepeatedSituationsMinCount times '
-                      'yet. Once one does, it will appear here.',
-                ),
-          key: Key(
-            widget.recentTotal == 0
-                ? 'wr_discover_patterns_empty'
-                : 'wr_discover_patterns_below_threshold',
-          ),
-          textAlign: TextAlign.start,
-          style: _muted,
-        ),
-      );
-    }
-
-    final top = widget.repeated.first;
-    final others = widget.repeated.skip(1).toList();
-
-    return WrCard(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          InkWell(
-            onTap: () => context.push('/wr/patterns'),
-            borderRadius: BorderRadius.circular(8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  wrKeepCompounds(tr('QUAY LẠI NHIỀU NHẤT', 'RETURNED MOST')),
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.6,
-                    color: WrColors.text3,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  wrKeepCompounds('“${situationLabelFor(widget.labels, code)}”'),
-                  key: const Key('wr_discover_top_title'),
-                  style: const TextStyle(
-                    fontFamily: 'Lora',
-                    fontStyle: FontStyle.italic,
-                    fontSize: 17,
-                    color: WrColors.navy,
-                    height: 1.5,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  wrKeepCompounds(tr(
-                    '${top.count} lần trong ${widget.recentTotal} lần nhìn lại',
-                    '${top.count} times in ${widget.recentTotal} look-backs',
-                  )),
-                  key: const Key('wr_discover_top_count'),
-                  style: const TextStyle(fontSize: 11.5, color: WrColors.text3),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          switch (_feedback) {
-            null => _askView(),
-            PatternFeedback.yes => _yesView(context),
-            PatternFeedback.no => _noView(),
-          },
-          if (others.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.only(top: 13),
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: WrColors.lineSoft)),
-              ),
-              child: InkWell(
-                key: const Key('wr_discover_repeat_list_link'),
-                onTap: () => context.push('/wr/patterns'),
-                child: Row(
-                  children: [
-                    // Script: 13px w600 navy, một dòng. Cỡ chữ hệ thống lớn
-                    // (máy thật 1.15) thì thu chữ cho vừa thay vì xuống hàng.
-                    Expanded(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          wrKeepCompounds(tr(
-                            'Những điều khác đang lặp lại',
-                            'Other things that recur',
-                          )),
-                          maxLines: 1,
-                          softWrap: false,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: WrColors.navy,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    // Script `.tiny` teal 700: 11px.
-                    Text(
-                      wrKeepCompounds(tr('${others.length} điều ›', '${others.length} items ›')),
-                      maxLines: 1,
-                      softWrap: false,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: WrColors.teal,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _askView() => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      // Script `.tiny` 700: 11px, màu chữ phụ, một dòng. Cỡ chữ hệ thống lớn
-      // (máy thật 1.15, 13/10) thì thu chữ cho vừa thay vì xuống hàng.
-      FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Text(
-          wrKeepCompounds(tr('Điều này có đúng với bạn không?', 'Does this ring true for you?')),
-          maxLines: 1,
-          softWrap: false,
-          style: const TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: WrColors.text3,
-          ),
-        ),
-      ),
-      const SizedBox(height: 8),
-      Row(
-        children: [
-          Expanded(
-            child: _GhostSmallButton(
-              key: const Key('wr_discover_feedback_yes'),
-              label: tr('Đúng với tôi', 'That is me'),
-              onTap: () => _answer(PatternFeedback.yes),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _GhostSmallButton(
-              key: const Key('wr_discover_feedback_no'),
-              label: tr('Chưa đúng lắm', 'Not quite'),
-              onTap: () => _answer(PatternFeedback.no),
-            ),
-          ),
-        ],
-      ),
-    ],
-  );
-
-  Widget _yesView(BuildContext context) => _SoftTop(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return WrAppBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: ListView(
+          padding: const EdgeInsets.only(bottom: 120),
           children: [
-            Expanded(
-              child: Text(
-                wrKeepCompounds(tr(
-                  'Vậy thì đây có thể là chỗ đáng để bạn dành thêm chú ý trong thời '
-                      'gian tới.',
-                  'Then this may be worth a bit more of your attention in the '
-                      'coming weeks.',
-                )),
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  color: WrColors.text2,
-                  height: 1.6,
+            Stack(
+              children: [
+                WrHeroHeader(
+                  key: const Key('wr_discover_hero'),
+                  asset: WrHeroArt.understand.asset,
+                  title: tr('Hiểu mình', 'Understand'),
+                  subtitle: tr(
+                    'Đọc lại trải nghiệm để nhận ra điều đang lặp lại.',
+                    'Read back your experiences to spot what keeps repeating.',
+                  ),
                 ),
-              ),
+                Positioned(
+                  top: topPad + 8,
+                  left: 20,
+                  right: 20,
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [WrProfileAvatar()],
+                  ),
+                ),
+              ],
             ),
-            InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: _resetAnswer,
-              child: const SizedBox(
-                width: 36,
-                height: 36,
-                child: Icon(
-                  Icons.refresh_rounded,
-                  size: 18,
-                  color: WrColors.text3,
-                ),
+            const SizedBox(height: WrHeroHeader.kContentGap),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const WrTabBackLink(currentTab: WrTab.discover),
+                  _SelfCheckInviteCard(
+                    latestAnswers: latestCheck?.answers ?? const {},
+                    takenAt: latestCheck?.takenAt,
+                    onStart: () => context.push('/wr/self-check'),
+                  ),
+                  const SizedBox(height: 16),
+                  WrTileGrid(
+                    tiles: [
+                      WrTile(
+                        icon: Icons.repeat_rounded,
+                        title: tr('1 · Điểm lặp lại', '1 · Patterns'),
+                        description: tr(
+                          'Những tình huống lặp lại',
+                          'Situations that keep returning',
+                        ),
+                        badgeCount: repeated.length,
+                        onTap: () => context.push('/wr/patterns'),
+                      ),
+                      WrTile(
+                        icon: Icons.auto_awesome_outlined,
+                        title: tr('2 · Điều nhận ra', '2 · Insights'),
+                        description: tr(
+                          'Giả thuyết chờ bạn xác nhận',
+                          'Hypotheses waiting for you',
+                        ),
+                        badgeCount: pendingInsightsCount,
+                        badgeAlert: pendingInsightsCount > 0,
+                        onTap: () => context.push('/wr/experience-interpret'),
+                      ),
+                      WrTile(
+                        icon: Icons.bar_chart_rounded,
+                        title: tr(
+                          '3 · Góc nhìn tổng thể',
+                          '3 · Overall picture',
+                        ),
+                        description: tr(
+                          'Từ trải nghiệm của bạn và từ môi trường',
+                          'From your experience and your environment',
+                        ),
+                        wide: true,
+                        onTap: () => context.push('/wr/sca-deep-dive'),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ],
         ),
-        const SizedBox(height: 11),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: _PrimarySmallButton(
-            key: const Key('wr_discover_feedback_practice'),
-            label: tr(
-              'Xem chủ đề thực hành liên quan',
-              'See related practice themes',
-            ),
-            onTap: () async {
-              final route = await _relatedPracticeRoute();
-              if (context.mounted) context.go(route);
-            },
-          ),
-        ),
-      ],
-    ),
-  );
-
-  /// Chủ đề đang theo cùng chiều SCA với điều lặp lại ở đầu trang. Trước đây nút
-  /// chỉ mở tab Phát triển chung chung, người dùng phải tự dò xem chủ đề nào
-  /// "liên quan". Chưa theo chủ đề nào cùng chiều thì vẫn về tab Phát triển:
-  /// chủ đề do phần mềm tự thêm, không mở một chủ đề chưa ghi danh.
-  Future<String> _relatedPracticeRoute() async {
-    final code = _topCode;
-    final situations = ref.read(wrSituationsProvider).valueOrNull ?? const [];
-    final dim = situations
-        .where((s) => s.code == code)
-        .firstOrNull
-        ?.scaDimension;
-    if (dim == null) return '/wr/growth';
-    final themes = await ref.read(practiceThemesProvider.future);
-    final enrollments = await ref.read(practiceEnrollmentsProvider.future);
-    for (final e in enrollments.where((e) => e.completedAt == null)) {
-      final t = themes.where((t) => t.themeId == e.themeId).firstOrNull;
-      if (t != null && !t.isRetired && t.scaDimension == dim) {
-        return '/wr/growth/theme/${t.themeId}';
-      }
-    }
-    return '/wr/growth';
+      ),
+    );
   }
-
-  Widget _noView() => _SoftTop(
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Text(
-            wrKeepCompounds(tr(
-              'Cảm ơn bạn đã cho biết. Quan sát này sẽ được đọc lại sau vài lần nhìn lại nữa.',
-              'Thanks for letting us know. This observation will be revisited after a few more reflections.',
-            )),
-            style: const TextStyle(
-              fontSize: 12.5,
-              color: WrColors.text2,
-              height: 1.6,
-            ),
-          ),
-        ),
-        InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: _resetAnswer,
-          child: const SizedBox(
-            width: 36,
-            height: 36,
-            child: Icon(Icons.refresh_rounded, size: 18, color: WrColors.text3),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-/// Phần trả lời nằm dưới một vạch mảnh (`border-top: 1px solid --line-soft`).
-class _SoftTop extends StatelessWidget {
-  const _SoftTop({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.only(top: 12),
-    decoration: const BoxDecoration(
-      border: Border(top: BorderSide(color: WrColors.lineSoft)),
-    ),
-    child: child,
-  );
-}
-
-/// `.muted` (12.5px) +1.5 theo quy ước cỡ chữ của app.
-const _muted = TextStyle(fontSize: 14, color: WrColors.text2, height: 1.65);
-
-/// `.btn.btn-ghost.btn-sm`.
-class _GhostSmallButton extends StatelessWidget {
-  const _GhostSmallButton({
-    super.key,
-    required this.label,
-    required this.onTap,
-  });
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(10),
-    child: Container(
-      alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8.5),
-      decoration: BoxDecoration(
-        color: Colors.transparent,
-        border: Border.all(color: const Color(0x40093774), width: 1.5),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      // Cỡ chữ hệ thống lớn (máy thật 1.15, 13/10) làm "Chưa đúng lắm" tràn
-      // nửa ô và bị cắt thành "Chưa đúng lần": thu chữ lại cho vừa thay vì cắt.
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          wrKeepCompounds(label),
-          maxLines: 1,
-          softWrap: false,
-          style: const TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w700,
-            color: WrColors.navy,
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-/// `.btn.btn-primary.btn-sm`.
-class _PrimarySmallButton extends StatelessWidget {
-  const _PrimarySmallButton({
-    super.key,
-    required this.label,
-    required this.onTap,
-  });
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(10),
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7.5),
-      decoration: BoxDecoration(
-        color: WrColors.coral,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Text(
-        wrKeepCompounds(label),
-        maxLines: 1,
-        style: const TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          color: WrColors.navy,
-        ),
-      ),
-    ),
-  );
 }
 
 // ---------------------------------------------------------------------------
@@ -688,8 +255,8 @@ class WrPatternRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final barColor = _isStrong
-        ? WrColors.coral
-        : WrColors.navy.withValues(alpha: _isFaint ? 0.4 : 1);
+        ? WrTokens.accentCoralMotif
+        : WrTokens.accentNavy.withValues(alpha: _isFaint ? 0.4 : 1);
 
     return InkWell(
       onTap: onTap,
@@ -701,15 +268,13 @@ class WrPatternRow extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  // Tên tình huống hay dài hơn một dòng; canh trái như cũ,
-                  // chỉ chặn chỗ ngắt cuối để không còn "…nhưng đi / đâu?".
                   child: WrParagraph(
                     label,
                     textAlign: TextAlign.start,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      color: WrColors.navy,
+                      color: WrTokens.textTitle,
                       height: 1.4,
                     ),
                   ),
@@ -721,15 +286,15 @@ class WrPatternRow extends StatelessWidget {
                     fontSize: 14.5,
                     fontWeight: _isStrong ? FontWeight.w700 : FontWeight.w600,
                     color: _isStrong
-                        ? WrColors.coral
-                        : (_isFaint ? WrColors.muted : WrColors.navy),
+                        ? WrTokens.accentCoral
+                        : (_isFaint ? WrTokens.textMuted : WrTokens.textTitle),
                   ),
                 ),
                 const SizedBox(width: 6),
-                const Icon(
+                Icon(
                   Icons.arrow_forward_ios,
                   size: 11,
-                  color: WrColors.muted,
+                  color: WrTokens.textMuted,
                 ),
               ],
             ),
@@ -877,25 +442,22 @@ class WrCareerSnapshotCard extends ConsumerWidget {
                   ),
             style: TextStyle(
               fontSize: 14.5,
-              color: WrColors.muted,
+              color: WrTokens.textSecondary,
               height: 1.6,
             ),
           ),
 
-          // §5 — Self-Check cũ đi theo thời gian, nên LUÔN hiện thời điểm kèm
-          // cột đánh giá. Một người chấm hồi tháng 3 rồi phản chiếu đều tới
-          // tháng 9 mà màn hình vẫn nói "Bạn đánh giá: Cần chú ý" như đánh giá
-          // hiện tại là sai lệch — và hệ thống còn lấy chính con số cũ đó đối
-          // chiếu với hành vi mới, nên kết luận khoảng lệch sai theo.
           if (_hasSelfCheck && takenAt != null) ...[
             const SizedBox(height: 10),
             Text(
-              wrKeepCompounds(tr(
-                'Khảo sát gần nhất: ${selfCheckDateLabel(takenAt)}',
-                'Last survey: ${selfCheckDateLabel(takenAt)}',
-              )),
+              wrKeepCompounds(
+                tr(
+                  'Khảo sát gần nhất: ${selfCheckDateLabel(takenAt)}',
+                  'Last survey: ${selfCheckDateLabel(takenAt)}',
+                ),
+              ),
               key: const Key('wr_snapshot_self_check_date'),
-              style: const TextStyle(fontSize: 13.5, color: WrColors.muted),
+              style: TextStyle(fontSize: 13.5, color: WrTokens.textSecondary),
             ),
             if (selfCheckIsStale(takenAt, DateTime.now())) ...[
               const SizedBox(height: 6),
@@ -909,9 +471,9 @@ class WrCareerSnapshotCard extends ConsumerWidget {
                       'close to now.',
                 ),
                 key: const Key('wr_snapshot_self_check_stale'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13.5,
-                  color: WrColors.muted,
+                  color: WrTokens.textSecondary,
                   height: 1.55,
                 ),
               ),
@@ -974,7 +536,7 @@ class WrCareerSnapshotCard extends ConsumerWidget {
               ),
               action: WrProgressTrack(
                 value: reflectionTotal / kCareerHealthThreshold,
-                color: WrColors.coral,
+                color: WrTokens.ctaBg,
               ),
             ),
 
@@ -1042,19 +604,13 @@ class _SnapshotRow extends StatelessWidget {
       decoration: last
           ? null
           : BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: WrColors.navy.withValues(alpha: 0.08),
-                ),
-              ),
+              border: Border(bottom: BorderSide(color: WrTokens.divider)),
             ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              // Chấm màu, không phải chữ "S/C/A": ba trụ vẫn phân biệt được
-              // bằng màu, nhưng người dùng không phải đọc mã của bộ khung nội bộ.
               Container(
                 width: 10,
                 height: 10,
@@ -1067,10 +623,10 @@ class _SnapshotRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   wrKeepCompounds(pillar.displayName),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16.5,
                     fontWeight: FontWeight.w600,
-                    color: WrColors.navy,
+                    color: WrTokens.textTitle,
                   ),
                 ),
               ),
@@ -1085,10 +641,8 @@ class _SnapshotRow extends StatelessWidget {
                 Expanded(
                   child: _SnapshotCell(
                     caption: tr('Bạn đánh giá', 'You rate'),
-                    // Ô trống là LỜI MỜI, không phải ổ khoá — chữ thường, màu
-                    // nhạt, không mờ, không ổ khoá.
                     value: rating ?? tr('Chưa có', 'Nothing yet'),
-                    color: rating == null ? WrColors.muted : ratingColor,
+                    color: rating == null ? WrTokens.textMuted : ratingColor,
                     strong: rating != null,
                   ),
                 ),
@@ -1096,11 +650,12 @@ class _SnapshotRow extends StatelessWidget {
                 Expanded(
                   child: _SnapshotCell(
                     caption: tr('Xuất hiện', 'Shows up'),
-                    // Ngôn ngữ TẦN SUẤT, không nhãn đánh giá nào (§2).
                     value: count == null
                         ? tr('Chưa đủ dữ liệu', 'Not enough data')
                         : tr('$count / $total lần', '$count / $total times'),
-                    color: count == null ? WrColors.muted : WrColors.navy,
+                    color: count == null
+                        ? WrTokens.textMuted
+                        : WrTokens.textTitle,
                     strong: count != null,
                   ),
                 ),
@@ -1133,7 +688,7 @@ class _SnapshotCell extends StatelessWidget {
       children: [
         Text(
           wrKeepCompounds(caption),
-          style: const TextStyle(fontSize: 13, color: WrColors.muted),
+          style: TextStyle(fontSize: 13, color: WrTokens.textSecondary),
         ),
         const SizedBox(height: 3),
         // `Text` chứ KHÔNG phải `WrParagraph`: đây là một GIÁ TRỊ ngắn trong ô
@@ -1176,9 +731,9 @@ class _SnapshotInvite extends StatelessWidget {
         children: [
           WrParagraph(
             text,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
-              color: WrColors.muted,
+              color: WrTokens.textSecondary,
               height: 1.6,
             ),
           ),
@@ -1198,24 +753,10 @@ class _SnapshotButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      child: ElevatedButton(
-        onPressed: onTap,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: WrColors.coral,
-          foregroundColor: WrColors.navy,
-          padding: const EdgeInsets.symmetric(vertical: 13),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          elevation: 0,
-        ),
-        child: Text(
-          wrKeepCompounds(label),
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-        ),
-      ),
+    return WrPillButton(
+      variant: WrPillVariant.coral,
+      label: label,
+      onPressed: onTap,
     );
   }
 }
@@ -1279,21 +820,21 @@ class _SnapshotGapLine extends ConsumerWidget {
       margin: const EdgeInsets.only(top: 14),
       padding: const EdgeInsets.only(top: 14),
       decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(color: WrColors.navy.withValues(alpha: 0.08)),
-        ),
+        border: Border(top: BorderSide(color: WrTokens.divider)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            wrKeepCompounds(premium
-                ? tr('Khoảng lệch đáng chú ý', 'A gap worth noticing')
-                : 'Premium'),
+            wrKeepCompounds(
+              premium
+                  ? tr('Khoảng lệch đáng chú ý', 'A gap worth noticing')
+                  : 'Premium',
+            ),
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: premium ? WrColors.teal : WrColors.coral,
+              color: premium ? WrTokens.accentAquaText : WrTokens.accentCoral,
             ),
           ),
           const SizedBox(height: 6),
@@ -1308,9 +849,9 @@ class _SnapshotGapLine extends ConsumerWidget {
                         'means, and to follow how it shifts over time.',
                   ),
             key: const Key('wr_snapshot_gap_text'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14.5,
-              color: WrColors.muted,
+              color: WrTokens.textSecondary,
               height: 1.6,
             ),
           ),
@@ -1325,30 +866,11 @@ class _SnapshotGapLine extends ConsumerWidget {
               onTap: () => openScaDeepDive(context, ref),
             )
           else
-            // Nút trần, KHÔNG dùng `WrPremiumLock`: khối đó tự dựng một thẻ
-            // hoàn chỉnh kèm ổ khoá và chữ "Premium" của riêng nó, đặt vào đây
-            // là thẻ lồng trong thẻ và nói chữ "Premium" hai lần cách nhau ba
-            // dòng.
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                key: const Key('wr_snapshot_gap_unlock'),
-                // Mua xong đi thẳng vào màn đích, không rơi lại tab Hiểu mình.
-                onPressed: () => openScaDeepDive(context, ref),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: WrColors.navy,
-                  foregroundColor: WrColors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  elevation: 0,
-                ),
-                child: Text(
-                  wrKeepCompounds(tr('Mở khoá diễn giải', 'Unlock the reading')),
-                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
-                ),
-              ),
+            WrPillButton(
+              key: const Key('wr_snapshot_gap_unlock'),
+              variant: WrPillVariant.coral,
+              label: tr('Mở khoá diễn giải', 'Unlock the reading'),
+              onPressed: () => openScaDeepDive(context, ref),
             ),
         ],
       ),
@@ -1392,221 +914,177 @@ class _SnapshotGapLine extends ConsumerWidget {
 // không có lý do nào để bấm vào một thẻ ghi "Chưa đánh giá" ba lần.
 //
 // Đây cũng là cửa của Hướng 2 (khách chốt 2026-07-31): ai không muốn đợi đủ 15
-// lần check-in thì làm 15 câu này là có chủ đề thực hành ngay.
+// lần check-in thì làm bộ khảo sát này là có chủ đề thực hành ngay.
 // ---------------------------------------------------------------------------
 
 class _SelfCheckInviteCard extends StatelessWidget {
-  const _SelfCheckInviteCard({required this.answered, required this.onStart});
+  const _SelfCheckInviteCard({
+    required this.latestAnswers,
+    required this.takenAt,
+    required this.onStart,
+  });
 
-  final int answered;
+  /// Câu trả lời của lần gần nhất; rỗng khi chưa làm lần nào.
+  final Map<String, dynamic> latestAnswers;
+  final DateTime? takenAt;
   final VoidCallback onStart;
 
   @override
   Widget build(BuildContext context) {
-    // Cỡ chữ đúng script (bỏ phần cộng thêm của WrTextScaler) và ảnh tan vào
-    // nền navy qua một dải chuyển màu như `.chatcard-img::after`, không cắt
-    // ngang thẳng.
-    return WrScriptTextScale(
-      child: WrCardNavy(
-        key: const Key('wr_discover_self_check_invite'),
-        padding: EdgeInsets.zero,
-        child: InkWell(
-          onTap: onStart,
-          borderRadius: BorderRadius.circular(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ClipRRect(
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(18),
-                ),
-                child: SizedBox(
-                  height: 88,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Image.asset(
-                        'assets/images/card_survey.webp',
-                        fit: BoxFit.cover,
-                        alignment: const Alignment(0, 0.08), // 50% 54%
-                      ),
-                      // `.chatcard-img::after`: 30px đáy ảnh chuyển từ trong
-                      // suốt sang đúng màu nền thẻ.
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        height: 30,
-                        child: DecoratedBox(
-                          key: const Key('wr_discover_self_check_fade'),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                WrColors.navy.withValues(alpha: 0),
-                                WrColors.navy,
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+    // Kết quả 15 câu cũ làm đủ thì vẫn là kết quả của người dùng. Bản cũ còn dở
+    // thì không làm tiếp được nữa, nên coi như chưa bắt đầu bộ 20 câu.
+    final isComplete =
+        latestAnswers.isNotEmpty && surveyIsComplete(latestAnswers);
+    final legacy = isLegacySurvey(latestAnswers);
+    final answered = legacy && !isComplete ? 0 : latestAnswers.length;
+    final total = isComplete
+        ? surveyQuestionsOf(latestAnswers).length
+        : kSelfCheckQuestions.length;
+    final dateText = takenAt == null ? null : selfCheckDateLabel(takenAt!);
+    final progressValue = total == 0 ? 0.0 : (answered / total).clamp(0.0, 1.0);
+
+    return WrCard(
+      key: const Key('wr_discover_self_check_invite'),
+      padding: EdgeInsets.zero,
+      child: Stack(
+        children: [
+          const WrMotif(kind: WrMotifKind.arcs, small: true),
+          Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  wrKeepCompounds(tr('Bắt đầu từ đây', 'Start here')),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: WrTokens.textSecondary,
                   ),
                 ),
-              ),
-              Padding(
-                // `.chatcard-body{padding:2px 17px 17px}`: chữ bắt đầu ngay dưới
-                // dải chuyển màu, liền một mảng với ảnh.
-                padding: const EdgeInsets.fromLTRB(17, 2, 17, 17),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      wrKeepCompounds(tr('15 CÂU HỎI NGẮN', '15 SHORT QUESTIONS')),
-                      style: TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.4,
-                        color: WrColors.cream.withValues(alpha: 0.78),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      wrKeepCompounds(tr(
+                const SizedBox(height: 4),
+                Padding(
+                  padding: const EdgeInsets.only(right: 56),
+                  child: Text(
+                    wrKeepCompounds(
+                      tr(
                         'Khảo sát điều kiện làm việc',
                         'Workplace Conditions Survey',
-                      )),
-                      style: const TextStyle(
-                        fontFamily: 'Lora',
-                        fontSize: 19,
-                        fontWeight: FontWeight.w600,
-                        color: WrColors.cream,
-                        height: 1.32,
                       ),
                     ),
-                    const SizedBox(height: 7),
-                    Text(
-                      wrKeepCompounds(tr(
-                        'Giúp hệ thống hiểu rõ hơn trạng thái hiện tại của bạn. Đừng quên cập nhật lại bất cứ khi nào bạn thấy có sự thay đổi trong công việc nhé.',
-                        'Help the system better understand your current state. Remember to update whenever you notice shifts at work.',
-                      )),
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        height: 1.6,
-                        color: WrColors.cream.withValues(alpha: 0.84),
+                    style: TextStyle(
+                      fontFamily: 'Lora',
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      color: WrTokens.textTitle,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                if (isComplete)
+                  Text(
+                    wrKeepCompounds(
+                      tr(
+                        'Đã trả lời đủ $total câu${dateText != null ? ', $dateText' : ''}.',
+                        'Answered all $total questions${dateText != null ? ', $dateText' : ''}.',
                       ),
                     ),
-                    if (answered > 0) ...[
-                      const SizedBox(height: 11),
-                      Text(
-                        wrKeepCompounds(tr(
-                          'Lần gần nhất: $answered/15 câu',
-                          'Last time: $answered/15 questions',
-                        )),
-                        key: const Key('wr_discover_self_check_progress'),
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: WrColors.cream.withValues(alpha: 0.7),
+                    key: const Key('wr_discover_self_check_progress'),
+                    style: TextStyle(
+                      fontSize: 15,
+                      height: 1.55,
+                      color: WrTokens.textSecondary,
+                    ),
+                  )
+                else if (answered > 0) ...[
+                  Text(
+                    wrKeepCompounds(
+                      tr(
+                        'Bạn đã trả lời $answered/$total câu.',
+                        'You have answered $answered/$total questions.',
+                      ),
+                    ),
+                    key: const Key('wr_discover_self_check_progress'),
+                    style: TextStyle(
+                      fontSize: 15,
+                      height: 1.55,
+                      color: WrTokens.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      value: progressValue,
+                      minHeight: 7,
+                      backgroundColor: WrTokens.bgSubtle,
+                      color: WrTokens.ctaBg,
+                    ),
+                  ),
+                ] else
+                  Text(
+                    wrKeepCompounds(
+                      tr(
+                        '$total câu hỏi nhanh (khoảng 4 phút) để nhìn rõ môi '
+                            'trường bạn đang làm việc.',
+                        '$total quick questions (about 4 minutes) to clearly '
+                            'see the environment you work in.',
+                      ),
+                    ),
+                    style: TextStyle(
+                      fontSize: 15,
+                      height: 1.55,
+                      color: WrTokens.textSecondary,
+                    ),
+                  ),
+                const SizedBox(height: 14),
+                if (isComplete)
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton(
+                      key: const Key('wr_discover_self_check_start'),
+                      onPressed: onStart,
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: WrTokens.bgSubtle,
+                        foregroundColor: WrTokens.textPrimary,
+                        minimumSize: const Size(double.infinity, 48),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 13,
+                        ),
+                        side: BorderSide(color: WrTokens.borderControl),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
                         ),
                       ),
-                    ],
-                    const SizedBox(height: 14),
-                    _PrimarySmallButton(
-                      key: const Key('wr_discover_self_check_start'),
-                      label: answered > 0
-                          ? tr('Cập nhật lại →', 'Update again →')
-                          : tr('Bắt đầu khảo sát →', 'Start survey →'),
-                      onTap: onStart,
+                      child: Text(
+                        wrKeepCompounds(
+                          tr('Cập nhật khảo sát', 'Update survey'),
+                        ),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
-                  ],
-                ),
-              ),
-            ],
+                  )
+                else
+                  WrPillButton(
+                    key: const Key('wr_discover_self_check_start'),
+                    variant: WrPillVariant.coral,
+                    label: answered > 0
+                        ? tr(
+                            'Làm tiếp ($answered/$total)',
+                            'Continue ($answered/$total)',
+                          )
+                        : tr('Bắt đầu ngay', 'Start now'),
+                    onPressed: onStart,
+                  ),
+              ],
+            ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SystemExperienceCard extends StatelessWidget {
-  const _SystemExperienceCard();
-
-  @override
-  Widget build(BuildContext context) {
-    // Cỡ chữ đúng script, như thẻ khảo sát bên dưới.
-    return WrScriptTextScale(
-      child: WrCard(
-        padding: EdgeInsets.zero,
-        onTap: () => context.push('/wr/experience-interpret'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(
-              height: 88,
-              child: ShaderMask(
-                shaderCallback: (bounds) => const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: [0.66, 1.0],
-                  colors: [Colors.black, Colors.transparent],
-                ).createShader(bounds),
-                blendMode: BlendMode.dstIn,
-                child: Image.asset(
-                  'assets/images/hero/bg_hieu.webp',
-                  fit: BoxFit.cover,
-                  alignment: const Alignment(0, -0.2), // 50% 40%
-                  errorBuilder: (_, __, ___) => Image.asset(
-                    'assets/images/card_timeline.webp',
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 13, 16, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  WrEyebrow(tr('GHI NHẬN TỪ HỆ THỐNG', 'SYSTEM OBSERVATION')),
-                  const SizedBox(height: 4),
-                  Text(
-                    wrKeepCompounds(tr('Trải nghiệm của bạn', 'Your experience')),
-                    style: const TextStyle(
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w700,
-                      color: WrColors.navy,
-                      height: 1.35,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    wrKeepCompounds(tr(
-                      'Dựa vào những lần nhìn lại cũng như cập nhật điều kiện bạn '
-                          'đang làm việc, đây là những ghi nhận từ hệ thống '
-                          'WorkReflection.',
-                      'Based on your look-backs and the working conditions you '
-                          'have shared, this is what the WorkReflection system '
-                          'has noticed.',
-                    )),
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      color: WrColors.muted,
-                      height: 1.6,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  _PrimarySmallButton(
-                    key: const Key('wr_discover_experience_read'),
-                    label: tr('Đọc diễn giải', 'Read the interpretation'),
-                    onTap: () => context.push('/wr/experience-interpret'),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+        ],
       ),
     );
   }

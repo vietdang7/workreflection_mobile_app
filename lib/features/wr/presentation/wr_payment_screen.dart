@@ -24,7 +24,9 @@ import 'package:go_router/go_router.dart';
 import '../../../core/data/payment_repository.dart';
 import '../../../core/logic/wr_payment.dart';
 import '../../../core/logic/wr_pricing.dart';
-import '../../../core/theme/wr_colors.dart';
+import '../../../core/theme/wr_tokens.dart';
+import '../../../core/widgets/wr_card.dart';
+import '../../../core/widgets/wr_sheet.dart';
 import '../../profile/profile_providers.dart';
 import '../wr_providers.dart';
 import '../../../core/widgets/wr_paragraph.dart';
@@ -315,13 +317,10 @@ class _WrPaymentScreenState extends ConsumerState<WrPaymentScreen> {
     final role = ref.read(ccProfileProvider).valueOrNull?['role'] as String?;
     final userId = ref.read(ccProfileProvider).valueOrNull?['id'] as String?;
 
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showWrSheet<String>(
       context: context,
-      backgroundColor: WrColors.white,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      label: tr('Chọn mã giảm giá', 'Pick a discount code'),
+      closeLabel: tr('Đóng', 'Close'),
       builder: (_) => _VoucherListSheet(
         load: () async {
           final all = await repo.listVouchers();
@@ -391,26 +390,51 @@ class _WrPaymentScreenState extends ConsumerState<WrPaymentScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isOrderList =
+        !_creating &&
+        _fatalError == null &&
+        !_done &&
+        _order != null &&
+        _order!.status != 'expired';
+
     return Scaffold(
-      backgroundColor: WrColors.pageBg,
-      appBar: AppBar(
-        backgroundColor: WrColors.pageBg,
-        elevation: 0,
-        foregroundColor: WrColors.navy,
-        title: Text(
-          wrKeepCompounds(tr('Thanh toán', 'Payment')),
-          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
-        ),
+      backgroundColor: Colors.transparent,
+      resizeToAvoidBottomInset: false,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => Navigator.of(context).maybePop(),
+            ),
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: WrSheetFrame(
+              avoidKeyboard: true,
+              scrollable: !isOrderList,
+              label: tr('Thanh toán', 'Payment'),
+              closeLabel: tr('Đóng', 'Close'),
+              onClose: () => Navigator.of(context).maybePop(),
+              contentPadding: isOrderList
+                  ? const EdgeInsets.fromLTRB(20, 4, 20, 28)
+                  : const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              child: _body(),
+            ),
+          ),
+        ],
       ),
-      body: SafeArea(child: _body()),
     );
   }
 
   Widget _body() {
     if (_creating) {
-      return const Center(
-        key: Key('wr_payment_loading'),
-        child: CircularProgressIndicator(color: WrColors.coral),
+      return Padding(
+        key: const Key('wr_payment_loading'),
+        padding: const EdgeInsets.symmetric(vertical: 48),
+        child: Center(
+          child: CircularProgressIndicator(color: WrTokens.ctaBg),
+        ),
       );
     }
 
@@ -424,7 +448,7 @@ class _WrPaymentScreenState extends ConsumerState<WrPaymentScreen> {
     final order = _order;
     if (order == null) {
       return _Message(
-        key: Key('wr_payment_error'),
+        key: const Key('wr_payment_error'),
         text: tr('Không tạo được đơn hàng.', 'Could not create the order.'),
       );
     }
@@ -438,7 +462,7 @@ class _WrPaymentScreenState extends ConsumerState<WrPaymentScreen> {
     }
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
+      padding: EdgeInsets.zero,
       children: [
         _CountdownBar(remaining: _remaining),
         const SizedBox(height: 16),
@@ -454,8 +478,6 @@ class _WrPaymentScreenState extends ConsumerState<WrPaymentScreen> {
           onBrowse: _openVoucherList,
         ),
         const SizedBox(height: 14),
-        // Đơn 0đ không có gì để quét. Hiện QR số tiền 0 chỉ làm người dùng
-        // hoang mang, và họ cần một đường thử lại khi hoàn tất hụt.
         if (order.isFree)
           _FreeOrderCard(
             busy: _completingFree,
@@ -488,14 +510,8 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
+    return WrCard(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: WrColors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: WrColors.line),
-      ),
       child: child,
     );
   }
@@ -513,9 +529,9 @@ class _Message extends StatelessWidget {
         child: Text(
           wrKeepCompounds(text),
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16.5,
-            color: WrColors.text2,
+            color: WrTokens.textSecondary,
             height: 1.5,
           ),
         ),
@@ -530,14 +546,13 @@ class _CountdownBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Dưới 5 phút thì đổi sang đỏ — đủ sớm để còn kịp làm gì đó.
     final urgent = remaining.inMinutes < 5;
     return Container(
       key: const Key('wr_payment_countdown'),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: urgent ? const Color(0x14FF6859) : const Color(0x1415B5B0),
-        borderRadius: BorderRadius.circular(12),
+        color: urgent ? WrTokens.accentCoralSoft : WrTokens.accentAquaSoft,
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -545,18 +560,21 @@ class _CountdownBar extends StatelessWidget {
           Icon(
             Icons.schedule,
             size: 17,
-            color: urgent ? WrColors.coral : WrColors.teal,
+            color: urgent ? WrTokens.accentCoral : WrTokens.accentAquaText,
           ),
           const SizedBox(width: 8),
-          Text(
-            wrKeepCompounds(tr(
-              'Đơn còn hiệu lực ${formatCountdown(remaining)}',
-              'Order valid for ${formatCountdown(remaining)}',
-            )),
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: urgent ? WrColors.coral : WrColors.pillTealText,
+          Flexible(
+            child: Text(
+              wrKeepCompounds(tr(
+                'Đơn còn hiệu lực ${formatCountdown(remaining)}',
+                'Order valid for ${formatCountdown(remaining)}',
+              )),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: urgent ? WrTokens.accentCoral : WrTokens.accentAquaText,
+              ),
             ),
           ),
         ],
@@ -581,7 +599,7 @@ class _AmountCard extends StatelessWidget {
               fontSize: 12.5,
               letterSpacing: 0.8,
               fontWeight: FontWeight.w700,
-              color: WrColors.text3,
+              color: WrTokens.textMuted,
             ),
           ),
           const SizedBox(height: 8),
@@ -591,10 +609,10 @@ class _AmountCard extends StatelessWidget {
               Text(
                 wrKeepCompounds(formatVndPrice(order.finalAmount)),
                 key: const Key('wr_payment_amount'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.w800,
-                  color: WrColors.navy,
+                  color: WrTokens.textTitle,
                 ),
               ),
               if (order.discountAmount > 0) ...[
@@ -603,9 +621,9 @@ class _AmountCard extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 5),
                   child: Text(
                     wrKeepCompounds(formatVndPrice(order.originalAmount)),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16.5,
-                      color: WrColors.text3,
+                      color: WrTokens.textMuted,
                       decoration: TextDecoration.lineThrough,
                     ),
                   ),
@@ -655,7 +673,7 @@ class _VoucherCard extends StatelessWidget {
                     fontSize: 12.5,
                     letterSpacing: 0.8,
                     fontWeight: FontWeight.w700,
-                    color: WrColors.text3,
+                    color: WrTokens.textMuted,
                   ),
                 ),
               ),
@@ -669,7 +687,10 @@ class _VoucherCard extends StatelessWidget {
                   ),
                   child: Text(
                     wrKeepCompounds(tr('Chọn mã có sẵn', 'Pick a code')),
-                    style: TextStyle(fontSize: 14.5),
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      color: WrTokens.accentNavy,
+                    ),
                   ),
                 ),
             ],
@@ -678,20 +699,20 @@ class _VoucherCard extends StatelessWidget {
           if (applied != null)
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.check_circle_outlined,
                   size: 18,
-                  color: WrColors.teal,
+                  color: WrTokens.accentAquaText,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     wrKeepCompounds(tr('Đã áp dụng $applied', '$applied applied')),
                     key: const Key('wr_payment_voucher_applied'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15.5,
                       fontWeight: FontWeight.w600,
-                      color: WrColors.navy,
+                      color: WrTokens.textTitle,
                     ),
                   ),
                 ),
@@ -713,7 +734,12 @@ class _VoucherCard extends StatelessWidget {
                     decoration: InputDecoration(
                       hintText: tr('Nhập mã', 'Enter a code'),
                       isDense: true,
-                      border: OutlineInputBorder(),
+                      filled: true,
+                      fillColor: WrTokens.bgSubtle,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: WrTokens.borderControl),
+                      ),
                     ),
                   ),
                 ),
@@ -722,8 +748,13 @@ class _VoucherCard extends StatelessWidget {
                   key: const Key('wr_payment_voucher_apply'),
                   onPressed: busy ? null : onApply,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: WrColors.navy,
-                    foregroundColor: WrColors.white,
+                    backgroundColor: WrTokens.accentNavy,
+                    foregroundColor: WrTokens.isDark
+                        ? WrTokens.bgApp
+                        : WrTokens.onDark,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                   ),
                   child: Text(wrKeepCompounds(tr('Áp dụng', 'Apply'))),
                 ),
@@ -734,7 +765,7 @@ class _VoucherCard extends StatelessWidget {
             Text(
               wrKeepCompounds(error!),
               key: const Key('wr_payment_voucher_error'),
-              style: const TextStyle(fontSize: 14.5, color: WrColors.coral),
+              style: TextStyle(fontSize: 14.5, color: WrTokens.accentCoral),
             ),
           ],
         ],
@@ -743,11 +774,6 @@ class _VoucherCard extends StatelessWidget {
   }
 }
 
-/// Đơn 0đ — thay chỗ của QR và khối ngân hàng.
-///
-/// Có nút bấm riêng chứ không chỉ tự chạy một lần lúc áp voucher: hoàn tất hụt
-/// (mất mạng, lỗi server) mà không có đường thử lại thì người dùng kẹt cứng,
-/// buộc phải gỡ voucher rồi áp lại mới mong chạy lại.
 class _FreeOrderCard extends StatelessWidget {
   const _FreeOrderCard({
     required this.busy,
@@ -765,10 +791,10 @@ class _FreeOrderCard extends StatelessWidget {
       key: const Key('wr_payment_free_card'),
       child: Column(
         children: [
-          const Icon(
+          Icon(
             Icons.card_giftcard_outlined,
             size: 34,
-            color: WrColors.teal,
+            color: WrTokens.accentAquaText,
           ),
           const SizedBox(height: 10),
           WrTitleText(
@@ -776,7 +802,7 @@ class _FreeOrderCard extends StatelessWidget {
             style: TextStyle(
               fontSize: 16.5,
               fontWeight: FontWeight.w700,
-              color: WrColors.navy,
+              color: WrTokens.textTitle,
             ),
           ),
           const SizedBox(height: 4),
@@ -786,7 +812,7 @@ class _FreeOrderCard extends StatelessWidget {
               'The discount covers it all. No transfer needed.',
             )),
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 14.5, color: WrColors.text3),
+            style: TextStyle(fontSize: 14.5, color: WrTokens.textMuted),
           ),
           if (error != null) ...[
             const SizedBox(height: 12),
@@ -794,9 +820,9 @@ class _FreeOrderCard extends StatelessWidget {
               wrKeepCompounds(error!),
               key: const Key('wr_payment_free_error'),
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
-                color: WrColors.coral,
+                color: WrTokens.accentCoral,
                 height: 1.4,
               ),
             ),
@@ -808,11 +834,13 @@ class _FreeOrderCard extends StatelessWidget {
               key: const Key('wr_payment_free_complete'),
               onPressed: busy ? null : onComplete,
               style: ElevatedButton.styleFrom(
-                backgroundColor: WrColors.coral,
-                foregroundColor: WrColors.navy,
+                backgroundColor: WrTokens.ctaBg,
+                foregroundColor: WrTokens.ctaFg,
+                minimumSize: const Size(double.infinity, 46),
                 padding: const EdgeInsets.symmetric(vertical: 13),
+                side: BorderSide(color: WrTokens.accentCoralMotif),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(14),
                 ),
               ),
               child: Text(
@@ -821,7 +849,7 @@ class _FreeOrderCard extends StatelessWidget {
                     : (error == null
                           ? tr('Nhận Premium', 'Get Premium')
                           : tr('Thử lại', 'Try again'))),
-                style: const TextStyle(fontWeight: FontWeight.w700),
+                style: const TextStyle(fontWeight: FontWeight.w600),
               ),
             ),
           ),
@@ -846,83 +874,65 @@ class _VoucherListSheetState extends State<_VoucherListSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            WrTitleText(
-              tr('Chọn mã giảm giá', 'Pick a discount code'),
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-                color: WrColors.navy,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              wrKeepCompounds(tr(
-                'Những mã đang dùng được cho gói Premium.',
-                'Codes you can use for Premium right now.',
-              )),
-              style: TextStyle(fontSize: 14.5, color: WrColors.text3),
-            ),
-            const SizedBox(height: 14),
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.of(context).size.height * 0.55,
-              ),
-              child: FutureBuilder<List<WrVoucher>>(
-                future: _future,
-                builder: (context, snap) {
-                  if (snap.connectionState != ConnectionState.done) {
-                    return const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 36),
-                      child: Center(
-                        child: CircularProgressIndicator(color: WrColors.coral),
-                      ),
-                    );
-                  }
-                  // Lỗi mạng cũng hiện như danh sách rỗng: ô nhập tay vẫn còn
-                  // đó, không có lý do chặn người dùng lại.
-                  final list = snap.data ?? const <WrVoucher>[];
-                  if (list.isEmpty) {
-                    return Padding(
-                      key: Key('wr_payment_voucher_list_empty'),
-                      padding: EdgeInsets.symmetric(vertical: 36),
-                      child: Center(
-                        child: Text(
-                          wrKeepCompounds(tr(
-                            'Chưa có mã nào dành cho bạn lúc này.',
-                            'No codes available for you at the moment.',
-                          )),
-                          style: TextStyle(
-                            fontSize: 15.5,
-                            color: WrColors.text3,
-                          ),
-                        ),
-                      ),
-                    );
-                  }
-                  final now = DateTime.now();
-                  return ListView.separated(
-                    key: const Key('wr_payment_voucher_list'),
-                    shrinkWrap: true,
-                    itemCount: list.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
-                    itemBuilder: (_, i) => _VoucherTile(
-                      voucher: list[i],
-                      reason: voucherIneligibleReason(list[i], now: now),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          wrKeepCompounds(tr(
+            'Những mã đang dùng được cho gói Premium.',
+            'Codes you can use for Premium right now.',
+          )),
+          style: TextStyle(fontSize: 14.5, color: WrTokens.textMuted),
         ),
-      ),
+        const SizedBox(height: 14),
+        FutureBuilder<List<WrVoucher>>(
+          future: _future,
+          builder: (context, snap) {
+            if (snap.connectionState != ConnectionState.done) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 36),
+                child: Center(
+                  child: CircularProgressIndicator(color: WrTokens.ctaBg),
+                ),
+              );
+            }
+            final list = snap.data ?? const <WrVoucher>[];
+            if (list.isEmpty) {
+              return Padding(
+                key: const Key('wr_payment_voucher_list_empty'),
+                padding: const EdgeInsets.symmetric(vertical: 36),
+                child: Center(
+                  child: Text(
+                    wrKeepCompounds(tr(
+                      'Chưa có mã nào dành cho bạn lúc này.',
+                      'No codes available for you at the moment.',
+                    )),
+                    style: TextStyle(
+                      fontSize: 15.5,
+                      color: WrTokens.textMuted,
+                    ),
+                  ),
+                ),
+              );
+            }
+            final now = DateTime.now();
+            return Column(
+              key: const Key('wr_payment_voucher_list'),
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < list.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 10),
+                  _VoucherTile(
+                    voucher: list[i],
+                    reason: voucherIneligibleReason(list[i], now: now),
+                  ),
+                ],
+              ],
+            );
+          },
+        ),
+      ],
     );
   }
 }
@@ -931,8 +941,6 @@ class _VoucherTile extends StatelessWidget {
   const _VoucherTile({required this.voucher, required this.reason});
 
   final WrVoucher voucher;
-
-  /// Lý do chưa dùng được; null nghĩa là dùng được.
   final String? reason;
 
   @override
@@ -940,14 +948,12 @@ class _VoucherTile extends StatelessWidget {
     final usable = reason == null;
     final maxUses = voucher.maxUses;
     return Opacity(
-      // Mã hỏng vẫn hiện, chỉ mờ đi — biến mất không lời giải thích sẽ khiến
-      // người dùng tưởng mình nhớ nhầm mã.
       opacity: usable ? 1 : 0.55,
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: WrColors.line),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: WrTokens.borderControl),
         ),
         child: Row(
           children: [
@@ -957,19 +963,19 @@ class _VoucherTile extends StatelessWidget {
                 children: [
                   Text(
                     wrKeepCompounds(voucher.code),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16.5,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1,
-                      color: WrColors.navy,
+                      color: WrTokens.textTitle,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     wrKeepCompounds(voucherDiscountLabel(voucher)),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14.5,
-                      color: WrColors.text2,
+                      color: WrTokens.textSecondary,
                     ),
                   ),
                   if (voucher.validTo != null ||
@@ -986,9 +992,9 @@ class _VoucherTile extends StatelessWidget {
                               '${maxUses - voucher.usedCount}/$maxUses uses left',
                             ),
                         ].join(' · ')),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13.5,
-                          color: WrColors.text3,
+                          color: WrTokens.textMuted,
                         ),
                       ),
                     ),
@@ -1001,8 +1007,10 @@ class _VoucherTile extends StatelessWidget {
                 key: Key('wr_payment_voucher_pick_${voucher.code}'),
                 onPressed: () => Navigator.of(context).pop(voucher.code),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: WrColors.teal,
-                  foregroundColor: WrColors.white,
+                  backgroundColor: WrTokens.accentAquaText,
+                  foregroundColor: WrTokens.isDark
+                      ? WrTokens.bgApp
+                      : WrTokens.onDark,
                   visualDensity: VisualDensity.compact,
                 ),
                 child: Text(wrKeepCompounds(tr('Dùng', 'Use'))),
@@ -1010,10 +1018,10 @@ class _VoucherTile extends StatelessWidget {
             else
               Text(
                 wrKeepCompounds(reason!),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: WrColors.muted,
+                  color: WrTokens.textMuted,
                 ),
               ),
           ],
@@ -1047,7 +1055,7 @@ class _QrCard extends StatelessWidget {
             style: TextStyle(
               fontSize: 15.5,
               fontWeight: FontWeight.w600,
-              color: WrColors.navy,
+              color: WrTokens.textTitle,
             ),
           ),
           const SizedBox(height: 4),
@@ -1056,7 +1064,7 @@ class _QrCard extends StatelessWidget {
               'Số tiền và nội dung đã nằm sẵn trong mã',
               'The amount and reference are already in the code',
             )),
-            style: TextStyle(fontSize: 14, color: WrColors.text3),
+            style: TextStyle(fontSize: 14, color: WrTokens.textMuted),
           ),
           const SizedBox(height: 14),
           ClipRRect(
@@ -1067,8 +1075,6 @@ class _QrCard extends StatelessWidget {
               width: 220,
               height: 220,
               fit: BoxFit.contain,
-              // Ảnh QR do VietQR sinh. Hỏng mạng thì vẫn còn khối thông tin
-              // ngân hàng bên dưới để chuyển tay.
               errorBuilder: (_, __, ___) => SizedBox(
                 width: 220,
                 height: 220,
@@ -1079,7 +1085,10 @@ class _QrCard extends StatelessWidget {
                       'Could not load the QR code.\nPlease transfer manually\nusing the details below.',
                     )),
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 14.5, color: WrColors.text2),
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      color: WrTokens.textSecondary,
+                    ),
                   ),
                 ),
               ),
@@ -1114,7 +1123,7 @@ class _BankCard extends StatelessWidget {
               fontSize: 12.5,
               letterSpacing: 0.8,
               fontWeight: FontWeight.w700,
-              color: WrColors.text3,
+              color: WrTokens.textMuted,
             ),
           ),
           const SizedBox(height: 12),
@@ -1143,7 +1152,11 @@ class _BankCard extends StatelessWidget {
               'Keep the reference exactly as it is. Get it wrong and the system '
                   'cannot match your order.',
             ),
-            style: TextStyle(fontSize: 14, color: WrColors.coral, height: 1.4),
+            style: TextStyle(
+              fontSize: 14,
+              color: WrTokens.accentCoral,
+              height: 1.4,
+            ),
             textAlign: TextAlign.start,
           ),
         ],
@@ -1161,16 +1174,16 @@ class _BankCard extends StatelessWidget {
             width: 104,
             child: Text(
               wrKeepCompounds(label),
-              style: const TextStyle(fontSize: 14.5, color: WrColors.text3),
+              style: TextStyle(fontSize: 14.5, color: WrTokens.textMuted),
             ),
           ),
           Expanded(
             child: Text(
               wrKeepCompounds(value),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15.5,
                 fontWeight: FontWeight.w600,
-                color: WrColors.navy,
+                color: WrTokens.textTitle,
               ),
             ),
           ),
@@ -1181,7 +1194,7 @@ class _BankCard extends StatelessWidget {
               icon: Icon(
                 copied ? Icons.check : Icons.copy_rounded,
                 size: 17,
-                color: copied ? WrColors.teal : WrColors.muted,
+                color: copied ? WrTokens.accentAquaText : WrTokens.textMuted,
               ),
               onPressed: () => onCopy(value, copyField),
             ),
@@ -1213,14 +1226,14 @@ class _InvoiceCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    color: WrColors.navy,
+                    color: WrTokens.textTitle,
                   ),
                 ),
               ),
               Switch(
                 key: const Key('wr_payment_invoice_toggle'),
                 value: form.requested,
-                activeThumbColor: WrColors.coral,
+                activeThumbColor: WrTokens.ctaBg,
                 onChanged: (v) => onChanged(form.copyWith(requested: v)),
               ),
             ],
@@ -1236,7 +1249,7 @@ class _InvoiceCard extends StatelessWidget {
               ),
               style: TextStyle(
                 fontSize: 14,
-                color: WrColors.text3,
+                color: WrTokens.textMuted,
                 height: 1.4,
               ),
               textAlign: TextAlign.start,
@@ -1278,7 +1291,7 @@ class _InvoiceCard extends StatelessWidget {
                 child: Text(
                   wrKeepCompounds(err),
                   key: const Key('wr_payment_invoice_error'),
-                  style: const TextStyle(fontSize: 14.5, color: WrColors.coral),
+                  style: TextStyle(fontSize: 14.5, color: WrTokens.accentCoral),
                 ),
               ),
           ],
@@ -1302,7 +1315,12 @@ class _InvoiceCard extends StatelessWidget {
         decoration: InputDecoration(
           labelText: label,
           isDense: true,
-          border: const OutlineInputBorder(),
+          filled: true,
+          fillColor: WrTokens.bgSubtle,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(color: WrTokens.borderControl),
+          ),
         ),
       ),
     );
@@ -1322,17 +1340,17 @@ class _WaitingNote extends StatelessWidget {
           height: 14,
           child: CircularProgressIndicator(
             strokeWidth: 2,
-            color: WrColors.muted,
+            color: WrTokens.textMuted,
           ),
         ),
-        SizedBox(width: 10),
+        const SizedBox(width: 10),
         Flexible(
           child: Text(
             wrKeepCompounds(tr(
               'Đang chờ ngân hàng báo về. Bạn cứ để màn này mở.',
               'Waiting on the bank. Just leave this screen open.',
             )),
-            style: TextStyle(fontSize: 14.5, color: WrColors.text3),
+            style: TextStyle(fontSize: 14.5, color: WrTokens.textMuted),
           ),
         ),
       ],
@@ -1340,8 +1358,6 @@ class _WaitingNote extends StatelessWidget {
   }
 }
 
-/// Đơn hết hạn. Bố cục theo `PaymentStatus.tsx` bên web: nêu rõ đơn nào,
-/// bao nhiêu tiền, dịch vụ gì — rồi mới mời thử lại.
 class _ExpiredView extends StatelessWidget {
   const _ExpiredView({required this.order, required this.onRetry, super.key});
 
@@ -1350,125 +1366,128 @@ class _ExpiredView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 76,
-              height: 76,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: Color(0x1AD4A017),
-              ),
-              child: const Icon(
-                Icons.schedule,
-                size: 38,
-                color: WrColors.amber,
-              ),
-            ),
-            const SizedBox(height: 18),
-            WrTitleText(
-              tr('Đơn hàng đã hết hạn', 'This order has expired'),
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: WrColors.navy,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              wrKeepCompounds(tr(
-                'Phiên thanh toán ${kPaymentWindow.inMinutes} phút đã kết thúc. '
-                    'Bạn tạo đơn mới rồi quét lại nhé.',
-                'The ${kPaymentWindow.inMinutes}-minute payment window has closed. '
-                    'Create a new order and scan again.',
-              )),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 15.5,
-                color: WrColors.text2,
-                height: 1.5,
-              ),
-            ),
-            const SizedBox(height: 22),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              decoration: BoxDecoration(
-                color: WrColors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: WrColors.line),
-              ),
-              child: Column(
-                children: [
-                  _row(tr('Mã đơn hàng', 'Order code'), order.code),
-                  _row(
-                    tr('Số tiền', 'Amount'),
-                    formatVndAmount(order.finalAmount),
-                  ),
-                  _row(
-                    tr('Dịch vụ', 'Service'),
-                    'Work Reflection Premium',
-                    last: true,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 22),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                key: const Key('wr_payment_expired_retry'),
-                onPressed: onRetry,
-                icon: const Icon(Icons.refresh, size: 18),
-                label: Text(
-                  wrKeepCompounds(tr('Tạo đơn mới', 'Create a new order')),
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: WrColors.coral,
-                  foregroundColor: WrColors.navy,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).maybePop(),
-              child: Text(wrKeepCompounds(tr('Để sau', 'Later'))),
-            ),
-          ],
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: WrTokens.amber.withValues(alpha: 0.12),
+          ),
+          child: Icon(
+            Icons.schedule,
+            size: 26,
+            color: WrTokens.amber,
+          ),
         ),
-      ),
+        const SizedBox(height: 8),
+        WrTitleText(
+          tr('Đơn hàng đã hết hạn', 'This order has expired'),
+          style: TextStyle(
+            fontSize: 19,
+            fontWeight: FontWeight.w800,
+            color: WrTokens.textTitle,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          wrKeepCompounds(tr(
+            'Phiên thanh toán ${kPaymentWindow.inMinutes} phút đã kết thúc. '
+                'Bạn tạo đơn mới rồi quét lại nhé.',
+            'The ${kPaymentWindow.inMinutes}-minute payment window has closed. '
+                'Create a new order and scan again.',
+          )),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 14,
+            color: WrTokens.textSecondary,
+            height: 1.4,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+          decoration: BoxDecoration(
+            color: WrTokens.bgCard,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: WrTokens.borderControl),
+          ),
+          child: Column(
+            children: [
+              _row(tr('Mã đơn hàng', 'Order code'), order.code),
+              _row(
+                tr('Số tiền', 'Amount'),
+                formatVndAmount(order.finalAmount),
+              ),
+              _row(
+                tr('Dịch vụ', 'Service'),
+                'Work Reflection Premium',
+                last: true,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton.icon(
+            key: const Key('wr_payment_expired_retry'),
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh, size: 18),
+            label: Text(
+              wrKeepCompounds(tr('Tạo đơn mới', 'Create a new order')),
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: WrTokens.ctaBg,
+              foregroundColor: WrTokens.ctaFg,
+              minimumSize: const Size(double.infinity, 46),
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              side: BorderSide(color: WrTokens.accentCoralMotif),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+          ),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).maybePop(),
+          child: Text(wrKeepCompounds(tr('Để sau', 'Later'))),
+        ),
+      ],
     );
   }
 
   Widget _row(String label, String value, {bool last = false}) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 7),
       decoration: last
           ? null
-          : const BoxDecoration(
-              border: Border(bottom: BorderSide(color: WrColors.lineSoft)),
+          : BoxDecoration(
+              border: Border(bottom: BorderSide(color: WrTokens.divider)),
             ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            wrKeepCompounds(label),
-            style: const TextStyle(fontSize: 14.5, color: WrColors.text3),
+          Flexible(
+            child: Text(
+              wrKeepCompounds(label),
+              style: TextStyle(fontSize: 13.5, color: WrTokens.textMuted),
+            ),
           ),
-          const SizedBox(width: 16),
-          Text(
-            wrKeepCompounds(value),
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: WrColors.navy,
+          const SizedBox(width: 10),
+          Flexible(
+            flex: 3,
+            child: Text(
+              wrKeepCompounds(value),
+              textAlign: TextAlign.end,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: WrTokens.textTitle,
+              ),
             ),
           ),
         ],
@@ -1482,68 +1501,61 @@ class _SuccessView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.check_circle_outlined,
-              size: 64,
-              color: WrColors.teal,
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.check_circle_outlined,
+            size: 64,
+            color: WrTokens.accentAquaText,
+          ),
+          const SizedBox(height: 18),
+          WrTitleText(
+            tr('Đã nhận được thanh toán', 'Payment received'),
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              color: WrTokens.textTitle,
             ),
-            const SizedBox(height: 18),
-            WrTitleText(
-              tr('Đã nhận được thanh toán', 'Payment received'),
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: WrColors.navy,
-              ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            wrKeepCompounds(tr(
+              'Premium đã mở. Toàn bộ phần khoá trước đây giờ dùng được ngay.',
+              'Premium is open. Everything that was locked works now.',
+            )),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 16,
+              color: WrTokens.textSecondary,
+              height: 1.5,
             ),
-            const SizedBox(height: 10),
-            Text(
-              wrKeepCompounds(tr(
-                'Premium đã mở. Toàn bộ phần khoá trước đây giờ dùng được ngay.',
-                'Premium is open. Everything that was locked works now.',
-              )),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 16,
-                color: WrColors.text2,
-                height: 1.5,
-              ),
-            ),
-            const SizedBox(height: 26),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                key: const Key('wr_payment_success_cta'),
-                // Về thẳng Home, không lùi từng lớp.
-                //
-                // Chồng màn hình lúc này là: trang đang đứng → Paywall → màn
-                // này. Pop một lớp thì rơi đúng vào trang mời mua, pop hai lớp
-                // thì về trang cũ nhưng Paywall vẫn nằm trong lịch sử. `go`
-                // thay cả chồng, nên bấm nút quay lại sau đó không thể lạc về
-                // trang thanh toán hay Paywall nữa.
-                onPressed: () => context.go('/home'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: WrColors.coral,
-                  foregroundColor: WrColors.navy,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: Text(
-                  wrKeepCompounds(tr('Bắt đầu dùng', 'Get started')),
-                  style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 26),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              key: const Key('wr_payment_success_cta'),
+              onPressed: () => context.go('/home'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: WrTokens.ctaBg,
+                foregroundColor: WrTokens.ctaFg,
+                minimumSize: const Size(double.infinity, 48),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                side: BorderSide(color: WrTokens.accentCoralMotif),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
                 ),
               ),
+              child: Text(
+                wrKeepCompounds(tr('Bắt đầu dùng', 'Get started')),
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

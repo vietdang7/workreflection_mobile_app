@@ -17,8 +17,8 @@ import 'package:workreflection_mobile/core/data/wr_mood_content_repository.dart'
 import 'package:workreflection_mobile/core/data/wr_repository.dart';
 import 'package:workreflection_mobile/core/models/insight.dart';
 import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
-import 'package:workreflection_mobile/core/theme/wr_colors.dart';
 import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
+import 'package:workreflection_mobile/core/theme/wr_tokens.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_home_screen.dart';
 import 'package:workreflection_mobile/features/wr/wr_providers.dart';
 import 'package:workreflection_mobile/l10n/app_localizations.dart';
@@ -91,7 +91,10 @@ Future<void> _pump(
 }
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    WrTokens.setBrightness(Brightness.light);
+    SharedPreferences.setMockInitialValues({});
+  });
 
   final nudge = find.byKey(const Key('wr_home_profile_nudge'));
 
@@ -181,28 +184,12 @@ void main() {
     });
   });
 
-  // Mockup bản (4) §screenHome: lưới check-in nằm TRONG một thẻ trắng, và ô
-  // đang chọn là VIỀN coral + nền coral nhạt, không tô đặc.
+  // Bản mẫu v568 ảnh 01: lưới 3×2 ô cảm xúc nằm trực tiếp trên nền, mỗi ô
+  // là thẻ bgCard viền borderControl, không tô coral đặc.
   group('khối check-in', () {
-    testWidgets('nằm trong một thẻ trắng viền mảnh', (tester) async {
-      final repo = FakeWrRepository()..seedCcProfile({});
-      await _pump(tester, repo);
-
-      final cards = tester
-          .widgetList<Container>(
-            find.ancestor(
-              of: find.byKey(const Key('wr_home_checkin_ok')),
-              matching: find.byType(Container),
-            ),
-          )
-          .where((c) {
-            final d = c.decoration;
-            return d is BoxDecoration && d.color == WrColors.white;
-          });
-      expect(cards, isNotEmpty, reason: 'lưới check-in không nằm trong thẻ');
-    });
-
-    testWidgets('ô chưa chọn là nền trắng, không tô coral', (tester) async {
+    testWidgets('lưới 3×2 đặt trực tiếp với từng ô bgCard viền mảnh', (
+      tester,
+    ) async {
       final repo = FakeWrRepository()..seedCcProfile({});
       await _pump(tester, repo);
 
@@ -215,10 +202,25 @@ void main() {
             .first,
       );
       final d = tile.decoration! as BoxDecoration;
-      expect(d.color, WrColors.white);
-      // Coral ĐẶC là màu của CTA chính, spec §01 chỉ cho một chỗ mỗi màn — và
-      // đây không phải chỗ đó.
-      expect(d.color, isNot(WrColors.coral));
+      expect(d.color, WrTokens.bgCard);
+      expect(d.border, Border.all(color: WrTokens.borderControl));
+    });
+
+    testWidgets('ô chưa chọn là nền bgCard, không tô ctaBg', (tester) async {
+      final repo = FakeWrRepository()..seedCcProfile({});
+      await _pump(tester, repo);
+
+      final tile = tester.widget<AnimatedContainer>(
+        find
+            .descendant(
+              of: find.byKey(const Key('wr_home_checkin_ok')),
+              matching: find.byType(AnimatedContainer),
+            )
+            .first,
+      );
+      final d = tile.decoration! as BoxDecoration;
+      expect(d.color, WrTokens.bgCard);
+      expect(d.color, isNot(WrTokens.ctaBg));
     });
   });
 

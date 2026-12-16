@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
+import 'package:workreflection_mobile/core/widgets/wr_title_text.dart'
+    show wrKeepTitleTail;
 import 'package:go_router/go_router.dart';
 import 'package:workreflection_mobile/core/data/wr_content_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_intelligence_repository.dart';
@@ -33,7 +35,6 @@ import '../support/fake_wr_mood_content_repository.dart';
 import '../support/fake_wr_user_action_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_user_action_repository.dart';
 import 'package:workreflection_mobile/core/models/wr_user_action.dart';
-import 'package:workreflection_mobile/core/widgets/wr_title_text.dart';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -218,10 +219,11 @@ void main() {
       expect(n.count, 2);
     });
 
-    // Nguyên tắc khách nói thẳng 2026-08-22: "hệ thống nhận ra là nhận diện
-    // tình huống VỪA CHECK-IN". Dựng lại đúng dữ liệu tài khoản khách hôm đó.
-    group('lọc theo cảm xúc vừa check-in', () {
-      // P-08 trụ P-STEADY, ghi 3 lần tuần trước. C2-03 vừa ghi hôm nay, 1 lần.
+    // Khách 2026-08-22: check-in "căng thẳng" mà thẻ đọc chuyện nhóm P tuần
+    // trước. Từ 16/12 thẻ không lọc theo cảm xúc nữa, nên luật bỏ hai nhóm
+    // ngoài khung SCA (`rules/sca.json` → outside_framework) giữ lỗi đó không
+    // quay lại.
+    group('chỉ xét tình huống thuộc khung SCA', () {
       final khach = [
         _sit(
           'C2-03',
@@ -234,38 +236,40 @@ void main() {
           dim: ScaDimension.pSteady,
         ),
       ];
-      final lichSu = ['C2-03', ..._pattern('P-08', 3)];
 
-      test(
-        'check-in căng thẳng thì im lặng, không đọc chuyện trụ P tuần trước',
-        () {
-          expect(
-            systemNotice(
-              recent: lichSu,
-              situations: khach,
-              mood: Mood.stressed,
-            ),
-            isNull,
-            reason:
-                'stressed → A3+C2; trong cụm đó chưa mã nào lặp đủ 2 lần, '
-                'nên im lặng đúng hơn là nói một chuyện ngược cảm xúc',
-          );
-        },
-      );
-
-      test('check-in khá ổn thì đọc đúng tình huống trụ P đã lặp', () {
-        final n = systemNotice(
-          recent: lichSu,
-          situations: khach,
-          mood: Mood.okay,
+      test('nhóm P lặp nhiều cũng không lên thẻ', () {
+        expect(
+          systemNotice(
+            recent: ['C2-03', ..._pattern('P-08', 3)],
+            situations: khach,
+          ),
+          isNull,
         );
-        expect(n!.situationCode, 'P-08');
-        expect(n.count, 3);
       });
 
-      test('không truyền cảm xúc thì giữ nguyên hành vi cũ', () {
-        final n = systemNotice(recent: lichSu, situations: khach);
-        expect(n!.situationCode, 'P-08');
+      test('tình huống SCA đủ ngưỡng thì đọc, bất kể nhóm P nhiều hơn', () {
+        final n = systemNotice(
+          recent: [..._pattern('C2-03', 2), ..._pattern('P-08', 5)],
+          situations: khach,
+        );
+        expect(n!.situationCode, 'C2-03');
+        expect(n.count, 2);
+      });
+
+      test('nhóm N (định hướng nghề nghiệp) không lên thẻ', () {
+        final n = systemNotice(
+          recent: _pattern('A1-01', 4),
+          situations: [
+            WrSituation(
+              code: 'A1-01',
+              text: 'Tôi chưa rõ mình muốn đi tiếp hướng nào',
+              scaDimension: ScaDimension.a1,
+              wave: 1,
+              groupCode: 'N',
+            ),
+          ],
+        );
+        expect(n, isNull);
       });
     });
   });
@@ -405,7 +409,7 @@ void main() {
       await _pump(tester, _wrap());
 
       expect(
-        find.text(wrKeepTitleTail('Ngày hôm nay của bạn như thế nào?')),
+        find.text(wrKeepTitleTail('Hôm nay bạn thế nào?')),
         findsOneWidget,
       );
       expect(find.byKey(const Key('wr_home_system_notice')), findsNothing);
@@ -516,27 +520,23 @@ void main() {
 
       expect(find.byKey(const Key('wr_home_mood_content')), findsOneWidget);
       expect(find.text('Ba nhịp thở trước khi phản hồi'), findsOneWidget);
-      // Mockup Sprint 2: "Gợi ý khi căng thẳng · BÀI ĐỌC · 2 phút đọc", chữ
-      // thường ở phần đầu, không viết hoa cả dòng.
-      expect(
-        find.text('Gợi ý khi căng thẳng · HEALING AUDIO · 3 phút'),
-        findsOneWidget,
-      );
+      expect(find.text('Nghe cho lúc Căng thẳng'), findsOneWidget);
+      expect(find.text('0:00 / 3 phút'), findsOneWidget);
       // Không được lấy nhầm mục của cảm xúc khác.
       expect(find.text('Bài của vui'), findsNothing);
       expect(find.text('Bài thứ hai'), findsNothing);
     });
 
     testWidgets('nhãn thẻ đổi theo từng cảm xúc', (tester) async {
-      // Người vừa chọn "đang vui" mà thấy "Gợi ý khi căng thẳng" thì thẻ mất
+      // Người vừa chọn "đang vui" mà thấy "Nghe cho lúc Căng thẳng" thì thẻ mất
       // hết ý nghĩa.
       const expected = {
-        Mood.stressed: 'Gợi ý khi căng thẳng',
-        Mood.tired: 'Gợi ý khi mệt mỏi',
-        Mood.foggy: 'Gợi ý khi mọi thứ chưa rõ ràng',
-        Mood.outofsync: 'Gợi ý khi mọi thứ lệch nhau',
-        Mood.okay: 'Gợi ý cho hôm nay',
-        Mood.happy: 'Giữ lại cảm xúc này',
+        Mood.stressed: 'Căng thẳng',
+        Mood.tired: 'Mệt mỏi',
+        Mood.foggy: 'Mơ hồ',
+        Mood.outofsync: 'Lệch nhau',
+        Mood.okay: 'Khá ổn',
+        Mood.happy: 'Đang vui',
       };
 
       for (final entry in expected.entries) {
@@ -546,18 +546,16 @@ void main() {
 
         await _pump(tester, _wrap(moodContent: moodContent, repo: repo));
         expect(
-          find.textContaining('${entry.value} · '),
+          find.text('Nghe cho lúc ${entry.value}'),
           findsOneWidget,
           reason: 'sai nhãn cho ${entry.key.name}',
         );
       }
     });
 
-    testWidgets('thẻ Thư viện: không nhãn Nháp, không huy hiệu tai nghe', (
+    testWidgets('thẻ nghe audio gọn: không nhãn Nháp, có nút Nghe ngay', (
       tester,
     ) async {
-      // Mockup Sprint 2 chỉ báo nháp bằng dòng "Bản nháp, chưa biên tập chính
-      // thức" ở cuối màn đọc; thẻ ở Home không có nhãn hay huy hiệu nào.
       final repo = FakeWrRepository()..seedTodayCheckin(_checkin(Mood.okay));
       final moodContent = FakeWrMoodContentRepository()
         ..seedContent([
@@ -568,13 +566,11 @@ void main() {
 
       expect(find.byKey(const Key('wr_home_mood_content')), findsOneWidget);
       expect(find.text('Nháp'), findsNothing);
-      expect(find.byIcon(Icons.headphones_rounded), findsNothing);
-      // `.tlcard-img` cao 88.
+      expect(find.byIcon(Icons.headphones_outlined), findsOneWidget);
+      expect(find.byKey(const Key('wr_home_mood_listen')), findsOneWidget);
       expect(
-        tester
-            .getSize(find.byKey(const Key('wr_home_mood_content_image')))
-            .height,
-        88,
+        find.byKey(const Key('wr_home_mood_content_image')),
+        findsNothing,
       );
     });
 
@@ -590,7 +586,7 @@ void main() {
       expect(find.text('ĐỌC abc'), findsOneWidget);
     });
 
-    testWidgets('link Xem thêm mở màn Thư viện', (tester) async {
+    testWidgets('link Đọc góc nhìn mở màn đọc của mục đó', (tester) async {
       final repo = FakeWrRepository()..seedTodayCheckin(_checkin(Mood.happy));
       final moodContent = FakeWrMoodContentRepository()
         ..seedContent([fakeMoodContent(id: 'm1', mood: Mood.happy)]);
@@ -599,7 +595,7 @@ void main() {
       await tester.tap(find.byKey(const Key('wr_home_mood_library_link')));
       await tester.pumpAndSettle();
 
-      expect(find.text('THƯ VIỆN'), findsOneWidget);
+      expect(find.text('ĐỌC m1'), findsOneWidget);
     });
 
     group('Lần gần nhất bạn thấy như vậy', () {

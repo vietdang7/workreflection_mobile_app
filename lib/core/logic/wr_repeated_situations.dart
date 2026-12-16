@@ -35,6 +35,7 @@
 // Pure Dart, không phụ thuộc Flutter → test được trực tiếp.
 
 import '../models/wr_episode.dart';
+import 'wr_thresholds.dart';
 
 /// Số mục gần nhất được giữ trong recentSituationIds (v2.0 §4.1: "tối đa 30
 /// mục gần nhất, mới nhất đứng đầu").
@@ -65,7 +66,7 @@ const int kRepeatedSituationsTop = 3;
 /// đầy đủ). Mọi thứ khác đọc recentSituationIds — nhu cầu chủ đạo, tỉ trọng ba
 /// trụ, gợi ý Practice Theme, thẻ "Hệ thống nhận ra" ở Hôm nay — vẫn đếm từ
 /// lần đầu tiên. Đưa ngưỡng này xuống tầng dữ liệu là làm mù luôn những chỗ đó.
-const int kRepeatedSituationsMinCount = 2;
+const int kRepeatedSituationsMinCount = kWrNeedMin;
 
 /// Một tình huống trong recentSituationIds, kèm số lần xuất hiện.
 class RepeatedSituation {

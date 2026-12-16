@@ -246,6 +246,33 @@ class FakeWrEpisodeRepository implements WrEpisodeRepository {
     return _store(episode.copyWith(state: ExperienceState.dormant));
   }
 
+  final List<ReflectionEpisode> quickCaptureCalls = [];
+
+  @override
+  Future<ReflectionEpisode> saveQuickCapture(ReflectionEpisode episode) async {
+    _maybeThrow();
+    quickCaptureCalls.add(episode);
+    final now = DateTime.now();
+    return _store(
+      episode.copyWith(id: 'ep${++_seq}', closedAt: episode.closedAt ?? now),
+    );
+  }
+
+  @override
+  Future<ReflectionEpisode> labelQuickCapture({
+    required ReflectionEpisode episode,
+    required WrSituation situation,
+  }) async {
+    _maybeThrow();
+    return _store(
+      episode.copyWith(
+        situationCode: situation.code,
+        scaDimension: situation.scaDimension,
+        humanNeed: situation.humanNeed,
+      ),
+    );
+  }
+
   @override
   Future<ReflectionEpisode> reactivate(ReflectionEpisode episode) async {
     _maybeThrow();

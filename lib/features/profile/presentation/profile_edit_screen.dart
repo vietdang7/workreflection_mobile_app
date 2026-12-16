@@ -4,10 +4,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/profile_options.dart';
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_theme.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/wr_app_background.dart';
+import '../../../core/widgets/wr_sheet.dart';
 import '../../../l10n/app_localizations.dart';
 import '../avatar_providers.dart';
 import '../profile_providers.dart';
@@ -159,6 +160,267 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
     final avatarState = ref.watch(avatarUploadProvider);
     final isUploadingAvatar = avatarState.isLoading;
 
+    final bodyContent = ccAsync.isLoading || profileAsync.isLoading
+        ? Padding(
+            padding: const EdgeInsets.symmetric(vertical: 48),
+            child: Center(
+              child: CircularProgressIndicator(color: WrTokens.ctaBg),
+            ),
+          )
+        : Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (!widget.setupMode) ...[
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      key: const Key('profile_edit_save_btn'),
+                      onPressed:
+                          saveState.isLoading ? null : () => _save(context),
+                      child: saveState.isLoading
+                          ? SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: WrTokens.accentCoral,
+                              ),
+                            )
+                          : Text(
+                              wrKeepCompounds(l10n.profileEditSave),
+                              style: TextStyle(
+                                color: WrTokens.accentCoral,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ] else
+                  const SizedBox(height: 24),
+
+                // Avatar (tappable — pick from gallery)
+                Center(
+                  child: Column(
+                    children: [
+                      GestureDetector(
+                        key: const Key('profile_edit_avatar_tap'),
+                        onTap: isUploadingAvatar
+                            ? null
+                            : () => _pickAvatar(context),
+                        child: Stack(
+                          children: [
+                            Container(
+                              width: 80,
+                              height: 80,
+                              decoration: BoxDecoration(
+                                color: WrTokens.accentNavySoft,
+                                shape: BoxShape.circle,
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: avatarUrl != null && avatarUrl.isNotEmpty
+                                  ? Image.network(
+                                      avatarUrl,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) =>
+                                          _InitialsCircle(initials: initials),
+                                    )
+                                  : _InitialsCircle(initials: initials),
+                            ),
+                            // Camera overlay
+                            Positioned(
+                              bottom: 0,
+                              right: 0,
+                              child: Container(
+                                width: 26,
+                                height: 26,
+                                decoration: BoxDecoration(
+                                  color: WrTokens.ctaBg,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: WrTokens.bgCard,
+                                    width: 2,
+                                  ),
+                                ),
+                                child: isUploadingAvatar
+                                    ? Padding(
+                                        padding: const EdgeInsets.all(4),
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: WrTokens.ctaFg,
+                                        ),
+                                      )
+                                    : Icon(
+                                        Icons.camera_alt_outlined,
+                                        size: 14,
+                                        color: WrTokens.ctaFg,
+                                      ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        wrKeepCompounds(isUploadingAvatar
+                            ? l10n.avatarUploading
+                            : l10n.avatarChangeBtn),
+                        style: WrTextStyles.body.copyWith(
+                          fontSize: 13.5,
+                          color: WrTokens.accentCoral,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 28),
+                WrEyebrow(l10n.profileEditEyebrow),
+                const SizedBox(height: 16),
+
+                // Display name
+                _EditField(
+                  key: const Key('profile_edit_display_name'),
+                  controller: _displayNameCtrl,
+                  label: l10n.profileEditFieldDisplayName,
+                ),
+                const SizedBox(height: 16),
+
+                // Full name
+                _EditField(
+                  key: const Key('profile_edit_full_name'),
+                  controller: _fullNameCtrl,
+                  label: l10n.profileEditFieldFullName,
+                ),
+                const SizedBox(height: 16),
+
+                // Phone
+                _EditField(
+                  key: const Key('profile_edit_phone'),
+                  controller: _phoneCtrl,
+                  label: l10n.profileEditFieldPhone,
+                  keyboardType: TextInputType.phone,
+                ),
+                const SizedBox(height: 16),
+
+                // Company name
+                _EditField(
+                  key: const Key('profile_edit_company_name'),
+                  controller: _companyNameCtrl,
+                  label: l10n.profileEditFieldCompanyName,
+                ),
+                const SizedBox(height: 16),
+
+                // Position dropdown
+                _SelectField<String>(
+                  key: const Key('profile_edit_position'),
+                  label: l10n.profileEditFieldPosition,
+                  value: _position,
+                  hint: l10n.profileEditSelectHint,
+                  items: [
+                    ...positionOptions(
+                      l10n,
+                    ).map((o) => _opt(o.value, o.label)),
+                  ],
+                  onChanged: (v) => setState(() => _position = v),
+                ),
+                const SizedBox(height: 16),
+
+                // Company size dropdown
+                _SelectField<String>(
+                  key: const Key('profile_edit_company_size'),
+                  label: l10n.profileEditFieldCompanySize,
+                  value: _companySize,
+                  hint: l10n.profileEditSelectHint,
+                  items: [
+                    ...companySizeOptions(
+                      l10n,
+                    ).map((o) => _opt(o.value, o.label)),
+                  ],
+                  onChanged: (v) => setState(() => _companySize = v),
+                ),
+                const SizedBox(height: 16),
+
+                // Work experience dropdown
+                _SelectField<String>(
+                  key: const Key('profile_edit_work_experience'),
+                  label: l10n.profileEditFieldExperience,
+                  value: _workExperience,
+                  hint: l10n.profileEditSelectHint,
+                  items: [
+                    ...workExperienceOptions(
+                      l10n,
+                    ).map((o) => _opt(o.value, o.label)),
+                  ],
+                  onChanged: (v) => setState(() => _workExperience = v),
+                ),
+                const SizedBox(height: 16),
+
+                // Company tenure dropdown
+                _SelectField<String>(
+                  key: const Key('profile_edit_tenure'),
+                  label: l10n.profileEditFieldTenure,
+                  value: _tenure,
+                  hint: l10n.profileEditSelectHint,
+                  items: [
+                    ...companyTenureOptions(
+                      l10n,
+                    ).map((o) => _opt(o.value, o.label)),
+                  ],
+                  onChanged: (v) => setState(() => _tenure = v),
+                ),
+                const SizedBox(height: 16),
+
+                // Department dropdown
+                _SelectField<String>(
+                  key: const Key('profile_edit_department'),
+                  label: l10n.profileEditFieldDepartment,
+                  value: _department,
+                  hint: l10n.profileEditSelectHint,
+                  items: [
+                    ...departmentOptions(
+                      l10n,
+                    ).map((o) => _opt(o.value, o.label)),
+                  ],
+                  onChanged: (v) => setState(() => _department = v),
+                ),
+
+                const SizedBox(height: 32),
+              ],
+            ),
+          );
+
+    if (!widget.setupMode) {
+      return Scaffold(
+        backgroundColor: Colors.transparent,
+        resizeToAvoidBottomInset: false,
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => Navigator.of(context).maybePop(),
+              ),
+            ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: WrSheetFrame(
+                avoidKeyboard: true,
+                label: l10n.profileEditTitle,
+                closeLabel: tr('Đóng', 'Close'),
+                onClose: () => Navigator.of(context).maybePop(),
+                contentPadding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                child: bodyContent,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return WrAppBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -166,17 +428,13 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
           backgroundColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
-        automaticallyImplyLeading: false,
-        leading: widget.setupMode
-            ? null
-            : const BackButton(color: WrColors.navy),
-        title: Text(
-          wrKeepCompounds(widget.setupMode ? l10n.profileSetupTitle : l10n.profileEditTitle),
-          style: WrTextStyles.hMedium,
-        ),
-        centerTitle: false,
-        actions: [
-          if (widget.setupMode)
+          automaticallyImplyLeading: false,
+          title: Text(
+            wrKeepCompounds(l10n.profileSetupTitle),
+            style: WrTextStyles.hMedium,
+          ),
+          centerTitle: false,
+          actions: [
             Padding(
               padding: const EdgeInsets.only(right: 16),
               child: TextButton(
@@ -184,247 +442,43 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                 onPressed: () => context.go('/home'),
                 child: Text(
                   wrKeepCompounds(l10n.profileSetupSkip),
-                  style: const TextStyle(color: WrColors.muted),
+                  style: TextStyle(color: WrTokens.textMuted),
                 ),
               ),
             ),
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: TextButton(
-              key: const Key('profile_edit_save_btn'),
-              onPressed: saveState.isLoading ? null : () => _save(context),
-              child: saveState.isLoading
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: WrColors.coral,
+            Padding(
+              padding: const EdgeInsets.only(right: 16),
+              child: TextButton(
+                key: const Key('profile_edit_save_btn'),
+                onPressed: saveState.isLoading ? null : () => _save(context),
+                child: saveState.isLoading
+                    ? SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: WrTokens.accentCoral,
+                        ),
+                      )
+                    : Text(
+                        wrKeepCompounds(l10n.profileSetupComplete),
+                        style: TextStyle(
+                          color: WrTokens.accentCoral,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    )
-                  : Text(
-                      wrKeepCompounds(widget.setupMode
-                          ? l10n.profileSetupComplete
-                          : l10n.profileEditSave),
-                      style: const TextStyle(
-                        color: WrColors.coral,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-            ),
-          ),
-        ],
-      ),
-      body: ccAsync.isLoading || profileAsync.isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: WrColors.coral),
-            )
-          : SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 24),
-
-                    // Avatar (tappable — pick from gallery)
-                    Center(
-                      child: Column(
-                        children: [
-                          GestureDetector(
-                            key: const Key('profile_edit_avatar_tap'),
-                            onTap: isUploadingAvatar
-                                ? null
-                                : () => _pickAvatar(context),
-                            child: Stack(
-                              children: [
-                                Container(
-                                  width: 80,
-                                  height: 80,
-                                  decoration: BoxDecoration(
-                                    color: WrColors.navy.withValues(
-                                      alpha: 0.08,
-                                    ),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  clipBehavior: Clip.antiAlias,
-                                  child:
-                                      avatarUrl != null && avatarUrl.isNotEmpty
-                                      ? Image.network(
-                                          avatarUrl,
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (_, __, ___) =>
-                                              _InitialsCircle(
-                                                initials: initials,
-                                              ),
-                                        )
-                                      : _InitialsCircle(initials: initials),
-                                ),
-                                // Camera overlay
-                                Positioned(
-                                  bottom: 0,
-                                  right: 0,
-                                  child: Container(
-                                    width: 26,
-                                    height: 26,
-                                    decoration: BoxDecoration(
-                                      color: WrColors.coral,
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: WrColors.white,
-                                        width: 2,
-                                      ),
-                                    ),
-                                    child: isUploadingAvatar
-                                        ? const Padding(
-                                            padding: EdgeInsets.all(4),
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                              color: WrColors.navy,
-                                            ),
-                                          )
-                                        : const Icon(
-                                            Icons.camera_alt_outlined,
-                                            size: 14,
-                                            color: WrColors.white,
-                                          ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            wrKeepCompounds(isUploadingAvatar
-                                ? l10n.avatarUploading
-                                : l10n.avatarChangeBtn),
-                            style: WrTextStyles.body.copyWith(
-                              fontSize: 13.5,
-                              color: WrColors.coral,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 28),
-                    WrEyebrow(l10n.profileEditEyebrow),
-                    const SizedBox(height: 16),
-
-                    // Display name
-                    _EditField(
-                      key: const Key('profile_edit_display_name'),
-                      controller: _displayNameCtrl,
-                      label: l10n.profileEditFieldDisplayName,
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Full name
-                    _EditField(
-                      key: const Key('profile_edit_full_name'),
-                      controller: _fullNameCtrl,
-                      label: l10n.profileEditFieldFullName,
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Phone
-                    _EditField(
-                      key: const Key('profile_edit_phone'),
-                      controller: _phoneCtrl,
-                      label: l10n.profileEditFieldPhone,
-                      keyboardType: TextInputType.phone,
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Company name
-                    _EditField(
-                      key: const Key('profile_edit_company_name'),
-                      controller: _companyNameCtrl,
-                      label: l10n.profileEditFieldCompanyName,
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Position dropdown
-                    _SelectField<String>(
-                      key: const Key('profile_edit_position'),
-                      label: l10n.profileEditFieldPosition,
-                      value: _position,
-                      hint: l10n.profileEditSelectHint,
-                      items: [
-                        ...positionOptions(
-                          l10n,
-                        ).map((o) => _opt(o.value, o.label)),
-                      ],
-                      onChanged: (v) => setState(() => _position = v),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Company size dropdown
-                    _SelectField<String>(
-                      key: const Key('profile_edit_company_size'),
-                      label: l10n.profileEditFieldCompanySize,
-                      value: _companySize,
-                      hint: l10n.profileEditSelectHint,
-                      items: [
-                        ...companySizeOptions(
-                          l10n,
-                        ).map((o) => _opt(o.value, o.label)),
-                      ],
-                      onChanged: (v) => setState(() => _companySize = v),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Work experience dropdown
-                    _SelectField<String>(
-                      key: const Key('profile_edit_work_experience'),
-                      label: l10n.profileEditFieldExperience,
-                      value: _workExperience,
-                      hint: l10n.profileEditSelectHint,
-                      items: [
-                        ...workExperienceOptions(
-                          l10n,
-                        ).map((o) => _opt(o.value, o.label)),
-                      ],
-                      onChanged: (v) => setState(() => _workExperience = v),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Company tenure dropdown
-                    _SelectField<String>(
-                      key: const Key('profile_edit_tenure'),
-                      label: l10n.profileEditFieldTenure,
-                      value: _tenure,
-                      hint: l10n.profileEditSelectHint,
-                      items: [
-                        ...companyTenureOptions(
-                          l10n,
-                        ).map((o) => _opt(o.value, o.label)),
-                      ],
-                      onChanged: (v) => setState(() => _tenure = v),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Department dropdown
-                    _SelectField<String>(
-                      key: const Key('profile_edit_department'),
-                      label: l10n.profileEditFieldDepartment,
-                      value: _department,
-                      hint: l10n.profileEditSelectHint,
-                      items: [
-                        ...departmentOptions(
-                          l10n,
-                        ).map((o) => _opt(o.value, o.label)),
-                      ],
-                      onChanged: (v) => setState(() => _department = v),
-                    ),
-
-                    const SizedBox(height: 40),
-                  ],
-                ),
               ),
             ),
+          ],
+        ),
+        body: ccAsync.isLoading || profileAsync.isLoading
+            ? Center(
+                child: CircularProgressIndicator(color: WrTokens.ctaBg),
+              )
+            : SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: bodyContent,
+              ),
       ),
     );
   }
@@ -466,18 +520,20 @@ class _EditField extends StatelessWidget {
       style: WrTextStyles.body,
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: WrTextStyles.body.copyWith(color: WrColors.muted),
+        labelStyle: WrTextStyles.body.copyWith(color: WrTokens.textMuted),
+        filled: true,
+        fillColor: WrTokens.bgSubtle,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: WrColors.navy.withValues(alpha: 0.2)),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: WrTokens.borderControl),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: WrColors.navy.withValues(alpha: 0.15)),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: WrTokens.borderControl),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: WrColors.coral),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: WrTokens.accentCoralMotif),
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
@@ -512,15 +568,16 @@ class _SelectField<T> extends StatelessWidget {
         Text(
           wrKeepCompounds(label),
           style: WrTextStyles.body.copyWith(
-            color: WrColors.muted,
+            color: WrTokens.textMuted,
             fontSize: 13.5,
           ),
         ),
         const SizedBox(height: 6),
         Container(
           decoration: BoxDecoration(
-            border: Border.all(color: WrColors.navy.withValues(alpha: 0.15)),
-            borderRadius: BorderRadius.circular(12),
+            color: WrTokens.bgSubtle,
+            border: Border.all(color: WrTokens.borderControl),
+            borderRadius: BorderRadius.circular(14),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: DropdownButtonHideUnderline(
@@ -529,14 +586,14 @@ class _SelectField<T> extends StatelessWidget {
               value: value,
               hint: Text(
                 wrKeepCompounds(hint),
-                style: WrTextStyles.body.copyWith(color: WrColors.muted),
+                style: WrTextStyles.body.copyWith(color: WrTokens.textMuted),
               ),
               items: items,
               onChanged: onChanged,
               style: WrTextStyles.body,
-              icon: const Icon(
+              icon: Icon(
                 Icons.keyboard_arrow_down,
-                color: WrColors.muted,
+                color: WrTokens.textMuted,
               ),
             ),
           ),
@@ -557,14 +614,14 @@ class _InitialsCircle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: WrColors.navy.withValues(alpha: 0.08),
+      color: WrTokens.accentNavySoft,
       alignment: Alignment.center,
       child: Text(
         wrKeepCompounds(initials),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 24,
           fontWeight: FontWeight.w700,
-          color: WrColors.navy,
+          color: WrTokens.textTitle,
         ),
       ),
     );

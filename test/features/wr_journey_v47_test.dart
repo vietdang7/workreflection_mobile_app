@@ -1,8 +1,7 @@
-// Tab Hành trình theo mockup v47 (script khách 06/10).
+// Tab Hành trình & Ký ức nghề nghiệp theo bản mẫu v568.
 //
-// Thứ tự trên tab: hero → Dấu ấn hành trình (4 mốc gần nhất) → Những gì bạn
-// đã học → thẻ Trò chuyện → Dòng nhìn lại thời gian. "Góc nhìn phát triển" và
-// "Xem trong Hiểu mình" đã bỏ khỏi tab.
+// Trên tab: hero → lưới 2×2 + thẻ rộng Ký ức nghề nghiệp (WrTileGrid) →
+// thẻ Diễn biến (Nhìn lại dòng thời gian) → thẻ Tiếp nối (Mang về Hôm nay).
 //
 // Run: flutter test test/features/wr_journey_v47_test.dart
 
@@ -18,6 +17,7 @@ import 'package:workreflection_mobile/core/models/wr_content.dart';
 import 'package:workreflection_mobile/core/models/wr_episode.dart';
 import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
 import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
+import 'package:workreflection_mobile/core/theme/wr_tokens.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_journey_screen.dart';
 import 'package:workreflection_mobile/features/wr/wr_providers.dart';
 
@@ -30,9 +30,6 @@ import '../support/fake_wr_intelligence_repository.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// Một thời điểm chắc chắn nằm trong tuần hiện tại (tuần bắt đầu Thứ Hai).
-///
-/// Lùi một giờ cho khỏi "tương lai", nhưng nếu lùi một giờ mà rơi sang tuần
-/// trước (chạy test lúc 0 giờ sáng Thứ Hai) thì dùng chính lúc này.
 DateTime _thisWeek() {
   final now = DateTime.now();
   final back = now.subtract(const Duration(hours: 1));
@@ -67,6 +64,7 @@ CareerMemoryEvent _learning(String id, String text, {DateTime? at}) => _event(
 );
 
 Widget _wrap({
+  Widget home = const WrJourneyScreen(),
   List<CareerMemoryEvent> events = const [],
   List<ReflectionEpisode> episodes = const [],
   List<PracticeTheme> themes = const [],
@@ -84,7 +82,11 @@ Widget _wrap({
   final router = GoRouter(
     initialLocation: '/test',
     routes: [
-      GoRoute(path: '/test', builder: (_, __) => const WrJourneyScreen()),
+      GoRoute(path: '/test', builder: (_, __) => home),
+      GoRoute(
+        path: '/home',
+        builder: (_, __) => const Scaffold(body: Text('HOME')),
+      ),
       GoRoute(
         path: '/wr/paywall',
         builder: (_, s) =>
@@ -92,7 +94,12 @@ Widget _wrap({
       ),
       GoRoute(
         path: '/wr/career-memory',
-        builder: (_, __) => const Scaffold(body: Text('CAREER_MEMORY')),
+        builder: (_, s) {
+          final type = s.uri.queryParameters['type'];
+          return Scaffold(
+            body: Text(type == null ? 'CAREER_MEMORY' : 'CAREER_MEMORY $type'),
+          );
+        },
       ),
       GoRoute(
         path: '/wr/ask',
@@ -132,8 +139,6 @@ Widget _wrap({
   );
 }
 
-/// Khung cao để ListView dựng hết cả tab — các bài dưới đây so vị trí và đếm
-/// khối, không kiểm cuộn.
 Future<void> _pumpTall(WidgetTester tester, Widget widget) async {
   tester.view.physicalSize = const Size(1080, 6000);
   tester.view.devicePixelRatio = 1.0;
@@ -142,8 +147,6 @@ Future<void> _pumpTall(WidgetTester tester, Widget widget) async {
   await tester.pumpWidget(widget);
   await tester.pumpAndSettle();
 }
-
-Finder _timeline(int i) => find.byKey(Key('wr_journey_timeline_$i'));
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
@@ -155,47 +158,61 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 double _top(WidgetTester tester, Finder f) => tester.getTopLeft(f).dy;
 
 void main() {
+  setUp(() {
+    WrTokens.setBrightness(Brightness.light);
+  });
+
   // ───────────────────────────────────────────────────────────────────────────
-  // Bố cục
+  // Bố cục v568
   // ───────────────────────────────────────────────────────────────────────────
 
-  group('Bố cục v47', () {
-    testWidgets('hero → Dấu ấn → Trò chuyện → Dòng nhìn lại thời gian', (
-      tester,
-    ) async {
+  group('Bố cục v568', () {
+    testWidgets('hero → lưới 5 ô → Diễn biến → Tiếp nối', (tester) async {
       await _pumpTall(
         tester,
         _wrap(events: [_learning('l1', 'Hỏi rõ trước khi nhận việc')]),
       );
 
       final hero = _top(tester, find.byKey(const Key('wr_journey_hero')));
-      final memory = _top(tester, find.text('Dấu ấn hành trình'));
-      final ask = _top(tester, find.byKey(const Key('wr_journey_ask_card')));
+      final grid = _top(
+        tester,
+        find.byKey(const Key('wr_journey_tile_story')),
+      );
+      final memory = _top(
+        tester,
+        find.byKey(const Key('wr_journey_tile_memory')),
+      );
       final narrative = _top(
         tester,
         find.byKey(const Key('wr_journey_narrative_card')),
       );
+      final carry = _top(
+        tester,
+        find.byKey(const Key('wr_journey_continue_card')),
+      );
 
-      expect(hero, lessThan(memory));
-      expect(memory, lessThan(ask));
-      expect(ask, lessThan(narrative));
+      expect(hero, lessThan(grid));
+      expect(grid, lessThan(memory));
+      expect(memory, lessThan(narrative));
+      expect(narrative, lessThan(carry));
 
-      expect(find.text('Hành trình của bạn'), findsOneWidget);
-      // Họp khách 14/10: câu dưới tiêu đề ngắt sẵn thành hai dòng.
+      expect(find.text('Hành trình'), findsOneWidget);
       expect(
-        find.text('Nhìn lại những gì đã ở lại, để thấy'),
+        find.text('Nhìn lại để thấy bạn đã thực sự đi qua những điều gì.'),
         findsOneWidget,
       );
-      expect(find.text('mình đã thật sự đi qua điều gì.'), findsOneWidget);
+      expect(find.text('Câu chuyện'), findsOneWidget);
+      expect(find.text('Cột mốc'), findsOneWidget);
+      expect(find.text('Chủ đề đã gọi tên'), findsOneWidget);
+      expect(find.text('Điều đã giữ lại'), findsOneWidget);
+      expect(find.text('Ký ức nghề nghiệp'), findsOneWidget);
       expect(find.text('Nhìn lại dòng thời gian'), findsOneWidget);
-      // Họp khách 08/10: bỏ "Những gì bạn đã học" — trùng phần thực hành.
-      expect(find.text('Những gì bạn đã học'), findsNothing);
-      expect(find.byKey(const Key('wr_journey_learned_empty')), findsNothing);
+      expect(find.text('Tiếp nối'), findsOneWidget);
     });
 
     for (final premium in const [false, true]) {
       testWidgets(
-        '${premium ? 'Premium' : 'Free'}: các khối đã bỏ không còn trên tab',
+        '${premium ? 'Premium' : 'Free'}: các khối cũ đã bỏ không còn trên tab',
         (tester) async {
           await _pumpTall(
             tester,
@@ -215,102 +232,98 @@ void main() {
             'wr_journey_memory_breakdown',
             'wr_journey_work_info_row',
             'wr_journey_memory_lock',
+            'wr_journey_ask_card',
+            'wr_journey_memory_see_all',
           ]) {
             expect(
               find.byKey(Key(key), skipOffstage: false),
               findsNothing,
-              reason: '$key đã bỏ theo mockup v47',
+              reason: '$key đã bỏ',
             );
           }
           expect(find.text('Xem trong Hiểu mình'), findsNothing);
           expect(find.text('CAREER MEMORY'), findsNothing);
-          expect(find.textContaining('Còn 2 ghi nhận nữa'), findsNothing);
         },
       );
     }
+
+    testWidgets('bấm từng ô trên lưới mở đúng màn lọc / Ký ức nghề nghiệp', (
+      tester,
+    ) async {
+      final cases = <(String key, String expected)>[
+        ('wr_journey_tile_story', 'CAREER_MEMORY story'),
+        ('wr_journey_tile_milestone', 'CAREER_MEMORY milestone'),
+        ('wr_journey_tile_theme', 'CAREER_MEMORY theme'),
+        ('wr_journey_tile_insight', 'CAREER_MEMORY insight'),
+        ('wr_journey_tile_memory', 'CAREER_MEMORY'),
+      ];
+
+      for (final (key, expected) in cases) {
+        await _pumpTall(tester, _wrap());
+        await _tap(tester, find.byKey(Key(key)));
+        expect(find.text(expected), findsOneWidget, reason: key);
+      }
+    });
   });
 
   // ───────────────────────────────────────────────────────────────────────────
-  // Dấu ấn hành trình
+  // Ký ức nghề nghiệp & loại mốc
   // ───────────────────────────────────────────────────────────────────────────
 
-  group('Dấu ấn hành trình', () {
-    testWidgets('con số đếm MỌI ghi nhận, dòng thời gian chỉ 4 mốc', (
+  group('Ký ức nghề nghiệp', () {
+    testWidgets('huy hiệu trên lưới đếm mọi ghi nhận; màn chi tiết hiện đủ', (
       tester,
     ) async {
       final base = _thisWeek();
+      final events = [
+        for (var i = 0; i < 6; i++)
+          _event(
+            id: 'e$i',
+            reflectionText: 'Ghi chú $i',
+            createdAt: base.subtract(Duration(minutes: i)),
+          ),
+      ];
+      await _pumpTall(tester, _wrap(events: events));
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('wr_journey_tile_memory')),
+          matching: find.text('6'),
+        ),
+        findsOneWidget,
+      );
+
       await _pumpTall(
         tester,
-        _wrap(
-          events: [
-            for (var i = 0; i < 6; i++)
-              _event(
-                id: 'e$i',
-                reflectionText: 'Ghi chú $i',
-                createdAt: base.subtract(Duration(minutes: i)),
-              ),
-          ],
-        ),
+        _wrap(home: const WrCareerMemoryScreen(), events: events, premium: true),
       );
-
       expect(
-        tester
-            .widget<Text>(find.byKey(const Key('wr_journey_memory_count')))
-            .data,
-        '6 ghi nhận đã lưu',
-      );
-      for (var i = 0; i < kJourneyPreviewCount; i++) {
-        expect(_timeline(i), findsOneWidget);
-      }
-      expect(_timeline(kJourneyPreviewCount), findsNothing);
-      // Mới nhất trước.
-      expect(
-        find.descendant(of: _timeline(0), matching: find.text('Ghi chú 0')),
+        find.text('Bạn đã để lại 6 ghi nhận trên hành trình sự nghiệp.'),
         findsOneWidget,
       );
-      expect(find.text('Ghi chú 5'), findsNothing);
-      expect(
-        find.byKey(const Key('wr_journey_memory_see_all')),
-        findsOneWidget,
-      );
+      expect(find.text('Ghi chú 0'), findsOneWidget);
+      expect(find.text('Xem thêm 1 ghi nhận nữa'), findsOneWidget);
     });
 
-    testWidgets('chưa có gì: thẻ trống, không có nút xem toàn bộ', (
+    testWidgets('chưa có gì: thẻ trống trên màn Ký ức nghề nghiệp', (
       tester,
     ) async {
-      await _pumpTall(tester, _wrap());
+      await _pumpTall(tester, _wrap(home: const WrCareerMemoryScreen()));
 
-      expect(find.text('0 ghi nhận đã lưu'), findsOneWidget);
-      expect(find.byKey(const Key('wr_journey_memory_empty')), findsOneWidget);
+      expect(find.byKey(const Key('wr_career_memory_empty')), findsOneWidget);
       expect(
         find.textContaining('Nhật ký sự nghiệp của bạn chưa có ghi nhận nào'),
         findsOneWidget,
       );
-      expect(_timeline(0), findsNothing);
-      expect(find.byKey(const Key('wr_journey_memory_see_all')), findsNothing);
     });
 
-    testWidgets('nút "Xem toàn bộ lịch sử" mở màn Career Memory đầy đủ', (
+    testWidgets('mốc Episode mở ra có lối xem chi tiết lần nhìn lại đó', (
       tester,
     ) async {
       await _pumpTall(
         tester,
         _wrap(
-          events: [_event(id: 'e1', reflectionText: 'Một')],
-        ),
-      );
-
-      expect(find.text('Xem toàn bộ lịch sử'), findsOneWidget);
-      await _tap(tester, find.byKey(const Key('wr_journey_memory_see_all')));
-      expect(find.text('CAREER_MEMORY'), findsOneWidget);
-    });
-
-    testWidgets('mốc Episode mở ra có lối đọc lại lần nhìn lại đó', (
-      tester,
-    ) async {
-      await _pumpTall(
-        tester,
-        _wrap(
+          home: const WrCareerMemoryScreen(),
+          premium: true,
           episodes: [
             ReflectionEpisode(
               id: 'ep-1',
@@ -325,11 +338,12 @@ void main() {
         ),
       );
 
-      expect(find.text('Đọc lại lần nhìn lại này'), findsNothing);
-      await _tap(tester, _timeline(0));
-      expect(find.text('“Mình cần hỏi rõ hơn.”'), findsOneWidget);
+      expect(find.text('Mình cần hỏi rõ hơn.'), findsOneWidget);
+      expect(find.text('Xem chi tiết'), findsNothing);
+      await _tap(tester, find.text('Mình cần hỏi rõ hơn.'));
+      expect(find.text('Xem chi tiết'), findsOneWidget);
 
-      await _tap(tester, find.text('Đọc lại lần nhìn lại này'));
+      await _tap(tester, find.text('Xem chi tiết'));
       expect(find.text('EPISODE ep-1'), findsOneWidget);
     });
   });
@@ -345,6 +359,8 @@ void main() {
       await _pumpTall(
         tester,
         _wrap(
+          home: const WrCareerMemoryScreen(),
+          premium: true,
           themes: const [
             PracticeTheme(themeId: 'pt-x', title: 'Dám lên tiếng'),
           ],
@@ -353,36 +369,34 @@ void main() {
               id: 'm1',
               behavior: kMilestoneBehavior,
               themeId: 'pt-x',
-              // Tên đóng băng lúc ghi — phải nhường cho tên trong thư viện.
               reflectionText: 'Tên cũ đã đóng băng',
             ),
           ],
         ),
       );
 
-      const title = 'Lần đầu thử một cách khác: Dám lên tiếng';
       expect(
-        find.descendant(of: _timeline(0), matching: find.text(title)),
+        find.text('Lần đầu thử một cách khác: Dám lên tiếng'),
         findsOneWidget,
       );
       expect(find.textContaining('Tên cũ đã đóng băng'), findsNothing);
     });
 
-    testWidgets(
-      'bài học vừa ghi: tiêu đề cố định, lời người dùng chạm mới hiện',
-      (tester) async {
-        await _pumpTall(
-          tester,
-          _wrap(events: [_learning('l1', 'Hỏi rõ trước khi nhận việc')]),
-        );
+    testWidgets('bài học vừa ghi: tiêu đề cố định và nội dung người dùng', (
+      tester,
+    ) async {
+      await _pumpTall(
+        tester,
+        _wrap(
+          home: const WrCareerMemoryScreen(),
+          premium: true,
+          events: [_learning('l1', 'Hỏi rõ trước khi nhận việc')],
+        ),
+      );
 
-        expect(find.text('Bạn vừa học được điều hữu ích'), findsOneWidget);
-        expect(find.textContaining('Hỏi rõ trước khi nhận việc'), findsNothing);
-
-        await _tap(tester, _timeline(0));
-        expect(find.text('“Hỏi rõ trước khi nhận việc”'), findsOneWidget);
-      },
-    );
+      expect(find.text('Bạn vừa học được điều hữu ích'), findsOneWidget);
+      expect(find.text('Hỏi rõ trước khi nhận việc'), findsOneWidget);
+    });
 
     testWidgets('bước thực hành xong: "Thực hành: ‹việc›", nhãn THỰC HÀNH', (
       tester,
@@ -390,6 +404,8 @@ void main() {
       await _pumpTall(
         tester,
         _wrap(
+          home: const WrCareerMemoryScreen(),
+          premium: true,
           events: [
             _event(
               id: 'p1',
@@ -402,58 +418,36 @@ void main() {
       );
 
       expect(find.text('Thực hành: Quan sát lúc muốn im lặng'), findsOneWidget);
-      expect(
-        find.descendant(of: _timeline(0), matching: find.text('THỰC HÀNH')),
-        findsOneWidget,
-      );
-      // Nhãn giai đoạn "Nhận diện:" không lọt vào câu.
+      expect(find.text('THỰC HÀNH'), findsOneWidget);
       expect(find.textContaining('Nhận diện:'), findsNothing);
     });
   });
 
   // ───────────────────────────────────────────────────────────────────────────
-  // Khoá theo tuần cho bản miễn phí
+  // INSIGHT chỉ Premium & STORY
   // ───────────────────────────────────────────────────────────────────────────
 
-  // Script `screenGrow`: phần xem trước KHÔNG khoá theo tuần — mục nào cũng
-  // chỉ mở ra / thu lại. Thứ duy nhất khoá là INSIGHT với bản miễn phí.
-  group('Phần xem trước: không khoá theo tuần, INSIGHT chỉ Premium', () {
-    List<CareerMemoryEvent> events() => [
-      _learning('new', 'Bài học tuần này', at: _thisWeek()),
-      _learning('old', 'Bài học tuần cũ', at: _olderWeek()),
-    ];
-
-    testWidgets('Free: mốc tuần cũ vẫn mở ra được', (tester) async {
-      await _pumpTall(tester, _wrap(events: events()));
-
-      expect(find.text('Premium · Mở khoá'), findsNothing);
-      await _tap(tester, _timeline(1));
-      expect(find.text('“Bài học tuần cũ”'), findsOneWidget);
-      expect(find.textContaining('PAYWALL'), findsNothing);
-    });
-
+  group('Khoá INSIGHT & nhãn STORY trên Ký ức nghề nghiệp', () {
     CareerMemoryEvent insight() => _event(
       id: 'i1',
       behavior: kInsightBehavior,
       reflectionText: 'Câu insight bí mật',
     );
 
-    testWidgets('Free: INSIGHT khoá, có nhãn Premium, bấm mở paywall '
-        'ai_insight', (tester) async {
-      await _pumpTall(tester, _wrap(events: [insight()]));
+    testWidgets('Free: INSIGHT khoá, có nhãn Premium, bấm mở paywall ai_insight', (
+      tester,
+    ) async {
+      await _pumpTall(
+        tester,
+        _wrap(home: const WrCareerMemoryScreen(), events: [insight()]),
+      );
 
       expect(
-        find.descendant(
-          of: _timeline(0),
-          matching: find.byKey(const Key('wr_journey_insight_premium_tag')),
-        ),
+        find.byKey(const Key('wr_journey_insight_premium_tag')),
         findsOneWidget,
       );
-      expect(
-        find.descendant(of: _timeline(0), matching: find.text('Nội dung đã khoá')),
-        findsOneWidget,
-      );
-      await _tap(tester, _timeline(0));
+      expect(find.text('Nội dung đã khoá'), findsOneWidget);
+      await _tap(tester, find.text('Nội dung đã khoá'));
       expect(find.text('PAYWALL ai_insight'), findsOneWidget);
       expect(find.textContaining('Câu insight bí mật'), findsNothing);
     });
@@ -461,26 +455,32 @@ void main() {
     testWidgets('Premium: INSIGHT đọc được, vẫn mang nhãn Premium', (
       tester,
     ) async {
-      await _pumpTall(tester, _wrap(events: [insight()], premium: true));
+      await _pumpTall(
+        tester,
+        _wrap(
+          home: const WrCareerMemoryScreen(),
+          events: [insight()],
+          premium: true,
+        ),
+      );
 
       expect(find.text('Điều đang lặp lại'), findsOneWidget);
       expect(
         find.byKey(const Key('wr_journey_insight_premium_tag')),
         findsOneWidget,
       );
-      await _tap(tester, _timeline(0));
-      expect(find.text('“Câu insight bí mật”'), findsOneWidget);
+      expect(find.text('Câu insight bí mật'), findsOneWidget);
     });
 
-    testWidgets('STORY mang nhãn "Phản chiếu" ở phần xem trước', (
+    testWidgets('STORY mang nhãn "CÂU CHUYỆN" ở Ký ức nghề nghiệp', (
       tester,
     ) async {
       await _pumpTall(
         tester,
         _wrap(
+          home: const WrCareerMemoryScreen(),
+          premium: true,
           episodes: [
-            // Lần đầu thuộc một loại là Cột mốc (cờ trên STORY), nên dùng lần
-            // thứ hai cùng loại làm mốc mới nhất.
             for (final (id, at) in [
               ('ep1', _olderWeek()),
               ('ep2', _thisWeek()),
@@ -497,39 +497,46 @@ void main() {
           ],
         ),
       );
-      expect(
-        find.descendant(of: _timeline(0), matching: find.text('PHẢN CHIẾU')),
-        findsOneWidget,
-      );
+      expect(find.text('CÂU CHUYỆN'), findsOneWidget);
     });
   });
 
   // ───────────────────────────────────────────────────────────────────────────
-  // Thẻ Trò chuyện + Dòng nhìn lại thời gian
+  // Diễn biến & Tiếp nối (ảnh 28)
   // ───────────────────────────────────────────────────────────────────────────
 
-  group('Trò chuyện và Dòng nhìn lại thời gian', () {
-    testWidgets('thẻ Trò chuyện mở trợ lý chat', (tester) async {
-      await _pumpTall(tester, _wrap());
-
-      expect(find.text('Trò chuyện về hành trình'), findsOneWidget);
-      expect(find.text('Bắt đầu trò chuyện'), findsOneWidget);
-      await _tap(tester, find.byKey(const Key('wr_journey_ask_row')));
-      expect(find.text('ASK'), findsOneWidget);
-    });
-
-    // Script `screenGrow`: thẻ ảnh "Nhìn lại dòng thời gian" mở màn đọc cho
-    // cả hai bản; phần khoá nằm trong màn đọc (thẻ DIỄN BIẾN ĐẦY ĐỦ).
+  group('Diễn biến và Tiếp nối', () {
     for (final premium in const [false, true]) {
-      testWidgets('${premium ? 'Premium' : 'Free'}: nút Đọc diễn giải mở màn '
-          'đọc', (tester) async {
-        await _pumpTall(tester, _wrap(premium: premium));
+      testWidgets(
+        '${premium ? 'Premium' : 'Free'}: thẻ Diễn biến mở Nhìn lại dòng thời gian',
+        (tester) async {
+          await _pumpTall(tester, _wrap(premium: premium));
 
-        expect(find.text('Đọc diễn giải'), findsOneWidget);
-        await _tap(tester, find.byKey(const Key('wr_journey_narrative_row')));
-        expect(find.text('NARRATIVE'), findsOneWidget);
-      });
+          expect(find.text('Nhìn lại dòng thời gian'), findsOneWidget);
+          await _tap(
+            tester,
+            find.byKey(const Key('wr_journey_narrative_card')),
+          );
+          expect(find.text('NARRATIVE'), findsOneWidget);
+        },
+      );
     }
+
+    testWidgets('thẻ Tiếp nối mở tấm trượt Mang về Hôm nay, chọn mục về /home', (
+      tester,
+    ) async {
+      await _pumpTall(
+        tester,
+        _wrap(events: [_learning('l1', 'Hỏi rõ trước khi nhận việc')]),
+      );
+
+      await _tap(tester, find.byKey(const Key('wr_journey_continue_card')));
+      expect(find.text('Mang về Hôm nay'), findsOneWidget);
+      expect(find.text('Bạn vừa học được điều hữu ích'), findsOneWidget);
+
+      await _tap(tester, find.text('Bạn vừa học được điều hữu ích'));
+      expect(find.text('HOME'), findsOneWidget);
+    });
   });
 
   // ───────────────────────────────────────────────────────────────────────────
@@ -552,8 +559,6 @@ void main() {
     );
 
     test('mốc giờ UTC được xếp theo ngày giờ máy', () {
-      // Supabase trả `created_at` dạng UTC. 22:00 UTC Chủ Nhật là sáng Thứ
-      // Hai ở Việt Nam: phải gom theo ngày giờ máy, như nhãn ngày đang hiện.
       final utc = DateTime.utc(2026, 10, 4, 22);
       JourneyEntry entry(DateTime at) => JourneyEntry(
         at: at,

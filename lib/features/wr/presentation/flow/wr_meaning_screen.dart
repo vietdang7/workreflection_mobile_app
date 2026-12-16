@@ -27,8 +27,8 @@ import '../../../../core/l10n/wr_tr.dart';
 import '../../../../core/logic/wr_flow_error.dart';
 import '../../../../core/logic/wr_reflect_v47.dart';
 import '../../../../core/models/wr_episode.dart';
-import '../../../../core/theme/wr_colors.dart';
 import '../../../../core/theme/wr_text.dart';
+import '../../../../core/theme/wr_tokens.dart';
 import '../../../../core/widgets/wr_paragraph.dart';
 import '../../../../core/widgets/wr_voice_field.dart';
 import '../../episode_flow_controller.dart';
@@ -180,17 +180,18 @@ class _WrMeaningScreenState extends ConsumerState<WrMeaningScreen> {
           else
             Container(
               key: const Key('wr_meaning_aha'),
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
-                color: WrColors.teal.withValues(alpha: 0.07),
-                borderRadius: BorderRadius.circular(18),
+                color: WrTokens.accentAquaSoft,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: WrTokens.borderControl),
               ),
               child: WrParagraph(
                 '“$insight”',
                 style: WrText.serifQuote(
                   fontSize: 16.5,
-                  color: WrColors.navy,
-                  height: 1.72,
+                  color: WrTokens.textTitle,
+                  height: 1.7,
                 ),
                 textAlign: TextAlign.start,
               ),
@@ -199,10 +200,10 @@ class _WrMeaningScreenState extends ConsumerState<WrMeaningScreen> {
           WrParagraph(
             kInsightNote,
             key: const Key('wr_meaning_note'),
-            style: const TextStyle(
-              fontSize: 14,
-              color: WrColors.text2,
-              height: 1.6,
+            style: TextStyle(
+              fontSize: 14.5,
+              color: WrTokens.textSecondary,
+              height: 1.55,
             ),
             textAlign: TextAlign.center,
           ),
@@ -250,7 +251,7 @@ class _WrMeaningScreenState extends ConsumerState<WrMeaningScreen> {
       const SizedBox(height: 16),
       Text(
         wrKeepCompounds(_error!),
-        style: const TextStyle(fontSize: 14.5, color: WrColors.coral),
+        style: TextStyle(fontSize: 14.5, color: WrTokens.accentCoral),
       ),
     ],
   ];

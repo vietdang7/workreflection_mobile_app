@@ -11,33 +11,27 @@ import '../../../../core/l10n/wr_tr.dart';
 import '../../../../core/logic/wr_reflect_flow.dart' show moodCheckinLabel;
 import '../../../../core/logic/wr_reflect_v47.dart';
 import '../../../../core/models/checkin.dart';
+import '../../../../core/theme/wr_text.dart';
+import '../../../../core/theme/wr_tokens.dart';
 import '../../../../core/widgets/wr_card.dart' show WrDashedRRectPainter;
 import '../../../../core/widgets/wr_hero_header.dart';
-import '../../episode_flow_controller.dart' show pendingMoodProvider;
-import '../../../../core/theme/wr_colors.dart';
-import '../../../../core/theme/wr_text.dart';
 import '../../../../core/widgets/wr_paragraph.dart';
-import 'package:workreflection_mobile/core/widgets/wr_back_circle.dart';
+import '../../../../core/widgets/wr_sheet.dart';
+import '../../../../core/widgets/wr_step_bars.dart';
+import '../../episode_flow_controller.dart' show pendingMoodProvider;
 
-/// Dáng chữ của câu hỏi lớn trong luồng (`.h1.serif` 20px của mockup v47).
-///
-/// Mockup viết bằng Lora đứng, nét thường (`font-weight:400`) — app nhúng
-/// `Lora-Regular.ttf` cho đúng dáng đó.
-///
-/// Tách ra khỏi [WrFlowScaffold] để màn nào tự dựng câu hỏi bên trong `child`
-/// vẫn viết đúng một dáng chữ với các màn còn lại — hai chỗ gõ lại cùng một
-/// TextStyle là hai chỗ sẽ lệch nhau.
-const TextStyle wrFlowTitleStyle = TextStyle(
+/// Dáng chữ của câu hỏi lớn trong luồng (`Lora` 19px).
+TextStyle get wrFlowTitleStyle => TextStyle(
   fontFamily: WrText.serifFamily,
-  fontSize: 21,
-  fontWeight: FontWeight.w400,
-  color: WrColors.navy,
-  height: 1.45,
+  fontSize: 19,
+  fontWeight: FontWeight.w600,
+  color: WrTokens.textTitle,
+  height: 1.4,
 );
 
-/// Khung một bước của luồng nhìn lại — mockup v47 (`screenReflectFlow`):
-/// dải phong cảnh theo cảm xúc ở đỉnh, hàng nút lùi · bốn vạch · Đóng, nhãn
-/// bước, câu hỏi, nội dung, rồi nút ở đáy.
+/// Khung một bước của luồng Chiêm nghiệm sâu (`06_sheet_chiem-nghiem-sau.webp`):
+/// tấm trượt chuẩn (`WrSheetFrame`), thanh tiến độ 4 vạch (`WrStepBars`),
+/// nút "Lưu nháp" ở góc phải và hàng nút đáy.
 class WrFlowScaffold extends ConsumerWidget {
   const WrFlowScaffold({
     super.key,
@@ -81,7 +75,7 @@ class WrFlowScaffold extends ConsumerWidget {
   /// Cách cũ: tiến trình 0–1. Đổi ra số vạch khi không truyền [step].
   final double? progress;
 
-  /// Bước hiện tại 0–3 — bốn vạch của `.rf-segs`.
+  /// Bước hiện tại 0–3 — bốn vạch tiến độ.
   final int? step;
 
   final VoidCallback? onBack;
@@ -96,10 +90,6 @@ class WrFlowScaffold extends ConsumerWidget {
   final Widget? aboveActions;
 
   final bool busy;
-
-  /// Script Sprint 2 (bước 2-3): thẻ và ô nhập nằm giữa vùng còn lại theo chiều
-  /// dọc (`flex:1; justify-content:center`). Khi bàn phím mở hay nội dung dài
-  /// hơn màn hình thì không còn khoảng trống, khối nội dung chỉ cuộn như thường.
   final bool centerContent;
 
   int? get _segment {
@@ -114,237 +104,263 @@ class WrFlowScaffold extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mood = moodBandId(ref.watch(pendingMoodProvider));
+    // Theo dõi mood để đảm bảo đồng bộ nếu cần trong luồng.
+    ref.watch(pendingMoodProvider);
+    final seg = _segment;
     final hasActions =
-        primaryLabel != null || secondaryLabel != null || aboveActions != null;
-    return Scaffold(
-      backgroundColor: WrColors.pageBg,
-      body: Stack(
-        children: [
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: WrReflectBand(mood: mood),
-          ),
-          SafeArea(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _FlowHeader(
-                  segment: _segment,
-                  onBack: onBack,
-                  onClose: onClose,
-                ),
-                Expanded(
-                  child: Stack(
+        primaryLabel != null ||
+        secondaryLabel != null ||
+        aboveActions != null ||
+        onBack != null;
+
+    final headerLabel = seg != null
+        ? tr(
+            'Chiêm nghiệm sâu · ${seg + 1}/$kFlowSegments',
+            'Deep reflection · ${seg + 1}/$kFlowSegments',
+          )
+        : (eyebrow ?? tr('Chiêm nghiệm sâu', 'Deep reflection'));
+
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: WrSheetFrame(
+        showCloseButton: false,
+        scrollable: false,
+        avoidKeyboard: true,
+        contentPadding: EdgeInsets.zero,
+        footer: hasActions ? _buildFooter(seg) : null,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
                     children: [
-                      Positioned.fill(
-                        child: LayoutBuilder(
-                          builder: (context, viewport) => SingleChildScrollView(
-                            padding: const EdgeInsets.fromLTRB(22, 20, 22, 24),
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                minHeight: centerContent
-                                    ? (viewport.maxHeight - 44).clamp(
-                                        0.0,
-                                        double.infinity,
-                                      )
-                                    : 0,
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                // Ba khối: phần đầu · nội dung · khối rỗng.
-                                // spaceBetween chia đều khoảng trống ở hai bên
-                                // nội dung, nên nội dung nằm giữa vùng còn lại.
-                                mainAxisAlignment: centerContent
-                                    ? MainAxisAlignment.spaceBetween
-                                    : MainAxisAlignment.start,
-                                children: [
-                                  Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      if (eyebrow != null) ...[
-                                        Wrap(
-                                          spacing: 8,
-                                          runSpacing: 6,
-                                          crossAxisAlignment:
-                                              WrapCrossAlignment.center,
-                                          children: [
-                                            Text(
-                                              wrKeepCompounds(eyebrow!.toUpperCase()),
-                                              style: const TextStyle(
-                                                fontSize: 11.5,
-                                                fontWeight: FontWeight.w700,
-                                                letterSpacing: 0.8,
-                                                color: WrColors.eyebrow,
-                                              ),
-                                            ),
-                                            ?eyebrowTrailing,
-                                          ],
-                                        ),
-                                        SizedBox(
-                                          height: eyebrowNote == null ? 8 : 6,
-                                        ),
-                                      ],
-                                      if (eyebrowNote != null) ...[
-                                        WrParagraph(
-                                          eyebrowNote!,
-                                          key: const Key(
-                                            'wr_flow_eyebrow_note',
-                                          ),
-                                          style: const TextStyle(
-                                            fontSize: 14.5,
-                                            color: WrColors.text2,
-                                            height: 1.55,
-                                          ),
-                                          textAlign: TextAlign.start,
-                                        ),
-                                        const SizedBox(height: 12),
-                                      ],
-                                      if (title != null)
-                                        WrParagraph(
-                                          title!,
-                                          style: titleScale == 1.0
-                                              ? wrFlowTitleStyle
-                                              : wrFlowTitleStyle.copyWith(
-                                                  fontSize:
-                                                      wrFlowTitleStyle
-                                                          .fontSize! *
-                                                      titleScale,
-                                                ),
-                                          textAlign: TextAlign.start,
-                                        ),
-                                      if (subtitle != null) ...[
-                                        const SizedBox(height: 8),
-                                        WrParagraph(
-                                          subtitle!,
-                                          style: const TextStyle(
-                                            fontSize: 14.5,
-                                            color: WrColors.text2,
-                                            height: 1.6,
-                                          ),
-                                          // Câu phụ ngắn: căn đều làm giãn chữ thành khe hở.
-                                          textAlign: TextAlign.start,
-                                        ),
-                                      ],
-                                      if (title != null || subtitle != null)
-                                        const SizedBox(height: 20),
-                                    ],
-                                  ),
-                                  child,
-                                  if (centerContent) const SizedBox.shrink(),
-                                ],
-                              ),
-                            ),
+                      Expanded(
+                        child: Text(
+                          wrKeepCompounds(headerLabel),
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: WrTokens.textSecondary,
                           ),
                         ),
                       ),
-                      // `.rf-cta`: dải mờ phía trên vùng nút dính đáy, nội dung
-                      // cuộn tới đó thì nhạt dần thay vì bị cắt ngang.
-                      if (hasActions)
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 0,
-                          height: 24,
-                          child: IgnorePointer(
-                            child: DecoratedBox(
-                              key: const Key('wr_flow_cta_fade'),
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    WrColors.pageBg.withValues(alpha: 0),
-                                    WrColors.pageBg,
-                                  ],
-                                ),
+                      if (onClose != null)
+                        GestureDetector(
+                          key: const Key('wr_flow_close'),
+                          behavior: HitTestBehavior.opaque,
+                          onTap: busy ? null : onClose,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 4,
+                            ),
+                            child: Text(
+                              wrKeepCompounds(tr('Lưu nháp', 'Save draft')),
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: WrTokens.accentNavy,
                               ),
                             ),
                           ),
                         ),
                     ],
                   ),
+                  if (seg != null) ...[
+                    const SizedBox(height: 8),
+                    WrStepBars(
+                      key: const Key('wr_flow_segments'),
+                      completedCount: seg + 1,
+                      totalSteps: kFlowSegments,
+                      activeColor: WrTokens.accentAquaText,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 2, 20, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (eyebrowTrailing != null) ...[
+                      eyebrowTrailing!,
+                      const SizedBox(height: 10),
+                    ],
+                    if (eyebrowNote != null) ...[
+                      WrParagraph(
+                        eyebrowNote!,
+                        key: const Key('wr_flow_eyebrow_note'),
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          color: WrTokens.textSecondary,
+                          height: 1.55,
+                        ),
+                        textAlign: TextAlign.start,
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                    if (title != null)
+                      WrParagraph(
+                        title!,
+                        style: titleScale == 1.0
+                            ? wrFlowTitleStyle
+                            : wrFlowTitleStyle.copyWith(
+                                fontSize:
+                                    wrFlowTitleStyle.fontSize! * titleScale,
+                              ),
+                        textAlign: TextAlign.start,
+                      ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 6),
+                      WrParagraph(
+                        subtitle!,
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          color: WrTokens.textSecondary,
+                          height: 1.55,
+                        ),
+                        textAlign: TextAlign.start,
+                      ),
+                    ],
+                    if (title != null || subtitle != null)
+                      const SizedBox(height: 14),
+                    child,
+                  ],
                 ),
-                if (hasActions)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(22, 4, 22, 16),
-                    child: Column(
-                      children: [
-                        ?aboveActions,
-                        if (primaryLabel != null)
-                          SizedBox(
-                            width: double.infinity,
-                            child: FilledButton(
-                              key: const Key('wr_flow_primary'),
-                              onPressed: busy ? null : onPrimary,
-                              style: FilledButton.styleFrom(
-                                backgroundColor: WrColors.coral,
-                                foregroundColor: WrColors.navy,
-                                disabledBackgroundColor: WrColors.line,
-                                disabledForegroundColor: WrColors.text3,
-                                minimumSize: const Size.fromHeight(50),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                              child: busy
-                                  ? const SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: WrColors.navy,
-                                      ),
-                                    )
-                                  : Text(
-                                      wrKeepCompounds(primaryLabel!),
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                            ),
-                          ),
-                        if (secondaryLabel != null) ...[
-                          const SizedBox(height: 8),
-                          // `.btn-ghost`: viền navy nhạt, không nền.
-                          SizedBox(
-                            width: double.infinity,
-                            child: OutlinedButton(
-                              key: const Key('wr_flow_secondary'),
-                              onPressed: busy ? null : onSecondary,
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: WrColors.navy,
-                                minimumSize: const Size.fromHeight(50),
-                                side: const BorderSide(
-                                  color: Color(0x40093774),
-                                  width: 1.5,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                              child: Text(
-                                wrKeepCompounds(secondaryLabel!),
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFooter(int? seg) {
+    final primaryBtn = primaryLabel == null
+        ? null
+        : FilledButton(
+            key: const Key('wr_flow_primary'),
+            onPressed: busy ? null : onPrimary,
+            style: FilledButton.styleFrom(
+              backgroundColor: WrTokens.ctaBg,
+              foregroundColor: WrTokens.ctaFg,
+              disabledBackgroundColor: WrTokens.ctaBg.withValues(alpha: 0.45),
+              disabledForegroundColor: WrTokens.ctaFg.withValues(alpha: 0.45),
+              minimumSize: const Size.fromHeight(48),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              elevation: 0,
+            ),
+            child: busy
+                ? SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: WrTokens.ctaFg,
+                    ),
+                  )
+                : Text(
+                    wrKeepCompounds(primaryLabel!),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-              ],
+          );
+
+    final backLabel = (seg == null || seg == 0)
+        ? tr('Đóng', 'Close')
+        : tr('Quay lại', 'Back');
+
+    final backBtn = onBack == null
+        ? null
+        : OutlinedButton(
+            key: const Key('wr_flow_back'),
+            onPressed: busy ? null : onBack,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: WrTokens.textTitle,
+              backgroundColor: WrTokens.bgSubtle,
+              minimumSize: const Size.fromHeight(48),
+              side: BorderSide(color: WrTokens.borderControl),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
             ),
+            child: Text(
+              wrKeepCompounds(backLabel),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            ),
+          );
+
+    final secondaryBtn = secondaryLabel == null
+        ? null
+        : OutlinedButton(
+            key: const Key('wr_flow_secondary'),
+            onPressed: busy ? null : onSecondary,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: WrTokens.textTitle,
+              backgroundColor: WrTokens.bgSubtle,
+              minimumSize: const Size.fromHeight(48),
+              side: BorderSide(color: WrTokens.borderControl),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            child: Text(
+              wrKeepCompounds(secondaryLabel!),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            ),
+          );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (aboveActions != null) aboveActions!,
+        if (secondaryBtn != null) ...[
+          if (primaryBtn != null) SizedBox(width: double.infinity, child: primaryBtn),
+          const SizedBox(height: 8),
+          SizedBox(width: double.infinity, child: secondaryBtn),
+          if (backBtn != null) ...[
+            const SizedBox(height: 6),
+            Center(
+              child: TextButton(
+                key: const Key('wr_flow_back'),
+                onPressed: busy ? null : onBack,
+                child: Text(
+                  wrKeepCompounds(tr('Quay lại', 'Back')),
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: WrTokens.textSecondary,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ] else if (backBtn != null && primaryBtn != null) ...[
+          Row(
+            children: [
+              Expanded(child: backBtn),
+              const SizedBox(width: 10),
+              Expanded(child: primaryBtn),
+            ],
           ),
+        ] else if (primaryBtn != null) ...[
+          SizedBox(width: double.infinity, child: primaryBtn),
+        ] else if (backBtn != null) ...[
+          SizedBox(width: double.infinity, child: backBtn),
         ],
-      ),
+      ],
     );
   }
 }
@@ -352,76 +368,8 @@ class WrFlowScaffold extends ConsumerWidget {
 /// Số vạch tiến trình của luồng v47.
 const int kFlowSegments = kReflectV47Steps;
 
-/// `.backrow`: nút lùi tròn · bốn vạch · "Đóng".
-class _FlowHeader extends StatelessWidget {
-  const _FlowHeader({this.segment, this.onBack, this.onClose});
-
-  final int? segment;
-  final VoidCallback? onBack;
-  final VoidCallback? onClose;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(22, 16, 22, 0),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 34,
-            height: 34,
-            child: onBack == null
-                ? null
-                : Semantics(
-                    button: true,
-                    label: tr('Quay lại', 'Back'),
-                    child: InkResponse(
-                      key: const Key('wr_flow_back'),
-                      onTap: onBack,
-                      radius: 22,
-                      child: const WrNavCircle.back(),
-                    ),
-                  ),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: segment == null
-                  ? const SizedBox.shrink()
-                  : Row(
-                      key: const Key('wr_flow_segments'),
-                      children: [
-                        for (var k = 0; k < kFlowSegments; k++) ...[
-                          if (k > 0) const SizedBox(width: 4),
-                          Expanded(
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 300),
-                              height: 3,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(2),
-                                color: k <= segment!
-                                    ? WrColors.navy
-                                    : WrColors.navy.withValues(alpha: 0.12),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-            ),
-          ),
-          if (onClose != null)
-            WrCloseCircle(key: const Key('wr_flow_close'), onTap: onClose)
-          else
-            const SizedBox(width: 34),
-        ],
-      ),
-    );
-  }
-}
-
 // ---------------------------------------------------------------------------
 // Không còn phiên phản tư nào đang chạy — đưa người dùng về Home nhẹ nhàng.
-// Xảy ra khi vào thẳng route của luồng hoặc sau khi phiên đã khép.
 // ---------------------------------------------------------------------------
 
 class WrFlowGone extends StatelessWidget {
@@ -464,24 +412,15 @@ class WrBigChoiceTile extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
-
-  /// Chiều cao TỐI THIỂU, không phải chiều cao cố định: nhãn tình huống dài hai
-  /// dòng, và từ khi cỡ chữ tăng theo brand identity mới thì một ô cao cứng cắt
-  /// mất dòng thứ hai. Ô nào cần cao hơn thì tự cao lên.
   final double height;
-
-  /// Dòng chữ nhỏ phía trên nhãn. Dùng cho ô neo ở bước Notice ("Lần trước"),
-  /// để người dùng nhận ra ngay đây là điều mình đã chọn lần rồi và chạm lại
-  /// được — không có dấu này thì nó trông y hệt bốn gợi ý mới.
   final String? badge;
 
   @override
   Widget build(BuildContext context) {
-    // §03: chữ trên nền Coral là Navy, không phải trắng.
-    const fg = WrColors.navy;
+    final fg = selected ? WrTokens.ctaFg : WrTokens.textTitle;
     final text = WrParagraph(
       label,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 16,
         fontWeight: FontWeight.w600,
         height: 1.35,
@@ -499,9 +438,13 @@ class WrBigChoiceTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
         alignment: Alignment.centerLeft,
         decoration: BoxDecoration(
-          color: selected ? WrColors.coral : WrColors.white,
+          color: selected ? WrTokens.ctaBg : WrTokens.bgCard,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: WrColors.line),
+          border: Border.all(
+            color: selected
+                ? WrTokens.accentCoralMotif
+                : WrTokens.borderControl,
+          ),
         ),
         child: badge == null
             ? text
@@ -515,9 +458,7 @@ class WrBigChoiceTile extends StatelessWidget {
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.8,
-                      color: selected
-                          ? WrColors.navy.withValues(alpha: 0.75)
-                          : WrColors.navy,
+                      color: fg.withValues(alpha: 0.78),
                     ),
                   ),
                   const SizedBox(height: 5),
@@ -530,11 +471,12 @@ class WrBigChoiceTile extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Dòng chọn có nút tròn (`.opt.rf`, mockup v47)
+// Dòng chọn trong tấm trượt Chiêm nghiệm sâu (`06_sheet_chiem-nghiem-sau.webp`)
 // ---------------------------------------------------------------------------
 
-/// Một lựa chọn trong danh sách có nút tròn. [custom] là dòng "Điều khác":
-/// viền nét đứt, không nền, biểu tượng bút thay cho nút tròn.
+/// Một lựa chọn dạng hàng theo `.opt` (`WrOptionRow` style). Giữ tên lớp
+/// [WrRadioOption] và các thuộc tính công khai để tương thích với các màn
+/// và kiểm thử hiện có.
 class WrRadioOption extends StatelessWidget {
   const WrRadioOption({
     super.key,
@@ -551,51 +493,35 @@ class WrRadioOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const radius = BorderRadius.all(Radius.circular(12));
-    final Color bg = selected
-        ? WrColors.coral.withValues(alpha: 0.07)
-        : (custom ? Colors.transparent : WrColors.white);
-    final leading = custom
-        ? Icon(
-            Icons.edit_outlined,
-            size: 20,
-            color: selected ? WrColors.coral : WrColors.text2,
-          )
-        : AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            width: 20,
-            height: 20,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: selected ? WrColors.coral : Colors.transparent,
-              border: Border.all(
-                color: selected ? WrColors.coral : const Color(0x47093774),
-                width: 1.5,
-              ),
-            ),
-            child: selected
-                ? const Icon(
-                    Icons.check_rounded,
-                    size: 14,
-                    color: WrColors.white,
-                  )
-                : null,
-          );
+    const radius = BorderRadius.all(Radius.circular(14));
+    final Color bg = selected ? WrTokens.accentAquaSoft : WrTokens.bgCard;
+    final Color borderColor = selected
+        ? WrTokens.accentAquaText
+        : WrTokens.borderControl;
+
     Widget body = Container(
-      constraints: const BoxConstraints(minHeight: 50),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      constraints: const BoxConstraints(minHeight: 48),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
       child: Row(
         children: [
-          leading,
-          const SizedBox(width: 12),
+          if (custom) ...[
+            Icon(
+              Icons.edit_outlined,
+              size: 18,
+              color: selected
+                  ? WrTokens.accentAquaText
+                  : WrTokens.textSecondary,
+            ),
+            const SizedBox(width: 10),
+          ],
           Expanded(
             child: WrParagraph(
               label,
               style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                height: 1.4,
-                color: custom && !selected ? WrColors.text2 : WrColors.navy,
+                fontSize: 15,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                height: 1.45,
+                color: WrTokens.textPrimary,
               ),
               textAlign: TextAlign.start,
             ),
@@ -603,19 +529,20 @@ class WrRadioOption extends StatelessWidget {
         ],
       ),
     );
+
     body = Material(
       type: MaterialType.transparency,
       child: InkWell(borderRadius: radius, onTap: onTap, child: body),
     );
-    final borderColor = selected ? WrColors.coral : const Color(0x1F093774);
+
     return Semantics(
       selected: selected,
       button: true,
-      child: custom
+      child: custom && !selected
           ? CustomPaint(
               foregroundPainter: WrDashedRRectPainter(
-                color: selected ? WrColors.coral : const Color(0x33093774),
-                radius: 12,
+                color: WrTokens.borderControl,
+                radius: 14,
               ),
               child: ClipRRect(
                 borderRadius: radius,
@@ -628,7 +555,10 @@ class WrRadioOption extends StatelessWidget {
               decoration: BoxDecoration(
                 color: bg,
                 borderRadius: radius,
-                border: Border.all(color: borderColor, width: 1.5),
+                border: Border.all(
+                  color: borderColor,
+                  width: selected ? 1.5 : 1,
+                ),
               ),
               child: body,
             ),
@@ -645,11 +575,11 @@ class WrMoodChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
       decoration: BoxDecoration(
-        color: WrColors.white.withValues(alpha: 0.75),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: WrColors.line),
+        color: WrTokens.bgSubtle,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: WrTokens.borderControl),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -666,10 +596,10 @@ class WrMoodChip extends StatelessWidget {
           Flexible(
             child: Text(
               wrKeepCompounds(moodCheckinLabel(mood)),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: WrColors.navy,
+                color: WrTokens.textTitle,
               ),
             ),
           ),

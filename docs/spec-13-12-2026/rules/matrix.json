@@ -1,0 +1,60 @@
+{
+  "_doc": "Phep doc khoang trong. Chay o muc 10 tieu cau phan, KHONG dung o 3 tru. Toan bo bang luat. AI khong duoc xep o.",
+  "inputs": {
+    "need": "so ghi nhan hop le cua tieu cau phan do trong cua so 30 ngay",
+    "condition": "trung binh 2 cau khao sat cua tieu cau phan do",
+    "context_flag": "co trong JD / khong co trong JD / chua du du lieu. KHONG doi o, chi tinh chinh phep thu duoc goi y"
+  },
+  "cells": {
+    "1": {
+      "need": "cao",
+      "condition": "yeu",
+      "name": "Khoảng trống thực sự",
+      "blurb": "Bạn để tâm tới điều này, mà điều kiện quanh nó chưa đỡ được.",
+      "generates_practice": true,
+      "practice_source": "content/options-cell1.json",
+      "aims_at": "dieu kien"
+    },
+    "2": {
+      "need": "cao",
+      "condition": "tot",
+      "name": "Khoảng trống khai thác",
+      "blurb": "Bạn để tâm tới điều này, và điều kiện quanh nó có vẻ đã có sẵn.",
+      "generates_practice": true,
+      "practice_source": "content/options-cell2.json",
+      "aims_at": "tiep can va dung dieu kien san co",
+      "requires_question": "Hoi nguoi dung thuoc kha nang nao trong ba nhanh truoc khi chon phep thu",
+      "culture_fallback": "3 tieu cau phan Van hoa khong hoi cau ba nhanh, quay ve dung bo O 1"
+    },
+    "3": {
+      "need": "thap",
+      "condition": "yeu",
+      "name": "Theo dõi thêm",
+      "blurb": "Điều kiện ở đây còn yếu, nhưng chưa xuất hiện trong những lần bạn nhìn lại.",
+      "generates_practice": false,
+      "must_not_conclude": "KHONG ket luan la khong co nhu cau. Chi co nghia chua du tin hieu lap lai."
+    },
+    "4": {
+      "need": "thap",
+      "condition": "tot",
+      "name": "Đang ổn định",
+      "blurb": "Chưa thấy khoảng trống đáng kể ở đây.",
+      "generates_practice": false
+    }
+  },
+  "ranking": "Uu tien O 1 truoc O 2. Trong cung mot o, nhu cau cao hon truoc, roi dieu kien yeu hon truoc.",
+  "aau_sources": {
+    "availability_objective": "co JD (rules/ai-layers.json, tang 2)",
+    "availability_perceived": "nhanh 'chua biet la co' cua cau hoi O 2",
+    "accessibility": "nhanh 'chua tiep can duoc' cua cau hoi O 2",
+    "usability": "nhanh 'da dung ma chua phu hop' cua cau hoi O 2",
+    "_not_from": "khao sat 20 cau. 2 cau moi tieu cau phan khong suy ra duoc ba gia tri doc lap."
+  },
+  "must_not": [
+    "Khong dong nhat nhu cau voi van de",
+    "Khong dong nhat dieu kien yeu voi trai nghiem tieu cuc",
+    "Khong ket luan O 3 la khong co nhu cau",
+    "Khong de AI tu chuyen o",
+    "Khong ep nguoi dung phai thuc hanh"
+  ]
+}

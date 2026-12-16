@@ -35,7 +35,12 @@ import { languageRule, pick, readLocale, readLocaleHeader, WrLocale }
   from '../_shared/locale.ts';
 import { describeCounts, loadPiiIdentity, redactPiiDetailed }
   from '../_shared/pii_redact.ts';
-import { buildExtractionPrompt, normalizeAnalysis } from './analysis.ts';
+import {
+  buildExtractionPrompt,
+  COMPANY_LABEL,
+  normalizeAnalysis,
+  redactCompanyName,
+} from './analysis.ts';
 import { extractDocxText } from './docx.ts';
 import { extractPdfText } from './pdf.ts';
 
@@ -221,10 +226,15 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   // ── 2 · Tài liệu nào ────────────────────────────────────────────────────
   let documentId: string;
+  // Tên công ty người dùng gõ ở màn Tải JD (spec 13/12: xoá tên công ty trước
+  // khi đọc). Không bắt buộc; chỉ dùng để xoá, không lưu.
+  let companyName: string | null = null;
   try {
     const body = await req.json();
     locale = readLocale(body);
     documentId = String(body?.documentId ?? '').trim();
+    const rawCompany = typeof body?.companyName === 'string' ? body.companyName.trim() : '';
+    companyName = rawCompany.length > 0 ? rawCompany.slice(0, 120) : null;
   } catch (_) {
     return fail(pick(locale, 'Yêu cầu không hợp lệ.', 'Invalid request.'), 400);
   }
@@ -239,7 +249,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   // là ai cũng đọc được JD/CV của người khác chỉ bằng cách đoán một uuid.
   const { data: doc } = await db
     .from('wr_context_documents')
-    .select('id, user_id, doc_type, file_path, analysis_status')
+    .select('id, user_id, doc_type, file_path, analysis_status, extracted_text')
     .eq('id', documentId)
     .eq('user_id', user.id)
     .maybeSingle();
@@ -445,7 +455,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
   // năng lực và kinh nghiệm, không cần biết người đó là ai. Bản gốc vẫn lưu
   // nguyên vào `extracted_text` ở bước 8 — của riêng người dùng.
   const docType = String(doc.doc_type ?? 'other');
-  const redacted = redactPiiDetailed(docText.slice(0, MAX_TEXT_CHARS), {
+  // Đọc lại mà không gõ tên công ty: dùng bản chữ đã xoá tên ở lần trước, nếu
+  // không thì tên vừa xoá lần trước lại được gửi đi.
+  const previousText = String(doc.extracted_text ?? '');
+  const safeText = !companyName && previousText.includes(COMPANY_LABEL)
+    ? previousText
+    : redactCompanyName(docText, companyName);
+  const redacted = redactPiiDetailed(safeText.slice(0, MAX_TEXT_CHARS), {
     isCv: docType !== 'jd',
     identity: await loadPiiIdentity(db, user.id),
   });
@@ -531,9 +547,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
     );
   }
 
-  // Chữ lưu lại là chữ bóc từ file, nguyên văn — không phải bản model chép.
-  const { analysis } = normalizeAnalysis(parsed);
-  const extractedText = docText;
+  // Chữ lưu lại là chữ bóc từ file, không phải bản model chép. Tên công ty đã
+  // xoá: `wr-chat` và gợi ý thực hành đọc lại cột này rồi gửi sang AI.
+  const { analysis } = normalizeAnalysis(parsed, docType);
+  const extractedText = safeText;
 
   // ── 8 · Lưu ─────────────────────────────────────────────────────────────
   const { error: saveError } = await db

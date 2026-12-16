@@ -7,6 +7,8 @@
 // Dòng điều khoản nằm ngay trên nút tạo tài khoản — mockup v47 chuyển nó từ
 // Onboarding sang đây ("nó thuộc về màn ĐĂNG KÝ TÀI KHOẢN").
 
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,9 +16,10 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/l10n/wr_tr.dart';
-import '../../../core/theme/wr_colors.dart';
-import '../../../core/widgets/wr_app_background.dart';
-import '../../../core/widgets/wr_card.dart';
+import '../../../core/theme/wr_tokens.dart';
+import '../../../core/widgets/wr_back_circle.dart';
+import '../../../core/widgets/wr_hero_header.dart';
+import '../../onboarding/presentation/wr_logo.dart';
 import '../../wr/presentation/wr_paywall_screen.dart'
     show kAppleStandardEulaUrl, kPrivacyPolicyUrl;
 import '../data/auth_repository.dart';
@@ -71,13 +74,13 @@ class _WrSaveAccountScreenState extends ConsumerState<WrSaveAccountScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           key: const Key('wr_save_account_done'),
-          backgroundColor: WrColors.navy,
+          backgroundColor: WrTokens.textPrimary,
           behavior: SnackBarBehavior.floating,
           content: Text(
             wrKeepCompounds(tr('Đã lưu hành trình của bạn', 'Your journey is saved')),
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: WrColors.cream,
+            style: TextStyle(
+              color: WrTokens.bgApp,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -128,41 +131,109 @@ class _WrSaveAccountScreenState extends ConsumerState<WrSaveAccountScreen> {
     return InputDecoration(
       labelText: label,
       filled: true,
-      fillColor: WrColors.pageBg,
-      prefixIcon: Icon(icon, size: 20, color: WrColors.text3),
+      fillColor: WrTokens.bgSubtle,
+      prefixIcon: Icon(icon, size: 20, color: WrTokens.textMuted),
       suffixIcon: suffix,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-      labelStyle: const TextStyle(color: WrColors.text2, fontSize: 15.5),
-      floatingLabelStyle: const TextStyle(
-        color: WrColors.navy,
+      labelStyle: TextStyle(color: WrTokens.textSecondary, fontSize: 15),
+      floatingLabelStyle: TextStyle(
+        color: WrTokens.accentNavy,
         fontWeight: FontWeight.w600,
       ),
-      border: border(WrColors.line, 1),
-      enabledBorder: border(WrColors.line, 1),
-      focusedBorder: border(WrColors.navy, 1.6),
-      errorBorder: border(WrColors.destructive, 1),
-      focusedErrorBorder: border(WrColors.destructive, 1.6),
+      border: border(WrTokens.borderControl, 1),
+      enabledBorder: border(WrTokens.borderControl, 1),
+      focusedBorder: border(WrTokens.accentNavy, 1.6),
+      errorBorder: border(WrTokens.destructive, 1),
+      focusedErrorBorder: border(WrTokens.destructive, 1.6),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return WrAppBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          foregroundColor: WrColors.navy,
-        ),
-        body: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(22, 4, 22, 24),
-            child: _pendingEmail != null ? _pendingView() : _form(),
+    final canPop = GoRouter.maybeOf(context)?.canPop() ?? false;
+    return Scaffold(
+      backgroundColor: WrTokens.bgApp,
+      body: Stack(
+        children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: MediaQuery.sizeOf(context).height * 0.68,
+            child: WrHeroBackdrop(
+              asset: WrHeroArt.authAsset,
+              alignment: const Alignment(0, -0.35),
+              overlay: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  WrTokens.bgApp.withValues(alpha: 0.04),
+                  WrTokens.bgApp.withValues(alpha: 0.14),
+                  WrTokens.bgApp.withValues(alpha: 0.7),
+                  WrTokens.bgApp,
+                ],
+                stops: const [0, 0.45, 0.80, 1],
+              ),
+            ),
           ),
-        ),
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight - 38,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const WrLogo(width: 195),
+                            if (canPop)
+                              GestureDetector(
+                                onTap: () => context.pop(),
+                                child: const WrNavCircle.close(),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(22),
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: WrTokens.authGlass,
+                                borderRadius: BorderRadius.circular(22),
+                                border: Border.all(
+                                  color: WrTokens.borderControl,
+                                ),
+                                boxShadow: WrTokens.shadowCard,
+                              ),
+                              padding: const EdgeInsets.fromLTRB(
+                                20,
+                                22,
+                                20,
+                                22,
+                              ),
+                              child: _pendingEmail != null
+                                  ? _pendingView()
+                                  : _form(),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -173,30 +244,31 @@ class _WrSaveAccountScreenState extends ConsumerState<WrSaveAccountScreen> {
       children: [
         Text(
           wrKeepCompounds(eyebrow.toUpperCase()),
-          style: const TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.8,
-            color: WrColors.eyebrow,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.6,
+            color: WrTokens.textMuted,
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         Text(
           wrKeepCompounds(title),
-          style: const TextStyle(
-            fontSize: 21,
-            fontWeight: FontWeight.w800,
-            color: WrColors.navy,
+          style: TextStyle(
+            fontFamily: 'Lora',
+            fontSize: 23,
+            fontWeight: FontWeight.w600,
+            color: WrTokens.textTitle,
             height: 1.32,
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         Text(
           wrKeepCompounds(body),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14.5,
-            color: WrColors.text2,
-            height: 1.6,
+            color: WrTokens.textSecondary,
+            height: 1.55,
           ),
         ),
         const SizedBox(height: 18),
@@ -226,19 +298,28 @@ class _WrSaveAccountScreenState extends ConsumerState<WrSaveAccountScreen> {
             onPressed: () =>
                 context.canPop() ? context.pop() : context.go('/home'),
             style: _primaryStyle,
-            child: Text(wrKeepCompounds(tr('Quay lại', 'Back'))),
+            child: Text(
+              wrKeepCompounds(tr('Quay lại', 'Back')),
+              style: _primaryLabelStyle,
+            ),
           ),
         ),
       ],
     );
   }
 
+  static const _primaryLabelStyle = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
+  );
+
   ButtonStyle get _primaryStyle => FilledButton.styleFrom(
-    backgroundColor: WrColors.coral,
-    foregroundColor: WrColors.navy,
-    padding: const EdgeInsets.symmetric(vertical: 16),
-    shape: const StadiumBorder(),
-    textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+    backgroundColor: WrTokens.ctaBg,
+    foregroundColor: WrTokens.ctaFg,
+    minimumSize: const Size(double.infinity, 48),
+    padding: const EdgeInsets.symmetric(vertical: 14),
+    side: BorderSide(color: WrTokens.accentCoralMotif),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
   );
 
   Widget _form() {
@@ -255,81 +336,75 @@ class _WrSaveAccountScreenState extends ConsumerState<WrSaveAccountScreen> {
               'Everything you have recorded stays with this account.',
             ),
           ),
-          WrCard(
-            child: Column(
-              children: [
-                TextFormField(
-                  key: const Key('wr_save_name'),
-                  controller: _nameCtrl,
-                  textCapitalization: TextCapitalization.words,
-                  textInputAction: TextInputAction.next,
-                  decoration: _decoration(
-                    tr('Tên của bạn', 'Your name'),
-                    Icons.person_outline_rounded,
-                  ),
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? tr('Nhập tên để app gọi bạn', 'Enter a name')
-                      : null,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  key: const Key('wr_save_email'),
-                  controller: _emailCtrl,
-                  keyboardType: TextInputType.emailAddress,
-                  autocorrect: false,
-                  textInputAction: TextInputAction.next,
-                  decoration: _decoration('Email', Icons.mail_outline_rounded),
-                  validator: (v) {
-                    final t = v?.trim() ?? '';
-                    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(t)) {
-                      return tr('Email chưa đúng', 'Invalid email');
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  key: const Key('wr_save_password'),
-                  controller: _passwordCtrl,
-                  obscureText: _obscure,
-                  textInputAction: TextInputAction.done,
-                  onFieldSubmitted: (_) => _busy ? null : _submit(),
-                  decoration: _decoration(
-                    tr('Mật khẩu', 'Password'),
-                    Icons.lock_outline_rounded,
-                    suffix: IconButton(
-                      icon: Icon(
-                        _obscure
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                        size: 20,
-                        color: WrColors.text3,
-                      ),
-                      onPressed: () => setState(() => _obscure = !_obscure),
-                    ),
-                  ),
-                  validator: (v) => (v ?? '').length < 6
-                      ? tr('Ít nhất 6 ký tự', 'At least 6 characters')
-                      : null,
-                ),
-              ],
+          TextFormField(
+            key: const Key('wr_save_name'),
+            controller: _nameCtrl,
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.next,
+            decoration: _decoration(
+              tr('Tên của bạn', 'Your name'),
+              Icons.person_outline_rounded,
             ),
+            validator: (v) => (v == null || v.trim().isEmpty)
+                ? tr('Nhập tên để app gọi bạn', 'Enter a name')
+                : null,
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            key: const Key('wr_save_email'),
+            controller: _emailCtrl,
+            keyboardType: TextInputType.emailAddress,
+            autocorrect: false,
+            textInputAction: TextInputAction.next,
+            decoration: _decoration('Email', Icons.mail_outline_rounded),
+            validator: (v) {
+              final t = v?.trim() ?? '';
+              if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(t)) {
+                return tr('Email chưa đúng', 'Invalid email');
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            key: const Key('wr_save_password'),
+            controller: _passwordCtrl,
+            obscureText: _obscure,
+            textInputAction: TextInputAction.done,
+            onFieldSubmitted: (_) => _busy ? null : _submit(),
+            decoration: _decoration(
+              tr('Mật khẩu', 'Password'),
+              Icons.lock_outline_rounded,
+              suffix: IconButton(
+                icon: Icon(
+                  _obscure
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                  size: 20,
+                  color: WrTokens.textMuted,
+                ),
+                onPressed: () => setState(() => _obscure = !_obscure),
+              ),
+            ),
+            validator: (v) => (v ?? '').length < 6
+                ? tr('Ít nhất 6 ký tự', 'At least 6 characters')
+                : null,
           ),
           if (_error != null) ...[
             const SizedBox(height: 12),
             Text(
               wrKeepCompounds(_error!),
               key: const Key('wr_save_account_error'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13.5,
-                color: WrColors.destructive,
+                color: WrTokens.destructive,
                 height: 1.5,
               ),
             ),
           ],
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           const _LegalLine(key: Key('wr_save_account_legal')),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
             child: FilledButton(
@@ -337,15 +412,18 @@ class _WrSaveAccountScreenState extends ConsumerState<WrSaveAccountScreen> {
               onPressed: _busy ? null : _submit,
               style: _primaryStyle,
               child: _busy
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: WrColors.navy,
+                        color: WrTokens.ctaFg,
                       ),
                     )
-                  : Text(wrKeepCompounds(tr('Tạo tài khoản', 'Create account'))),
+                  : Text(
+                      wrKeepCompounds(tr('Tạo tài khoản', 'Create account')),
+                      style: _primaryLabelStyle,
+                    ),
             ),
           ),
         ],
@@ -388,7 +466,11 @@ class _LegalLineState extends State<_LegalLine> {
 
   @override
   Widget build(BuildContext context) {
-    const base = TextStyle(fontSize: 12.5, color: WrColors.text3, height: 1.5);
+    final base = TextStyle(
+      fontSize: 12.5,
+      color: WrTokens.textMuted,
+      height: 1.5,
+    );
     const link = TextStyle(decoration: TextDecoration.underline);
     return Text.rich(
       TextSpan(

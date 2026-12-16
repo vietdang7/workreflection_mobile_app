@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
+import 'package:workreflection_mobile/core/widgets/wr_title_text.dart'
+    show wrKeepTitleTail;
 import 'package:go_router/go_router.dart';
 import 'package:workreflection_mobile/core/data/wr_content_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_intelligence_repository.dart';
@@ -30,7 +32,6 @@ import 'package:workreflection_mobile/core/logic/wr_store_policy.dart';
 
 import '../support/fake_repository.dart';
 import '../support/fake_wr_intelligence_repository.dart';
-import 'package:workreflection_mobile/core/widgets/wr_title_text.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -193,28 +194,6 @@ String? _progressPill(WidgetTester tester) => tester
     .widget<Text>(find.byKey(const Key('wr_practice_theme_progress')))
     .data;
 
-Future<void> _expandFirstJourneyEntry(WidgetTester tester) async {
-  // CUỘN TỚI trước, đừng giả định mốc đã nằm sẵn trong cây widget: dòng thời
-  // gian nằm dưới phần đầu màn, và ListView chỉ dựng những gì lọt vào khung.
-  // Thêm một dòng chữ ở phần đầu là đủ đẩy mốc đầu tiên ra ngoài khung, và khi
-  // đó helper cũ ném "Bad state: No element" — một thất bại nói về bố cục chứ
-  // không nói gì về điều bài kiểm định kiểm.
-  //
-  // Mockup v47: mốc mở ra bằng một cú chạm vào CHÍNH mốc đó, không còn mũi
-  // tên riêng.
-  final item = find.byKey(const Key('wr_journey_timeline_0'));
-  final scrollable = find.byType(Scrollable).first;
-  for (var i = 0; i < 20 && item.evaluate().isEmpty; i++) {
-    await tester.drag(scrollable, const Offset(0, -220));
-    await tester.pumpAndSettle();
-  }
-
-  await tester.ensureVisible(item);
-  await tester.pumpAndSettle();
-  await tester.tap(item);
-  await tester.pumpAndSettle();
-}
-
 void main() {
   // ─────────────────────────────────────────────────────────────────────────────
   // WrHomeScreen
@@ -228,7 +207,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text(wrKeepTitleTail('Ngày hôm nay của bạn như thế nào?')),
+        find.text(wrKeepTitleTail('Hôm nay bạn thế nào?')),
         findsOneWidget,
       );
       expect(find.byKey(const Key('wr_home_checkin_tired')), findsOneWidget);
@@ -308,23 +287,19 @@ void main() {
       await tester.pumpWidget(_wrap(const WrDiscoverScreen()));
       await tester.pumpAndSettle();
 
-      // Hero v47: eyebrow viết hoa + tiêu đề "Những điều đang lặp lại".
       expect(find.byKey(const Key('wr_discover_hero')), findsOneWidget);
-      expect(find.text('HIỂU MÌNH'), findsOneWidget);
-      expect(find.text('Những điều đang lặp lại'), findsOneWidget);
-      // Chưa chọn tình huống lần nào → thẻ đầu trang mời nhìn lại.
-      expect(
-        find.byKey(const Key('wr_discover_patterns_empty')),
-        findsOneWidget,
-      );
+      expect(find.text('Hiểu mình'), findsOneWidget);
+      expect(find.text('1 · Điểm lặp lại'), findsOneWidget);
+      expect(find.text('2 · Điều nhận ra'), findsOneWidget);
+      expect(find.text('3 · Góc nhìn tổng thể'), findsOneWidget);
 
-      // Script Sprint 2 bỏ khối Career Snapshot (và nút xổ của nó) khỏi tab;
-      // lời mời Self-Check đứng riêng, vẫn là LỜI MỜI chứ không phải ổ khoá.
       expect(
-        find.byKey(const Key('wr_discover_snapshot_toggle'), skipOffstage: false),
+        find.byKey(
+          const Key('wr_discover_snapshot_toggle'),
+          skipOffstage: false,
+        ),
         findsNothing,
       );
-      // Hai khối cũ đã biến mất — đó là điều kiện để mâu thuẫn không quay lại.
       expect(
         find.byKey(const Key('wr_discover_career_health'), skipOffstage: false),
         findsNothing,
@@ -334,7 +309,6 @@ void main() {
         skipOffstage: false,
       );
       expect(invite, findsOneWidget);
-      // Chưa làm lần nào: không có dòng "Lần gần nhất".
       expect(
         find.byKey(
           const Key('wr_discover_self_check_progress'),
@@ -366,28 +340,21 @@ void main() {
   // ─────────────────────────────────────────────────────────────────────────────
 
   group('WrGrowthScreen — empty state', () {
-    testWidgets('hero v47: eyebrow PHÁT TRIỂN + tiêu đề Thực hành', (
+    testWidgets('hero v568: tiêu đề Phát triển + thẻ trống và lưới 2×2', (
       tester,
     ) async {
       await _pumpTall(tester, _wrap(const WrGrowthScreen()));
 
-      // Mockup v47: đầu tab là hero ảnh, eyebrow in hoa.
       final hero = find.byKey(const Key('wr_growth_hero'));
       expect(hero, findsOneWidget);
       expect(
-        find.descendant(of: hero, matching: find.text('PHÁT TRIỂN')),
-        findsOneWidget,
+        find.descendant(of: hero, matching: find.text('Phát triển')),
+        findsWidgets,
       );
-      expect(
-        find.descendant(of: hero, matching: find.text('Thực hành')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('wr_growth_empty_active')), findsOneWidget);
     });
 
-    // Script Sprint 2 bỏ thẻ "TRỌNG TÂM HIỆN TẠI" / "WorkReflection sẽ đề
-    // xuất chủ đề": thư viện trống và chưa ghi danh thì khối "Đang làm quen"
-    // ẩn hẳn, các phần còn lại của tab vẫn dựng.
-    testWidgets('thư viện trống: không dựng khối Đang làm quen rỗng', (
+    testWidgets('thư viện trống: hiện thẻ trống và 4 ô điều hướng', (
       tester,
     ) async {
       await _pumpTall(tester, _wrap(const WrGrowthScreen()));
@@ -395,16 +362,16 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('ĐANG LÀM QUEN'), findsNothing);
       expect(find.textContaining('TRỌNG TÂM HIỆN TẠI'), findsNothing);
-      expect(find.byKey(const Key('wr_growth_add_theme')), findsOneWidget);
-      expect(
-        find.byKey(const Key('wr_growth_context_docs_row')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('wr_growth_see_patterns')), findsOneWidget);
+      expect(find.byKey(const Key('wr_growth_tile_themes')), findsOneWidget);
+      expect(find.byKey(const Key('wr_growth_tile_options')), findsOneWidget);
+      expect(find.byKey(const Key('wr_growth_tile_journey')), findsOneWidget);
+      expect(find.byKey(const Key('wr_growth_tile_expand')), findsOneWidget);
     });
   });
 
   group('WrGrowthScreen — with themes (free user)', () {
-    testWidgets('dòng chủ đề: tên và trạng thái bước', (tester) async {
+    testWidgets('thẻ đang thực hành: tên và nút Làm tiếp bước', (tester) async {
       final intel = FakeWrIntelligenceRepository();
       intel.seedPracticeThemes([_theme()]);
       intel.seedPracticeSteps('pt-voice', [
@@ -421,16 +388,13 @@ void main() {
 
       await _pumpTall(tester, _wrap(const WrGrowthScreen(), intel: intel));
 
-      // Script Sprint 2 `rowLearn`: tên, "Chưa bắt đầu" / "Bước n / 4", bốn
-      // vạch — không còn nguồn, pill hay "Tiếp theo: …" của thẻ v47.
-      final card = find.byKey(const Key('wr_growth_theme_row_pt-voice'));
+      final card = find.byKey(const Key('wr_growth_active_pt-voice'));
       expect(card, findsOneWidget);
       Finder inCard(String text) =>
           find.descendant(of: card, matching: find.text(text));
       expect(inCard('Dám lên tiếng'), findsOneWidget);
-      expect(inCard('Chưa bắt đầu'), findsOneWidget);
-      expect(find.textContaining('Tiếp theo:'), findsNothing);
-      // Tiến độ dạng chữ của bản cũ đã bỏ.
+      expect(inCard('Đang thực hành · bước 1 trên 2'), findsOneWidget);
+      expect(find.byKey(const Key('wr_growth_continue_step')), findsOneWidget);
       expect(find.textContaining('bước hoàn thành'), findsNothing);
       expect(find.text('CHỦ ĐỀ CỦA BẠN'), findsNothing);
     });
@@ -816,17 +780,14 @@ void main() {
   // ─────────────────────────────────────────────────────────────────────────────
 
   group('WrJourneyScreen — top-area', () {
-    // Mockup v47: đầu màn là hero "Hành trình của bạn"; dòng "Career Memory"
-    // và tiêu đề 32px cũ đã bỏ.
-    testWidgets('renders hero Hành trình của bạn, không còn CAREER MEMORY', (
+    testWidgets('renders hero Hành trình, không còn CAREER MEMORY', (
       tester,
     ) async {
       await tester.pumpWidget(_wrap(const WrJourneyScreen()));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('wr_journey_hero')), findsOneWidget);
-      expect(find.text('HÀNH TRÌNH'), findsOneWidget);
-      expect(find.text('Hành trình của bạn'), findsOneWidget);
+      expect(find.text('Hành trình'), findsWidgets);
       expect(find.text('CAREER MEMORY'), findsNothing);
     });
 
@@ -848,29 +809,42 @@ void main() {
       await tester.pumpWidget(_wrap(const WrJourneyScreen(), content: content));
       await tester.pumpAndSettle();
 
-      expect(find.text('2 ghi nhận đã lưu'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('wr_journey_tile_memory')),
+          matching: find.text('2'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.pumpWidget(
+        _wrap(const WrCareerMemoryScreen(), content: content),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Bạn đã để lại 2 ghi nhận trên hành trình sự nghiệp.'),
+        findsOneWidget,
+      );
     });
   });
 
   group('WrJourneyScreen — empty state', () {
     testWidgets('shows invitation when no events', (tester) async {
-      await tester.pumpWidget(_wrap(const WrJourneyScreen()));
+      await tester.pumpWidget(_wrap(const WrCareerMemoryScreen()));
       await tester.pumpAndSettle();
 
+      expect(find.byKey(const Key('wr_career_memory_empty')), findsOneWidget);
       expect(find.textContaining('chưa có ghi nhận nào'), findsOneWidget);
     });
   });
 
-  // Dòng thời gian chỉ hiện với Premium (khách chốt 2026-07-29), nên nhóm test
-  // dựng hình này phải chạy dưới tài khoản Premium.
+  // Dòng thời gian nằm ở màn WrCareerMemoryScreen (Ký ức nghề nghiệp).
   group('WrJourneyScreen — timeline', () {
     FakeWrIntelligenceRepository premiumIntel() =>
         FakeWrIntelligenceRepository()..seedEntitlement(
           WrEntitlementRecord(userId: 'u1', plan: WrPlan.premium),
         );
 
-    // v47: tab chỉ còn dòng thời gian phẳng 4 mục; gom theo tháng là việc của
-    // màn Career Memory đầy đủ.
     testWidgets('không gom theo tháng trên tab', (tester) async {
       final content = FakeWrContentRepository();
       content.seedMemoryEvents([
@@ -886,11 +860,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await _scrollUntilFound(
-        tester,
-        find.byKey(const Key('wr_journey_timeline_0')),
-      );
-      expect(find.byKey(const Key('wr_journey_timeline_0')), findsOneWidget);
+      expect(find.byKey(const Key('wr_journey_tile_memory')), findsOneWidget);
       expect(find.text('THÁNG 7, 2026'), findsNothing);
     });
 
@@ -907,10 +877,13 @@ void main() {
       ]);
 
       await tester.pumpWidget(
-        _wrap(const WrJourneyScreen(), intel: premiumIntel(), content: content),
+        _wrap(
+          const WrCareerMemoryScreen(),
+          intel: premiumIntel(),
+          content: content,
+        ),
       );
       await tester.pumpAndSettle();
-      // Tiêu đề luôn hiện, không cần mở mốc.
       await _scrollUntilFound(tester, find.text('Insight đầu tiên'));
       expect(find.text('Insight đầu tiên'), findsOneWidget);
     });
@@ -929,7 +902,11 @@ void main() {
       ]);
 
       await tester.pumpWidget(
-        _wrap(const WrJourneyScreen(), intel: premiumIntel(), content: content),
+        _wrap(
+          const WrCareerMemoryScreen(),
+          intel: premiumIntel(),
+          content: content,
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -949,7 +926,11 @@ void main() {
       ]);
 
       await tester.pumpWidget(
-        _wrap(const WrJourneyScreen(), intel: premiumIntel(), content: content),
+        _wrap(
+          const WrCareerMemoryScreen(),
+          intel: premiumIntel(),
+          content: content,
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -958,15 +939,12 @@ void main() {
     });
   });
 
-  // Mockup v47: Free đọc được tuần này; mốc tuần trước bị khoá ngay trên từng
-  // dòng ("Premium · Mở khoá"), không còn khối khoá riêng
-  // `wr_journey_memory_lock`.
+  // Mockup v47/v568: trên tab Hành trình 5 ô đều mở; khoá theo tuần nằm ở
+  // màn Ký ức nghề nghiệp đầy đủ (`WrCareerMemoryScreen`).
   group('WrJourneyScreen — with events (free user)', () {
-    testWidgets('free: phần xem trước không khoá theo tuần, chạm để mở ra', (
+    testWidgets('free: các ô trên tab Hành trình không bị khoá, bấm mở được', (
       tester,
     ) async {
-      // Script `screenGrow`: phần xem trước KHÔNG khoá theo tuần — chỉ mở ra /
-      // thu lại. Khoá theo tuần nằm ở màn Career Memory đầy đủ.
       final content = FakeWrContentRepository();
       content.seedMemoryEvents(
         List.generate(
@@ -987,11 +965,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Premium · Mở khoá'), findsNothing);
-      expect(find.text('Chạm để xem'), findsNWidgets(3));
-      expect(find.text('3 ghi nhận đã lưu'), findsOneWidget);
-
-      await tester.tap(find.byKey(const Key('wr_journey_timeline_0')));
-      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('wr_journey_tile_memory')),
+          matching: find.text('3'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Paywall'), findsNothing);
     });
 
@@ -1023,7 +1003,7 @@ void main() {
       ]);
 
       await tester.pumpWidget(
-        _wrap(const WrJourneyScreen(), intel: intel, content: content),
+        _wrap(const WrCareerMemoryScreen(), intel: intel, content: content),
       );
       await tester.pumpAndSettle();
 
@@ -1032,8 +1012,8 @@ void main() {
         findsNothing,
       );
       expect(find.text('Premium · Mở khoá'), findsNothing);
-      await _expandFirstJourneyEntry(tester);
-      expect(find.text('Event 1', skipOffstage: false), findsOneWidget);
+      await _scrollUntilFound(tester, find.text('Event 1'));
+      expect(find.text('Event 1'), findsOneWidget);
     });
 
     testWidgets('no lock banner for premium user', (tester) async {
@@ -1221,11 +1201,13 @@ void main() {
   // ─────────────────────────────────────────────────────────────────────────────
 
   group('WrPaywallScreen', () {
+    // Bản mẫu v568: một tiêu đề chung; lối chung không có nhãn trigger.
     testWidgets('default trigger shows correct headline', (tester) async {
       await tester.pumpWidget(_wrap(const WrPaywallScreen()));
       await tester.pumpAndSettle();
 
-      expect(find.text('Mở khoá toàn bộ trí tuệ'), findsOneWidget);
+      expect(find.text('Nối các mảnh ký ức thành hiểu biết'), findsOneWidget);
+      expect(find.byKey(const Key('wr_paywall_trigger_label')), findsNothing);
     });
 
     testWidgets('ai_insight trigger shows correct headline', (tester) async {
@@ -1285,10 +1267,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Không giới hạn Thực hành'), findsOneWidget);
-      expect(
-        find.text('Theo đuổi bao nhiêu chủ đề phát triển tuỳ bạn.'),
-        findsOneWidget,
-      );
+      // Tiêu đề chung của bản mẫu vẫn ở dưới nhãn trigger.
+      expect(find.text('Nối các mảnh ký ức thành hiểu biết'), findsOneWidget);
 
       await tester.pumpWidget(
         _wrap(const WrPaywallScreen(trigger: PaywallTrigger.practiceStep)),
@@ -1297,28 +1277,35 @@ void main() {
       expect(find.text('Mở khoá bước cuối'), findsOneWidget);
     });
 
-    // Bảng Free/Premium đúng script; số chủ đề Free khớp luật gói thật (2).
-    testWidgets('bảng tính năng Free/Premium đúng script', (tester) async {
+    // Bản mẫu v568 bỏ bảng Free/Premium, thay bằng bốn lợi ích chấm coral.
+    // "Để sau" chỉ còn ở đầu tấm trượt.
+    testWidgets('bốn lợi ích của bản mẫu, không còn bảng Free/Premium', (
+      tester,
+    ) async {
       await tester.pumpWidget(_wrap(const WrPaywallScreen()));
       await tester.pumpAndSettle();
 
-      expect(find.text('Những điều đang lặp lại'), findsOneWidget);
-      expect(find.text('2 chủ đề Thực hành'), findsOneWidget);
-      expect(find.text('Xu hướng điều kiện làm việc theo thời gian'), findsOneWidget);
-      expect(find.text('Dấu ấn hành trình đầy đủ'), findsOneWidget);
-      expect(find.text('3 chủ đề Thực hành'), findsNothing);
-      expect(find.byKey(const Key('wr_paywall_later')), findsOneWidget);
+      expect(find.byKey(const Key('wr_paywall_perks')), findsOneWidget);
+      expect(
+        find.text('Thực hành không giới hạn số chủ đề cùng lúc'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('wr_paywall_feature_table')), findsNothing);
+      expect(find.byKey(const Key('wr_paywall_later')), findsNothing);
+      expect(find.text('Để sau'), findsOneWidget);
     });
 
     // Giá lấy từ `cc_products`, dòng `premium_mobile` — gói APP 499.000đ, KHÔNG
     // phải gói web 249.000đ (khách chốt 2026-08-04: hai gói khác nhau, khác
     // giá, cùng cấp role premium).
-    testWidgets('shows PREMIUM badge and price', (tester) async {
+    testWidgets('hộp giá: giá năm và giá quy về tháng', (tester) async {
       await tester.pumpWidget(_wrap(const WrPaywallScreen()));
       await tester.pumpAndSettle();
 
-      expect(find.text('PREMIUM'), findsOneWidget);
+      expect(find.byKey(const Key('wr_paywall_price_box')), findsOneWidget);
       expect(find.text('499.000đ / năm'), findsOneWidget);
+      // 499.000 / 12 = 41.583đ, làm tròn nghìn như bản mẫu.
+      expect(find.text('khoảng 42.000đ / tháng'), findsOneWidget);
     });
 
     testWidgets('gói app không khuyến mãi: không gạch ngang, không mức giảm', (
@@ -1348,9 +1335,9 @@ void main() {
       await tester.pumpWidget(_wrap(const WrPaywallScreen(), repo: repo));
       await tester.pumpAndSettle();
 
-      // Một ở header, một ở khối giá trên nút mua.
-      expect(find.text('499.000đ'), findsNWidgets(2));
-      expect(find.text('399.000đ'), findsOneWidget);
+      // Chỉ trong hộp giá (bản mẫu không còn giá ở đầu màn).
+      expect(find.text('499.000đ'), findsOneWidget);
+      expect(find.text('399.000đ / năm'), findsOneWidget);
       expect(find.text('−20%'), findsOneWidget);
 
       final struck = tester.widgetList<Text>(find.text('499.000đ'));
@@ -1381,12 +1368,17 @@ void main() {
         await tester.pumpWidget(_wrap(const WrPaywallScreen()));
         await tester.pumpAndSettle();
 
-        expect(find.text('Một năm'), findsOneWidget);
-        expect(find.text('Một tháng'), findsOneWidget);
-        expect(find.text('70.000đ'), findsOneWidget);
-        // Gói năm đang chọn → khối giá và header nói theo gói năm.
+        expect(
+          find.text('Một năm · 499.000đ', findRichText: true),
+          findsOneWidget,
+        );
+        expect(
+          find.text('Một tháng · 70.000đ', findRichText: true),
+          findsOneWidget,
+        );
+        // Gói năm đang chọn → hộp giá nói theo gói năm.
         expect(find.text('499.000đ / năm'), findsOneWidget);
-        expect(find.text('cho một năm Premium'), findsOneWidget);
+        expect(find.text('khoảng 42.000đ / tháng'), findsOneWidget);
       });
 
       testWidgets('gói năm khoe mức tiết kiệm quy về mỗi tháng', (
@@ -1396,8 +1388,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // 499.000 / 12 = 41.583đ mỗi tháng, so với 70.000đ → rẻ hơn 41%.
-        expect(find.text('TIẾT KIỆM 41%'), findsOneWidget);
-        expect(find.text('≈ 41.583đ mỗi tháng'), findsOneWidget);
+        expect(find.text('tiết kiệm 41%'), findsOneWidget);
       });
 
       testWidgets('gói tháng không tự khoe tiết kiệm so với chính nó', (
@@ -1406,7 +1397,7 @@ void main() {
         await tester.pumpWidget(_wrap(const WrPaywallScreen()));
         await tester.pumpAndSettle();
 
-        expect(find.textContaining('TIẾT KIỆM'), findsOneWidget);
+        expect(find.textContaining('tiết kiệm'), findsOneWidget);
       });
 
       testWidgets('chạm gói tháng thì khối giá và header đổi theo', (
@@ -1415,7 +1406,7 @@ void main() {
         await tester.pumpWidget(_wrap(const WrPaywallScreen()));
         await tester.pumpAndSettle();
 
-        // Bộ chọn gói nằm dưới bảng so sánh nên mặc định ngoài khung 800×600.
+        // Bộ chọn gói nằm dưới hộp giá, có thể ngoài khung 800×600.
         final monthly = find.byKey(const Key('wr_paywall_plan_30'));
         await tester.ensureVisible(monthly);
         await tester.pumpAndSettle();
@@ -1439,7 +1430,7 @@ void main() {
         await tester.pumpWidget(_wrap(const WrPaywallScreen(), repo: repo));
         await tester.pumpAndSettle();
 
-        expect(find.text('CHỌN GÓI'), findsNothing);
+        expect(find.byKey(const Key('wr_paywall_plan_365')), findsNothing);
         expect(find.text('499.000đ / năm'), findsOneWidget);
       });
 
@@ -1467,16 +1458,24 @@ void main() {
           await tester.pumpWidget(_wrap(const WrPaywallScreen(), repo: repo));
           await tester.pumpAndSettle();
 
-          expect(find.text('Một năm'), findsOneWidget);
-          expect(find.text('6 tháng'), findsOneWidget);
-          expect(find.text('Một tháng'), findsOneWidget);
+          expect(
+            find.text('Một năm · 499.000đ', findRichText: true),
+            findsOneWidget,
+          );
+          expect(
+            find.text('6 tháng · 299.000đ', findRichText: true),
+            findsOneWidget,
+          );
+          expect(
+            find.text('Một tháng · 70.000đ', findRichText: true),
+            findsOneWidget,
+          );
         },
       );
     });
 
-    // Script `screenPaywall` không có khối "Bạn nhận được" riêng — chỉ một
-    // bảng Free/Premium chín dòng.
-    testWidgets('không còn khối highlight, bảng đủ chín dòng của script', (
+    // Bản mẫu v568 (`openPaywall`): đúng bốn lợi ích, không khối highlight.
+    testWidgets('không còn khối highlight, đủ bốn lợi ích của bản mẫu', (
       tester,
     ) async {
       await tester.pumpWidget(_wrap(const WrPaywallScreen()));
@@ -1485,15 +1484,11 @@ void main() {
       expect(find.text('Diễn giải sâu theo thời gian'), findsNothing);
       expect(find.textContaining('Báo cáo chuyên sâu'), findsNothing);
       for (final label in [
-        'Nhìn lại hàng ngày',
-        'Những điều đang lặp lại',
-        'Khảo sát điều kiện làm việc (15 câu)',
-        '2 chủ đề Thực hành',
-        'Tổng quan hai nguồn đặt cạnh nhau',
-        'Xu hướng điều kiện làm việc theo thời gian',
-        'Cơ hội phát triển (Growth Intelligence)',
-        'Dấu ấn hành trình đầy đủ',
-        'Thực hành không giới hạn',
+        'Đọc trải nghiệm của bạn cạnh điều kiện làm việc, chỉ ra chỗ đáng thử '
+            'trước',
+        'Toàn bộ ghi nhận nối liền theo thời gian trong Ký ức nghề nghiệp',
+        'Diễn biến theo từng chặng, tính từ ghi nhận đầu tiên',
+        'Thực hành không giới hạn số chủ đề cùng lúc',
       ]) {
         expect(find.text(label), findsOneWidget, reason: label);
       }
@@ -1504,13 +1499,13 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.scrollUntilVisible(
-        find.text('Bắt đầu Premium, 499.000đ/năm'),
+        find.text('Mở khoá Premium'),
         200,
         scrollable: find.byType(Scrollable).last,
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Bắt đầu Premium, 499.000đ/năm'));
+      await tester.tap(find.text('Mở khoá Premium'));
       await tester.pumpAndSettle();
 
       expect(find.text('Màn thanh toán'), findsOneWidget);

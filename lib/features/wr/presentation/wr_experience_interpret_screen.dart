@@ -19,42 +19,45 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/data/wr_reading_feedback_repository.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_career_health.dart';
 import '../../../core/logic/wr_chapters.dart';
 import '../../../core/logic/wr_entitlement.dart';
 import '../../../core/logic/wr_experience_reading.dart';
+import '../../../core/data/wr_reading_feedback_repository.dart';
+import '../../../core/logic/wr_gap_matrix.dart';
+import '../../../core/logic/wr_overview_reading.dart';
+import '../../../core/logic/wr_thresholds.dart';
 import '../../../core/logic/wr_sca_deep_dive.dart';
 import '../../../core/logic/wr_self_check_questions.dart';
 import '../../../core/models/wr_content.dart';
 import '../../../core/models/wr_episode.dart';
 import '../../../core/models/wr_intelligence.dart';
-import '../../../core/theme/wr_colors.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/wr_ai_consent_sheet.dart';
 import '../../../core/widgets/wr_card.dart';
 import '../../../core/widgets/wr_detail_scaffold.dart';
+import '../../../core/widgets/wr_empty_card.dart';
 import '../../../core/widgets/wr_hero_header.dart';
 import '../../../core/widgets/wr_paragraph.dart';
 import '../ai_consent_providers.dart';
+import '../growth_providers.dart' show wrGapMatrixProvider;
 import '../wr_providers.dart';
 import 'wr_discover_screen.dart' show scriptPillarColor;
 
-/// Có kết quả khảo sát đủ 15 câu chưa (script: `scaAnswers` đủ 15).
+/// Có kết quả khảo sát đủ câu chưa: 20 câu, hoặc 15 câu nếu làm bộ cũ.
 bool _hasSurvey(ScaSelfCheckResponse? latest) =>
-    (latest?.answers.length ?? 0) >= 15;
+    latest != null && surveyIsComplete(latest.answers);
 
-/// Màu ba mức của tài liệu §3. Mỗi màu đạt 4.5:1 trên nền giấy; vàng cũ
-/// #B8862F chỉ 3.11:1 nên đã đổi thành #94681A.
-const Color kCondUpColor = Color(0xFF0E7A76);
-const Color kCondMidColor = Color(0xFF94681A);
-const Color kCondDownColor = Color(0xFFC6402F);
+Color get kCondUpColor => WrTokens.accentAquaText;
+Color get kCondMidColor => WrTokens.amber;
+Color get kCondDownColor => WrTokens.accentCoral;
 
 Color condColor(CondLevel? level) => switch (level) {
   CondLevel.up => kCondUpColor,
   CondLevel.mid => kCondMidColor,
   CondLevel.down => kCondDownColor,
-  null => WrColors.text3,
+  null => WrTokens.textMuted,
 };
 
 String _surveyPath([SelfCheckPillar? p]) =>
@@ -71,7 +74,7 @@ class WrExperienceInterpretScreen extends ConsumerWidget {
   /// 3 = tổng quan.
   final int initialTab;
 
-  /// Với [initialTab] 2: mở thẳng năm điều kiện của một nhóm.
+  /// Với [initialTab] 2: mở thẳng các điều kiện của một nhóm.
   final SelfCheckPillar? pillar;
 
   @override
@@ -101,6 +104,7 @@ class WrExperienceInterpretScreen extends ConsumerWidget {
           final n = tally.appearance[p] ?? 0;
           return WrDetailScaffold(
             art: WrHeroArt.understand,
+            backLabel: tr('Từ những lần bạn nhìn lại', 'From your look-backs'),
             eyebrow: p.displayName,
             title: tr(
               '$n trong $reflectionTotal lần nhìn lại',
@@ -117,6 +121,7 @@ class WrExperienceInterpretScreen extends ConsumerWidget {
         }
         return WrDetailScaffold(
           art: WrHeroArt.understand,
+          backLabel: readingTitle,
           eyebrow: readingTitle,
           title: tr('Từ những lần bạn nhìn lại', 'From your look-backs'),
           children: [
@@ -133,6 +138,10 @@ class WrExperienceInterpretScreen extends ConsumerWidget {
         if (p != null && hasSurvey && latestCheck != null) {
           return WrDetailScaffold(
             art: WrHeroArt.understand,
+            backLabel: tr(
+              'Từ điều kiện quanh bạn',
+              'From the conditions around you',
+            ),
             eyebrow: p.displayName,
             title: pillarCondLabel(latestCheck.answers, p).text,
             children: [
@@ -142,6 +151,7 @@ class WrExperienceInterpretScreen extends ConsumerWidget {
         }
         return WrDetailScaffold(
           art: WrHeroArt.understand,
+          backLabel: readingTitle,
           eyebrow: readingTitle,
           title: tr('Từ điều kiện quanh bạn', 'From the conditions around you'),
           children: [
@@ -151,13 +161,13 @@ class WrExperienceInterpretScreen extends ConsumerWidget {
       case 3:
         return WrDetailScaffold(
           art: WrHeroArt.understand,
+          backLabel: readingTitle,
           eyebrow: readingTitle,
           title: tr('Tổng quan', 'Overview'),
           children: [
             _ExpSynthesisView(
               premium: premium,
               episodes: episodes,
-              tally: tally,
               latestCheck: latestCheck,
               hasSurvey: hasSurvey,
             ),
@@ -170,6 +180,7 @@ class WrExperienceInterpretScreen extends ConsumerWidget {
     final chapters = buildChapters(
       episodes,
       labels: labels,
+      dimensions: chapterDimensions(situations),
       now: DateTime.now(),
     );
     final latestChapter = chapters.isEmpty ? null : chapters.last;
@@ -179,8 +190,9 @@ class WrExperienceInterpretScreen extends ConsumerWidget {
     String surveySubtitle() {
       if (!hasSurvey || latestCheck == null) {
         return tr(
-          '15 câu ngắn về cách công việc quanh bạn đang được tổ chức.',
-          'Fifteen short questions on how the work around you is organised.',
+          '${kSelfCheckQuestions.length} câu ngắn về cách công việc quanh bạn '
+              'đang được tổ chức.',
+          '${kSelfCheckQuestions.length} short questions on how the work around you is organised.',
         );
       }
       var nDown = 0, nUp = 0;
@@ -202,9 +214,24 @@ class WrExperienceInterpretScreen extends ConsumerWidget {
 
     return WrDetailScaffold(
       art: WrHeroArt.understand,
+      backLabel: tr('Hiểu mình', 'Understand'),
       eyebrow: tr('Hiểu mình', 'Understand'),
       title: readingTitle,
       children: [
+        if (reflectionTotal < kExperienceMinReflections && !hasSurvey) ...[
+          WrEmptyCard(
+            eyebrow: tr('Còn ít dữ liệu', 'Thin data'),
+            body: tr(
+              'Hệ thống chưa đủ dữ liệu để đưa ra điều nhận ra chờ bạn xác '
+                  'nhận. Sau vài lần nhìn lại hoặc hoàn thành khảo sát điều '
+                  'kiện, các phần đọc bên dưới sẽ mở ra.',
+              'Not enough data yet for hypotheses waiting for confirmation. '
+                  'After a few look-backs or completing the conditions survey, '
+                  'the readings below will open up.',
+            ),
+          ),
+          const SizedBox(height: 18),
+        ],
         WrParagraph(
           tr(
             'Hai phần đầu đọc từ hai nguồn khác nhau. Phần thứ nhất lấy từ '
@@ -217,9 +244,9 @@ class WrExperienceInterpretScreen extends ConsumerWidget {
                 'is about how the work around you is organised.',
           ),
           textAlign: TextAlign.start,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14.5,
-            color: WrColors.muted,
+            color: WrTokens.textSecondary,
             height: 1.65,
           ),
         ),
@@ -290,7 +317,7 @@ class WrExperienceInterpretScreen extends ConsumerWidget {
               '${latestChapter.range}. What has surfaced, and what has stopped '
                   'coming back.',
             ),
-            isNew: latestChapter.isLatest,
+            isNew: latestChapter.isNewAt(DateTime.now()),
             locked: !premium,
             onTap: () => context.push('/wr/chapter/${latestChapter.id}'),
           ),
@@ -325,91 +352,80 @@ class _MenuCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 11),
-      child: Material(
-        color: WrColors.white,
-        borderRadius: BorderRadius.circular(18),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: WrColors.line),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-            child: Opacity(
-              opacity: ready ? 1.0 : 0.6,
-              child: Column(
+      child: WrCard(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+        onTap: onTap,
+        child: Opacity(
+          opacity: ready ? 1.0 : 0.6,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              wrKeepCompounds(title),
-                              style: const TextStyle(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w700,
-                                color: WrColors.navy,
-                                height: 1.35,
-                              ),
-                            ),
-                            const SizedBox(height: 5),
-                            Text(
-                              wrKeepCompounds(subtitle),
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: WrColors.muted,
-                                height: 1.55,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      if (isNew) ...[
-                        const _Pill(
-                          text: null,
-                          fg: WrColors.pillCoralText,
-                          bg: Color(0x1FFF6859),
-                        ),
-                        const SizedBox(width: 6),
-                      ],
-                      if (locked)
-                        const _Pill(
-                          text: 'Premium',
-                          fg: WrColors.navy,
-                          bg: Color(0x14093774),
-                        )
-                      else
-                        const Text(
-                          '›',
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          wrKeepCompounds(title),
                           style: TextStyle(
-                            fontSize: 17,
-                            color: WrColors.muted,
-                            height: 1.0,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                            color: WrTokens.textTitle,
+                            height: 1.35,
                           ),
                         ),
-                    ],
+                        const SizedBox(height: 5),
+                        Text(
+                          wrKeepCompounds(subtitle),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: WrTokens.textSecondary,
+                            height: 1.55,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  if (!ready && notReadyLabel != null) ...[
-                    const SizedBox(height: 9),
+                  const SizedBox(width: 10),
+                  if (isNew) ...[
+                    _Pill(
+                      text: null,
+                      fg: WrTokens.accentCoral,
+                      bg: WrTokens.accentCoralSoft,
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  if (locked)
+                    _Pill(
+                      text: 'Premium',
+                      fg: WrTokens.accentNavy,
+                      bg: WrTokens.accentNavySoft,
+                    )
+                  else
                     Text(
-                      wrKeepCompounds(notReadyLabel!),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: WrColors.teal,
+                      '›',
+                      style: TextStyle(
+                        fontSize: 17,
+                        color: WrTokens.textMuted,
+                        height: 1.0,
                       ),
                     ),
-                  ],
                 ],
               ),
-            ),
+              if (!ready && notReadyLabel != null) ...[
+                const SizedBox(height: 9),
+                Text(
+                  wrKeepCompounds(notReadyLabel!),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: WrTokens.accentAquaText,
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       ),
@@ -445,13 +461,14 @@ class _Pill extends StatelessWidget {
   }
 }
 
-const _lead = TextStyle(
+TextStyle get _lead => TextStyle(
   fontSize: 16,
   fontWeight: FontWeight.w600,
-  color: WrColors.navy,
+  color: WrTokens.textTitle,
   height: 1.55,
 );
-const _para = TextStyle(fontSize: 14.5, color: WrColors.muted, height: 1.65);
+TextStyle get _para =>
+    TextStyle(fontSize: 14.5, color: WrTokens.textSecondary, height: 1.65);
 
 /// Một hàng trụ: chấm màu + tên ngắn + phần bên phải.
 Widget _pillarRow(SelfCheckPillar p, Widget trailing) => Row(
@@ -468,10 +485,10 @@ Widget _pillarRow(SelfCheckPillar p, Widget trailing) => Row(
     Expanded(
       child: Text(
         wrKeepCompounds(p.displayName),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 13.5,
           fontWeight: FontWeight.w600,
-          color: WrColors.navy,
+          color: WrTokens.textTitle,
         ),
       ),
     ),
@@ -485,7 +502,8 @@ Widget _pillarRow(SelfCheckPillar p, Widget trailing) => Row(
 SelfCheckPillar? _dominant(PillarTally tally) =>
     scriptDominantPillar(tally.appearance);
 
-const _tiny = TextStyle(fontSize: 12.5, color: WrColors.text3, height: 1.55);
+TextStyle get _tiny =>
+    TextStyle(fontSize: 12.5, color: WrTokens.textMuted, height: 1.55);
 
 Widget _eyebrow(String text, Color color) => Text(
   wrKeepCompounds(text),
@@ -502,12 +520,17 @@ Widget _ghostButton(Key key, String label, VoidCallback onPressed) =>
       key: key,
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
-        foregroundColor: WrColors.navy,
+        backgroundColor: WrTokens.bgSubtle,
+        foregroundColor: WrTokens.textPrimary,
         minimumSize: const Size.fromHeight(44),
-        side: const BorderSide(color: WrColors.line),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        side: BorderSide(color: WrTokens.borderControl),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
-      child: Text(wrKeepCompounds(label), textAlign: TextAlign.center),
+      child: Text(
+        wrKeepCompounds(label),
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
     );
 
 Widget _primaryButton(Key key, String label, VoidCallback onPressed) =>
@@ -515,13 +538,19 @@ Widget _primaryButton(Key key, String label, VoidCallback onPressed) =>
       key: key,
       onPressed: onPressed,
       style: ElevatedButton.styleFrom(
-        backgroundColor: WrColors.coral,
-        foregroundColor: WrColors.navy,
+        backgroundColor: WrTokens.ctaBg,
+        foregroundColor: WrTokens.ctaFg,
         elevation: 0,
         minimumSize: const Size.fromHeight(44),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: WrTokens.accentCoralMotif),
+        ),
       ),
-      child: Text(wrKeepCompounds(label)),
+      child: Text(
+        wrKeepCompounds(label),
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
     );
 
 // ---------------------------------------------------------------------------
@@ -614,7 +643,10 @@ class _ExpByReflectView extends StatelessWidget {
           ),
         if (total > 0) ...[
           const SizedBox(height: 22),
-          _eyebrow(tr('BA NHÓM TRẢI NGHIỆM', 'THREE GROUPS'), WrColors.text3),
+          _eyebrow(
+            tr('BA NHÓM TRẢI NGHIỆM', 'THREE GROUPS'),
+            WrTokens.textMuted,
+          ),
           const SizedBox(height: 10),
           WrCardMinimal(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
@@ -622,7 +654,7 @@ class _ExpByReflectView extends StatelessWidget {
               children: [
                 for (final p in SelfCheckPillar.values) ...[
                   if (p != SelfCheckPillar.s)
-                    const Divider(height: 1, color: WrColors.lineSoft),
+                    Divider(height: 1, color: WrTokens.divider),
                   InkWell(
                     key: Key('wr_exp_reflect_row_${p.name}'),
                     onTap: () => context.push(
@@ -640,18 +672,18 @@ class _ExpByReflectView extends StatelessWidget {
                               children: [
                                 Text(
                                   wrKeepCompounds('${counts[p] ?? 0} / $total'),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
-                                    color: WrColors.navy,
+                                    color: WrTokens.textTitle,
                                   ),
                                 ),
                                 const SizedBox(width: 7),
-                                const Text(
+                                Text(
                                   '›',
                                   style: TextStyle(
                                     fontSize: 15,
-                                    color: WrColors.text3,
+                                    color: WrTokens.textMuted,
                                     height: 1.0,
                                   ),
                                 ),
@@ -664,9 +696,9 @@ class _ExpByReflectView extends StatelessWidget {
                             child: LinearProgressIndicator(
                               value: (counts[p] ?? 0) / total,
                               minHeight: 6,
-                              backgroundColor: WrColors.lineSoft,
-                              valueColor: const AlwaysStoppedAnimation<Color>(
-                                WrColors.navy,
+                              backgroundColor: WrTokens.bgSubtle,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                WrTokens.accentNavy,
                               ),
                             ),
                           ),
@@ -720,7 +752,7 @@ class _DifficultyBlock extends ConsumerWidget {
         const SizedBox(height: 22),
         _eyebrow(
           tr('BẠN ĐANG KHÓ Ở CHỖ NÀO', 'WHERE IT IS HARD FOR YOU'),
-          WrColors.pillTealText,
+          WrTokens.accentAquaText,
         ),
         const SizedBox(height: 8),
         WrParagraph(reading.shape, textAlign: TextAlign.start, style: _para),
@@ -734,10 +766,10 @@ class _DifficultyBlock extends ConsumerWidget {
 
 /// Một dòng người dùng tự viết: nguyên văn, kèm ngày.
 class _Quote extends StatelessWidget {
-  const _Quote({required this.line, this.accent = WrColors.teal});
+  const _Quote({required this.line, this.accent});
 
   final WrittenLine line;
-  final Color accent;
+  final Color? accent;
 
   @override
   Widget build(BuildContext context) {
@@ -745,7 +777,9 @@ class _Quote extends StatelessWidget {
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.only(left: 12, top: 2, bottom: 2),
       decoration: BoxDecoration(
-        border: Border(left: BorderSide(color: accent, width: 2)),
+        border: Border(
+          left: BorderSide(color: accent ?? WrTokens.accentAqua, width: 2),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -754,10 +788,10 @@ class _Quote extends StatelessWidget {
           // căn đều hay chèn dấu nối.
           Text(
             '“${line.text}”',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13.5,
               fontStyle: FontStyle.italic,
-              color: WrColors.navy,
+              color: WrTokens.textTitle,
               height: 1.6,
             ),
           ),
@@ -897,7 +931,7 @@ class _ExpPillarReflectView extends ConsumerWidget {
           const SizedBox(height: 24),
           _eyebrow(
             tr('NHỮNG CHUYỆN ĐANG QUAY LẠI', 'WHAT KEEPS COMING BACK'),
-            WrColors.text3,
+            WrTokens.textMuted,
           ),
           for (final st in stories)
             Padding(
@@ -914,10 +948,10 @@ class _ExpPillarReflectView extends ConsumerWidget {
                         Expanded(
                           child: Text(
                             wrKeepCompounds(st.title),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
-                              color: WrColors.navy,
+                              color: WrTokens.textTitle,
                               height: 1.4,
                             ),
                           ),
@@ -948,7 +982,7 @@ class _ExpPillarReflectView extends ConsumerWidget {
                       ),
                     ] else ...[
                       for (final l in st.lines)
-                        _Quote(line: l, accent: WrColors.lineSoft),
+                        _Quote(line: l, accent: WrTokens.divider),
                       if (st.markOnly > 0) ...[
                         const SizedBox(height: 9),
                         Text(
@@ -976,7 +1010,7 @@ class _ExpPillarReflectView extends ConsumerWidget {
             children: [
               _eyebrow(
                 tr('BƯỚC TIẾP THEO', 'NEXT STEP'),
-                WrColors.pillTealText,
+                WrTokens.accentAquaText,
               ),
               const SizedBox(height: 7),
               WrParagraph(
@@ -1018,16 +1052,17 @@ List<Widget> _surveySource(
   bool withScope = true,
 }) {
   final date = selfCheckDateLabel(latest.takenAt.toLocal());
+  final total = surveyQuestionsOf(latest.answers).length;
   return [
     Text(
       wrKeepCompounds(
         tr(
           '${withScope ? 'Phần đọc này nói về cách công việc quanh bạn được tổ '
-                        'chức, không phải cảm nhận của bạn về nó. ' : ''}Nguồn là 15 '
+                        'chức, không phải cảm nhận của bạn về nó. ' : ''}Nguồn là $total '
               'câu bạn đã trả lời, lần gần nhất ngày $date.',
           '${withScope ? 'This reading is about how the work around you is '
                         'organised, not how you feel about it. ' : ''}It comes from '
-              'the fifteen questions you answered, most recently on $date.',
+              'the $total questions you answered, most recently on $date.',
         ),
       ),
       key: const Key('wr_exp_survey_date'),
@@ -1065,9 +1100,9 @@ class _SurveyMissing extends StatelessWidget {
         const SizedBox(height: 10),
         WrParagraph(
           tr(
-            '15 câu ngắn, khoảng ba phút. Sau đó phần này sẽ gọi tên từng '
+            '${kSelfCheckQuestions.length} câu ngắn, khoảng 4 phút. Sau đó phần này sẽ gọi tên từng '
                 'điều đang nâng đỡ và từng điều đang cản trở bạn.',
-            'Fifteen short questions, about three minutes. After that this part '
+            '${kSelfCheckQuestions.length} short questions, about 4 minutes. After that this part '
                 'names each thing that supports you and each thing that holds '
                 'you back.',
           ),
@@ -1114,7 +1149,7 @@ class _ExpBySurveyView extends StatelessWidget {
             children: [
               for (final p in SelfCheckPillar.values) ...[
                 if (p != SelfCheckPillar.s)
-                  const Divider(height: 1, color: WrColors.lineSoft),
+                  Divider(height: 1, color: WrTokens.divider),
                 _SurveyPillarRow(pillar: p, answers: latest.answers),
               ],
             ],
@@ -1124,8 +1159,8 @@ class _ExpBySurveyView extends StatelessWidget {
         Text(
           wrKeepCompounds(
             tr(
-              'Bấm vào một nhóm để đọc đủ năm điều kiện trong nhóm đó.',
-              'Tap a group to read all five conditions in it.',
+              'Bấm vào một nhóm để đọc đủ các điều kiện trong nhóm đó.',
+              'Tap a group to read all the conditions in it.',
             ),
           ),
           style: _tiny,
@@ -1174,9 +1209,9 @@ class _SurveyPillarRow extends StatelessWidget {
           children: [
             _pillarRow(
               pillar,
-              const Text(
+              Text(
                 '›',
-                style: TextStyle(fontSize: 15, color: WrColors.text3),
+                style: TextStyle(fontSize: 15, color: WrTokens.textMuted),
               ),
             ),
             const SizedBox(height: 6),
@@ -1203,7 +1238,7 @@ class _SurveyPillarRow extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Màn con 2b — Năm điều kiện của một nhóm (`screenExpPillarSurvey`)
+// Màn con 2b — Các điều kiện của một nhóm (`screenExpPillarSurvey`)
 // ---------------------------------------------------------------------------
 
 class _ExpPillarSurveyView extends StatelessWidget {
@@ -1233,8 +1268,7 @@ class _ExpPillarSurveyView extends StatelessWidget {
               child: Column(
                 children: [
                   for (var i = 0; i < items.length; i++) ...[
-                    if (i > 0)
-                      const Divider(height: 1, color: WrColors.lineSoft),
+                    if (i > 0) Divider(height: 1, color: WrTokens.divider),
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 11),
                       child: Row(
@@ -1252,10 +1286,10 @@ class _ExpPillarSurveyView extends StatelessWidget {
                           Expanded(
                             child: Text(
                               wrKeepCompounds(items[i]),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13.5,
                                 height: 1.5,
-                                color: WrColors.navy,
+                                color: WrTokens.textTitle,
                               ),
                             ),
                           ),
@@ -1306,26 +1340,23 @@ class _ExpPillarSurveyView extends StatelessWidget {
 // Màn con 3 — Tổng quan (`screenExpSynthesis`)
 // ---------------------------------------------------------------------------
 //
-// Hai biến: dom (nhóm nhiều lần nhìn lại nhất) và blocked (nhóm nhiều điều
-// kiện đang cản trở nhất). Bốn trường hợp: trùng nhau, lệch nhau, không có cản
-// trở, thiếu một phía. Xem [buildOverview].
-//
-// Vòng phản hồi (tài liệu §7): "Khớp với tôi" / "Chưa đúng lắm". Sau "Chưa
-// đúng lắm" không xin lỗi, không đổi câu ngay: giữ nguyên bản cũ kèm ghi nhận
-// cho tới khi có thêm [kRereadAfterReflections] lần nhìn lại.
+// Lỗi D4 của gói đặc tả 13/12: câu mở ở mức 3 trụ ("hai phía cùng chỉ về
+// một chỗ") đặt ngay trên phần đọc ở mức 10 tiểu cấu phần nên hai câu có thể đá
+// nhau. Bỏ hẳn câu mở mức trụ; Tổng quan đọc thẳng ma trận ở mức tiểu cấu
+// phần. Hai nút "Khớp với tôi" / "Chưa đúng lắm" giờ xác nhận chính bản đọc đó:
+// sau "Chưa đúng lắm" giữ nguyên bản cũ cho tới khi có thêm
+// [kWrRereadAfterDisagree] lần nhìn lại.
 
 class _ExpSynthesisView extends ConsumerStatefulWidget {
   const _ExpSynthesisView({
     required this.premium,
     required this.episodes,
-    required this.tally,
     required this.latestCheck,
     required this.hasSurvey,
   });
 
   final bool premium;
   final List<ReflectionEpisode> episodes;
-  final PillarTally tally;
   final ScaSelfCheckResponse? latestCheck;
   final bool hasSurvey;
 
@@ -1336,12 +1367,12 @@ class _ExpSynthesisView extends ConsumerStatefulWidget {
 class _ExpSynthesisViewState extends ConsumerState<_ExpSynthesisView> {
   /// Phản hồi vừa bấm trong lượt mở màn này, cùng bản đọc đã được phản hồi.
   bool? _verdict;
-  OverviewInputs? _verdictInputs;
+  OverviewReading? _verdictReading;
 
-  Future<void> _answer(OverviewInputs inputs, bool match) async {
+  Future<void> _answer(OverviewReading reading, bool match) async {
     setState(() {
       _verdict = match;
-      _verdictInputs = inputs;
+      _verdictReading = reading;
     });
     final userId = ref.read(currentUserIdProvider);
     if (userId == null) return;
@@ -1351,8 +1382,8 @@ class _ExpSynthesisViewState extends ConsumerState<_ExpSynthesisView> {
           .insert(
             userId: userId,
             kind: kReadingKindOverview,
-            readingKey: buildOverview(inputs).key,
-            reading: inputs.toJson(),
+            readingKey: reading.key!,
+            reading: reading.toJson(),
             match: match,
           );
       ref.invalidate(wrOverviewFeedbackProvider);
@@ -1365,39 +1396,27 @@ class _ExpSynthesisViewState extends ConsumerState<_ExpSynthesisView> {
   Widget build(BuildContext context) {
     if (!widget.premium) return const _SynthesisLocked();
 
-    final total = widget.episodes.length;
-    final dom = _dominant(widget.tally);
+    // Điều kiện mở (`rules/ai-layers.json` → Tổng quan, 16/12/2026): khảo sát
+    // đủ 20 câu VÀ ít nhất 1 tiểu cấu phần đạt ngưỡng nhu cầu. Vế sau đếm trong
+    // 30 ngày, nên KHÔNG dùng làm cổng: người nghỉ ghi một tháng sẽ thấy màn
+    // này tự khoá lại. Thiếu vế sau thì thẻ "Chỗ đáng bắt đầu trước" tự nói
+    // chưa đủ dữ liệu, như bản mẫu v568.
     final latest = widget.latestCheck;
-    final hasReflections = total >= kExperienceMinReflections && dom != null;
-    if (!hasReflections || !widget.hasSurvey || latest == null) {
-      return _SynthesisMissing(
-        total: total,
-        hasSurvey: widget.hasSurvey,
-        hasDom: dom != null,
-      );
+    final legacy = latest != null && isLegacySurvey(latest.answers);
+    if (!widget.hasSurvey || latest == null || legacy) {
+      return _SynthesisMissing(legacy: widget.hasSurvey && legacy);
     }
 
-    // Mảnh "phần khó rút gọn" của dom do AI viết cùng khối "khó ở chỗ nào".
-    final hardPart = ref
-        .watch(wrExperienceAiReadingProvider)
-        .valueOrNull
-        ?.of(dom)
-        ?.hardPart;
-    final current = OverviewInputs(
-      dom: dom,
-      domCount: widget.tally.appearance[dom] ?? 0,
-      total: total,
-      answers: latest.answers,
-      hardPart: hardPart,
-      hardPartLocale: hardPart == null ? null : wrLocaleCode,
-    );
-
     // Bản nào đang hiện, và phản hồi nào đi kèm.
-    var inputs = current;
+    final current = OverviewReading.of(
+      ref.watch(wrGapMatrixProvider),
+      latest.answers,
+    );
+    var reading = current;
     bool? verdict;
-    var waitLeft = kRereadAfterReflections;
-    if (_verdict != null && _verdictInputs != null) {
-      inputs = _verdictInputs!;
+    var waitLeft = kWrRereadAfterDisagree;
+    if (_verdict != null && _verdictReading != null) {
+      reading = _verdictReading!;
       verdict = _verdict;
     } else {
       final fb = ref.watch(wrOverviewFeedbackProvider).valueOrNull;
@@ -1405,62 +1424,41 @@ class _ExpSynthesisViewState extends ConsumerState<_ExpSynthesisView> {
         final since = widget.episodes
             .where((e) => e.openedAt?.isAfter(fb.createdAt) ?? false)
             .length;
-        final held = OverviewInputs.fromJson(fb.reading);
-        if (!fb.match && since < kRereadAfterReflections && held != null) {
-          inputs = held;
+        final held = OverviewReading.fromJson(fb.reading);
+        if (!fb.match && since < kWrRereadAfterDisagree && held != null) {
+          reading = held;
           verdict = false;
-          waitLeft = kRereadAfterReflections - since;
-        } else if (fb.match && fb.readingKey == buildOverview(current).key) {
+          waitLeft = kWrRereadAfterDisagree - since;
+        } else if (fb.match && fb.readingKey == current.key) {
           verdict = true;
         }
       }
     }
-    final o = buildOverview(inputs);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        WrParagraph(
-          o.head,
-          key: Key('wr_exp_overview_${o.kind.name}'),
-          textAlign: TextAlign.start,
-          style: _lead,
-        ),
         if (surveyIsStale(latest.takenAt, DateTime.now())) ...[
-          const SizedBox(height: 6),
           Text(
             wrKeepCompounds(kSurveyStaleNote),
             key: const Key('wr_exp_survey_stale'),
             style: _tiny.copyWith(color: kCondMidColor),
           ),
+          const SizedBox(height: 12),
         ],
-        const SizedBox(height: 10),
-        WrParagraph(
-          o.body,
-          key: const Key('wr_exp_overview_body'),
-          textAlign: TextAlign.start,
-          style: _para,
-        ),
-        if (o.link != null) ...[
-          const SizedBox(height: 10),
-          WrParagraph(
-            o.link!,
-            key: const Key('wr_exp_overview_link'),
-            textAlign: TextAlign.start,
-            style: _para,
-          ),
-        ],
-        const SizedBox(height: 18),
-        _StartHereCard(overview: o),
+        _StartHereCard(reading: reading),
         const SizedBox(height: 20),
-        if (verdict == null)
-          _FeedbackAsk(
-            onOff: () => _answer(inputs, false),
-            onMatch: () => _answer(inputs, true),
-          )
-        else
-          _FeedbackDone(match: verdict, waitLeft: waitLeft),
-        const SizedBox(height: 14),
+        // Chưa đọc ra chỗ nào thì không có gì để xác nhận.
+        if (reading.key != null) ...[
+          if (verdict == null)
+            _FeedbackAsk(
+              onOff: () => _answer(reading, false),
+              onMatch: () => _answer(reading, true),
+            )
+          else
+            _FeedbackDone(match: verdict, waitLeft: waitLeft),
+          const SizedBox(height: 14),
+        ],
         WrCardMinimal(
           key: const Key('wr_exp_synthesis_over_time'),
           padding: const EdgeInsets.all(16),
@@ -1469,7 +1467,7 @@ class _ExpSynthesisViewState extends ConsumerState<_ExpSynthesisView> {
             children: [
               _eyebrow(
                 tr('ĐÃ ĐỔI RA SAO', 'HOW IT HAS CHANGED'),
-                WrColors.pillTealText,
+                WrTokens.accentAquaText,
               ),
               const SizedBox(height: 7),
               WrParagraph(
@@ -1498,56 +1496,147 @@ class _ExpSynthesisViewState extends ConsumerState<_ExpSynthesisView> {
   }
 }
 
-/// Thẻ "Chỗ đáng bắt đầu trước": một nhóm, một câu lý do, một nút dẫn thẳng
-/// sang năm điều kiện của nhóm đó.
+/// Thẻ "Chỗ đáng bắt đầu trước" (bản mẫu v568): tiểu cấu phần đứng đầu ma
+/// trận 4 ô (`rules/matrix.json`), kèm vài chỗ còn lại. Đọc trực tiếp ma trận
+/// ở mức 10 tiểu cấu phần, không suy từ nhóm ba trụ (lỗi D4 của gói đặc tả).
 class _StartHereCard extends StatelessWidget {
-  const _StartHereCard({required this.overview});
+  const _StartHereCard({required this.reading});
 
-  final ExperienceOverview overview;
+  /// Bản đang hiện: mới đọc, hoặc bản cũ đang giữ sau "Chưa đúng lắm".
+  final OverviewReading reading;
+
+  static String _band(double v) => v >= kWrBandNangDo
+      ? tr('nâng đỡ', 'supportive')
+      : v >= kWrBandChuaDeu
+      ? tr('nâng đỡ chưa đều', 'supportive but uneven')
+      : v >= kWrBandThatThuong
+      ? tr('thất thường', 'uneven')
+      : tr('cản trở', 'holding you back');
+
+  static SelfCheckPillar _pillarOf(GapReading g) =>
+      SelfCheckPillar.values.byName(g.dimension.dbValue[0].toLowerCase());
 
   @override
   Widget build(BuildContext context) {
-    final p = overview.startPillar;
-    return Container(
-      key: const Key('wr_exp_overview_start'),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0x1215B5B0),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0x4D15B5B0)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    final gaps = reading.gaps;
+    final answers = reading.answers;
+    final top = gaps.firstOrNull;
+    final children = <Widget>[];
+    if (top == null) {
+      children.addAll([
+        _eyebrow(
+          tr('CHỖ ĐÁNG BẮT ĐẦU TRƯỚC', 'WHERE TO START'),
+          WrTokens.accentAquaText,
+        ),
+        const SizedBox(height: 6),
+        WrParagraph(
+          tr(
+            'Chưa đủ dữ liệu từ những lần bạn nhìn lại để chỉ ra một chỗ cụ '
+                'thể. Ghi thêm vài lần nữa rồi đọc lại.',
+            'Not enough look-backs yet to point to one place. Write a few '
+                'more, then read again.',
+          ),
+          key: const Key('wr_exp_overview_start_empty'),
+          textAlign: TextAlign.start,
+          style: _para,
+        ),
+      ]);
+    } else {
+      final down = [
+        for (final q in kSelfCheckQuestions)
+          if (q.dim == top.dimension &&
+              (condScoreOf(answers, q.id) ?? 5) <= 2 &&
+              kCondPhrases[q.id] != null)
+            kCondPhrases[q.id]!.down,
+      ];
+      final detail = down.isEmpty
+          ? ''
+          : tr(
+              ' Một điều cụ thể: ${down.first}.',
+              ' One specific thing: ${down.first}.',
+            );
+      children.addAll([
+        _eyebrow(
+          '${tr('CHỖ ĐÁNG BẮT ĐẦU TRƯỚC', 'WHERE TO START')} · '
+          '${top.cell!.label.toUpperCase()}',
+          WrTokens.accentAquaText,
+        ),
+        const SizedBox(height: 7),
+        Text(
+          wrKeepCompounds(kWrDimensionQuestion[top.dimension] ?? ''),
+          key: const Key('wr_exp_overview_start_pillar'),
+          style: TextStyle(
+            fontSize: 15.5,
+            fontWeight: FontWeight.w700,
+            color: WrTokens.textTitle,
+            height: 1.45,
+          ),
+        ),
+        const SizedBox(height: 6),
+        WrParagraph(
+          '${top.cell!.blurb} ${tr('Bạn đã nhìn lại ${top.need} lần quanh điều '
+              'này, và điều kiện ở đây đang ${_band(top.condition!)}.', 'You have '
+              'looked back ${top.need} times around this, and the conditions '
+              'here are ${_band(top.condition!)}.')}$detail',
+          key: const Key('wr_exp_overview_start_reason'),
+          textAlign: TextAlign.start,
+          style: _para,
+        ),
+        const SizedBox(height: 12),
+        _ghostButton(
+          const Key('wr_exp_overview_start_open'),
+          tr('Xem đề xuất thực hành', 'See practice suggestions'),
+          () => context.go('/wr/growth'),
+        ),
+      ]);
+    }
+    final rest = gaps.skip(1).take(3).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          key: const Key('wr_exp_overview_start'),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: WrTokens.accentAquaSoft,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: WrTokens.accentAqua),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          ),
+        ),
+        if (rest.isNotEmpty) ...[
+          const SizedBox(height: 14),
           _eyebrow(
-            tr('CHỖ ĐÁNG BẮT ĐẦU TRƯỚC', 'WHERE TO START'),
-            WrColors.pillTealText,
+            tr('NHỮNG CHỖ CÒN LẠI', 'OTHER PLACES'),
+            WrTokens.textSecondary,
           ),
-          const SizedBox(height: 7),
-          Text(
-            wrKeepCompounds(p.displayName),
-            key: const Key('wr_exp_overview_start_pillar'),
-            style: const TextStyle(
-              fontSize: 14.5,
-              fontWeight: FontWeight.w700,
-              color: WrColors.navy,
-              height: 1.45,
+          for (final g in rest)
+            InkWell(
+              key: Key('wr_exp_overview_rest_${g.dimension.name}'),
+              onTap: () => context.push(_surveyPath(_pillarOf(g))),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        wrKeepCompounds(
+                          kWrDimensionQuestion[g.dimension] ?? '',
+                        ),
+                        style: _para,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(wrKeepCompounds('${g.cell!.label} ›'), style: _tiny),
+                  ],
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
-          WrParagraph(
-            overview.startReason,
-            textAlign: TextAlign.start,
-            style: _para,
-          ),
-          const SizedBox(height: 12),
-          _ghostButton(
-            const Key('wr_exp_overview_start_open'),
-            tr('Xem năm điều kiện ở nhóm này', 'See the five conditions here'),
-            () => context.push(_surveyPath(p)),
-          ),
         ],
-      ),
+      ],
     );
   }
 }
@@ -1562,8 +1651,8 @@ class _FeedbackAsk extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.only(top: 16),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: WrColors.lineSoft)),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: WrTokens.divider)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1623,7 +1712,7 @@ class _FeedbackDone extends StatelessWidget {
         children: [
           _eyebrow(
             tr('ĐÃ GHI NHẬN', 'NOTED'),
-            match ? WrColors.pillTealText : WrColors.pillCoralText,
+            match ? WrTokens.accentAquaText : WrTokens.accentCoral,
           ),
           const SizedBox(height: 6),
           WrParagraph(
@@ -1662,67 +1751,41 @@ class _FeedbackDone extends StatelessWidget {
   }
 }
 
-/// Thiếu một phía: nói rõ thiếu phía nào, không đưa ra bản đọc một phía.
+/// Chưa có khảo sát 20 câu: nói rõ cần gì, không đưa ra bản đọc thiếu phía.
 class _SynthesisMissing extends StatelessWidget {
-  const _SynthesisMissing({
-    required this.total,
-    required this.hasSurvey,
-    required this.hasDom,
-  });
+  const _SynthesisMissing({required this.legacy});
 
-  final int total;
-  final bool hasSurvey;
-  final bool hasDom;
+  /// Đã làm bộ 15 câu cũ. Bộ đó không chia theo tiểu cấu phần nên không đọc
+  /// được ma trận.
+  final bool legacy;
 
   @override
   Widget build(BuildContext context) {
-    final reflectionGap = total < kExperienceMinReflections
+    final n = kSelfCheckQuestions.length;
+    final detail = legacy
         ? tr(
-            'cần $kExperienceMinReflections lần nhìn lại, bạn đã có $total lần',
-            'it needs $kExperienceMinReflections look-backs, you have $total',
+            'Bộ khảo sát điều kiện đã đổi sang $n câu. Kết quả bộ cũ của bạn vẫn '
+                'xem được ở phần "Từ điều kiện quanh bạn", nhưng phần tổng quan '
+                'cần bộ $n câu mới đọc được.',
+            'The conditions survey now has $n questions. Your earlier results '
+                'are still in "From the conditions around you", but the '
+                'overview needs the $n-question set.',
           )
         : tr(
-            'chưa lần nhìn lại nào gắn được với một nhóm trải nghiệm',
-            'none of your look-backs is tied to a group of experience yet',
+            'Còn thiếu $n câu khảo sát điều kiện làm việc. Khi có, hệ thống đặt '
+                'chúng cạnh những gì bạn ghi lại để nói chỗ nào đáng bắt đầu '
+                'trước.',
+            'The $n workplace conditions questions are still missing. Once '
+                'they are in, the system sets them beside what you have written '
+                'to say where it is worth starting.',
           );
-    final hasReflections = total >= kExperienceMinReflections && hasDom;
-    final String detail;
-    if (hasReflections) {
-      detail = tr(
-        'Phần đọc từ những lần nhìn lại đã có. Còn thiếu phần điều kiện quanh '
-            'bạn, là 15 câu khảo sát. Khi có đủ hai phía, hệ thống mới '
-            'nói được chỗ nào đáng bắt đầu trước.',
-        'The reading from your look-backs is ready. The conditions around you '
-            'are still missing: the fifteen survey questions. Only with both '
-            'sides can the system say where it is worth starting.',
-      );
-    } else if (hasSurvey) {
-      detail = tr(
-        'Phần điều kiện quanh bạn đã có. Còn thiếu phần từ những lần nhìn lại: '
-            '$reflectionGap. Khi có đủ hai phía, hệ thống mới nói được chỗ nào '
-            'đáng bắt đầu trước.',
-        'The conditions around you are ready. The part from your look-backs is '
-            'still missing: $reflectionGap. Only with both sides can the system '
-            'say where it is worth starting.',
-      );
-    } else {
-      detail = tr(
-        'Còn thiếu cả hai phía: 15 câu khảo sát điều kiện làm việc, và '
-            'phần từ những lần nhìn lại ($reflectionGap). Khi có đủ hai phía, '
-            'hệ thống mới nói được chỗ nào đáng bắt đầu trước.',
-        'Both sides are still missing: the fifteen workplace conditions '
-            'questions, and the part from your look-backs ($reflectionGap). '
-            'Only with both sides can the system say where it is worth '
-            'starting.',
-      );
-    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         WrParagraph(
           tr(
-            'Phần tổng quan cần cả hai phía mới đọc được.',
-            'The overview needs both sides to read.',
+            'Phần tổng quan cần kết quả khảo sát mới đọc được.',
+            'The overview needs your survey results to read.',
           ),
           textAlign: TextAlign.start,
           style: _lead,
@@ -1730,22 +1793,18 @@ class _SynthesisMissing extends StatelessWidget {
         const SizedBox(height: 10),
         WrParagraph(
           detail,
-          key: Key(
-            hasSurvey
-                ? 'wr_exp_synthesis_need_reflections'
-                : 'wr_exp_synthesis_need_survey',
-          ),
+          key: const Key('wr_exp_synthesis_need_survey'),
           textAlign: TextAlign.start,
           style: _para,
         ),
-        if (!hasSurvey) ...[
-          const SizedBox(height: 16),
-          _primaryButton(
-            const Key('wr_exp_synthesis_take_survey'),
-            tr('Làm khảo sát', 'Take the survey'),
-            () => context.push('/wr/self-check'),
-          ),
-        ],
+        const SizedBox(height: 16),
+        _primaryButton(
+          const Key('wr_exp_synthesis_take_survey'),
+          legacy
+              ? tr('Làm khảo sát $n câu', 'Take the $n-question survey')
+              : tr('Làm khảo sát', 'Take the survey'),
+          () => context.push('/wr/self-check'),
+        ),
       ],
     );
   }
@@ -1792,9 +1851,9 @@ class _SynthesisLocked extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.auto_awesome,
-                    color: WrColors.coral,
+                    color: WrTokens.accentCoralMotif,
                     size: 16,
                   ),
                   const SizedBox(width: 6),
@@ -1804,15 +1863,15 @@ class _SynthesisLocked extends StatelessWidget {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: WrColors.coral,
+                      color: WrTokens.ctaBg,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Text(
+                    child: Text(
                       'Premium',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: WrColors.navy,
+                        color: WrTokens.ctaFg,
                       ),
                     ),
                   ),
@@ -1823,10 +1882,10 @@ class _SynthesisLocked extends StatelessWidget {
                 wrKeepCompounds(
                   tr('Mở khoá phần tổng quan', 'Unlock the overview'),
                 ),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
-                  color: WrColors.cream,
+                  color: WrTokens.onDark,
                 ),
               ),
               const SizedBox(height: 7),
@@ -1843,7 +1902,7 @@ class _SynthesisLocked extends StatelessWidget {
                 ),
                 style: TextStyle(
                   fontSize: 13.5,
-                  color: WrColors.cream.withValues(alpha: 0.72),
+                  color: WrTokens.onDark.withValues(alpha: 0.78),
                   height: 1.6,
                 ),
               ),

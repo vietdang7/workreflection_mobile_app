@@ -2,17 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../l10n/wr_tr.dart';
-import '../theme/wr_colors.dart';
+import '../theme/wr_tokens.dart';
 import 'eyebrow.dart';
 import 'wr_app_background.dart';
 import 'wr_hero_header.dart';
 import 'wr_paragraph.dart';
-import 'wr_back_circle.dart';
+import 'wr_pill_back.dart';
 
 /// Khung chung cho các màn đọc mở từ một dòng danh sách.
-///
-/// Một eyebrow, một tiêu đề, một khối nội dung — không thanh tab, không CTA
-/// phụ. Đây là màn để đọc; màn để ghi nằm trong luồng phản tư.
 class WrDetailScaffold extends StatelessWidget {
   const WrDetailScaffold({
     super.key,
@@ -20,15 +17,18 @@ class WrDetailScaffold extends StatelessWidget {
     required this.title,
     required this.children,
     this.art,
+    this.backLabel,
   });
 
   final String eyebrow;
   final String title;
   final List<Widget> children;
 
-  /// Tab cha của màn. Có thì đầu màn có dải ảnh của tab đó (`decorateInner`
-  /// của mockup v55); không có thì giữ nền trơn như cũ.
+  /// Tab cha của màn.
   final WrHeroArt? art;
+
+  /// Nhãn trên nút quay lại viên thuốc; mặc định "Quay lại".
+  final String? backLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -40,32 +40,38 @@ class WrDetailScaffold extends StatelessWidget {
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
         elevation: 0,
-        leading: IconButton(
-          key: const Key('wr_detail_back'),
-          tooltip: tr('Quay lại', 'Back'),
-          icon: const WrNavCircle.back(),
-          color: WrColors.navy,
-          onPressed: () => context.pop(),
+        automaticallyImplyLeading: false,
+        titleSpacing: 16,
+        title: Row(
+          children: [
+            Flexible(
+              child: WrPillBack(
+                key: const Key('wr_detail_back'),
+                label: backLabel ?? tr('Quay lại', 'Back'),
+                onTap: () => context.pop(),
+              ),
+            ),
+          ],
         ),
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 40),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
           children: [
             WrEyebrow(eyebrow),
-            const SizedBox(height: 14),
+            const SizedBox(height: 10),
             WrParagraph(
               title,
-              style: const TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.w700,
-                color: WrColors.navy,
+              style: TextStyle(
+                fontFamily: 'Lora',
+                fontSize: 24,
+                fontWeight: FontWeight.w600,
+                color: WrTokens.textTitle,
                 height: 1.3,
-                letterSpacing: -0.5,
               ),
               textAlign: TextAlign.start,
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
             ...children,
           ],
         ),

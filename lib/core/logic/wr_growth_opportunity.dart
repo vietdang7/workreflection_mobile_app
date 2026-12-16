@@ -79,7 +79,8 @@ GrowthOpportunity? deriveGrowthOpportunity({
   if (recent.isEmpty) return null;
 
   final codeToDim = <String, ScaDimension>{
-    for (final s in situations) s.code: s.scaDimension,
+    for (final s in situations)
+      if (s.needDimension case final ScaDimension dim) s.code: dim,
   };
 
   // Cộng dồn theo trụ, bỏ qua tình huống tích cực: P-ACHIEVE/P-STEADY là chỗ

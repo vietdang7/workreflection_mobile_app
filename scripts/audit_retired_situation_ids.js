@@ -21,20 +21,30 @@ const ROOT = path.resolve(__dirname, '..');
 const SITUATIONS_ASSET = path.join(ROOT, 'assets/seed/wr_situations.json');
 
 // Explicit retirement audit. Keep these values readable for release review.
-// S2-04 quay lại thư viện theo script Sprint 2 (migration
-// 20261013100000_wr_situations_sprint2_parity.sql).
+// Bộ 81 tình huống ngày 13/12/2026 mở lại C1-08, C2-08, C2-09, A1-06, A1-08,
+// A3-07, A3-10 (câu chữ trùng bản cũ). S1-06, S1-09, S2-09 vẫn nghỉ: bộ mới
+// dùng lại mã cho câu khác nghĩa nên câu mới nhận mã S1-N1, S1-N2, S2-N1
+// (scripts/import_situations_spec_13_12.js). P-12..P-23 không còn trong bộ mới.
 const RETIRED_SITUATION_CODES = Object.freeze([
   'S1-06',
   'S1-09',
   'S2-09',
-  'C1-08',
-  'C2-08',
-  'C2-09',
-  'A1-06',
-  'A1-08',
-  'A3-07',
-  'A3-10',
+  'P-12',
+  'P-13',
+  'P-14',
+  'P-15',
+  'P-16',
+  'P-17',
+  'P-18',
+  'P-19',
+  'P-20',
+  'P-21',
+  'P-22',
+  'P-23',
 ]);
+
+// Số tình huống thật (không tính ô "Điều khác") của bộ 13/12/2026.
+const EXPECTED_ACTIVE_COUNT = 80;
 
 function readRows(assetPath = SITUATIONS_ASSET) {
   const value = JSON.parse(fs.readFileSync(assetPath, 'utf8'));
@@ -73,7 +83,7 @@ function auditRetiredSituationIds({ assetPath = SITUATIONS_ASSET } = {}) {
     pass:
       activeRetiredCodes.length === 0 &&
       duplicateActiveCodes.length === 0 &&
-      realRows.length === 73 &&
+      realRows.length === EXPECTED_ACTIVE_COUNT &&
       rows.length - realRows.length === 1,
   };
 }

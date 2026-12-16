@@ -9,7 +9,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/l10n/wr_tr.dart';
 import '../../../../core/models/wr_episode.dart';
-import '../../../../core/theme/wr_colors.dart';
+import '../../../../core/theme/wr_tokens.dart';
 import '../../episode_flow_controller.dart';
 import '../../../../core/logic/wr_flow_error.dart';
 import 'wr_flow_scaffold.dart';
@@ -93,7 +93,7 @@ class _WrMomentScreenState extends ConsumerState<WrMomentScreen> {
             const SizedBox(height: 16),
             Text(
               wrKeepCompounds(_error!),
-              style: const TextStyle(fontSize: 14.5, color: WrColors.coral),
+              style: TextStyle(fontSize: 14.5, color: WrTokens.accentCoral),
             ),
           ],
         ],

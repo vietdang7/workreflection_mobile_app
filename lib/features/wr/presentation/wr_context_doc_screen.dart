@@ -1,7 +1,10 @@
 // Tài liệu bối cảnh (JD · CV) — Hai Lớp v1.2 §III & §IV.
 //
 //   Tải lên  : Free (giới hạn số lượng — WrEntitlement.maxContextDocuments)
-//   AI đọc và phân tích : Premium (Edge Function `wr-doc-analyze`)
+//   AI đọc và phân tích : mọi gói (Edge Function `wr-doc-analyze`). Spec 13/12,
+//     khách chốt 16/12: AI hệ thống đọc JD cho cả bản miễn phí, có xin phép
+//     gửi sang AI, xoá tên công ty, email, số điện thoại trước khi đọc. Kết
+//     quả gồm cờ cho 7 tiểu cấu phần (xem core/models/wr_jd_flag.dart).
 //
 // File nằm trong Supabase Storage bucket `context-docs`, đường dẫn lưu vào
 // `wr_context_documents.file_path`. Từ 2026-08-04, `wr-doc-analyze` đọc file
@@ -16,18 +19,24 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/data/wr_intelligence_repository.dart';
 import '../../../core/data/wr_repository.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_entitlement.dart';
+import '../../../core/models/wr_content.dart';
 import '../../../core/models/wr_intelligence.dart';
-import '../../../core/theme/wr_colors.dart';
+import '../../../core/models/wr_jd_flag.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/wr_ai_consent_sheet.dart';
-import '../../../core/widgets/wr_premium_lock.dart';
-import '../wr_providers.dart';
+import '../../../core/widgets/wr_card.dart';
+import '../../../core/widgets/wr_option_row.dart';
 import '../../../core/widgets/wr_paragraph.dart';
+import '../../../core/widgets/wr_premium_lock.dart';
+import '../../../core/widgets/wr_sheet.dart';
+import '../wr_providers.dart';
 
 List<(String, String)> get _kDocTypes => <(String, String)>[
   ('jd', tr('Mô tả công việc (JD)', 'Job description (JD)')),
@@ -145,7 +154,7 @@ class _WrContextDocScreenState extends ConsumerState<WrContextDocScreen> {
     try {
       await ref
           .read(wrIntelligenceRepositoryProvider)
-          .analyzeContextDocument(documentId);
+          .analyzeContextDocument(documentId, companyName: _companyCtrl.text);
       ref.invalidate(wrContextDocumentsProvider);
       // Bối cảnh công việc vừa đổi: phần đối chiếu kỹ năng và Cơ hội phát triển
       // đang đọc chính nguồn này, để nguyên thì hai màn kia còn nói theo dữ
@@ -172,14 +181,18 @@ class _WrContextDocScreenState extends ConsumerState<WrContextDocScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(wrKeepCompounds(tr('Xoá tài liệu này?', 'Delete this document?'))),
+        title: Text(
+          wrKeepCompounds(tr('Xoá tài liệu này?', 'Delete this document?')),
+        ),
         content: Text(
-          wrKeepCompounds(tr(
-            'Nội dung đã đọc từ ${docTypeLabel(doc.docType).toLowerCase()} cũng '
-                'sẽ không còn được dùng cho gợi ý nữa.',
-            'What was read from your ${docTypeLabel(doc.docType).toLowerCase()} '
-                'will no longer be used for prompts either.',
-          )),
+          wrKeepCompounds(
+            tr(
+              'Nội dung đã đọc từ ${docTypeLabel(doc.docType).toLowerCase()} cũng '
+                  'sẽ không còn được dùng cho gợi ý nữa.',
+              'What was read from your ${docTypeLabel(doc.docType).toLowerCase()} '
+                  'will no longer be used for prompts either.',
+            ),
+          ),
         ),
         actions: [
           TextButton(
@@ -200,20 +213,34 @@ class _WrContextDocScreenState extends ConsumerState<WrContextDocScreen> {
     ref.invalidate(wrJobContextTextProvider);
   }
 
+  /// Tên công ty người dùng gõ: gửi kèm để máy chủ xoá khỏi tài liệu trước
+  /// khi AI đọc. Không lưu.
+  final _companyCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _companyCtrl.dispose();
+    super.dispose();
+  }
+
   Future<void> _pickType() async {
-    final type = await showModalBottomSheet<String>(
+    final type = await showWrSheet<String>(
       context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final (value, label) in _kDocTypes)
-              ListTile(
-                title: Text(wrKeepCompounds(label)),
-                onTap: () => Navigator.of(ctx).pop(value),
-              ),
+      label: tr('Chọn loại tài liệu', 'Choose document type'),
+      closeLabel: tr('Đóng', 'Close'),
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 8),
+          for (var i = 0; i < _kDocTypes.length; i++) ...[
+            if (i > 0) const SizedBox(height: 10),
+            WrOptionRow(
+              title: _kDocTypes[i].$2,
+              onTap: () => Navigator.of(ctx).pop(_kDocTypes[i].$1),
+            ),
           ],
-        ),
+        ],
       ),
     );
     if (type != null) await _addDocument(type);
@@ -227,136 +254,239 @@ class _WrContextDocScreenState extends ConsumerState<WrContextDocScreen> {
     final docs = ref.watch(wrContextDocumentsProvider).valueOrNull ?? const [];
     final canUpload = entitlement.canUploadContextDocument(docs.length);
     final maxDocs = entitlement.maxContextDocuments;
-    final canAnalyze = entitlement.canUseFeature(
-      WrPremiumFeature.contextDocAnalysis,
+
+    final noticeBox = Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: WrTokens.bgSubtle,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: WrTokens.borderControl),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            wrKeepCompounds(tr('Trước khi tải lên', 'Before uploading')),
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: WrTokens.textTitle,
+            ),
+          ),
+          const SizedBox(height: 4),
+          WrParagraph(
+            tr(
+              'Gõ tên công ty vào ô bên dưới để tên đó được xoá khỏi tài '
+                  'liệu trước khi AI đọc. Email và số điện thoại được xoá tự '
+                  'động.',
+              'Type the company name in the field below so it is removed '
+                  'from the document before the AI reads it. Emails and phone '
+                  'numbers are removed automatically.',
+            ),
+            textAlign: TextAlign.start,
+            style: TextStyle(
+              fontSize: 13.5,
+              height: 1.45,
+              color: WrTokens.textSecondary,
+            ),
+          ),
+        ],
+      ),
     );
 
-    return Scaffold(
-      backgroundColor: WrColors.pageBg,
-      appBar: AppBar(
-        backgroundColor: WrColors.pageBg,
-        elevation: 0,
-        foregroundColor: WrColors.dark,
-        title: Text(
-          wrKeepCompounds(tr('Tải lên JD hoặc CV của bạn', 'Upload your JD or CV')),
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+    final docsSection = <Widget>[
+      WrEyebrow(tr('Tài liệu của bạn', 'Your documents')),
+      const SizedBox(height: 8),
+      if (docs.isEmpty)
+        const _EmptyDocs()
+      else
+        for (final d in docs) ...[
+          _DocRow(
+            doc: d,
+            isAnalyzing: _analyzingId != null && _analyzingId == d.id,
+            onAnalyze: d.id == null ? null : () => _analyze(d.id!),
+            onDelete: () => _delete(d),
+          ),
+          const SizedBox(height: 8),
+        ],
+      if (_errorMsg != null) ...[
+        const SizedBox(height: 8),
+        Text(
+          wrKeepCompounds(_errorMsg!),
+          key: const Key('wr_context_doc_error'),
+          style: TextStyle(fontSize: 13.5, color: WrTokens.destructive),
+        ),
+      ],
+    ];
+
+    final uploadButton = SizedBox(
+      width: double.infinity,
+      child: ElevatedButton.icon(
+        key: const Key('wr_context_doc_upload'),
+        onPressed: (_busy || !canUpload) ? null : _pickType,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: WrTokens.ctaBg,
+          foregroundColor: WrTokens.ctaFg,
+          disabledBackgroundColor: WrTokens.ctaBg.withValues(alpha: 0.4),
+          disabledForegroundColor: WrTokens.ctaFg.withValues(alpha: 0.55),
+          minimumSize: const Size(double.infinity, 48),
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: WrTokens.accentCoralMotif),
+          ),
+          elevation: 0,
+        ),
+        icon: const Icon(Icons.attach_file_rounded, size: 18),
+        label: Text(
+          wrKeepCompounds(
+            _busy
+                ? tr('Đang tải lên…', 'Uploading…')
+                : tr('Chọn tệp để AI đọc', 'Choose a file for AI to read'),
+          ),
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
       ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(22, 8, 22, 32),
+    );
+
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: WrSheetFrame(
+        avoidKeyboard: true,
+        label: tr('Tải JD lên', 'Upload JD'),
+        closeLabel: tr('Đóng', 'Close'),
+        onClose: () => Navigator.of(context).maybePop(),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const SizedBox(height: 6),
+            Text(
+              wrKeepCompounds(
+                tr('Tải lên JD hoặc CV của bạn', 'Upload your JD or CV'),
+              ),
+              style: TextStyle(
+                fontFamily: 'Lora',
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: WrTokens.textTitle,
+                height: 1.3,
+              ),
+            ),
+            const SizedBox(height: 6),
             WrParagraph(
               tr(
-                'Thêm JD hoặc CV để WorkReflection đọc và hiểu công việc của bạn. '
-                    'Nội dung đọc được sẽ dùng cho phần trò chuyện, gợi ý chủ đề thực '
-                    'hành và đối chiếu kỹ năng.',
-                'Add a JD or CV so WorkReflection can read and understand your work. '
-                    'What it reads feeds the chat, the practice theme suggestions and '
-                    'the skills comparison.',
+                'Bản mô tả công việc giúp các phép thử được phác gần hơn với '
+                    'việc bạn đang làm thật, thay vì nói chung chung.',
+                'Your job description helps shape practice exercises closer to '
+                    'your real work, instead of speaking in general terms.',
               ),
+              textAlign: TextAlign.start,
               style: TextStyle(
-                fontSize: 14.5,
-                height: 1.65,
-                color: WrColors.muted,
+                fontSize: 14,
+                height: 1.45,
+                color: WrTokens.textSecondary,
               ),
             ),
-            const SizedBox(height: 18),
-
-            WrEyebrow(tr('TÀI LIỆU CỦA BẠN', 'YOUR DOCUMENTS')),
-            const SizedBox(height: 10),
-
-            if (docs.isEmpty)
-              const _EmptyDocs()
-            else
-              for (final d in docs) ...[
-                _DocRow(
-                  doc: d,
-                  isAnalyzing: _analyzingId != null && _analyzingId == d.id,
-                  canAnalyze: canAnalyze,
-                  onAnalyze: d.id == null ? null : () => _analyze(d.id!),
-                  onDelete: () => _delete(d),
+            const SizedBox(height: 12),
+            noticeBox,
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('wr_jd_company_field'),
+              controller: _companyCtrl,
+              textInputAction: TextInputAction.done,
+              decoration: InputDecoration(
+                labelText: tr(
+                  'Tên công ty trong tài liệu (không bắt buộc)',
+                  'Company name in the document (optional)',
                 ),
-                const SizedBox(height: 8),
-              ],
-
-            if (_errorMsg != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                wrKeepCompounds(_errorMsg!),
-                key: const Key('wr_context_doc_error'),
-                style: const TextStyle(fontSize: 13.5, color: WrColors.coral),
+                helperText: tr(
+                  'App xoá tên này trước khi đọc.',
+                  'The app removes this name before reading.',
+                ),
               ),
-            ],
-
+            ),
             const SizedBox(height: 14),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: (_busy || !canUpload) ? null : _pickType,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: WrColors.navy,
-                  foregroundColor: WrColors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 13),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  elevation: 0,
-                ),
-                child: Text(
-                  wrKeepCompounds(_busy
-                      ? tr('Đang tải lên…', 'Uploading…')
-                      : tr('Thêm tài liệu', 'Add a document')),
-                  style: const TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
+            ...docsSection,
+            const SizedBox(height: 8),
+            uploadButton,
             const SizedBox(height: 8),
             Text(
-              wrKeepCompounds(tr(
-                'Nhận file PDF hoặc Word (.docx). PDF cần là bản có chữ, không '
-                    'phải bản chụp hay quét.',
-                'Takes PDF or Word (.docx). The PDF needs real text, not a scan '
-                    'or photo.',
-              )),
+              wrKeepCompounds(
+                tr(
+                  'Nhận tệp PDF hoặc Word (.docx). Tệp được lưu trên máy chủ. Tên '
+                      'công ty bạn gõ ở trên, email và số điện thoại được xoá '
+                      'trước khi đưa cho AI đọc. AI chỉ đánh dấu công việc của bạn có nói rõ '
+                      'từng mảng hay không, không chấm điểm bạn.',
+                  'Accepts PDF or Word (.docx). The file is stored on our server. '
+                      'The company name you typed above, emails and phone numbers '
+                      'are removed before the AI reads it. The AI only marks whether '
+                      'your job spells out each area; it does not score you.',
+                ),
+              ),
+              key: const Key('wr_context_doc_note'),
               style: TextStyle(
-                fontSize: 13.5,
-                height: 1.55,
-                color: WrColors.muted,
+                fontSize: 13,
+                height: 1.5,
+                color: WrTokens.textMuted,
+              ),
+            ),
+            if (!canUpload && maxDocs != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                wrKeepCompounds(
+                  tr(
+                    'Bản miễn phí lưu được $maxDocs tài liệu. Xoá tài liệu cũ để '
+                        'gửi tài liệu mới.',
+                    'The free version stores $maxDocs document. Delete the old '
+                        'one to send a new one.',
+                  ),
+                ),
+                key: const Key('wr_context_doc_limit'),
+                style: TextStyle(fontSize: 13.5, color: WrTokens.textMuted),
+              ),
+            ],
+            const SizedBox(height: 10),
+            OutlinedButton(
+              onPressed: () => context.push('/wr/jd-builder'),
+              style: OutlinedButton.styleFrom(
+                backgroundColor: WrTokens.bgSubtle,
+                foregroundColor: WrTokens.textPrimary,
+                minimumSize: const Size(double.infinity, 48),
+                side: BorderSide(color: WrTokens.borderControl),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              child: Text(
+                wrKeepCompounds(
+                  tr(
+                    'Chưa có tệp, tôi tự mô tả vài dòng',
+                    'No file yet, I will describe a few lines',
+                  ),
+                ),
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
 
-            if (!canUpload && maxDocs != null) ...[
-              const SizedBox(height: 10),
-              Text(
-                wrKeepCompounds(tr(
-                  'Bản miễn phí lưu được $maxDocs tài liệu. Nâng cấp để thêm '
-                      'không giới hạn.',
-                  'The free version stores $maxDocs documents. Upgrade for '
-                      'unlimited.',
-                )),
-                style: const TextStyle(fontSize: 13.5, color: WrColors.muted),
-              ),
-            ],
-
-            const SizedBox(height: 26),
-            WrEyebrow(tr('TRỢ LÝ ĐỌC TÀI LIỆU', 'DOCUMENT READER')),
+            const SizedBox(height: 22),
+            WrEyebrow(tr('Trợ lý đọc tài liệu', 'Document reader')),
             const SizedBox(height: 10),
-            if (!canAnalyze)
+            if (!entitlement.isPremium)
               WrPremiumLock(
-                key: Key('wr_context_doc_lock'),
+                key: const Key('wr_context_doc_lock'),
                 description: tr(
-                  'Bản đầy đủ đọc kỹ tài liệu của bạn, rút ra trách nhiệm và '
-                      'yêu cầu của vai trò, rồi chỉ ra khoảng cách giữa những gì '
-                      'công việc đòi hỏi và những gì bạn đang có.',
-                  'The full version reads your document closely, pulls out the '
-                      'responsibilities and requirements of the role, then shows '
-                      'the gap between what the job asks and what you have.',
+                  'Bản đầy đủ cho trợ lý trò chuyện đọc tài liệu của bạn và bàn '
+                      'cùng bạn về nó, rồi đối chiếu kỹ năng bạn đã hình thành '
+                      'với những gì vai trò đó cần.',
+                  'The full version lets the chat assistant read your document '
+                      'and talk it through with you, then sets your formed skills '
+                      'against what the role needs.',
                 ),
-                ctaLabel: tr('Mở phân tích tài liệu', 'Open document analysis'),
+                ctaLabel: tr('Mở bản đầy đủ', 'Open the full version'),
                 paywallTrigger: 'context_doc',
               )
             else
@@ -383,10 +513,6 @@ class _WhatAiDoes extends StatelessWidget {
         'The chat assistant can read your document and talk it through with you.',
       ),
       tr(
-        'Gợi ý chủ đề thực hành bám theo điều công việc của bạn đòi hỏi.',
-        'Practice themes suggested around what your job actually asks for.',
-      ),
-      tr(
         'Đối chiếu kỹ năng bạn đã hình thành với những gì vai trò đó cần.',
         'Your formed skills set against what the role needs.',
       ),
@@ -401,15 +527,15 @@ class _WhatAiDoes extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.check, size: 15, color: WrColors.teal),
+                Icon(Icons.check, size: 15, color: WrTokens.accentAquaText),
                 const SizedBox(width: 9),
                 Expanded(
                   child: Text(
                     wrKeepCompounds(t),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14.5,
                       height: 1.6,
-                      color: WrColors.muted,
+                      color: WrTokens.textSecondary,
                     ),
                   ),
                 ),
@@ -430,15 +556,13 @@ class _EmptyDocs extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: const Color(0x1A2C335D),
-          style: BorderStyle.solid,
-        ),
+        color: WrTokens.bgSubtle,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: WrTokens.borderControl),
       ),
       child: Text(
         wrKeepCompounds(tr('Chưa có tài liệu nào.', 'No documents yet.')),
-        style: TextStyle(fontSize: 14.5, color: WrColors.muted),
+        style: TextStyle(fontSize: 14.5, color: WrTokens.textMuted),
       ),
     );
   }
@@ -448,14 +572,12 @@ class _DocRow extends StatelessWidget {
   const _DocRow({
     required this.doc,
     required this.isAnalyzing,
-    required this.canAnalyze,
     required this.onAnalyze,
     required this.onDelete,
   });
 
   final WrContextDocument doc;
   final bool isAnalyzing;
-  final bool canAnalyze;
   final VoidCallback? onAnalyze;
   final VoidCallback onDelete;
 
@@ -464,23 +586,18 @@ class _DocRow extends StatelessWidget {
     final at = doc.uploadedAt;
     final a = doc.analysis;
 
-    return Container(
+    return WrCard(
       key: Key('wr_context_doc_${doc.id ?? doc.filePath}'),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(
-        color: WrColors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: WrColors.line),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.description_outlined,
                 size: 18,
-                color: WrColors.muted,
+                color: WrTokens.textMuted,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -489,18 +606,18 @@ class _DocRow extends StatelessWidget {
                   children: [
                     Text(
                       wrKeepCompounds(docTypeLabel(doc.docType)),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w600,
-                        color: WrColors.dark,
+                        color: WrTokens.textPrimary,
                       ),
                     ),
                     if (at != null)
                       Text(
                         wrKeepCompounds('${at.day}/${at.month}/${at.year}'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
-                          color: WrColors.muted,
+                          color: WrTokens.textMuted,
                         ),
                       ),
                   ],
@@ -510,42 +627,35 @@ class _DocRow extends StatelessWidget {
               IconButton(
                 key: Key('wr_context_doc_delete_${doc.id ?? doc.filePath}'),
                 icon: const Icon(Icons.close, size: 17),
-                color: WrColors.muted,
+                color: WrTokens.textMuted,
                 onPressed: onDelete,
                 tooltip: tr('Xoá tài liệu', 'Delete document'),
               ),
             ],
           ),
 
-          // Đã đọc xong: cho thấy đúng thứ máy đã hiểu. Người dùng phải kiểm
-          // được — OCR đọc nhầm một dòng thì mọi gợi ý phía sau lệch theo, mà
-          // không nhìn thấy bản đọc thì không ai biết vì sao lệch.
-          if (doc.isReady && a != null && !a.isEmpty) ...[
+          // Đã đọc xong: cho thấy đúng thứ máy đã hiểu.
+          if (doc.isReady && a != null && (!a.isEmpty || a.hasJdFlags)) ...[
             const SizedBox(height: 12),
             if (a.title != null)
               WrParagraph(
                 a.title!,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: WrColors.navy,
+                  fontWeight: FontWeight.w600,
+                  color: WrTokens.textTitle,
                   height: 1.4,
                 ),
                 textAlign: TextAlign.start,
-              ),
-            if (a.organization != null)
-              Text(
-                wrKeepCompounds(a.organization!),
-                style: const TextStyle(fontSize: 14, color: WrColors.muted),
               ),
             if (a.summary.isNotEmpty) ...[
               const SizedBox(height: 7),
               WrParagraph(
                 a.summary,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14.5,
                   height: 1.6,
-                  color: WrColors.muted,
+                  color: WrTokens.textSecondary,
                 ),
               ),
             ],
@@ -564,21 +674,24 @@ class _DocRow extends StatelessWidget {
                 label: tr('Kỹ năng được nêu', 'Skills mentioned'),
                 items: a.skills,
               ),
+            if (doc.docType == 'jd' && a.hasJdFlags) ...[
+              const SizedBox(height: 12),
+              _JdFlagsSection(analysis: a),
+            ],
             const SizedBox(height: 10),
-            // Bản đọc viết bằng ngôn ngữ lúc bấm đọc và không ghi lại ngôn ngữ
-            // đó. Bật tiếng Anh sau đó thì người dùng thấy cả khối tiếng Việt
-            // mà không biết vì sao (máy thật 16/10) — nói rõ và chỉ nút đọc lại.
             if (wrEnglish && looksVietnamese(a.summary)) ...[
               Text(
-                wrKeepCompounds(tr(
-                  'Bản đọc này được viết khi app đang dùng tiếng Việt. Bấm “Đọc lại tài liệu này” để có bản tiếng Anh.',
-                  'This reading was written while the app was in Vietnamese. Tap “Read this document again” to get it in English.',
-                )),
+                wrKeepCompounds(
+                  tr(
+                    'Bản đọc này được viết khi app đang dùng tiếng Việt. Bấm “Đọc lại tài liệu này” để có bản tiếng Anh.',
+                    'This reading was written while the app was in Vietnamese. Tap “Read this document again” to get it in English.',
+                  ),
+                ),
                 key: Key('wr_context_doc_lang_note_${doc.id ?? ''}'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13.5,
                   height: 1.5,
-                  color: WrColors.muted,
+                  color: WrTokens.textMuted,
                 ),
               ),
               const SizedBox(height: 6),
@@ -586,24 +699,26 @@ class _DocRow extends StatelessWidget {
             _TextButtonRow(
               label: tr('Đọc lại tài liệu này', 'Read this document again'),
               keyValue: 'wr_context_doc_reanalyze_${doc.id ?? ''}',
-              onTap: canAnalyze ? onAnalyze : null,
+              onTap: onAnalyze,
             ),
           ],
 
           if (doc.analysisStatus == DocAnalysisStatus.failed) ...[
             const SizedBox(height: 10),
             Text(
-              wrKeepCompounds(tr(
-                'Chưa đọc được tài liệu này.',
-                'Could not read this document.',
-              )),
-              style: TextStyle(fontSize: 14, color: WrColors.coral),
+              wrKeepCompounds(
+                tr(
+                  'Chưa đọc được tài liệu này.',
+                  'Could not read this document.',
+                ),
+              ),
+              style: TextStyle(fontSize: 14, color: WrTokens.destructive),
             ),
             const SizedBox(height: 6),
             _TextButtonRow(
               label: tr('Thử đọc lại', 'Try reading again'),
               keyValue: 'wr_context_doc_retry_${doc.id ?? ''}',
-              onTap: canAnalyze ? onAnalyze : null,
+              onTap: onAnalyze,
             ),
           ],
 
@@ -611,11 +726,9 @@ class _DocRow extends StatelessWidget {
               !isAnalyzing) ...[
             const SizedBox(height: 10),
             _TextButtonRow(
-              label: canAnalyze
-                  ? tr('Đọc tài liệu này', 'Read this document')
-                  : tr('Đọc tài liệu (Premium)', 'Read document (Premium)'),
+              label: tr('Đọc tài liệu này', 'Read this document'),
               keyValue: 'wr_context_doc_analyze_${doc.id ?? ''}',
-              onTap: canAnalyze ? onAnalyze : null,
+              onTap: onAnalyze,
             ),
           ],
         ],
@@ -639,11 +752,11 @@ class _MiniList extends StatelessWidget {
         children: [
           Text(
             wrKeepCompounds(label.toUpperCase()),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.8,
-              color: WrColors.muted,
+              color: WrTokens.textMuted,
             ),
           ),
           const SizedBox(height: 5),
@@ -653,20 +766,22 @@ class _MiniList extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 3),
               child: Text(
                 wrKeepCompounds('· $t'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   height: 1.55,
-                  color: WrColors.dark,
+                  color: WrTokens.textPrimary,
                 ),
               ),
             ),
           if (items.length > 4)
             Text(
-              wrKeepCompounds(tr(
-                '… và ${items.length - 4} mục nữa',
-                '… and ${items.length - 4} more',
-              )),
-              style: const TextStyle(fontSize: 13, color: WrColors.muted),
+              wrKeepCompounds(
+                tr(
+                  '… và ${items.length - 4} mục nữa',
+                  '… and ${items.length - 4} more',
+                ),
+              ),
+              style: TextStyle(fontSize: 13, color: WrTokens.textMuted),
             ),
         ],
       ),
@@ -692,20 +807,23 @@ class _TextButtonRow extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            wrKeepCompounds(label),
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: onTap == null ? WrColors.muted : WrColors.navy,
+          Flexible(
+            child: Text(
+              wrKeepCompounds(label),
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: onTap == null ? WrTokens.textMuted : WrTokens.accentNavy,
+              ),
             ),
           ),
           const SizedBox(width: 5),
           Icon(
             Icons.arrow_forward,
             size: 13,
-            color: onTap == null ? WrColors.muted : WrColors.navy,
+            color: onTap == null ? WrTokens.textMuted : WrTokens.accentNavy,
           ),
         ],
       ),
@@ -724,43 +842,123 @@ class _StatusChip extends StatelessWidget {
     if (isAnalyzing || status == DocAnalysisStatus.processing) {
       return Row(
         children: [
-          SizedBox(
+          const SizedBox(
             width: 12,
             height: 12,
             child: CircularProgressIndicator(strokeWidth: 2),
           ),
-          SizedBox(width: 7),
+          const SizedBox(width: 7),
           Text(
             wrKeepCompounds(tr('Đang đọc', 'Reading')),
-            style: TextStyle(fontSize: 13, color: WrColors.muted),
+            style: TextStyle(fontSize: 13, color: WrTokens.textMuted),
           ),
         ],
       );
     }
 
-    final (label, color) = switch (status) {
-      DocAnalysisStatus.ready => (tr('Đã đọc', 'Read'), WrColors.pillTealText),
+    final (label, fg, bg) = switch (status) {
+      DocAnalysisStatus.ready => (
+        tr('Đã đọc', 'Read'),
+        WrTokens.accentAquaText,
+        WrTokens.accentAquaSoft,
+      ),
       DocAnalysisStatus.failed => (
         tr('Chưa đọc được', 'Could not read'),
-        WrColors.coral,
+        WrTokens.accentCoral,
+        WrTokens.accentCoralSoft,
       ),
-      _ => (tr('Chưa đọc', 'Not read yet'), WrColors.muted),
+      _ => (
+        tr('Chưa đọc', 'Not read yet'),
+        WrTokens.textMuted,
+        WrTokens.bgSubtle,
+      ),
     };
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
+        color: bg,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         wrKeepCompounds(label),
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: color,
-        ),
+        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: fg),
       ),
+    );
+  }
+}
+
+/// Cờ JD theo tiểu cấu phần: mảng nào JD nói rõ, mảng nào chưa nói. Không hiện
+/// mã tiểu cấu phần, chỉ nhãn ngắn.
+class _JdFlagsSection extends StatelessWidget {
+  const _JdFlagsSection({required this.analysis});
+
+  final WrDocAnalysis analysis;
+
+  @override
+  Widget build(BuildContext context) {
+    final has = analysis.dimsWith(JdFlag.coTrongJd);
+    final hasNot = analysis.dimsWith(JdFlag.khongCoTrongJd);
+    final label = TextStyle(
+      fontSize: 14,
+      fontWeight: FontWeight.w600,
+      color: WrTokens.textTitle,
+    );
+    final body = TextStyle(
+      fontSize: 14,
+      height: 1.5,
+      color: WrTokens.textSecondary,
+    );
+    Widget list(List<ScaDimension> dims) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final d in dims)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(wrKeepCompounds('• ${jdDimLabel(d)}'), style: body),
+          ),
+      ],
+    );
+    return Column(
+      key: const Key('wr_jd_flags'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (has.isNotEmpty) ...[
+          Text(
+            wrKeepCompounds(tr('JD của bạn có nói rõ', 'Your JD spells out')),
+            style: label,
+          ),
+          list(has),
+          const SizedBox(height: 10),
+        ],
+        if (hasNot.isNotEmpty) ...[
+          Text(
+            wrKeepCompounds(
+              tr('JD của bạn chưa nói tới', 'Your JD does not mention'),
+            ),
+            style: label,
+          ),
+          list(hasNot),
+          const SizedBox(height: 10),
+        ],
+        Text(
+          wrKeepCompounds(
+            tr(
+              'Văn hoá làm việc thì tài liệu không nói được, nên phần này không '
+                  'dựa vào JD. Kết quả chỉ giúp chọn phép thử sát hơn, không '
+                  'thay đổi cách đọc dữ liệu của bạn.',
+              'A document cannot speak to work culture, so that part does not '
+                  'rely on your JD. The result only helps pick closer practices; '
+                  'it does not change how your data is read.',
+            ),
+          ),
+          style: TextStyle(
+            fontSize: 13,
+            height: 1.5,
+            color: WrTokens.textMuted,
+          ),
+        ),
+      ],
     );
   }
 }

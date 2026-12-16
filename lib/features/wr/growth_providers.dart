@@ -9,7 +9,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/data/wr_content_repository.dart';
 import '../../core/data/wr_intelligence_repository.dart';
 import '../../core/l10n/wr_tr.dart';
+import '../../core/data/wr_practice_options_loader.dart';
 import '../../core/logic/wr_dominant_need.dart';
+import '../../core/logic/wr_gap_matrix.dart';
 import '../../core/logic/wr_practice_legacy_titles.dart';
 import '../../core/logic/wr_practice_match.dart';
 import '../../core/logic/wr_practice_v47.dart';
@@ -419,5 +421,25 @@ final wrKeepingThemesProvider = Provider<List<KeepingTheme>>((ref) {
     enrollments: ref.watch(practiceEnrollmentsProvider).valueOrNull ?? const [],
     events: ref.watch(practiceMemoryEventsProvider).valueOrNull ?? const [],
     now: DateTime.now(),
+  );
+});
+
+/// Bộ phép thử ô 1 và ô 2 của khách (asset, không đổi trong lúc chạy).
+final wrPracticeOptionsProvider = FutureProvider<WrPracticeOptions>(
+  (ref) => loadWrPracticeOptions(),
+);
+
+/// Ma trận 4 ô của 10 tiểu cấu phần, đọc từ lịch sử nhìn lại và lần khảo sát
+/// gần nhất (`rules/matrix.json`).
+final wrGapMatrixProvider = Provider<List<GapReading>>((ref) {
+  final episodes = ref.watch(wrEpisodeHistoryProvider).valueOrNull ?? const [];
+  final situations = ref.watch(wrSituationsProvider).valueOrNull ?? const [];
+  final checks = ref.watch(wrSelfCheckHistoryProvider).valueOrNull ?? const [];
+  return readGapMatrix(
+    episodes: episodes,
+    situations: situations,
+    surveyAnswers: checks.isEmpty ? null : checks.first.answers,
+    now: DateTime.now(),
+    jdFlags: ref.watch(wrJdAnalysisProvider)?.dimFlags ?? const {},
   );
 });

@@ -444,9 +444,16 @@ class FakeWrIntelligenceRepository implements WrIntelligenceRepository {
 
   final List<String> analyzeContextDocumentCalls = [];
 
+  /// Tên công ty gửi kèm ở từng lần phân tích (null khi không gõ).
+  final List<String?> analyzeCompanyNames = [];
+
   @override
-  Future<WrContextDocument> analyzeContextDocument(String documentId) async {
+  Future<WrContextDocument> analyzeContextDocument(
+    String documentId, {
+    String? companyName,
+  }) async {
     analyzeContextDocumentCalls.add(documentId);
+    analyzeCompanyNames.add(companyName);
     if (nextAnalysisError != null) {
       final err = nextAnalysisError!;
       nextAnalysisError = null;

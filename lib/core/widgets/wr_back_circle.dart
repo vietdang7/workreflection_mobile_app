@@ -1,17 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/wr_tr.dart';
-import '../theme/wr_colors.dart';
+import '../theme/wr_tokens.dart';
 
-/// Vòng tròn của nút Quay lại / Đóng (họp khách 14/10: "nút thoát có vòng
-/// tròn xanh đậm hoặc trắng sáng bao quanh để nổi trên nền").
-///
-/// Thông số theo README bộ ảnh v72: nền navy đặc `rgba(9,55,116,.82)`, icon
-/// màu kem, viền sáng `rgba(255,243,230,.5)`. Nền 6% navy của bản cũ chỉ đạt
-/// 1.03:1 trên ảnh, gần như vô hình.
-///
-/// Chỉ là phần vẽ, không bắt chạm: đặt làm `icon` của `IconButton` hoặc dùng
-/// qua [WrBackCircle].
+/// Nút tròn góc trên (`.icon-btn` trong `design-tokens.md` §5):
+/// 42 × 42, tròn, nền `bgCard`, viền 1 `borderControl`, icon `textPrimary`.
 class WrNavCircle extends StatelessWidget {
   const WrNavCircle.back({super.key}) : icon = Icons.chevron_left_rounded;
 
@@ -19,30 +12,21 @@ class WrNavCircle extends StatelessWidget {
 
   final IconData icon;
 
-  static const _fill = Color(0xD1093774);
-  static const _ring = Color(0x80FFF3E6);
-
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 34,
-      height: 34,
+      width: 42,
+      height: 42,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: _fill,
-        border: Border.all(color: _ring, width: 1.2),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x29093774),
-            blurRadius: 8,
-            offset: Offset(0, 2),
-          ),
-        ],
+        color: WrTokens.bgCard,
+        border: Border.all(color: WrTokens.borderControl),
+        boxShadow: WrTokens.shadowCard,
       ),
       child: Icon(
         icon,
-        size: icon == Icons.close_rounded ? 19 : 22,
-        color: WrColors.cream,
+        size: icon == Icons.close_rounded ? 20 : 22,
+        color: WrTokens.textPrimary,
       ),
     );
   }
@@ -60,15 +44,14 @@ class WrBackCircle extends StatelessWidget {
       label: tr('Quay lại', 'Back'),
       child: InkResponse(
         onTap: onTap,
-        radius: 22,
+        radius: 24,
         child: const WrNavCircle.back(),
       ),
     );
   }
 }
 
-/// Nút Đóng dạng vòng tròn ✕ — cùng kiểu với [WrBackCircle] (họp khách 14/10:
-/// chữ "Đóng" xám chìm trên ảnh đầu màn, máy thật 15/10).
+/// Nút Đóng dạng vòng tròn ✕ — cùng kiểu với [WrBackCircle].
 class WrCloseCircle extends StatelessWidget {
   const WrCloseCircle({super.key, required this.onTap});
 
@@ -83,7 +66,7 @@ class WrCloseCircle extends StatelessWidget {
       label: tr('Đóng', 'Close'),
       child: InkResponse(
         onTap: onTap,
-        radius: 22,
+        radius: 24,
         child: Opacity(
           opacity: onTap == null ? 0.4 : 1,
           child: const WrNavCircle.close(),

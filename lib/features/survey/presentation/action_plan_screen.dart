@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/models/survey_models.dart';
-import '../../../core/theme/wr_colors.dart';
 import '../../../core/theme/wr_theme.dart';
+import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../l10n/app_localizations.dart';
 import '../survey_providers.dart';
@@ -21,12 +21,12 @@ class ActionPlanScreen extends ConsumerWidget {
     final typeAsync = ref.watch(surveyTypeProvider);
 
     return Scaffold(
-      backgroundColor: WrColors.pageBg,
+      backgroundColor: WrTokens.bgApp,
       appBar: AppBar(
-        backgroundColor: WrColors.pageBg,
+        backgroundColor: WrTokens.bgApp,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: WrColors.navy),
+          icon: Icon(Icons.arrow_back, color: WrTokens.accentNavy),
           onPressed: () => context.pop(),
         ),
         title: Text(wrKeepCompounds(l10n.actionPlanTitle), style: WrTextStyles.hMedium),
@@ -161,7 +161,7 @@ class _PhaseCard extends StatelessWidget {
                     completed
                         ? Icons.check_circle_outlined
                         : Icons.radio_button_unchecked,
-                    color: completed ? WrColors.teal : WrColors.muted,
+                    color: completed ? WrTokens.accentAquaText : WrTokens.textMuted,
                     size: 20,
                   ),
                   const SizedBox(width: 12),
@@ -171,7 +171,7 @@ class _PhaseCard extends StatelessWidget {
                       // Xong rồi thì dấu tick nói đủ, không gạch ngang chữ
                       // (yêu cầu 05/08).
                       style: WrTextStyles.body.copyWith(
-                        color: completed ? WrColors.muted : null,
+                        color: completed ? WrTokens.textMuted : null,
                       ),
                     ),
                   ),

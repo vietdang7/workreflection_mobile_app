@@ -193,6 +193,23 @@ enum WrValence {
 /// classified situation. A legacy row may still be parsed, but it is not a
 /// v2 situation unless all of these axes are valid and explicit.
 const Set<String> kWrV2PillarCodes = {'S', 'C', 'A'};
+
+/// Giá trị của trường `dim` trong bộ tình huống 13/12/2026: 10 tiểu cấu phần,
+/// nhóm tích cực P và nhóm định hướng nghề nghiệp N.
+const Set<String> kWrSpecGroupCodes = {
+  'S1',
+  'S2',
+  'S3',
+  'C1',
+  'C2',
+  'C3',
+  'A1',
+  'A2',
+  'A3',
+  'A4',
+  'P',
+  'N',
+};
 const Set<String> kWrV2SubgroupCodes = {
   'S1',
   'S2',
@@ -246,6 +263,7 @@ class WrSituation {
     this.custom = false,
     this.createdAt,
     this.retiredAt,
+    this.groupCode,
   }) : textVi = text,
        _explicitValence = valence;
 
@@ -320,6 +338,27 @@ class WrSituation {
   /// Whether this is the client-only free-form option.
   final bool custom;
 
+  /// Trường `dim` trong bộ tình huống 13/12/2026 (bảng cứng của khách):
+  /// `S1`…`A4`, `P` (trạng thái tích cực) hoặc `N` (định hướng nghề nghiệp
+  /// cá nhân). Null với dòng chỉ có trên máy chủ và ô "Điều khác".
+  ///
+  /// Cần trường riêng vì cột `sca_dimension` trong cơ sở dữ liệu không nhận
+  /// `N`: tình huống nhóm N vẫn mang [scaDimension] tương thích (A1) để lưu được.
+  final String? groupCode;
+
+  /// Nhóm N: ngoài khung SCA, không đếm nhu cầu, không vào ma trận, không
+  /// thuộc trụ nào (rules/sca.json → outside_framework).
+  bool get isCareerOrientation => groupCode == 'N';
+
+  /// Tiểu cấu phần dùng để ĐẾM: mọi phép đếm theo tiểu cấu phần hay theo trụ
+  /// phải đi qua đây, không đọc thẳng [scaDimension]. Null cho ô "Điều khác",
+  /// nhóm tích cực P và nhóm N.
+  ScaDimension? get needDimension {
+    if (isCustom || isCareerOrientation) return null;
+    if (groupCode == 'P' || scaDimension.isPositive) return null;
+    return scaDimension;
+  }
+
   final WrValence? _explicitValence;
 
   /// The v2 value as declared by the catalog. Null for legacy/custom rows.
@@ -332,14 +371,17 @@ class WrSituation {
 
   bool get isCustom => custom || code == 'other';
 
-  /// True only when all four v2 classification axes are valid and explicit.
-  /// The compatibility `scaDimension` never participates in this decision.
+  /// Thuộc bộ tình huống hiện hành (13/12/2026): có nhóm theo bảng của khách
+  /// ([groupCode]), có trụ và có khó khăn/thuận lợi rõ ràng.
+  ///
+  /// Không còn đòi `subgroup` và `mood`: bộ mới bỏ hai trường đó, và đòi
+  /// chúng làm 20 tình huống mới bị loại khỏi mọi phép đếm. Dòng chỉ có trên
+  /// máy chủ không bao giờ có [groupCode] (cơ sở dữ liệu không có cột `dim`),
+  /// nên vẫn chỉ để đọc lịch sử. `scaDimension` tương thích không tham gia.
   bool get hasV2Classification =>
       !isCustom &&
+      kWrSpecGroupCodes.contains(groupCode) &&
       kWrV2PillarCodes.contains(pillarCode) &&
-      kWrV2SubgroupCodes.contains(subgroup) &&
-      kWrV2SubgroupPillars[subgroup] == pillarCode &&
-      kWrV2MoodCodes.contains(mood) &&
       _explicitValence != null;
 
   /// Khó khăn hay thuận lợi (§2.2).
@@ -383,6 +425,7 @@ class WrSituation {
       mood: json['mood'] as String?,
       valence: WrValence.tryFromDb(json['valence'] as String?),
       custom: isCustom,
+      groupCode: json['dim'] as String?,
       wave: (json['wave'] as num?)?.toInt() ?? 1,
       createdAt: json['created_at'] != null
           ? DateTime.parse(json['created_at'] as String)

@@ -91,9 +91,9 @@ const List<ReflectionPattern> kReflectCapturePatterns = [
 ///   lệch nhau  → Confusion   "biết tin sau cùng, nhịp phối hợp không khớp"
 ///
 /// Cả hai đúng nguyên văn định nghĩa Confusion của HXA §2.5 — "có điều gì đó
-/// không ổn, chưa gọi tên được". Chúng KHÔNG bị trộn làm một: phần phân biệt
-/// nằm ở cụm chiều (S1 với S2 ở [kMoodDimensions]), tức ở chính danh sách tình
-/// huống người dùng nhìn thấy, chứ không ở nhãn archetype.
+/// không ổn, chưa gọi tên được". Từ bộ tình huống 13/12/2026, cảm xúc không
+/// còn lọc danh sách tình huống; phân biệt hai cảm xúc này nằm ở chính nhãn
+/// cảm xúc người dùng đã chọn.
 ///
 /// Hai archetype còn lại (Decision, Growth) không có lối vào từ Home, đúng §9.1.
 /// Chúng vẫn sống trong model, dùng cho phiên mở lại và cho lối vào qua màn
