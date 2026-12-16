@@ -35,7 +35,7 @@ class WrSelfCheckScreen extends ConsumerStatefulWidget {
 }
 
 class _WrSelfCheckScreenState extends ConsumerState<WrSelfCheckScreen> {
-  // 1..15 = câu hỏi (chỉ số 0-based bên trong), 16 = kết quả.
+  // 1..n = câu hỏi (chỉ số 0-based bên trong), n + 1 = kết quả.
   int _step = 1;
   final Map<String, int> _answers = {}; // questionId → score 1-5
   bool _saving = false;
@@ -55,7 +55,7 @@ class _WrSelfCheckScreenState extends ConsumerState<WrSelfCheckScreen> {
     tr('Hiếm khi', 'Rarely'),
     tr('Đôi khi', 'Sometimes'),
     tr('Thường xuyên', 'Often'),
-    tr('Gần như luôn luôn', 'Almost always'),
+    tr('Hầu như luôn luôn', 'Almost always'),
   ];
 
   int get _questionIndex => _step - 1; // 0-based
@@ -105,7 +105,7 @@ class _WrSelfCheckScreenState extends ConsumerState<WrSelfCheckScreen> {
       _cScore = cScore;
       _aScore = aScore;
       _saving = true;
-      _step = 16; // result view
+      _step = kSelfCheckQuestions.length + 1; // result view
     });
 
     try {
@@ -142,7 +142,9 @@ class _WrSelfCheckScreenState extends ConsumerState<WrSelfCheckScreen> {
   Widget build(BuildContext context) {
     return Align(
       alignment: Alignment.bottomCenter,
-      child: _step >= 16 ? _buildResult() : _buildQuestion(),
+      child: _step > kSelfCheckQuestions.length
+          ? _buildResult()
+          : _buildQuestion(),
     );
   }
 
@@ -332,10 +334,7 @@ class _WrSelfCheckScreenState extends ConsumerState<WrSelfCheckScreen> {
               children: [
                 for (var i = 0; i < scores.length; i++) ...[
                   if (i > 0) Divider(height: 1, color: WrTokens.divider),
-                  _PillarResultRow(
-                    pillar: scores[i].$1,
-                    score: scores[i].$2,
-                  ),
+                  _PillarResultRow(pillar: scores[i].$1, score: scores[i].$2),
                 ],
               ],
             ),

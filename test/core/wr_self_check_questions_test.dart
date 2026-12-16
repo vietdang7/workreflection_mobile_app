@@ -1,27 +1,154 @@
 // Tests for wr_self_check_questions.dart — self-check question list and scoring.
 // Run: flutter test test/core/wr_self_check_questions_test.dart
 
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:workreflection_mobile/core/logic/wr_experience_reading.dart';
+import 'package:workreflection_mobile/core/logic/wr_sca_deep_dive.dart';
+import 'package:workreflection_mobile/core/logic/wr_self_check_narrative.dart';
 import 'package:workreflection_mobile/core/logic/wr_self_check_questions.dart';
+import 'package:workreflection_mobile/core/models/wr_content.dart';
+import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
+
+Map<String, int> _new(int v) => {for (final q in kSelfCheckQuestions) q.id: v};
+Map<String, int> _old(int v) => {
+  for (final q in kLegacySelfCheckQuestions) q.id: v,
+};
+
+ScaSelfCheckResponse _resp(Map<String, int> a, double s, DateTime at) =>
+    ScaSelfCheckResponse(
+      userId: 'u1',
+      answers: a,
+      structureScore: s,
+      cultureScore: s,
+      activityScore: s,
+      takenAt: at,
+    );
 
 void main() {
-  group('kSelfCheckQuestions', () {
-    test('has exactly 15 questions', () {
-      expect(kSelfCheckQuestions.length, 15);
+  group('bộ 20 câu khớp file của khách', () {
+    final spec =
+        jsonDecode(
+              File(
+                'docs/spec-13-12-2026/content/survey-conditions.json',
+              ).readAsStringSync(),
+            )
+            as Map<String, dynamic>;
+
+    test('chữ, nhóm, tiểu cấu phần và thứ tự', () {
+      final items = (spec['items'] as List).cast<Map<String, dynamic>>();
+      expect(kSelfCheckQuestions, hasLength(items.length));
+      for (var i = 0; i < items.length; i++) {
+        final q = kSelfCheckQuestions[i];
+        expect(q.id, 'cs-${'${items[i]['id']}'.padLeft(2, '0')}');
+        expect(q.text, items[i]['text'], reason: q.id);
+        expect(q.pillar.name.toUpperCase(), items[i]['pillar'], reason: q.id);
+        expect(q.dim!.dbValue, items[i]['dim'], reason: q.id);
+      }
     });
 
-    test('has 5 S-pillar, 5 C-pillar, 5 A-pillar questions', () {
+    test('cụm từ ba mức của từng câu', () {
+      final phrases = spec['condition_phrase_by_question'] as Map;
+      for (final e in phrases.entries) {
+        final p = kCondPhrases['cs-${'${e.key}'.padLeft(2, '0')}']!;
+        expect(
+          [p.up, p.mid, p.down],
+          [e.value['up'], e.value['mid'], e.value['down']],
+          reason: 'câu ${e.key}',
+        );
+      }
+    });
+  });
+
+  group('giữ kết quả 15 câu cũ', () {
+    test('mỗi bản trả lời đọc bằng đúng bộ câu của nó', () {
+      expect(surveyQuestionsOf(_old(4)), hasLength(15));
+      expect(surveyQuestionsOf(_new(4)), hasLength(20));
+      expect(surveyIsComplete(_old(4)), isTrue);
+      expect(surveyIsComplete(_new(4)), isTrue);
+      expect(surveyIsComplete(_old(4)..remove('scq-04')), isFalse);
+      expect(surveyIsComplete(_new(4)..remove('cs-20')), isFalse);
+      expect(surveyIsComplete(const {}), isFalse);
+      expect(computePillarScore(SelfCheckPillar.a, _old(2)), 2);
+    });
+
+    test('câu mở màn nói đúng số câu của từng bộ', () {
+      expect(surveyLead(_old(5)), contains('Trong 15 điều kiện'));
+      expect(surveyLead(_new(5)), contains('Trong 20 điều kiện'));
+      String lead(Map<String, int> a, SelfCheckPillar p) =>
+          pillarCondLead(p, condSplit(a, p));
+      expect(lead(_old(5), SelfCheckPillar.a), startsWith('Năm điều kiện'));
+      expect(lead(_new(5), SelfCheckPillar.s), startsWith('Sáu điều kiện'));
+      expect(lead(_new(5), SelfCheckPillar.a), startsWith('Tám điều kiện'));
+    });
+
+    test('không so xu hướng giữa bộ 20 câu và bộ 15 câu', () {
+      final old = _resp(_old(2), 2, DateTime(2026, 9));
+      final older = _resp(_old(3), 3, DateTime(2026, 6));
+      final fresh = _resp(_new(4), 4, DateTime(2026, 12));
+      expect(trendFromHistory([fresh, old]), isNull);
+      expect(scoredSelfChecks([fresh, old]), [fresh]);
+      expect(trendFromHistory([old, older]), isNotNull);
+      expect(scoredSelfChecks([old, older]), [old, older]);
+    });
+  });
+
+  group('điều kiện theo tiểu cấu phần', () {
+    test('là trung bình đúng hai câu của tiểu cấu phần đó', () {
+      final a = _new(5)..addAll({'cs-01': 2, 'cs-02': 3});
+      expect(conditionScoreOf(a, ScaDimension.s1), 2.5);
+      expect(conditionScoreOf(a, ScaDimension.s2), 5);
+    });
+
+    test('thiếu câu, bộ cũ hoặc nhóm tích cực thì null, không đoán', () {
+      expect(
+        conditionScoreOf(_new(5)..remove('cs-02'), ScaDimension.s1),
+        isNull,
+      );
+      expect(conditionScoreOf(_old(5), ScaDimension.s1), isNull);
+      expect(conditionScoreOf(_new(5), ScaDimension.pSteady), isNull);
+    });
+  });
+
+  test('nhóm bị cản trở nhiều nhất so theo tỉ lệ, không theo số câu (D5)', () {
+    // Sự rõ ràng 3/6 câu, Cách làm việc 3/8 câu: cùng số câu, khác tỉ lệ.
+    final a = _new(4)
+      ..addAll({
+        for (final id in ['cs-01', 'cs-02', 'cs-03']) id: 1,
+        for (final id in ['cs-13', 'cs-14', 'cs-15']) id: 1,
+      });
+    final o = buildOverview(
+      OverviewInputs(
+        dom: SelfCheckPillar.a,
+        domCount: 10,
+        total: 15,
+        answers: a,
+      ),
+    );
+    expect(o.blocked, SelfCheckPillar.s);
+    expect(o.blockedCount, 3);
+    expect(surveyLead(a), contains('tập trung ở Sự rõ ràng'));
+  });
+
+  group('kSelfCheckQuestions', () {
+    test('có đúng 20 câu', () {
+      expect(kSelfCheckQuestions.length, 20);
+    });
+
+    test('6 câu Sự rõ ràng, 6 Mối quan hệ, 8 Cách làm việc', () {
       final sByPillar = <SelfCheckPillar, int>{};
       for (final q in kSelfCheckQuestions) {
         sByPillar[q.pillar] = (sByPillar[q.pillar] ?? 0) + 1;
       }
-      expect(sByPillar[SelfCheckPillar.s], 5);
-      expect(sByPillar[SelfCheckPillar.c], 5);
-      expect(sByPillar[SelfCheckPillar.a], 5);
+      expect(sByPillar[SelfCheckPillar.s], 6);
+      expect(sByPillar[SelfCheckPillar.c], 6);
+      expect(sByPillar[SelfCheckPillar.a], 8);
     });
 
-    test('all ids are unique and follow scq-01..scq-15 pattern', () {
-      final ids = kSelfCheckQuestions.map((q) => q.id).toList();
+    test('bộ cũ giữ nguyên mã scq-01..scq-15', () {
+      final ids = kLegacySelfCheckQuestions.map((q) => q.id).toList();
       expect(ids.toSet().length, 15, reason: 'All IDs must be unique');
       for (var i = 0; i < 15; i++) {
         expect(ids[i], 'scq-${(i + 1).toString().padLeft(2, '0')}');
@@ -95,8 +222,9 @@ void main() {
           'Những điểm cần điều chỉnh sau khi nhìn lại được chuyển thành hành động cụ thể, có người theo dõi.',
     };
 
-    test('cả 15 câu đúng từng ký tự so với SCA_QUESTIONS', () {
-      for (final q in kSelfCheckQuestions) {
+    test('cả 15 câu cũ đúng từng ký tự so với SCA_QUESTIONS', () {
+      expect(kLegacySelfCheckQuestions, hasLength(15));
+      for (final q in kLegacySelfCheckQuestions) {
         expect(
           q.text,
           goldenFromMockup[q.id],
@@ -215,7 +343,7 @@ void main() {
   // Khoá bằng test chứ không chỉ sửa một lượt: câu hỏi là thứ được viết lại
   // nhiều lần, và một dấu gạch lọt vào lần biên tập sau sẽ không ai để ý cho
   // tới khi nó nằm trên màn hình người dùng.
-  group('câu chữ của 15 câu hỏi', () {
+  group('câu chữ của 20 câu hỏi', () {
     test('không câu nào còn gạch ngang dài', () {
       for (final q in kSelfCheckQuestions) {
         expect(
@@ -240,8 +368,8 @@ void main() {
       }
     });
 
-    test('đủ 15 câu và câu nào cũng kết bằng dấu chấm', () {
-      expect(kSelfCheckQuestions.length, 15);
+    test('đủ 20 câu và câu nào cũng kết bằng dấu chấm', () {
+      expect(kSelfCheckQuestions.length, 20);
       for (final q in kSelfCheckQuestions) {
         expect(q.text.trim().endsWith('.'), isTrue, reason: q.id);
       }

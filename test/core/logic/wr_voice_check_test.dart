@@ -13,7 +13,7 @@ import 'package:workreflection_mobile/core/logic/wr_voice_check.dart';
 /// Chỗ còn vi phạm đã biết, chờ quyết định. Mỗi dòng: "file:luật".
 /// Xoá dòng khi đã sửa; test báo lỗi nếu dòng không còn cần.
 const Set<String> _knownExceptions = {
-  // Câu hỏi khảo sát 15 câu cũ, sẽ thay bằng bộ 20 câu của khách.
+  // Bộ 15 câu cũ, chỉ giữ để đọc lại kết quả của người đã làm trước đây.
   'lib/core/logic/wr_self_check_questions.dart:minhChiNguoiDung',
   // Lời đọc video giới thiệu: khớp file âm thanh đã thu sẵn, đổi chữ phải
   // thu lại tiếng.

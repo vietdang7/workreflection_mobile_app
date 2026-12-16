@@ -155,18 +155,26 @@ double? scaScoreOf(ScaSelfCheckResponse r, SelfCheckPillar pillar) =>
 ///
 /// Cùng phép lọc với [trendFromHistory] để hai chỗ không bao giờ nói khác nhau
 /// về "lần trước là lần nào".
+///
+/// Chỉ giữ những lần cùng bộ câu hỏi với lần mới nhất: bộ 20 câu và bộ 15 câu
+/// cũ không so điểm với nhau được.
 List<ScaSelfCheckResponse> scoredSelfChecks(
   List<ScaSelfCheckResponse> history,
-) =>
-    history
-        .where(
-          (r) =>
-              r.structureScore != null &&
-              r.cultureScore != null &&
-              r.activityScore != null,
-        )
-        .toList()
-      ..sort((a, b) => b.takenAt.compareTo(a.takenAt));
+) {
+  final scored =
+      history
+          .where(
+            (r) =>
+                r.structureScore != null &&
+                r.cultureScore != null &&
+                r.activityScore != null,
+          )
+          .toList()
+        ..sort((a, b) => b.takenAt.compareTo(a.takenAt));
+  if (scored.isEmpty) return scored;
+  final legacy = isLegacySurvey(scored.first.answers);
+  return scored.where((r) => isLegacySurvey(r.answers) == legacy).toList();
+}
 
 /// Ngày dạng dd/MM/yyyy — dạng mockup dùng trong câu "so với lần trước (…)".
 ///

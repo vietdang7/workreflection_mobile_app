@@ -64,7 +64,7 @@ Widget _wrap({
   );
 }
 
-/// Trả lời cả 15 câu bằng nhãn LIKERT [label]. Màn mở thẳng vào câu 1.
+/// Trả lời cả bộ câu bằng nhãn LIKERT [label]. Màn mở thẳng vào câu 1.
 Future<void> _completeSurvey(
   WidgetTester tester, {
   String label = 'Không bao giờ',
@@ -109,7 +109,7 @@ void main() {
       'Hiếm khi',
       'Đôi khi',
       'Thường xuyên',
-      'Gần như luôn luôn',
+      'Hầu như luôn luôn',
     ]) {
       expect(find.text(l), findsOneWidget, reason: l);
     }
@@ -170,7 +170,7 @@ void main() {
     await tester.pumpWidget(_wrap(intel: intel));
     await tester.pumpAndSettle();
 
-    await _completeSurvey(tester, label: 'Gần như luôn luôn');
+    await _completeSurvey(tester, label: 'Hầu như luôn luôn');
     expect(find.text('Đang nâng đỡ bạn'), findsNWidgets(3));
 
     final cta = find.byKey(const Key('wr_self_check_result_cta'));
@@ -198,7 +198,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
         await tester.pumpAndSettle();
       }
-      expect(find.text('Câu 4 / 15'), findsOneWidget);
+      expect(find.text('Câu 4 / 20'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('wr_self_check_close')));
       await tester.pumpAndSettle();
@@ -251,7 +251,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('trả lời đủ 15 câu, không câu nào bị nhảy qua', (tester) async {
+    testWidgets('trả lời đủ bộ câu, không câu nào bị nhảy qua', (tester) async {
       final intel = FakeWrIntelligenceRepository()..seedEntitlement(null);
       await tester.pumpWidget(_wrap(intel: intel));
       await tester.pumpAndSettle();
@@ -302,7 +302,7 @@ void main() {
         await answerThenChangeMind(
           tester,
           first: 'Không bao giờ', //      1
-          second: 'Gần như luôn luôn', // 5
+          second: 'Hầu như luôn luôn', // 5
         );
       }
 

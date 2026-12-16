@@ -92,6 +92,31 @@ GitNexus không dò được enum `ScaDimension` (wr_content.dart dòng 79). Ph�
 ## Thứ tự phát hành (quan trọng)
 File thêm tình huống vào cơ sở dữ liệu **phải chạy trước** khi phát hành bản app có tình huống mới. Nếu làm ngược lại, người dùng chọn tình huống mới sẽ lưu ghi nhận không được. Chạy file đó cần Duy duyệt riêng.
 
+## Chị trả lời (16/12, 09:28–09:30)
+- Cập nhật tất cả theo logic mới. Phần cũ thì dựng lại trên bảng mới, không dựng đè, không vá khoảng giữa hai bản.
+  - Khảo sát: người làm từ giờ dùng bộ 20 câu. Người đã làm bộ 15 câu **giữ và vẫn xem được kết quả cũ** (Duy nhắc lại 16/12, khớp câu chị chốt 15/12).
+  - Tình huống: Bước 3 dựng lại phần gợi ý theo bảng mới, bỏ `mood`/`subgroup` cũ. Không gợi ý theo cảm xúc nữa.
+- Tiếng Anh: bên mình tự dịch và cập nhật. Chưa dùng tới nên làm nhanh.
+- Đọc JD: mở cho cả bản miễn phí, bằng AI máy chủ (`wr-doc-analyze`). Mục đích là lấy từ khoá và bối cảnh để gợi ý phép thử. Việc cần làm:
+  - sửa lời dặn cho AI để trả về 7 mảng và từ khoá;
+  - bỏ tên công ty;
+  - gỡ phần dò từ khoá trên điện thoại (commit 3470267);
+  - bật `WR_DOC_ANALYSIS_FREE` trên máy chủ thật. Việc này cần Duy duyệt riêng.
+- Còn chờ chị: câu 2 (JD có nhắc hay không nhắc thì phép thử khác thế nào) và câu 4 (nhóm N hiện ở đâu). Câu 6 bỏ, vì tình huống không còn gắn với cảm xúc.
+
+## Khảo sát 20 câu (đã làm 16/12, chưa commit)
+- Bộ 20 câu (`cs-01`..`cs-20`) thay bộ 15 câu ở màn khảo sát. Bản trả lời cũ (`scq-*`) đọc bằng bộ câu cũ qua `surveyQuestionsOf`.
+- `conditionScoreOf`: trung bình 2 câu của một tiểu cấu phần, đầu vào cho ma trận 4 ô. Null với kết quả 15 câu cũ, nên người chưa làm bộ 20 câu chưa có ô ma trận.
+- Xu hướng chỉ so các lần cùng bộ câu hỏi.
+- Nhóm "cản trở nhiều nhất" so theo tỉ lệ câu (sửa lỗi D5), vì bộ mới có nhóm 6 câu và nhóm 8 câu.
+- Không cần migration. Tiếng Anh là bản dịch nháp.
+
+## Sơ đồ logic chị gửi (16/12, 09:35)
+Hai file zip gửi kèm giống hệt bản trong repo. Theo `defects/known-defects.json`, bản mẫu chỉ mới sửa D10.
+- JD: có trong JD thì gợi ý tiếp cận điều kiện đã có; không có trong JD thì gợi ý tạo mới điều kiện. Không đổi ô.
+- JD: Duy chốt 16/12 theo tin nhắn 09:30 của chị: **AI hệ thống đọc** (`wr-doc-analyze`), mở cho cả bản miễn phí, xin phép người dùng và xoá tên công ty, email, số điện thoại trước khi gửi. Sơ đồ ghi "AI trên máy" là bản cũ hơn. Bật trên máy chủ thật vẫn cần Duy duyệt riêng.
+- Còn thiếu trong app: luật chuyển chặng sau 3 ghi nhận liên tiếp (`kWrChapterSwitchConsecutive` chưa được dùng); phần Tổng quan ở mức tiểu cấu phần (D4) và chuẩn hoá theo số tình huống (D6); Điều nhận ra (chờ 22 mẫu câu).
+
 ## Câu hỏi cho chị
 1. Còn lọc tình huống theo cảm xúc đã chọn ở màn Hôm nay không? Nếu còn, mỗi cảm xúc ứng với những tiểu cấu phần nào?
 2. Nhóm N (định hướng nghề nghiệp) hiện ra ở đâu trong Hành trình và Chiêm nghiệm sâu?

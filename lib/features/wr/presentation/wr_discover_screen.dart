@@ -178,7 +178,7 @@ class WrDiscoverScreen extends ConsumerWidget {
                 children: [
                   const WrTabBackLink(currentTab: WrTab.discover),
                   _SelfCheckInviteCard(
-                    answered: latestCheck?.answers.length ?? 0,
+                    latestAnswers: latestCheck?.answers ?? const {},
                     takenAt: latestCheck?.takenAt,
                     onStart: () => context.push('/wr/self-check'),
                   ),
@@ -287,9 +287,7 @@ class WrPatternRow extends StatelessWidget {
                     fontWeight: _isStrong ? FontWeight.w700 : FontWeight.w600,
                     color: _isStrong
                         ? WrTokens.accentCoral
-                        : (_isFaint
-                              ? WrTokens.textMuted
-                              : WrTokens.textTitle),
+                        : (_isFaint ? WrTokens.textMuted : WrTokens.textTitle),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -452,10 +450,12 @@ class WrCareerSnapshotCard extends ConsumerWidget {
           if (_hasSelfCheck && takenAt != null) ...[
             const SizedBox(height: 10),
             Text(
-              wrKeepCompounds(tr(
-                'Khảo sát gần nhất: ${selfCheckDateLabel(takenAt)}',
-                'Last survey: ${selfCheckDateLabel(takenAt)}',
-              )),
+              wrKeepCompounds(
+                tr(
+                  'Khảo sát gần nhất: ${selfCheckDateLabel(takenAt)}',
+                  'Last survey: ${selfCheckDateLabel(takenAt)}',
+                ),
+              ),
               key: const Key('wr_snapshot_self_check_date'),
               style: TextStyle(fontSize: 13.5, color: WrTokens.textSecondary),
             ),
@@ -604,9 +604,7 @@ class _SnapshotRow extends StatelessWidget {
       decoration: last
           ? null
           : BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: WrTokens.divider),
-              ),
+              border: Border(bottom: BorderSide(color: WrTokens.divider)),
             ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -828,9 +826,11 @@ class _SnapshotGapLine extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            wrKeepCompounds(premium
-                ? tr('Khoảng lệch đáng chú ý', 'A gap worth noticing')
-                : 'Premium'),
+            wrKeepCompounds(
+              premium
+                  ? tr('Khoảng lệch đáng chú ý', 'A gap worth noticing')
+                  : 'Premium',
+            ),
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
@@ -914,24 +914,32 @@ class _SnapshotGapLine extends ConsumerWidget {
 // không có lý do nào để bấm vào một thẻ ghi "Chưa đánh giá" ba lần.
 //
 // Đây cũng là cửa của Hướng 2 (khách chốt 2026-07-31): ai không muốn đợi đủ 15
-// lần check-in thì làm 15 câu này là có chủ đề thực hành ngay.
+// lần check-in thì làm bộ khảo sát này là có chủ đề thực hành ngay.
 // ---------------------------------------------------------------------------
 
 class _SelfCheckInviteCard extends StatelessWidget {
   const _SelfCheckInviteCard({
-    required this.answered,
+    required this.latestAnswers,
     required this.takenAt,
     required this.onStart,
   });
 
-  final int answered;
+  /// Câu trả lời của lần gần nhất; rỗng khi chưa làm lần nào.
+  final Map<String, dynamic> latestAnswers;
   final DateTime? takenAt;
   final VoidCallback onStart;
 
   @override
   Widget build(BuildContext context) {
-    final total = kSelfCheckQuestions.length;
-    final isComplete = answered >= total;
+    // Kết quả 15 câu cũ làm đủ thì vẫn là kết quả của người dùng. Bản cũ còn dở
+    // thì không làm tiếp được nữa, nên coi như chưa bắt đầu bộ 20 câu.
+    final isComplete =
+        latestAnswers.isNotEmpty && surveyIsComplete(latestAnswers);
+    final legacy = isLegacySurvey(latestAnswers);
+    final answered = legacy && !isComplete ? 0 : latestAnswers.length;
+    final total = isComplete
+        ? surveyQuestionsOf(latestAnswers).length
+        : kSelfCheckQuestions.length;
     final dateText = takenAt == null ? null : selfCheckDateLabel(takenAt!);
     final progressValue = total == 0 ? 0.0 : (answered / total).clamp(0.0, 1.0);
 

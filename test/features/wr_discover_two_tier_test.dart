@@ -26,6 +26,7 @@ import 'package:workreflection_mobile/core/data/wr_intelligence_repository.dart'
 import 'package:workreflection_mobile/core/logic/wr_sca_deep_dive.dart';
 import 'package:workreflection_mobile/core/models/wr_content.dart';
 import 'package:workreflection_mobile/core/models/wr_episode.dart';
+import 'package:workreflection_mobile/core/logic/wr_self_check_questions.dart';
 import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
 import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
 import 'package:workreflection_mobile/core/theme/wr_tokens.dart';
@@ -211,125 +212,130 @@ void main() {
   });
 
   group('Hiểu mình — chỉ ghi nhận', () {
-    testWidgets('ô Điểm lặp lại đếm đúng số điều lặp, không diễn giải trên tab', (
-      tester,
-    ) async {
-      final intel = FakeWrIntelligenceRepository()
-        ..seedPatternCounts([_pattern(3)]);
-      final content = FakeWrContentRepository()..seedSituations([_sit]);
-      final episodes = FakeWrEpisodeRepository()
-        ..seed(_episodes({'sit-01': 3}));
+    testWidgets(
+      'ô Điểm lặp lại đếm đúng số điều lặp, không diễn giải trên tab',
+      (tester) async {
+        final intel = FakeWrIntelligenceRepository()
+          ..seedPatternCounts([_pattern(3)]);
+        final content = FakeWrContentRepository()..seedSituations([_sit]);
+        final episodes = FakeWrEpisodeRepository()
+          ..seed(_episodes({'sit-01': 3}));
 
-      await _pump(
-        tester,
-        _wrap(
-          const WrDiscoverScreen(),
-          intel: intel,
-          content: content,
-          episodes: episodes,
-        ),
-      );
-
-      expect(find.byKey(const Key('wr_discover_hero')), findsOneWidget);
-      expect(find.text('1 · Điểm lặp lại'), findsOneWidget);
-      expect(find.text('2 · Điều nhận ra'), findsOneWidget);
-      expect(find.text('3 · Góc nhìn tổng thể'), findsOneWidget);
-      expect(find.text('1'), findsOneWidget);
-
-      // Không còn khối đọc vị nhu cầu hay diễn giải ngay trên tab.
-      expect(find.byKey(const Key('wr_discover_need_lock')), findsNothing);
-      expect(find.byKey(const Key('wr_discover_need_reading')), findsNothing);
-      expect(find.byKey(const Key('wr_discover_seeking')), findsNothing);
-      expect(find.text('Mở phần đọc vị'), findsNothing);
-      expect(find.text('KẾT NỐI · Nhu cầu chủ đạo'), findsNothing);
-      expect(find.textContaining('ĐIỀU ĐỨNG SAU'), findsNothing);
-
-      await _tapText(tester, '1 · Điểm lặp lại');
-      expect(find.byType(WrPatternsScreen), findsOneWidget);
-      expect(find.text('Không được lắng nghe trong họp'), findsOneWidget);
-      expect(find.textContaining('3 lần trong 30 ngày'), findsOneWidget);
-    });
-
-    testWidgets('chưa có dữ liệu thì huy hiệu 0 và màn danh sách mời nhìn lại', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        _wrap(
-          const WrDiscoverScreen(),
-          intel: FakeWrIntelligenceRepository(),
-          content: FakeWrContentRepository(),
-        ),
-      );
-
-      expect(find.text('0'), findsNWidgets(2));
-      await _tapText(tester, '1 · Điểm lặp lại');
-      expect(find.byType(WrPatternsScreen), findsOneWidget);
-      expect(
-        find.textContaining('Sau vài lần nhìn lại có chọn tình huống'),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('premium cũng chỉ thấy ghi nhận trên tab, không câu nhu cầu hay '
-        'câu aha nào', (tester) async {
-      final intel = FakeWrIntelligenceRepository()
-        ..seedEntitlement(
-          WrEntitlementRecord(userId: 'u1', plan: WrPlan.premium),
+        await _pump(
+          tester,
+          _wrap(
+            const WrDiscoverScreen(),
+            intel: intel,
+            content: content,
+            episodes: episodes,
+          ),
         );
-      final content = FakeWrContentRepository()
-        ..seedSituations([
-          const WrSituation(
-            code: 'sit-01',
-            text: 'Không được lắng nghe trong họp',
-            scaDimension: ScaDimension.c1,
-            wave: 1,
-            humanNeed: HumanNeed.ketNoi,
-            expectedOutcome: 'Tôi muốn nói ra mà vẫn thấy an toàn',
-            pillarCode: 'C',
-            subgroup: 'C1',
-            mood: 'stress',
-            valence: WrValence.thachThuc,
-          ),
-        ])
-        ..seedStories([
-          const WrStory(
-            storyId: 'sit-01',
-            title: 'Không được lắng nghe trong họp',
-            scaDimension: ScaDimension.c1,
-            storyContent: 'nội dung',
-            emotionTags: [],
-            behaviorTags: [],
-            careerStages: [],
-            ahaMessage: 'Im lặng không phải vì bạn\nkhông có gì để nói.',
-          ),
-        ]);
-      final episodes = FakeWrEpisodeRepository()
-        ..seed(_episodes({'sit-01': 3}));
 
-      await _pump(
-        tester,
-        _wrap(
-          const WrDiscoverScreen(),
-          intel: intel,
-          content: content,
-          episodes: episodes,
-        ),
-      );
+        expect(find.byKey(const Key('wr_discover_hero')), findsOneWidget);
+        expect(find.text('1 · Điểm lặp lại'), findsOneWidget);
+        expect(find.text('2 · Điều nhận ra'), findsOneWidget);
+        expect(find.text('3 · Góc nhìn tổng thể'), findsOneWidget);
+        expect(find.text('1'), findsOneWidget);
 
-      expect(find.byKey(const Key('wr_discover_need_reading')), findsNothing);
-      expect(
-        find.textContaining('Được lắng nghe và thể hiện quan điểm'),
-        findsNothing,
-      );
-      expect(find.textContaining('Tôi muốn nói ra mà vẫn'), findsNothing);
-      expect(find.textContaining('Im lặng không phải vì bạn'), findsNothing);
-      expect(find.text('MONG ĐỢI KẾT QUẢ'), findsNothing);
-      expect(find.text('NHU CẦU CỐT LÕI'), findsNothing);
-      expect(find.textContaining('GÓC NHÌN'), findsNothing);
-      expect(find.textContaining('SCA'), findsNothing);
-      expect(find.textContaining('sit-01'), findsNothing);
-    });
+        // Không còn khối đọc vị nhu cầu hay diễn giải ngay trên tab.
+        expect(find.byKey(const Key('wr_discover_need_lock')), findsNothing);
+        expect(find.byKey(const Key('wr_discover_need_reading')), findsNothing);
+        expect(find.byKey(const Key('wr_discover_seeking')), findsNothing);
+        expect(find.text('Mở phần đọc vị'), findsNothing);
+        expect(find.text('KẾT NỐI · Nhu cầu chủ đạo'), findsNothing);
+        expect(find.textContaining('ĐIỀU ĐỨNG SAU'), findsNothing);
+
+        await _tapText(tester, '1 · Điểm lặp lại');
+        expect(find.byType(WrPatternsScreen), findsOneWidget);
+        expect(find.text('Không được lắng nghe trong họp'), findsOneWidget);
+        expect(find.textContaining('3 lần trong 30 ngày'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'chưa có dữ liệu thì huy hiệu 0 và màn danh sách mời nhìn lại',
+      (tester) async {
+        await _pump(
+          tester,
+          _wrap(
+            const WrDiscoverScreen(),
+            intel: FakeWrIntelligenceRepository(),
+            content: FakeWrContentRepository(),
+          ),
+        );
+
+        expect(find.text('0'), findsNWidgets(2));
+        await _tapText(tester, '1 · Điểm lặp lại');
+        expect(find.byType(WrPatternsScreen), findsOneWidget);
+        expect(
+          find.textContaining('Sau vài lần nhìn lại có chọn tình huống'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'premium cũng chỉ thấy ghi nhận trên tab, không câu nhu cầu hay '
+      'câu aha nào',
+      (tester) async {
+        final intel = FakeWrIntelligenceRepository()
+          ..seedEntitlement(
+            WrEntitlementRecord(userId: 'u1', plan: WrPlan.premium),
+          );
+        final content = FakeWrContentRepository()
+          ..seedSituations([
+            const WrSituation(
+              code: 'sit-01',
+              text: 'Không được lắng nghe trong họp',
+              scaDimension: ScaDimension.c1,
+              wave: 1,
+              humanNeed: HumanNeed.ketNoi,
+              expectedOutcome: 'Tôi muốn nói ra mà vẫn thấy an toàn',
+              pillarCode: 'C',
+              subgroup: 'C1',
+              mood: 'stress',
+              valence: WrValence.thachThuc,
+            ),
+          ])
+          ..seedStories([
+            const WrStory(
+              storyId: 'sit-01',
+              title: 'Không được lắng nghe trong họp',
+              scaDimension: ScaDimension.c1,
+              storyContent: 'nội dung',
+              emotionTags: [],
+              behaviorTags: [],
+              careerStages: [],
+              ahaMessage: 'Im lặng không phải vì bạn\nkhông có gì để nói.',
+            ),
+          ]);
+        final episodes = FakeWrEpisodeRepository()
+          ..seed(_episodes({'sit-01': 3}));
+
+        await _pump(
+          tester,
+          _wrap(
+            const WrDiscoverScreen(),
+            intel: intel,
+            content: content,
+            episodes: episodes,
+          ),
+        );
+
+        expect(find.byKey(const Key('wr_discover_need_reading')), findsNothing);
+        expect(
+          find.textContaining('Được lắng nghe và thể hiện quan điểm'),
+          findsNothing,
+        );
+        expect(find.textContaining('Tôi muốn nói ra mà vẫn'), findsNothing);
+        expect(find.textContaining('Im lặng không phải vì bạn'), findsNothing);
+        expect(find.text('MONG ĐỢI KẾT QUẢ'), findsNothing);
+        expect(find.text('NHU CẦU CỐT LÕI'), findsNothing);
+        expect(find.textContaining('GÓC NHÌN'), findsNothing);
+        expect(find.textContaining('SCA'), findsNothing);
+        expect(find.textContaining('sit-01'), findsNothing);
+      },
+    );
 
     testWidgets('mẫu số đếm số lần chọn tình huống trong cửa sổ 30 lần', (
       tester,
@@ -598,10 +604,7 @@ void main() {
       );
 
       await _openDetail(tester, 'sit-01');
-      expect(
-        find.text('“Sếp cắt lời khi tôi vừa mở miệng”'),
-        findsOneWidget,
-      );
+      expect(find.text('“Sếp cắt lời khi tôi vừa mở miệng”'), findsOneWidget);
       expect(find.text('Có gì đó chưa ổn'), findsOneWidget);
       expect(find.text('15/07/2026'), findsOneWidget);
       expect(find.text('03/07/2026'), findsOneWidget);
@@ -724,10 +727,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Điều này có đúng với bạn không?'), findsOneWidget);
-      expect(
-        find.textContaining('Đã ghi nhận góc nhìn của bạn'),
-        findsNothing,
-      );
+      expect(find.textContaining('Đã ghi nhận góc nhìn của bạn'), findsNothing);
     });
 
     testWidgets('câu trả lời cũ còn lưu trong máy không còn được đọc', (
@@ -756,10 +756,7 @@ void main() {
             const WrDiscoverScreen(),
             intel: FakeWrIntelligenceRepository(),
             content: FakeWrContentRepository()
-              ..seedSituations([
-                _sit,
-                _sitOf('sit-02', ScaDimension.a1),
-              ]),
+              ..seedSituations([_sit, _sitOf('sit-02', ScaDimension.a1)]),
             episodes: FakeWrEpisodeRepository()
               ..seed(_episodes({'sit-01': 3, 'sit-02': 2})),
           ),
@@ -874,67 +871,64 @@ void main() {
   });
 
   group('Hiểu mình — ô Điều nhận ra & lời mời khảo sát', () {
-    testWidgets(
-      'chưa làm lần nào thì mời bắt đầu, không có dòng tiến độ',
-      (tester) async {
-        await _pump(
-          tester,
-          _wrap(
-            const WrDiscoverScreen(),
-            intel: FakeWrIntelligenceRepository(),
-            content: FakeWrContentRepository(),
-          ),
-        );
-
-        expect(
-          find.byKey(const Key('wr_discover_self_check_invite')),
-          findsOneWidget,
-        );
-        expect(find.text('Khảo sát điều kiện làm việc'), findsOneWidget);
-        expect(
-          find.textContaining('15 câu hỏi nhanh (khoảng 4 phút)'),
-          findsOneWidget,
-        );
-        expect(find.text('Bắt đầu ngay'), findsOneWidget);
-        expect(find.text('Cập nhật khảo sát'), findsNothing);
-        expect(
-          find.byKey(const Key('wr_discover_self_check_progress')),
-          findsNothing,
-        );
-      },
-    );
-
-    testWidgets('đã làm đủ 15 câu thì đổi thành lời mời cập nhật khảo sát', (
+    testWidgets('chưa làm lần nào thì mời bắt đầu, không có dòng tiến độ', (
       tester,
     ) async {
-      final intel = FakeWrIntelligenceRepository()
-        ..seedSelfCheckHistory([
-          ScaSelfCheckResponse(
-            userId: 'u1',
-            answers: {for (var i = 1; i <= 15; i++) 'q$i': 4},
-            structureScore: 4,
-            cultureScore: 4,
-            activityScore: 4,
-            takenAt: DateTime(2026, 7, 26),
-          ),
-        ]);
-
       await _pump(
         tester,
         _wrap(
           const WrDiscoverScreen(),
-          intel: intel,
+          intel: FakeWrIntelligenceRepository(),
           content: FakeWrContentRepository(),
         ),
       );
 
       expect(
-        find.textContaining('Đã trả lời đủ 15 câu'),
+        find.byKey(const Key('wr_discover_self_check_invite')),
         findsOneWidget,
       );
-      expect(find.text('Cập nhật khảo sát'), findsOneWidget);
-      expect(find.text('Bắt đầu ngay'), findsNothing);
+      expect(find.text('Khảo sát điều kiện làm việc'), findsOneWidget);
+      expect(
+        find.textContaining('20 câu hỏi nhanh (khoảng 4 phút)'),
+        findsOneWidget,
+      );
+      expect(find.text('Bắt đầu ngay'), findsOneWidget);
+      expect(find.text('Cập nhật khảo sát'), findsNothing);
+      expect(
+        find.byKey(const Key('wr_discover_self_check_progress')),
+        findsNothing,
+      );
     });
+
+    testWidgets(
+      'đã làm đủ 15 câu cũ thì vẫn giữ, đổi thành lời mời cập nhật khảo sát',
+      (tester) async {
+        final intel = FakeWrIntelligenceRepository()
+          ..seedSelfCheckHistory([
+            ScaSelfCheckResponse(
+              userId: 'u1',
+              answers: {for (final q in kLegacySelfCheckQuestions) q.id: 4},
+              structureScore: 4,
+              cultureScore: 4,
+              activityScore: 4,
+              takenAt: DateTime(2026, 7, 26),
+            ),
+          ]);
+
+        await _pump(
+          tester,
+          _wrap(
+            const WrDiscoverScreen(),
+            intel: intel,
+            content: FakeWrContentRepository(),
+          ),
+        );
+
+        expect(find.textContaining('Đã trả lời đủ 15 câu'), findsOneWidget);
+        expect(find.text('Cập nhật khảo sát'), findsOneWidget);
+        expect(find.text('Bắt đầu ngay'), findsNothing);
+      },
+    );
 
     testWidgets('bấm là mở bộ câu hỏi', (tester) async {
       await _pump(
@@ -958,7 +952,7 @@ void main() {
         ..seedSelfCheckHistory([
           ScaSelfCheckResponse(
             userId: 'u1',
-            answers: {for (var i = 1; i <= 12; i++) 'q$i': 3},
+            answers: {for (final q in kSelfCheckQuestions.take(12)) q.id: 3},
             structureScore: 3,
             cultureScore: 3,
             activityScore: 3,
@@ -975,8 +969,33 @@ void main() {
         ),
       );
 
-      expect(find.text('Bạn đã trả lời 12/15 câu.'), findsOneWidget);
-      expect(find.text('Làm tiếp (12/15)'), findsOneWidget);
+      expect(find.text('Bạn đã trả lời 12/20 câu.'), findsOneWidget);
+      expect(find.text('Làm tiếp (12/20)'), findsOneWidget);
+    });
+
+    testWidgets('bản 15 câu cũ còn dở thì mời bắt đầu bộ 20 câu', (
+      tester,
+    ) async {
+      final intel = FakeWrIntelligenceRepository()
+        ..seedSelfCheckHistory([
+          ScaSelfCheckResponse(
+            userId: 'u1',
+            answers: {
+              for (final q in kLegacySelfCheckQuestions.take(12)) q.id: 3,
+            },
+            takenAt: DateTime(2026, 7, 30),
+          ),
+        ]);
+      await _pump(
+        tester,
+        _wrap(
+          const WrDiscoverScreen(),
+          intel: intel,
+          content: FakeWrContentRepository(),
+        ),
+      );
+      expect(find.textContaining('20 câu hỏi nhanh'), findsOneWidget);
+      expect(find.text('Bắt đầu ngay'), findsOneWidget);
     });
 
     testWidgets('các con số cũ đếm trùng không quay lại', (tester) async {

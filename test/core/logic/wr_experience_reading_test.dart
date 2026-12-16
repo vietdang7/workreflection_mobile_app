@@ -32,9 +32,9 @@ void main() {
 
     // Tài liệu đặt trần chín chữ mỗi cụm; cụm câu 11 mức giữa của tài liệu
     // dài mười chữ nên đã rút "của" (15/10).
-    test('đủ 45 cụm, mỗi cụm tối đa chín chữ', () {
-      expect(kCondPhrases.keys, _ids);
-      for (final p in kCondPhrases.values) {
+    test('bộ 15 câu cũ đủ 45 cụm, mỗi cụm tối đa chín chữ', () {
+      expect(kCondPhrases.keys.where((k) => k.startsWith('scq-')), _ids);
+      for (final p in _ids.map((id) => kCondPhrases[id]!)) {
         for (final t in [p.up, p.mid, p.down]) {
           expect(t.split(' ').length, lessThanOrEqualTo(9), reason: t);
         }

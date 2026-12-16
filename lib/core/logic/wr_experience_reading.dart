@@ -4,7 +4,7 @@
 // (`condSplit`, `pillarLevelText`, `COND_PHRASE`, `COND_SHAPE`, `expOverview`).
 //
 // Hai nguồn đọc, hai chủ ngữ:
-//   · Từ điều kiện quanh bạn — 15 câu khảo sát, đọc TỪNG CÂU chứ không gộp
+//   · Từ điều kiện quanh bạn — bộ khảo sát (20 câu, hoặc 15 câu cũ), đọc TỪNG CÂU chứ không gộp
 //     thành một điểm bình quân. Chủ ngữ là môi trường làm việc.
 //   · Tổng quan — đặt nhóm người dùng quay lại nhiều nhất (dom) cạnh nhóm có
 //     nhiều điều kiện đang cản trở nhất (blocked).
@@ -81,8 +81,212 @@ class CondPhrase {
   };
 }
 
-/// Bộ cụm từ của tài liệu §3, nguyên văn. Getter để đổi ngôn ngữ là đổi chữ.
+/// Cụm từ gọi tên từng câu, nguyên văn của khách. Getter để đổi ngôn ngữ là đổi
+/// chữ. `cs-*`: bộ 20 câu (`condition_phrase_by_question`); `scq-*`: bộ 15 câu
+/// cũ, giữ để đọc lại kết quả cũ.
 Map<String, CondPhrase> get kCondPhrases => {
+  'cs-01': CondPhrase(
+    tr(
+      'Trách nhiệm được làm rõ từ đầu',
+      'Responsibilities made clear from the start',
+    ),
+    tr(
+      'Việc làm rõ trách nhiệm từ đầu',
+      'Making responsibilities clear from the start',
+    ),
+    tr(
+      'Trách nhiệm chưa được làm rõ từ đầu',
+      'Responsibilities not made clear from the start',
+    ),
+  ),
+  'cs-02': CondPhrase(
+    tr(
+      'Kết quả mong đợi được thống nhất trước',
+      'Expected results agreed beforehand',
+    ),
+    tr('Việc thống nhất kết quả mong đợi', 'Agreeing on expected results'),
+    tr('Kết quả mong đợi chưa được thống nhất', 'Expected results not agreed'),
+  ),
+  'cs-03': CondPhrase(
+    tr('Nguyên tắc phối hợp đã thống nhất', 'Agreed ways of working together'),
+    tr(
+      'Nguyên tắc phối hợp trong nhóm',
+      'How the team agrees to work together',
+    ),
+    tr(
+      'Nguyên tắc phối hợp chưa thống nhất',
+      'Ways of working together not agreed',
+    ),
+  ),
+  'cs-04': CondPhrase(
+    tr(
+      'Quy trình được áp dụng thống nhất',
+      'The process is applied consistently',
+    ),
+    tr(
+      'Mức thống nhất khi áp dụng quy trình',
+      'How consistently the process is applied',
+    ),
+    tr(
+      'Mỗi người áp dụng quy trình một kiểu',
+      'Everyone applies the process differently',
+    ),
+  ),
+  'cs-05': CondPhrase(
+    tr('Thay đổi được cập nhật kịp thời', 'Changes are shared in time'),
+    tr('Việc cập nhật khi có thay đổi', 'Updates when things change'),
+    tr('Thay đổi thường đến muộn', 'Changes tend to be shared late'),
+  ),
+  'cs-06': CondPhrase(
+    tr('Thông tin tra cứu lại được', 'Information can be found again'),
+    tr(
+      'Cách lưu trữ thông tin quan trọng',
+      'How important information is stored',
+    ),
+    tr(
+      'Phải mất công đi tìm thông tin',
+      'Having to spend effort finding information',
+    ),
+  ),
+  'cs-07': CondPhrase(
+    tr('Cấp quản lý giữ đúng cam kết', 'Managers keep their commitments'),
+    tr('Việc giữ cam kết của cấp quản lý', 'Whether managers keep commitments'),
+    tr(
+      'Cam kết của cấp quản lý hay đổi',
+      'Managers\' commitments often change',
+    ),
+  ),
+  'cs-08': CondPhrase(
+    tr('Người làm cùng nói sao làm vậy', 'Colleagues do what they say'),
+    tr('Sự nhất quán của người làm cùng', 'Whether colleagues are consistent'),
+    tr(
+      'Người làm cùng nói một đằng làm một nẻo',
+      'Colleagues say one thing and do another',
+    ),
+  ),
+  'cs-09': CondPhrase(
+    tr('Nhận sai mà không bị phán xét', 'Mistakes admitted without judgement'),
+    tr(
+      'Cách nhóm phản ứng khi có người làm sai',
+      'How the team responds to mistakes',
+    ),
+    tr(
+      'Nhận sai thường kéo theo phán xét',
+      'Admitting mistakes often brings judgement',
+    ),
+  ),
+  'cs-10': CondPhrase(
+    tr(
+      'Nói được kể cả trước cấp quản lý',
+      'Able to speak up even before managers',
+    ),
+    tr(
+      'Mức thoải mái khi có mặt cấp quản lý',
+      'How comfortable it is with managers present',
+    ),
+    tr(
+      'Khó nói thật khi có mặt cấp quản lý',
+      'Hard to be honest with managers present',
+    ),
+  ),
+  'cs-11': CondPhrase(
+    tr('Phản hồi mang tính xây dựng', 'Feedback is constructive'),
+    tr('Cách người làm cùng đưa phản hồi', 'How colleagues give feedback'),
+    tr('Phản hồi thường chung chung', 'Feedback tends to be vague'),
+  ),
+  'cs-12': CondPhrase(
+    tr('Bất đồng được bàn trên sự việc', 'Disagreements stay on the matter'),
+    tr('Cách nhóm xử lý khi có bất đồng', 'How the team handles disagreement'),
+    tr(
+      'Bất đồng dễ chuyển thành chuyện cá nhân',
+      'Disagreements easily become personal',
+    ),
+  ),
+  'cs-13': CondPhrase(
+    tr(
+      'Thấy rõ việc mình đóng góp vào đâu',
+      'Seeing clearly what your work contributes to',
+    ),
+    tr(
+      'Sự liên hệ giữa việc của bạn và mục tiêu chung',
+      'The link between your work and the shared goal',
+    ),
+    tr(
+      'Chưa thấy việc mình đóng góp vào đâu',
+      'Not yet seeing what your work contributes to',
+    ),
+  ),
+  'cs-14': CondPhrase(
+    tr(
+      'Quyết định được gắn với mục tiêu chung',
+      'Decisions tied to the shared goal',
+    ),
+    tr(
+      'Sự hiện diện của mục tiêu chung trong quyết định',
+      'The shared goal\'s presence in decisions',
+    ),
+    tr(
+      'Mục tiêu chung ít được nhắc tới',
+      'The shared goal is rarely mentioned',
+    ),
+  ),
+  'cs-15': CondPhrase(
+    tr('Nhịp phân công việc đều đặn', 'Work is assigned in a steady rhythm'),
+    tr('Nhịp phân công việc trong nhóm', 'The rhythm of assigning work'),
+    tr(
+      'Nhịp phân công việc hay bị xáo trộn',
+      'The rhythm of assigning work is often disrupted',
+    ),
+  ),
+  'cs-16': CondPhrase(
+    tr('Có nhịp phối hợp định kỳ', 'A regular rhythm of working together'),
+    tr('Nhịp phối hợp trong nhóm', 'The team\'s working rhythm'),
+    tr(
+      'Chưa có nhịp phối hợp định kỳ',
+      'No regular rhythm of working together yet',
+    ),
+  ),
+  'cs-17': CondPhrase(
+    tr(
+      'Có thời gian chính thức để nhìn lại',
+      'Proper time set aside to look back',
+    ),
+    tr('Việc dành thời gian nhìn lại', 'Setting aside time to look back'),
+    tr('Chưa có lúc nào để cùng nhìn lại', 'No time yet to look back together'),
+  ),
+  'cs-18': CondPhrase(
+    tr('Nhìn lại đi tới gốc rễ', 'Looking back reaches the root cause'),
+    tr('Độ sâu của những lần nhìn lại', 'How deep looking back goes'),
+    tr(
+      'Nhìn lại thường chỉ dừng ở bề mặt',
+      'Looking back often stops at the surface',
+    ),
+  ),
+  'cs-19': CondPhrase(
+    tr(
+      'Điều chỉnh được chuyển thành hành động',
+      'Adjustments turn into action',
+    ),
+    tr(
+      'Việc chuyển điều chỉnh thành hành động',
+      'Turning adjustments into action',
+    ),
+    tr('Điều chỉnh ít đi tới hành động', 'Adjustments rarely lead to action'),
+  ),
+  'cs-20': CondPhrase(
+    tr(
+      'Cải tiến có người theo dõi',
+      'Improvements have someone following them',
+    ),
+    tr(
+      'Việc theo dõi các đề xuất cải tiến',
+      'Following up on improvement ideas',
+    ),
+    tr(
+      'Đề xuất cải tiến không ai theo dõi',
+      'No one follows up on improvement ideas',
+    ),
+  ),
   'scq-01': CondPhrase(
     tr(
       'Trách nhiệm được làm rõ từ đầu',
@@ -214,10 +418,10 @@ Map<String, CondPhrase> get kCondPhrases => {
 };
 
 // ---------------------------------------------------------------------------
-// Một nhóm: chia năm câu thành ba mức
+// Một nhóm: chia các câu thành ba mức
 // ---------------------------------------------------------------------------
 
-/// Năm câu của một nhóm chia theo mức, giữ thứ tự câu trong bộ khảo sát.
+/// Các câu của một nhóm chia theo mức, giữ thứ tự câu trong bộ khảo sát.
 /// Mỗi phần tử là mã câu (`scq-01` …).
 class CondSplit {
   const CondSplit({required this.up, required this.mid, required this.down});
@@ -227,6 +431,10 @@ class CondSplit {
   final List<String> down;
 
   int get answered => up.length + mid.length + down.length;
+
+  /// Phần câu đang cản trở, 0–1. So hai nhóm thì so số này chứ không so số
+  /// câu: bộ 20 câu có nhóm 6 câu và nhóm 8 câu (lỗi D5 của gói đặc tả).
+  double get downShare => answered == 0 ? 0 : down.length / answered;
 
   List<String> phrasesOf(CondLevel level) => [
     for (final id in switch (level) {
@@ -240,7 +448,7 @@ class CondSplit {
 
 CondSplit condSplit(Map<String, dynamic> answers, SelfCheckPillar pillar) {
   final up = <String>[], mid = <String>[], down = <String>[];
-  for (final q in kSelfCheckQuestions.where((q) => q.pillar == pillar)) {
+  for (final q in surveyQuestionsOf(answers).where((q) => q.pillar == pillar)) {
     final v = condScoreOf(answers, q.id);
     if (v == null) continue;
     switch (condLevelOf(v)) {
@@ -294,7 +502,7 @@ PillarCondLabel pillarCondLabel(
     );
   }
   var total = 0;
-  for (final q in kSelfCheckQuestions.where((q) => q.pillar == pillar)) {
+  for (final q in surveyQuestionsOf(answers).where((q) => q.pillar == pillar)) {
     total += condScoreOf(answers, q.id) ?? 0;
   }
   final avg = total / s.answered;
@@ -372,6 +580,8 @@ class _ChainText {
   final String fragment;
 }
 
+// Ba câu dưới đây nói đích danh các câu của bộ 15 câu cũ, nên chỉ khớp được với
+// kết quả cũ. Bộ 20 câu luôn ghép từ cụm "đang cản trở" của đúng câu bị chấm thấp.
 Map<SelfCheckPillar, _ChainText> get _kChainTexts => {
   SelfCheckPillar.s: _ChainText(
     required: const {'scq-01', 'scq-02'},
@@ -439,16 +649,26 @@ String _joinAnd(List<String> parts) {
   return '${parts.sublist(0, parts.length - 1).join(', ')}$and${parts.last}';
 }
 
+/// Số câu của một nhóm viết bằng chữ, đứng đầu câu: bộ cũ 5 câu mỗi nhóm, bộ 20
+/// câu có 6 (Sự rõ ràng, Mối quan hệ) hoặc 8 (Cách làm việc).
+String _countWord(int n) => switch (n) {
+  5 => 'Năm',
+  6 => 'Sáu',
+  8 => 'Tám',
+  _ => '$n',
+};
+
 /// Câu mở màn bên trong một nhóm điều kiện.
 String pillarCondLead(SelfCheckPillar pillar, CondSplit s) {
   if (s.down.isEmpty) {
+    final n = _countWord(s.answered);
     return s.mid.isEmpty
         ? tr(
-            'Năm điều kiện ở nhóm này chưa có điều nào đang cản trở bạn.',
+            '$n điều kiện ở nhóm này chưa có điều nào đang cản trở bạn.',
             'None of the conditions in this group is holding you back.',
           )
         : tr(
-            'Năm điều kiện ở nhóm này chưa có điều nào đang cản trở bạn. Phần '
+            '$n điều kiện ở nhóm này chưa có điều nào đang cản trở bạn. Phần '
                 'chưa đều là chỗ còn tuỳ vào từng giai đoạn.',
             'None of the conditions in this group is holding you back. The '
                 'uneven ones are what still depends on the period.',
@@ -513,42 +733,43 @@ String surveyLead(Map<String, dynamic> answers) {
   final splits = {
     for (final p in SelfCheckPillar.values) p: condSplit(answers, p),
   };
+  final total = surveyQuestionsOf(answers).length;
   final nDown = splits.values.fold(0, (n, s) => n + s.down.length);
   final nUp = splits.values.fold(0, (n, s) => n + s.up.length);
   final nMid = splits.values.fold(0, (n, s) => n + s.mid.length);
   if (nDown == 0) {
     if (nMid == 0) {
       return tr(
-        'Trong 15 điều kiện quanh bạn, cả 15 điều đang nâng đỡ bạn.',
-        'Of the fifteen conditions around you, all fifteen are supporting you.',
+        'Trong $total điều kiện quanh bạn, cả $total điều đang nâng đỡ bạn.',
+        'Of the $total conditions around you, all $total are supporting you.',
       );
     }
     return tr(
-      'Trong 15 điều kiện quanh bạn, chưa có điều nào đang cản trở rõ. '
+      'Trong $total điều kiện quanh bạn, chưa có điều nào đang cản trở rõ. '
           '$nUp điều đang nâng đỡ, phần còn lại còn thất thường.',
-      'Of the fifteen conditions around you, none is clearly holding you '
+      'Of the $total conditions around you, none is clearly holding you '
           'back. $nUp are supporting you, the rest are still uneven.',
     );
   }
   final most = splits.values
-      .map((s) => s.down.length)
+      .map((s) => s.downShare)
       .reduce((a, b) => a > b ? a : b);
   final worst = [
     for (final e in splits.entries)
-      if (e.value.down.length == most) e.key.displayName,
+      if (e.value.downShare == most) e.key.displayName,
   ];
   return worst.length == 1
       ? tr(
-          'Trong 15 điều kiện quanh bạn, $nDown điều đang cản trở và $nUp '
+          'Trong $total điều kiện quanh bạn, $nDown điều đang cản trở và $nUp '
               'điều đang nâng đỡ. Phần đang cản trở tập trung ở ${worst.single}.',
-          'Of the fifteen conditions around you, $nDown are holding you back '
+          'Of the $total conditions around you, $nDown are holding you back '
               'and $nUp are supporting you. What holds you back sits mostly in '
               '${worst.single}.',
         )
       : tr(
-          'Trong 15 điều kiện quanh bạn, $nDown điều đang cản trở và $nUp '
+          'Trong $total điều kiện quanh bạn, $nDown điều đang cản trở và $nUp '
               'điều đang nâng đỡ. Phần đang cản trở nằm ở ${_joinAnd(worst)}.',
-          'Of the fifteen conditions around you, $nDown are holding you back '
+          'Of the $total conditions around you, $nDown are holding you back '
               'and $nUp are supporting you. What holds you back sits in '
               '${_joinAnd(worst)}.',
         );
@@ -663,16 +884,19 @@ ExperienceOverview buildOverview(OverviewInputs i) {
   final down = {
     for (final p in SelfCheckPillar.values) p: condSplit(i.answers, p),
   };
-  final most = down.values
-      .map((s) => s.down.length)
+  final mostShare = down.values
+      .map((s) => s.downShare)
       .reduce((a, b) => a > b ? a : b);
   // Hoà nhau mà dom nằm trong số đó thì hai phía đang chỉ cùng một chỗ;
   // còn lại lấy nhóm đứng trước theo thứ tự S · C · A như mockup.
-  final SelfCheckPillar? blocked = most == 0
+  final SelfCheckPillar? blocked = mostShare == 0
       ? null
-      : down[i.dom]!.down.length == most
+      : down[i.dom]!.downShare == mostShare
       ? i.dom
-      : SelfCheckPillar.values.firstWhere((p) => down[p]!.down.length == most);
+      : SelfCheckPillar.values.firstWhere(
+          (p) => down[p]!.downShare == mostShare,
+        );
+  final most = blocked == null ? 0 : down[blocked]!.down.length;
   final domName = i.dom.displayName;
 
   if (blocked == null) {

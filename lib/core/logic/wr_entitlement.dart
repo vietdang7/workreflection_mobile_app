@@ -13,6 +13,7 @@
 //   These are core free-tier value props per v1.2 decision.
 
 import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
+import 'wr_thresholds.dart';
 
 // ---------------------------------------------------------------------------
 // NEVER GATE: Story Library & SCA Self-Check question access
@@ -102,9 +103,10 @@ class WrEntitlement {
   // -------------------------------------------------------------------------
 
   /// Max active (non-completed) practice theme enrollments.
-  /// Free: 2 — yêu cầu khách 2026-07-27 ("free chỉ được chọn thực hành tối đa
-  /// 2 chủ đề cùng lúc"). Premium: null (unlimited).
-  int? get maxActivePracticeThemes => isPremium ? null : 2;
+  /// Free: [kWrFreeActiveThemes] (thresholds.json → `free_active_themes`, chốt
+  /// 13/12/2026; trước đó khách yêu cầu 2026-07-27). Premium: null (unlimited).
+  int? get maxActivePracticeThemes =>
+      isPremium ? null : kWrFreeActiveThemes;
 
   /// Returns true if user can enroll in another practice theme.
   /// [activeCount] = count of enrollments where completedAt == null.

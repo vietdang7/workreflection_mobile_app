@@ -41,9 +41,9 @@ import '../ai_consent_providers.dart';
 import '../wr_providers.dart';
 import 'wr_discover_screen.dart' show scriptPillarColor;
 
-/// Có kết quả khảo sát đủ 15 câu chưa (script: `scaAnswers` đủ 15).
+/// Có kết quả khảo sát đủ câu chưa: 20 câu, hoặc 15 câu nếu làm bộ cũ.
 bool _hasSurvey(ScaSelfCheckResponse? latest) =>
-    (latest?.answers.length ?? 0) >= 15;
+    latest != null && surveyIsComplete(latest.answers);
 
 Color get kCondUpColor => WrTokens.accentAquaText;
 Color get kCondMidColor => WrTokens.amber;
@@ -70,7 +70,7 @@ class WrExperienceInterpretScreen extends ConsumerWidget {
   /// 3 = tổng quan.
   final int initialTab;
 
-  /// Với [initialTab] 2: mở thẳng năm điều kiện của một nhóm.
+  /// Với [initialTab] 2: mở thẳng các điều kiện của một nhóm.
   final SelfCheckPillar? pillar;
 
   @override
@@ -186,8 +186,9 @@ class WrExperienceInterpretScreen extends ConsumerWidget {
     String surveySubtitle() {
       if (!hasSurvey || latestCheck == null) {
         return tr(
-          '15 câu ngắn về cách công việc quanh bạn đang được tổ chức.',
-          'Fifteen short questions on how the work around you is organised.',
+          '${kSelfCheckQuestions.length} câu ngắn về cách công việc quanh bạn '
+              'đang được tổ chức.',
+          '${kSelfCheckQuestions.length} short questions on how the work around you is organised.',
         );
       }
       var nDown = 0, nUp = 0;
@@ -462,11 +463,8 @@ TextStyle get _lead => TextStyle(
   color: WrTokens.textTitle,
   height: 1.55,
 );
-TextStyle get _para => TextStyle(
-  fontSize: 14.5,
-  color: WrTokens.textSecondary,
-  height: 1.65,
-);
+TextStyle get _para =>
+    TextStyle(fontSize: 14.5, color: WrTokens.textSecondary, height: 1.65);
 
 /// Một hàng trụ: chấm màu + tên ngắn + phần bên phải.
 Widget _pillarRow(SelfCheckPillar p, Widget trailing) => Row(
@@ -500,11 +498,8 @@ Widget _pillarRow(SelfCheckPillar p, Widget trailing) => Row(
 SelfCheckPillar? _dominant(PillarTally tally) =>
     scriptDominantPillar(tally.appearance);
 
-TextStyle get _tiny => TextStyle(
-  fontSize: 12.5,
-  color: WrTokens.textMuted,
-  height: 1.55,
-);
+TextStyle get _tiny =>
+    TextStyle(fontSize: 12.5, color: WrTokens.textMuted, height: 1.55);
 
 Widget _eyebrow(String text, Color color) => Text(
   wrKeepCompounds(text),
@@ -644,7 +639,10 @@ class _ExpByReflectView extends StatelessWidget {
           ),
         if (total > 0) ...[
           const SizedBox(height: 22),
-          _eyebrow(tr('BA NHÓM TRẢI NGHIỆM', 'THREE GROUPS'), WrTokens.textMuted),
+          _eyebrow(
+            tr('BA NHÓM TRẢI NGHIỆM', 'THREE GROUPS'),
+            WrTokens.textMuted,
+          ),
           const SizedBox(height: 10),
           WrCardMinimal(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
@@ -1050,16 +1048,17 @@ List<Widget> _surveySource(
   bool withScope = true,
 }) {
   final date = selfCheckDateLabel(latest.takenAt.toLocal());
+  final total = surveyQuestionsOf(latest.answers).length;
   return [
     Text(
       wrKeepCompounds(
         tr(
           '${withScope ? 'Phần đọc này nói về cách công việc quanh bạn được tổ '
-                        'chức, không phải cảm nhận của bạn về nó. ' : ''}Nguồn là 15 '
+                        'chức, không phải cảm nhận của bạn về nó. ' : ''}Nguồn là $total '
               'câu bạn đã trả lời, lần gần nhất ngày $date.',
           '${withScope ? 'This reading is about how the work around you is '
                         'organised, not how you feel about it. ' : ''}It comes from '
-              'the fifteen questions you answered, most recently on $date.',
+              'the $total questions you answered, most recently on $date.',
         ),
       ),
       key: const Key('wr_exp_survey_date'),
@@ -1097,9 +1096,9 @@ class _SurveyMissing extends StatelessWidget {
         const SizedBox(height: 10),
         WrParagraph(
           tr(
-            '15 câu ngắn, khoảng ba phút. Sau đó phần này sẽ gọi tên từng '
+            '${kSelfCheckQuestions.length} câu ngắn, khoảng 4 phút. Sau đó phần này sẽ gọi tên từng '
                 'điều đang nâng đỡ và từng điều đang cản trở bạn.',
-            'Fifteen short questions, about three minutes. After that this part '
+            '${kSelfCheckQuestions.length} short questions, about 4 minutes. After that this part '
                 'names each thing that supports you and each thing that holds '
                 'you back.',
           ),
@@ -1156,8 +1155,8 @@ class _ExpBySurveyView extends StatelessWidget {
         Text(
           wrKeepCompounds(
             tr(
-              'Bấm vào một nhóm để đọc đủ năm điều kiện trong nhóm đó.',
-              'Tap a group to read all five conditions in it.',
+              'Bấm vào một nhóm để đọc đủ các điều kiện trong nhóm đó.',
+              'Tap a group to read all the conditions in it.',
             ),
           ),
           style: _tiny,
@@ -1235,7 +1234,7 @@ class _SurveyPillarRow extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Màn con 2b — Năm điều kiện của một nhóm (`screenExpPillarSurvey`)
+// Màn con 2b — Các điều kiện của một nhóm (`screenExpPillarSurvey`)
 // ---------------------------------------------------------------------------
 
 class _ExpPillarSurveyView extends StatelessWidget {
@@ -1265,8 +1264,7 @@ class _ExpPillarSurveyView extends StatelessWidget {
               child: Column(
                 children: [
                   for (var i = 0; i < items.length; i++) ...[
-                    if (i > 0)
-                      Divider(height: 1, color: WrTokens.divider),
+                    if (i > 0) Divider(height: 1, color: WrTokens.divider),
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 11),
                       child: Row(
@@ -1575,7 +1573,7 @@ class _StartHereCard extends StatelessWidget {
           const SizedBox(height: 12),
           _ghostButton(
             const Key('wr_exp_overview_start_open'),
-            tr('Xem năm điều kiện ở nhóm này', 'See the five conditions here'),
+            tr('Xem các điều kiện ở nhóm này', 'See the conditions here'),
             () => context.push(_surveyPath(p)),
           ),
         ],
@@ -1722,10 +1720,10 @@ class _SynthesisMissing extends StatelessWidget {
     if (hasReflections) {
       detail = tr(
         'Phần đọc từ những lần nhìn lại đã có. Còn thiếu phần điều kiện quanh '
-            'bạn, là 15 câu khảo sát. Khi có đủ hai phía, hệ thống mới '
+            'bạn, là ${kSelfCheckQuestions.length} câu khảo sát. Khi có đủ hai phía, hệ thống mới '
             'nói được chỗ nào đáng bắt đầu trước.',
         'The reading from your look-backs is ready. The conditions around you '
-            'are still missing: the fifteen survey questions. Only with both '
+            'are still missing: the ${kSelfCheckQuestions.length} survey questions. Only with both '
             'sides can the system say where it is worth starting.',
       );
     } else if (hasSurvey) {
@@ -1739,10 +1737,10 @@ class _SynthesisMissing extends StatelessWidget {
       );
     } else {
       detail = tr(
-        'Còn thiếu cả hai phía: 15 câu khảo sát điều kiện làm việc, và '
+        'Còn thiếu cả hai phía: ${kSelfCheckQuestions.length} câu khảo sát điều kiện làm việc, và '
             'phần từ những lần nhìn lại ($reflectionGap). Khi có đủ hai phía, '
             'hệ thống mới nói được chỗ nào đáng bắt đầu trước.',
-        'Both sides are still missing: the fifteen workplace conditions '
+        'Both sides are still missing: the ${kSelfCheckQuestions.length} workplace conditions '
             'questions, and the part from your look-backs ($reflectionGap). '
             'Only with both sides can the system say where it is worth '
             'starting.',
