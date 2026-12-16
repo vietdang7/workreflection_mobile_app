@@ -63,7 +63,6 @@ void main() {
   test('các ngưỡng còn lại trỏ về wr_thresholds.dart', () {
     expect(kScaPatternWindowDays, kWrRepeatWindowDays);
     expect(kSurveyStaleMonths, kWrSurveyStaleMonths);
-    expect(kRereadAfterReflections, kWrRereadAfterDisagree);
     expect(kStanceMinPractices, kWrStanceMinPractices);
     expect(kStanceMinThemes, kWrStanceMinThemes);
     expect(kChapterMinEntries, kWrChapterValidEntries);

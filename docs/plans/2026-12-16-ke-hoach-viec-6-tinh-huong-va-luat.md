@@ -13,7 +13,7 @@ Bộ 81 tình huống trong `docs/spec-13-12-2026/content/situations.json` khôn
 Luật ma trận 4 ô (`rules/matrix.json`) chạy trên chính các tiểu cấu phần này, nên phải làm cùng một đợt. Làm riêng sẽ khiến số liệu lệch giữa các màn.
 
 ## Đã quyết
-- Cơ sở dữ liệu chỉ thêm, không sửa, không xoá dòng đang dùng. Bản nháp: `docs/plans/2026-12-16-nhap-them-tinh-huong.sql` (12 mã mới, mở lại 7 mã cũ trùng câu). **Chưa chạy.**
+- Cơ sở dữ liệu chỉ thêm, không sửa, không xoá dòng đang dùng. Bản nháp: `docs/plans/2026-12-16-nhap-them-tinh-huong.sql` (12 mã mới, mở lại 7 mã cũ trùng câu). **Đã chạy trên database thật ngày 16/12/2026**: 92 tình huống đang dùng (trước là 73).
 - 3 mã trong file khách dùng lại mã cũ khác nghĩa, đổi thành: S1-06 → **S1-N1**, S1-09 → **S1-N2**, S2-09 → **S2-N1**. Câu chữ giữ nguyên. Cần báo chị để file gốc khớp.
 - Việc xếp lại tiểu cấu phần làm **trong app**, theo bảng của khách. Không sửa cột `sca_dimension` của dòng cũ trong cơ sở dữ liệu.
 
@@ -120,7 +120,49 @@ File thêm tình huống vào cơ sở dữ liệu **phải chạy trước** kh
 ## Ma trận 4 ô (Bước 4, phần luật, đã làm 16/12, chưa commit)
 - `lib/core/logic/wr_gap_matrix.dart`: xếp ô 10 tiểu cấu phần, thứ tự ưu tiên, chọn phép thử từ bộ của chị (`assets/spec/options-cell1.json`, `options-cell2.json`, chép nguyên văn, test so từng ký tự).
 - Nhu cầu đếm trong 30 ngày theo `rules/thresholds.json` (bản mẫu đếm toàn bộ lịch sử, theo luật thì đúng là 30 ngày).
-- Chưa nối lên màn hình. Theo bản mẫu, ma trận hiện ở hai chỗ: thẻ "Từ khoảng trống" ở Phát triển (Premium, ô 2 hỏi ba nhánh rồi "Đưa vào thực hành") và "Chỗ đáng bắt đầu trước" ở Tổng quan.
+- Đã nối lên màn hình (16/12, chưa commit), theo bản mẫu:
+  - Phát triển, thẻ "Từ khoảng trống" (Premium): tên là câu hỏi của khách (`rules/sca.json` → labels), câu mô tả của ô; ô 1 bày 2 phép thử, ô 2 của Cấu trúc và Hoạt động hỏi ba nhánh trước. Chạm là tạo chủ đề thực hành (dùng đường tạo chủ đề tự thêm, ghi kèm tiểu cấu phần, không cần bảng mới). Thẻ cũ (gợi ý chung và đối chiếu JD) bỏ khỏi đây.
+  - Tổng quan, "Chỗ đáng bắt đầu trước": tiểu cấu phần đứng đầu ma trận, kèm "Những chỗ còn lại". Kết quả 15 câu cũ không chia theo tiểu cấu phần nên thẻ nói chưa đủ dữ liệu. Trường `startPillar`/`startReason` của Tổng quan không còn hiện ra.
+  - Cờ JD chưa nối (chờ phần đọc JD bằng AI máy chủ).
+
+## Chặng theo `rules/chapters.json` (đã làm 16/12, chưa commit)
+- Chặng đầu hình thành khi có 8 ghi nhận hợp lệ trải trong ít nhất 6 tuần. Chặng mới mở khi một tiểu cấu phần khác tiểu cấu phần chiếm ưu thế của chặng xuất hiện ở 3 ghi nhận liên tiếp; chưa đủ thì giữ chặng hiện tại. Chặng đang mở được hiện ra (nhãn "Đang mở"). Bỏ luật cũ "khép sau mỗi 8 lần và 6 tuần".
+- Ghi nhận hợp lệ = có thời điểm và có tình huống tra được tên. Ghi nhận nhóm P, N không có tiểu cấu phần nên không tính vào chuỗi 3 lần (app tự suy, cần hỏi chị).
+- Còn thiếu: đưa chặng vừa khép vào Ký ức nghề nghiệp; ghi chú chặng do AI viết (Premium).
+
+## Việc tiếp theo (Duy chốt 16/12 trưa)
+- Chưa build Android. Chưa commit phần ma trận lên màn hình và phần chặng (chờ Duy duyệt commit).
+- Làm các việc không cần duyệt, theo thứ tự, mỗi việc chạy GitNexus `impact` trước khi sửa và `detect-changes` sau khi sửa:
+  1. Đọc JD bằng AI máy chủ, phần code: lời dặn AI trả về cờ 7 tiểu cấu phần + từ khoá, bỏ tên công ty; gỡ phần dò JD trên điện thoại (commit 3470267). KHÔNG đưa lên máy chủ, KHÔNG bật `WR_DOC_ANALYSIS_FREE`.
+  2. Cờ JD vào ma trận: chỉ chỉnh phép thử, không đổi ô.
+  3. Chặng vừa khép ghi vào Ký ức nghề nghiệp (kiểm bảng sẵn có trước; cần bảng mới thì dừng hỏi).
+  4. Tổng quan bỏ câu mở ở mức 3 trụ (D4).
+  5. Thẻ "Ghi nhận từ hệ thống" ở Hôm nay bỏ lọc theo cảm xúc.
+  6. Dịch nháp tiếng Anh cho 20 câu khảo sát và tình huống mới.
+
+## Tiến độ "Việc tiếp theo" (16/12 chiều, chưa commit)
+1. **Xong (phần code).** `wr-doc-analyze` trả `dim_flags` cho 7 mảng (Văn hoá luôn "chưa đủ dữ liệu"; CV hay tài liệu không phải JD thì không có cờ thật), bỏ trường tên công ty, nhận `companyName` người dùng gõ để xoá khỏi chữ trước khi gửi AI (khớp nguyên từ, chịu được xuống dòng và dấu tách rời) và khỏi `extracted_text` lưu lại, vì trợ lý trò chuyện đọc cột đó. Gỡ phần dò JD trên điện thoại (bỏ gói pdfrx, archive, xml). App: bản miễn phí gửi được 1 tài liệu cho AI đọc; màn Tải JD hiện "JD của bạn có nói rõ / chưa nói tới". Chưa deploy, chưa bật `WR_DOC_ANALYSIS_FREE`: **trước khi phát hành phải deploy hàm và bật biến này**, nếu không bản miễn phí bấm đọc sẽ nhận câu "nằm trong gói Premium".
+2. **Xong phần nối dây.** Cờ JD đi kèm từng tiểu cấu phần trong ma trận, không đổi ô, không đổi thứ tự. Thẻ "Từ khoảng trống" thêm một dòng "JD của bạn có nói rõ / chưa nói tới điều này". **Chưa đổi phép thử**: hai bộ phép thử của khách không đánh dấu lựa chọn nào là "tiếp cận cái đã có", lựa chọn nào là "tạo mới", nên phải hỏi chị (câu 4 bên dưới).
+3. **Xong.** Chặng đã khép hiện trong Ký ức nghề nghiệp (nhãn "CHẶNG ĐÃ KHÉP", tính lúc hiển thị, không cộng vào ô Cột mốc). Không ghi thêm hàng vào database, không cần bảng mới.
+4. **Xong.** Tổng quan bỏ câu mở ở mức 3 trụ. Hai nút "Khớp với tôi / Chưa đúng lắm" giữ lại, giờ xác nhận chính thẻ "Chỗ đáng bắt đầu trước" (`thresholds.json` → reread_after_disagree áp dụng cho mọi bản đọc): chưa khớp thì giữ bản cũ tới khi có thêm 3 lần nhìn lại. Lưu vào bảng `wr_reading_feedback` sẵn có, không cần migration. Còn để nguyên: Tổng quan vẫn đòi 15 lần nhìn lại, trong khi ai-layers.json ghi "khảo sát đủ 20 câu và ít nhất 1 tiểu cấu phần đạt ngưỡng" (khách đánh dấu chưa chốt) → câu hỏi 5.
+5. **Xong (16/12, Duy chọn làm theo đề xuất, chưa chờ chị).** Thẻ "Ghi nhận từ hệ thống" bỏ lọc cảm xúc, như bản mẫu v568 (`repeats()[0]`). Bỏ bảng `kMoodDimensions`. Để lỗi chị báo 22/08 không quay lại, thẻ bỏ nhóm P ("chỉ ghi nhận") và nhóm N ("chỉ thuộc Hành trình và Chiêm nghiệm sâu") theo `rules/sca.json`.
+
+## Làm theo đề xuất, chưa chờ chị (16/12)
+Duy chọn làm luôn, gửi tin nhắn cho chị song song. Chị không đồng ý điểm nào thì sửa lại điểm đó.
+- **Tổng quan mở khi nào:** theo `ai-layers.json`: cần khảo sát 20 câu, bỏ mốc 15 lần nhìn lại. Vế "ít nhất 1 tiểu cấu phần đạt ngưỡng" đếm trong 30 ngày nên không dùng làm cổng (người nghỉ ghi một tháng sẽ thấy Tổng quan tự khoá); thiếu vế này thì thẻ "Chỗ đáng bắt đầu trước" nói chưa đủ dữ liệu, như bản mẫu. Người làm bộ 15 câu cũ được mời làm bộ 20 câu.
+- **Nhóm N:** `rules/sca.json` đã trả lời: chỉ thuộc Hành trình và Chiêm nghiệm sâu. Code đã đúng; thêm `test/core/logic/wr_need_group_scope_test.dart` để giữ luật.
+- **JD → phép thử ô 1:** theo `ai-layers.json` (điều kiện chưa thiết kế cần phép thử khác điều kiện đã có mà chưa tới tay). JD có nói tới: lựa chọn "tiếp cận" lên trước; chưa nói tới: lựa chọn "tạo mới" lên trước. Không thêm, không bỏ lựa chọn. Ô 2 không đổi. Bảng phân loại nháp `kPracticeApproachDraft` (`lib/core/logic/wr_gap_matrix.dart`), **chờ chị duyệt**:
+
+| Mảng | Tiếp cận cái đã có | Tạo mới | Không rõ (giữ chỗ) |
+|---|---|---|---|
+| S1 | Hỏi ai là người chốt; Hỏi thế nào là xong | | Chọn điểm cần làm rõ |
+| S2 | Hỏi người đã làm trước | Hẹn trước cách làm thử; Ghi lại cách mình đã làm | |
+| S3 | Hỏi nên theo kênh nào; Xác nhận trước khi làm theo | Gửi lại bản tóm tắt | |
+| A1 | Cả ba | | |
+| A2 | Hỏi mốc bắt đầu chung | Hẹn một mốc trao đổi tiến độ | Đặt hai lịch cạnh nhau |
+| A3 | Hỏi về buổi nhìn lại | Dừng mười phút cuối ngày | Tìm điểm chung giữa các lần |
+| A4 | Hỏi điều chỉnh đã tới đâu | | Chọn một điểm để cải thiện; Áp dụng một bài học |
+6. **Xong bản nháp.** `docs/plans/2026-12-16-ban-dich-nhap-tinh-huong-moi.md`: 21 tình huống mới chưa có tiếng Anh. 20 câu khảo sát đã có tiếng Anh sẵn.
 
 ## Sơ đồ logic chị gửi (16/12, 09:35)
 Hai file zip gửi kèm giống hệt bản trong repo. Theo `defects/known-defects.json`, bản mẫu chỉ mới sửa D10.
@@ -132,6 +174,8 @@ Hai file zip gửi kèm giống hệt bản trong repo. Theo `defects/known-defe
 1. Còn lọc tình huống theo cảm xúc đã chọn ở màn Hôm nay không? Nếu còn, mỗi cảm xúc ứng với những tiểu cấu phần nào?
 2. Nhóm N (định hướng nghề nghiệp) hiện ra ở đâu trong Hành trình và Chiêm nghiệm sâu?
 3. Báo chị việc đổi 3 mã: S1-06 → S1-N1, S1-09 → S1-N2, S2-09 → S2-N1.
+4. JD có nhắc / không nhắc một mảng thì phép thử đổi thế nào? Trong bộ phép thử ô 1 và ô 2, lựa chọn nào là "tiếp cận điều kiện đã có", lựa chọn nào là "tạo mới điều kiện"? Hiện app chỉ nói "JD của bạn có nói rõ / chưa nói tới điều này", chưa đổi lựa chọn.
+5. Tổng quan mở khi nào: giữ mức 15 lần nhìn lại như cũ, hay theo điều kiện mới (đủ 20 câu khảo sát và ít nhất 1 tiểu cấu phần có từ 2 ghi nhận)?
 
 ## Ước lượng
 Khoảng 4–6 ngày làm, chưa tính thời gian chờ chị trả lời và thời gian làm khảo sát 20 câu.

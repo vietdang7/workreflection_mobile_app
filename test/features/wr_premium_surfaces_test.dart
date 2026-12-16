@@ -13,7 +13,9 @@ import 'package:go_router/go_router.dart';
 import 'package:workreflection_mobile/core/data/wr_content_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_intelligence_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_repository.dart';
+import 'package:workreflection_mobile/core/models/wr_content.dart';
 import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
+import 'package:workreflection_mobile/core/models/wr_jd_flag.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_context_doc_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_journey_narrative_screen.dart';
 import 'package:workreflection_mobile/features/wr/wr_providers.dart';
@@ -265,20 +267,26 @@ void main() {
       extractedText: analysis == null ? null : 'Chữ đọc được.',
     );
 
-    testWidgets('Free: trống, quota 1, phần AI đọc bị khoá', (tester) async {
+    // Spec 13/12, khách chốt 16/12: AI hệ thống đọc JD cho cả bản miễn phí.
+    testWidgets('Free: trống, gửi được JD cho AI đọc, trợ lý trò chuyện bị khoá', (
+      tester,
+    ) async {
       final intel = FakeWrIntelligenceRepository()..seedEntitlement(null);
       await tester.pumpWidget(_wrap(const WrContextDocScreen(), intel: intel));
       await tester.pumpAndSettle();
 
       expect(find.text('Tải lên JD hoặc CV của bạn'), findsOneWidget);
-      // Bản miễn phí đọc JD ngay trên máy, không còn gửi tệp lên máy chủ.
-      expect(find.byKey(const Key('wr_jd_local_pick')), findsOneWidget);
-      expect(find.text('Gửi tài liệu cho trợ lý'), findsNothing);
+      final btn = tester.widget<ElevatedButton>(
+        find.byKey(const Key('wr_context_doc_upload')),
+      );
+      expect(btn.onPressed, isNotNull);
+      expect(find.byKey(const Key('wr_context_doc_note')), findsOneWidget);
+      expect(find.byKey(const Key('wr_jd_company_field')), findsOneWidget);
       expect(find.text('TRỢ LÝ ĐỌC TÀI LIỆU'), findsOneWidget);
       expect(find.byKey(const Key('wr_context_doc_lock')), findsOneWidget);
     });
 
-    testWidgets('Free có tài liệu cũ: vẫn thấy để xoá, không gửi thêm lên được', (
+    testWidgets('Free đã đủ 1 tài liệu: nút gửi bị khoá và nêu lý do', (
       tester,
     ) async {
       final intel = FakeWrIntelligenceRepository()
@@ -292,10 +300,14 @@ void main() {
         find.byKey(const Key('wr_context_doc_delete_doc-1')),
         findsOneWidget,
       );
-      expect(find.text('Gửi tài liệu cho trợ lý'), findsNothing);
+      expect(find.byKey(const Key('wr_context_doc_limit')), findsOneWidget);
+      final btn = tester.widget<ElevatedButton>(
+        find.byKey(const Key('wr_context_doc_upload')),
+      );
+      expect(btn.onPressed, isNull);
     });
 
-    testWidgets('Free: không bấm đọc được, nút nói rõ đây là phần Premium', (
+    testWidgets('Free: bấm đọc thì gọi máy chủ, gửi kèm tên công ty để xoá', (
       tester,
     ) async {
       final intel = FakeWrIntelligenceRepository()
@@ -304,12 +316,45 @@ void main() {
       await tester.pumpWidget(_wrap(const WrContextDocScreen(), intel: intel));
       await tester.pumpAndSettle();
 
-      expect(find.text('Đọc tài liệu (Premium)'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const Key('wr_jd_company_field')),
+        'Công ty ABC',
+      );
+      expect(find.text('Đọc tài liệu (Premium)'), findsNothing);
       await tester.ensureVisible(find.byKey(const Key('wr_context_doc_analyze_doc-1')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('wr_context_doc_analyze_doc-1')));
       await tester.pumpAndSettle();
-      expect(intel.analyzeContextDocumentCalls, isEmpty);
+      expect(intel.analyzeContextDocumentCalls, ['doc-1']);
+      expect(intel.analyzeCompanyNames, ['Công ty ABC']);
+      expect(find.text('Đã đọc'), findsOneWidget);
+    });
+
+    testWidgets('JD đã đọc có cờ: hiện mảng JD nói rõ và chưa nói, không hiện mã', (
+      tester,
+    ) async {
+      final intel = FakeWrIntelligenceRepository()
+        ..seedEntitlement(null)
+        ..seedContextDocuments([
+          docFixture(
+            status: DocAnalysisStatus.ready,
+            analysis: const WrDocAnalysis(
+              dimFlags: {
+                ScaDimension.s1: JdFlag.coTrongJd,
+                ScaDimension.a4: JdFlag.khongCoTrongJd,
+              },
+            ),
+          ),
+        ]);
+      await tester.pumpWidget(_wrap(const WrContextDocScreen(), intel: intel));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('wr_jd_flags')), findsOneWidget);
+      expect(find.text('JD của bạn có nói rõ'), findsOneWidget);
+      expect(find.text('• Vai trò và phạm vi trách nhiệm'), findsOneWidget);
+      expect(find.text('JD của bạn chưa nói tới'), findsOneWidget);
+      expect(find.text('• Phát triển nghề nghiệp'), findsOneWidget);
+      expect(find.textContaining('S1'), findsNothing);
     });
 
     testWidgets('Premium: bấm đọc thì gọi máy chủ và đổi sang Đã đọc', (
@@ -345,7 +390,6 @@ void main() {
             status: DocAnalysisStatus.ready,
             analysis: const WrDocAnalysis(
               title: 'Trưởng nhóm kinh doanh',
-              organization: 'Công ty ABC',
               summary: 'Dẫn dắt nhóm bán hàng khu vực phía Nam.',
               requirements: ['3 năm kinh nghiệm quản lý'],
             ),
@@ -355,7 +399,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Trưởng nhóm kinh doanh'), findsOneWidget);
-      expect(find.text('Công ty ABC'), findsOneWidget);
       expect(find.textContaining('3 năm kinh nghiệm quản lý'), findsOneWidget);
       expect(
         find.byKey(const Key('wr_context_doc_reanalyze_doc-1')),
@@ -454,8 +497,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.ensureVisible(find.text('Gửi tài liệu cho trợ lý'));
-      await tester.tap(find.text('Gửi tài liệu cho trợ lý'));
+      await tester.ensureVisible(find.text('Chọn tệp để AI đọc'));
+      await tester.tap(find.text('Chọn tệp để AI đọc'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Mô tả công việc (JD)'));
       await tester.pumpAndSettle();

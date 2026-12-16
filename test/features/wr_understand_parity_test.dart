@@ -17,6 +17,8 @@ import 'package:workreflection_mobile/core/data/wr_reading_feedback_repository.d
 import 'package:workreflection_mobile/core/logic/wr_experience_reading.dart';
 import 'package:workreflection_mobile/core/logic/wr_self_check_questions.dart';
 import 'package:workreflection_mobile/core/logic/wr_career_memory_rules.dart';
+import 'package:workreflection_mobile/core/logic/wr_gap_matrix.dart';
+import 'package:workreflection_mobile/core/logic/wr_overview_reading.dart';
 import 'package:workreflection_mobile/core/models/wr_content.dart';
 import 'package:workreflection_mobile/core/models/wr_episode.dart';
 import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
@@ -642,104 +644,48 @@ void main() {
       expect(find.byKey(const Key('wr_exp_synthesis_locked')), findsOneWidget);
     });
 
-    testWidgets('lệch nhau: câu chứng cứ hai con số + câu liên hệ', (
+    // D4 (gói đặc tả 13/12): không còn câu mở ở mức 3 trụ. Chưa đọc ra chỗ
+    // nào thì cũng không hỏi phản hồi.
+    testWidgets('không có câu mở mức 3 trụ, chỉ đọc ma trận tiểu cấu phần', (
       tester,
     ) async {
       final now = DateTime.now();
       final h = _Harness(
         premium: true,
-        episodes: _cHeavy(now),
-        history: [_check(now, answers: _demoAnswers)],
-      );
-      await tester.pumpWidget(h.app('/wr/experience-interpret?tab=3'));
-      await tester.pumpAndSettle();
-
-      expect(
-        _textOf(tester, 'wr_exp_overview_diverged'),
-        'Chỗ bạn để tâm nhiều nhất và chỗ điều kiện đang cản trở nhiều nhất '
-        'không trùng nhau.',
-      );
-      expect(
-        _textOf(tester, 'wr_exp_overview_body'),
-        'Phần lớn những gì bạn ghi lại nằm ở Mối quan hệ, 15 trong 16 lần. '
-        'Trong khi đó điều kiện đang cản trở rõ nhất lại ở Cách làm việc, với '
-        '3 điều.',
-      );
-      expect(
-        _textOf(tester, 'wr_exp_overview_link'),
-        contains(
-          'Khi việc chưa được nối với mục tiêu chung và không có lúc nào '
-          'để nhìn lại, những chuyện bạn ghi lại ở Mối quan hệ cũng khó tự '
-          'nhẹ đi.',
-        ),
-      );
-      expect(_textOf(tester, 'wr_exp_overview_start_pillar'), 'Cách làm việc');
-      expect(find.byKey(const Key('wr_exp_synthesis_trend')), findsOneWidget);
-
-      await tester.ensureVisible(
-        find.byKey(const Key('wr_exp_overview_start_open')),
-      );
-      await tester.tap(find.byKey(const Key('wr_exp_overview_start_open')));
-      await tester.pumpAndSettle();
-      expect(find.text('CÁCH LÀM VIỆC'), findsOneWidget);
-    });
-
-    testWidgets(
-      'lệch nhau: câu liên hệ dùng phần khó AI đã rút gọn',
-      skip: !kWrExperienceReadAiEnabled,
-      (tester) async {
-        final now = DateTime.now();
-        final h = _Harness(
-          premium: true,
-          episodes: _cHeavy(now),
-          history: [_check(now, answers: _demoAnswers)],
-          consent: _granted,
-          ai: _aiC,
-        );
-        await tester.pumpWidget(h.app('/wr/experience-interpret?tab=3'));
-        await tester.pumpAndSettle();
-
-        expect(
-          _textOf(tester, 'wr_exp_overview_link'),
-          contains(
-            'để nhìn lại, việc nói ra mà không đến nơi cũng khó tự nhẹ đi.',
+        // Ghi từ hơn 30 ngày trước: chưa tiểu cấu phần nào đạt ngưỡng nhu cầu.
+        episodes: _cHeavy(now.subtract(const Duration(days: 60))),
+        history: [
+          _check(
+            now,
+            answers: {for (final q in kSelfCheckQuestions) q.id: 4},
           ),
-        );
-
-        // Bấm "Chưa đúng lắm": mảnh đó lưu cùng bản đọc.
-        await tester.ensureVisible(
-          find.byKey(const Key('wr_exp_overview_off')),
-        );
-        await tester.tap(find.byKey(const Key('wr_exp_overview_off')));
-        await tester.pumpAndSettle();
-        expect(
-          h.feedback.inserted.single.reading['hard_part'],
-          'việc nói ra mà không đến nơi',
-        );
-      },
-    );
-
-    testWidgets('trùng nhau: hai phía cùng chỉ về một chỗ', (tester) async {
-      final now = DateTime.now();
-      final answers = {for (final id in _ids) id: 4}
-        ..['scq-08'] = 2
-        ..['scq-09'] = 1;
-      final h = _Harness(
-        premium: true,
-        episodes: _cHeavy(now),
-        history: [_check(now, answers: answers)],
+        ],
       );
       await tester.pumpWidget(h.app('/wr/experience-interpret?tab=3'));
       await tester.pumpAndSettle();
 
+      for (final k in [
+        'wr_exp_overview_diverged',
+        'wr_exp_overview_aligned',
+        'wr_exp_overview_noBlock',
+        'wr_exp_overview_body',
+        'wr_exp_overview_link',
+        'wr_exp_overview_off',
+        'wr_exp_overview_match',
+      ]) {
+        expect(find.byKey(Key(k)), findsNothing, reason: k);
+      }
+      // Khảo sát đủ 20 câu nhưng chưa có gì lặp lại trong 30 ngày: vẫn vào
+      // được, thẻ nói rõ là chưa đủ dữ liệu, không đoán, không tự khoá.
       expect(
-        _textOf(tester, 'wr_exp_overview_aligned'),
-        'Hai phía cùng chỉ về một chỗ: Mối quan hệ.',
+        find.byKey(const Key('wr_exp_overview_start_empty')),
+        findsOneWidget,
       );
-      expect(find.byKey(const Key('wr_exp_overview_link')), findsNothing);
+      expect(find.byKey(const Key('wr_exp_synthesis_trend')), findsOneWidget);
+      expect(h.feedback.inserted, isEmpty);
     });
 
-    testWidgets('không có cản trở: nói rõ phần đáng làm là cách xoay xở', (
+    testWidgets('chỗ đáng bắt đầu trước đọc từ ma trận 4 ô (khảo sát 20 câu)', (
       tester,
     ) async {
       final now = DateTime.now();
@@ -747,101 +693,109 @@ void main() {
         premium: true,
         episodes: _cHeavy(now),
         history: [
-          _check(now, answers: {for (final id in _ids) id: 4}),
+          _check(
+            now,
+            answers: {
+              for (final q in kSelfCheckQuestions)
+                q.id: q.dim == ScaDimension.c2 ? 1 : 4,
+            },
+          ),
         ],
       );
       await tester.pumpWidget(h.app('/wr/experience-interpret?tab=3'));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('wr_exp_overview_noBlock')), findsOneWidget);
-      expect(_textOf(tester, 'wr_exp_overview_start_pillar'), 'Mối quan hệ');
+      expect(
+        find.text('CHỖ ĐÁNG BẮT ĐẦU TRƯỚC · KHOẢNG TRỐNG THỰC SỰ'),
+        findsOneWidget,
+      );
+      expect(
+        _textOf(tester, 'wr_exp_overview_start_pillar'),
+        'Tôi có được là chính mình ở đây không?',
+      );
+      expect(
+        _textOf(tester, 'wr_exp_overview_start_reason'),
+        'Bạn để tâm tới điều này, mà điều kiện quanh nó chưa đỡ được. Bạn đã '
+        'nhìn lại 15 lần quanh điều này, và điều kiện ở đây đang cản trở. '
+        'Một điều cụ thể: Nhận sai thường kéo theo phán xét.',
+      );
+      expect(find.textContaining('C2'), findsNothing);
     });
 
-    testWidgets('"Chưa đúng lắm": ghi nhật ký, giữ bản cũ, không đổi câu', (
-      tester,
-    ) async {
+    // Mọi bản đọc của hệ thống đều phản hồi được (thresholds.json →
+    // reread_after_disagree). Bản đọc ở đây là chỗ đứng đầu ma trận.
+    Map<String, int> survey(ScaDimension weak) => {
+      for (final q in kSelfCheckQuestions) q.id: q.dim == weak ? 1 : 4,
+    };
+
+    testWidgets('"Chưa đúng lắm": ghi nhật ký, giữ bản cũ', (tester) async {
       final now = DateTime.now();
       final h = _Harness(
         premium: true,
         episodes: _cHeavy(now),
-        history: [_check(now, answers: _demoAnswers)],
+        history: [_check(now, answers: survey(ScaDimension.c2))],
       );
       await tester.pumpWidget(h.app('/wr/experience-interpret?tab=3'));
       await tester.pumpAndSettle();
-
       await tester.ensureVisible(find.byKey(const Key('wr_exp_overview_off')));
       await tester.tap(find.byKey(const Key('wr_exp_overview_off')));
       await tester.pumpAndSettle();
 
       final row = h.feedback.inserted.single;
       expect(row.match, isFalse);
-      expect(row.readingKey, 'diverged:c:a');
-      expect(row.reading['dom'], 'c');
+      expect(row.readingKey, 'gap:C2:1');
+      expect(OverviewReading.fromJson(row.reading)!.key, 'gap:C2:1');
       expect(find.byKey(const Key('wr_exp_overview_held')), findsOneWidget);
       expect(find.textContaining('đọc lại sau 3 lần'), findsOneWidget);
-      expect(find.byKey(const Key('wr_exp_overview_diverged')), findsOneWidget);
     });
 
-    testWidgets('đang chờ đọc lại: giữ bản đã phản hồi dù dữ liệu đổi', (
-      tester,
-    ) async {
-      final now = DateTime.now();
-      final h = _Harness(
-        premium: true,
-        // Một lần nhìn lại SAU phản hồi: còn chờ 2 lần nữa.
-        episodes: [
-          ..._cHeavy(now.subtract(const Duration(days: 2))),
-          _ep('C2-01', now),
-        ],
-        // Khảo sát mới: hết cản trở ở mọi nhóm.
-        history: [
-          _check(now, answers: {for (final id in _ids) id: 4}),
-        ],
-      );
-      h.feedback.latest = ReadingFeedback(
-        match: false,
-        readingKey: 'diverged:c:a',
-        reading: OverviewInputs(
-          dom: SelfCheckPillar.c,
-          domCount: 15,
-          total: 16,
-          answers: _demoAnswers,
-        ).toJson(),
-        createdAt: now.subtract(const Duration(days: 1)),
-      );
-      await tester.pumpWidget(h.app('/wr/experience-interpret?tab=3'));
-      await tester.pumpAndSettle();
+    for (final (extra, held) in [(1, true), (3, false)]) {
+      testWidgets(
+        'thêm $extra lần nhìn lại: ${held ? 'giữ bản cũ' : 'đọc lại, hỏi lại'}',
+        (tester) async {
+          final now = DateTime.now();
+          final h = _Harness(
+            premium: true,
+            episodes: [
+              ..._cHeavy(now.subtract(const Duration(days: 2))),
+              for (var i = 0; i < extra; i++) _ep('C2-01', now),
+            ],
+            // Khảo sát mới: C2 hết yếu, chuyển sang ô 2.
+            history: [_check(now, answers: survey(ScaDimension.a1))],
+          );
+          h.feedback.latest = ReadingFeedback(
+            match: false,
+            readingKey: 'gap:C2:1',
+            reading: OverviewReading(
+              gaps: const [
+                GapReading(dimension: ScaDimension.c2, need: 15, condition: 1),
+              ],
+              answers: survey(ScaDimension.c2),
+            ).toJson(),
+            createdAt: now.subtract(const Duration(days: 1)),
+          );
+          await tester.pumpWidget(h.app('/wr/experience-interpret?tab=3'));
+          await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('wr_exp_overview_diverged')), findsOneWidget);
-      expect(find.textContaining('đọc lại sau 2 lần'), findsOneWidget);
-      expect(find.byKey(const Key('wr_exp_overview_off')), findsNothing);
-    });
-
-    testWidgets('đủ 3 lần sau "Chưa đúng lắm": đọc lại, hỏi lại', (
-      tester,
-    ) async {
-      final now = DateTime.now();
-      final h = _Harness(
-        premium: true,
-        episodes: [
-          ..._cHeavy(now.subtract(const Duration(days: 5))),
-          for (var i = 0; i < 3; i++) _ep('C2-01', now),
-        ],
-        history: [
-          _check(now, answers: {for (final id in _ids) id: 4}),
-        ],
+          expect(
+            find.textContaining(
+              held ? 'KHOẢNG TRỐNG THỰC SỰ' : 'KHOẢNG TRỐNG KHAI THÁC',
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const Key('wr_exp_overview_off')),
+            held ? findsNothing : findsOneWidget,
+          );
+          if (held) {
+            expect(find.textContaining('đọc lại sau 2 lần'), findsOneWidget);
+          }
+        },
       );
-      h.feedback.latest = ReadingFeedback(
-        match: false,
-        readingKey: 'diverged:c:a',
-        reading: const {},
-        createdAt: now.subtract(const Duration(days: 1)),
-      );
-      await tester.pumpWidget(h.app('/wr/experience-interpret?tab=3'));
-      await tester.pumpAndSettle();
+    }
 
-      expect(find.byKey(const Key('wr_exp_overview_noBlock')), findsOneWidget);
-      expect(find.byKey(const Key('wr_exp_overview_off')), findsOneWidget);
+    test('phản hồi cũ ở mức 3 trụ không dựng lại được thì bỏ qua', () {
+      expect(OverviewReading.fromJson({'dom': 'c', 'answers': {}}), isNull);
     });
 
     testWidgets('chưa khảo sát: mời "Làm khảo sát"', (tester) async {
@@ -858,23 +812,43 @@ void main() {
       expect(find.text('SELF-CHECK'), findsOneWidget);
     });
 
-    testWidgets('có khảo sát, chưa đủ 15 lần nhìn lại: nói thiếu phía nào', (
-      tester,
-    ) async {
+    // ai-layers.json → Tổng quan: "khảo sát đủ 20 câu VÀ ít nhất 1 tiểu cấu
+    // phần đạt ngưỡng nhu cầu". Không còn đòi 15 lần nhìn lại.
+    testWidgets('khảo sát 15 câu cũ: mời làm bộ 20 câu', (tester) async {
       final now = DateTime.now();
       final h = _Harness(
         premium: true,
-        episodes: [_ep('C2-01', now)],
+        episodes: _cHeavy(now),
         history: [_check(now, answers: _demoAnswers)],
       );
       await tester.pumpWidget(h.app('/wr/experience-interpret?tab=3'));
       await tester.pumpAndSettle();
 
       expect(
-        _textOf(tester, 'wr_exp_synthesis_need_reflections'),
-        contains('cần 15 lần nhìn lại, bạn đã có 1 lần'),
+        _textOf(tester, 'wr_exp_synthesis_need_survey'),
+        contains('đã đổi sang 20 câu'),
       );
+      expect(find.text('Làm khảo sát 20 câu'), findsOneWidget);
       expect(find.byKey(const Key('wr_exp_overview_start')), findsNothing);
+    });
+
+    testWidgets('khảo sát 20 câu, mới 2 lần nhìn lại cùng chỗ: mở được', (
+      tester,
+    ) async {
+      final now = DateTime.now();
+      final h = _Harness(
+        premium: true,
+        episodes: [_ep('C2-01', now), _ep('C2-01', now)],
+        history: [_check(now, answers: survey(ScaDimension.c2))],
+      );
+      await tester.pumpWidget(h.app('/wr/experience-interpret?tab=3'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('wr_exp_synthesis_need_survey')), findsNothing);
+      expect(
+        _textOf(tester, 'wr_exp_overview_start_pillar'),
+        'Tôi có được là chính mình ở đây không?',
+      );
     });
   });
 

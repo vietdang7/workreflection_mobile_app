@@ -9,16 +9,37 @@ import { stripMarkdown } from '../_shared/strip_markdown.ts';
 ///   S = Sự rõ ràng · C = Mối quan hệ · A = Cách làm việc
 export type Pillar = 'S' | 'C' | 'A';
 
+/// Cờ JD cho một tiểu cấu phần (spec 13/12, rules/ai-layers.json → tầng 2).
+export type JdFlag = 'co_trong_jd' | 'khong_co_trong_jd' | 'chua_du_du_lieu';
+
+/// 7 tiểu cấu phần có nghĩa với JD (sca.json → aau_scope), kèm câu hỏi của
+/// từng mảng để model biết đang dò điều gì.
+export const JD_SCOPE_DIMS: ReadonlyArray<readonly [string, string]> = [
+  ['S1', 'Ai làm gì, đến đâu thì xong? (vai trò, phạm vi trách nhiệm, quyền hạn, kết quả mong đợi)'],
+  ['S2', 'Chúng ta phối hợp với nhau theo cách nào? (quy trình, phối hợp, bàn giao giữa các bên)'],
+  ['S3', 'Thông tin đến đúng người, đúng lúc không? (kênh thông tin, họp, báo cáo, cập nhật tiến độ)'],
+  ['A1', 'Tôi có đang đi đúng hướng không? (mục tiêu, ưu tiên, định hướng công việc)'],
+  ['A2', 'Nhịp làm việc của tôi có ổn định không? (giờ làm, khối lượng, hạn chót, cách sắp lịch)'],
+  ['A3', 'Tôi có đang học từ những gì mình trải qua không? (đào tạo, kèm cặp, phản hồi, rút kinh nghiệm)'],
+  ['A4', 'Tôi có đang ngày càng làm tốt hơn không? (lộ trình phát triển, đánh giá năng lực, thăng tiến)'],
+];
+
+/// 3 tiểu cấu phần Văn hoá: tài liệu không nói được, luôn "chưa đủ dữ liệu".
+export const JD_CULTURE_DIMS = ['C1', 'C2', 'C3'] as const;
+
 export interface DocAnalysis {
   doc_type: string;
   title: string | null;
-  organization: string | null;
   summary: string;
   responsibilities: string[];
   requirements: string[];
   skills: string[];
   keywords: string[];
   pillars: Record<Pillar, number>;
+  /// Cờ JD cho cả 10 tiểu cấu phần. Chỉ JD mới có cờ thật; CV và tài liệu
+  /// khác nhận "chua_du_du_lieu" ở mọi mảng. Cờ KHÔNG đổi ô ma trận, chỉ
+  /// tinh chỉnh phép thử được gợi ý (rules/matrix.json → context_flag).
+  dim_flags: Record<string, JdFlag>;
   language: string | null;
 }
 
@@ -44,13 +65,13 @@ Cấu trúc JSON:
 {
   "doc_type": "jd" | "cv" | "other",
   "title": "chức danh hoặc tiêu đề tài liệu, null nếu không có",
-  "organization": "tên công ty/tổ chức, null nếu không có",
   "summary": "2-3 câu tóm tắt tài liệu này nói gì",
   "responsibilities": ["từng đầu việc/trách nhiệm, mỗi mục một dòng"],
   "requirements": ["từng yêu cầu năng lực, bằng cấp, kinh nghiệm"],
   "skills": ["kỹ năng được nêu tên"],
   "keywords": ["8-15 từ khoá quan trọng nhất"],
   "pillars": { "S": 0-5, "C": 0-5, "A": 0-5 },
+  "dim_flags": { "S1": "co_trong_jd" | "khong_co_trong_jd" | "chua_du_du_lieu", ... đủ 7 mã S1, S2, S3, A1, A2, A3, A4 },
   "language": "vi" | "en" | ...,
   "raw_text": "TOÀN BỘ chữ bạn đọc được trong tài liệu, giữ nguyên thứ tự"
 }
@@ -66,9 +87,17 @@ Quy tắc bắt buộc:
    - A (Cách làm việc): chủ động, linh hoạt, đa nhiệm, chịu áp lực, tự sắp xếp, cải tiến.
    Không thấy dấu hiệu nào thì chấm 0. Đừng chấm đều cho an toàn.
 5. Nếu ảnh mờ hoặc không đọc được chữ, trả "raw_text": "" và các mảng rỗng.
-6. Thông tin cá nhân trong tài liệu đã được thay bằng nhãn như [HỌ TÊN],
+6. "dim_flags": với TỪNG mảng dưới đây, xét tài liệu có NÓI RÕ về điều đó không:
+${JD_SCOPE_DIMS.map(([code, q]) => `   - ${code}: ${q}`).join('\n')}
+   - "co_trong_jd": tài liệu nói rõ điều này (có câu chữ cụ thể).
+   - "khong_co_trong_jd": tài liệu đủ dài và đủ chi tiết, nhưng không nói gì về điều này.
+   - "chua_du_du_lieu": tài liệu quá ngắn, quá sơ sài, hoặc không phải JD nên không kết luận được.
+   Ba giá trị trên là MÃ cố định: chép đúng nguyên mã, không dịch, kể cả khi phần còn lại viết bằng tiếng Anh.
+   Chỉ dựa vào câu chữ có thật trong tài liệu. Không đoán theo ngành nghề.
+7. Không ghi tên công ty, tổ chức hay thương hiệu vào bất kỳ trường nào.
+8. Thông tin cá nhân trong tài liệu đã được thay bằng nhãn như [HỌ TÊN],
    [EMAIL], [SỐ ĐIỆN THOẠI], [ĐỊA CHỈ], [NGÀY SINH], [SỐ ĐỊNH DANH],
-   [LIÊN KẾT CÁ NHÂN]. Tuyệt đối không suy đoán, trích xuất hay tái tạo thông
+   [LIÊN KẾT CÁ NHÂN], [TÊN CÔNG TY]. Tuyệt đối không suy đoán, trích xuất hay tái tạo thông
    tin nhận diện cá nhân, và không đưa các nhãn đó vào kết quả. "summary" nói
    về công việc, năng lực, kinh nghiệm, không gọi tên người.`;
 }
@@ -103,6 +132,58 @@ function asStringList(v: unknown, max = 30): string[] {
   return out;
 }
 
+const FLAG_VALUES: ReadonlyArray<JdFlag> = [
+  'co_trong_jd',
+  'khong_co_trong_jd',
+  'chua_du_du_lieu',
+];
+
+/// Cờ cho cả 10 mảng. Model trả thiếu mã, trả giá trị lạ, hay tài liệu không
+/// phải JD thì mảng đó là "chưa đủ dữ liệu": thà nói chưa biết còn hơn đoán.
+/// Ba mảng Văn hoá luôn "chưa đủ dữ liệu", dù model có trả gì.
+export function normalizeDimFlags(
+  raw: unknown,
+  isJd: boolean,
+): Record<string, JdFlag> {
+  const src = (raw && typeof raw === 'object' && !Array.isArray(raw))
+    ? raw as Record<string, unknown>
+    : {};
+  const out: Record<string, JdFlag> = {};
+  for (const [code] of JD_SCOPE_DIMS) {
+    const v = src[code] ?? src[code.toLowerCase()];
+    const s = typeof v === 'string' ? v.trim().toLowerCase() : '';
+    out[code] = isJd && (FLAG_VALUES as string[]).includes(s)
+      ? s as JdFlag
+      : 'chua_du_du_lieu';
+  }
+  for (const code of JD_CULTURE_DIMS) out[code] = 'chua_du_du_lieu';
+  return out;
+}
+
+/// Nhãn thay cho tên công ty.
+export const COMPANY_LABEL = '[TÊN CÔNG TY]';
+
+/// Xoá tên công ty người dùng tự gõ (spec 13/12: JD được xoá tên công ty
+/// trước khi đọc). Không phân biệt hoa thường.
+///   • Chỉ khớp nguyên từ: tên "An" không được ăn vào "Ban" hay "bàn".
+///   • Tên ngắn (tới 3 ký tự) phải khớp đúng hoa thường, để tên "An" không
+///     xoá chữ "an" trong "an toàn".
+///   • Chữ bóc từ PDF hay xuống dòng giữa tên và lưu dấu tiếng Việt dạng tách
+///     rời, nên gộp về NFC và cho khoảng trắng bất kỳ giữa các từ.
+export function redactCompanyName(text: string, company: string | null | undefined): string {
+  const name = (company ?? '').normalize('NFC').trim();
+  if (name.length < 2) return text;
+  const pattern = name
+    .split(/\s+/)
+    .map((w) => w.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'))
+    .join('\\s+');
+  const re = new RegExp(
+    `(?<![\\p{L}\\p{N}])${pattern}(?![\\p{L}\\p{N}])`,
+    name.length <= 3 ? 'gu' : 'giu',
+  );
+  return text.normalize('NFC').replace(re, COMPANY_LABEL);
+}
+
 function asPillar(v: unknown): number {
   const n = typeof v === 'number' ? v : Number(v);
   if (!Number.isFinite(n)) return 0;
@@ -114,15 +195,23 @@ function asPillar(v: unknown): number {
 /// Model có thể thiếu trường, trả số dạng chuỗi, hoặc trả `null` giữa mảng.
 /// Lưu thẳng vào database thì mỗi chỗ đọc lại phải tự phòng thân, và sẽ có chỗ
 /// quên.
+///
+/// [docType] là loại người dùng chọn lúc tải lên. Cờ JD chỉ có nghĩa khi cả
+/// người dùng lẫn model đều nói đây là JD.
+///
+/// Không còn trường `organization` (spec 13/12: tên công ty bị xoá trước khi
+/// đọc, nên kết quả cũng không mang nó).
 export function normalizeAnalysis(
   parsed: Record<string, unknown>,
+  docType = 'jd',
 ): { analysis: DocAnalysis; extractedText: string } {
   const rawPillars = (parsed.pillars ?? {}) as Record<string, unknown>;
+  const modelType = asString(parsed.doc_type) ?? 'other';
+  const isJd = docType === 'jd' && modelType === 'jd';
 
   const analysis: DocAnalysis = {
-    doc_type: asString(parsed.doc_type) ?? 'other',
+    doc_type: modelType,
     title: asProse(parsed.title),
-    organization: asProse(parsed.organization),
     summary: asProse(parsed.summary) ?? '',
     responsibilities: asStringList(parsed.responsibilities),
     requirements: asStringList(parsed.requirements),
@@ -133,6 +222,7 @@ export function normalizeAnalysis(
       C: asPillar(rawPillars.C ?? rawPillars.c),
       A: asPillar(rawPillars.A ?? rawPillars.a),
     },
+    dim_flags: normalizeDimFlags(parsed.dim_flags, isJd),
     language: asString(parsed.language),
   };
 

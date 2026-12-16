@@ -19,7 +19,6 @@ import '../models/wr_content.dart';
 import '../models/wr_episode.dart';
 import 'wr_dominant_need.dart';
 import 'wr_repeated_situations.dart';
-import 'wr_situation_picker.dart';
 
 /// Số lần lặp tối thiểu để hệ thống dám nói "đây là lần thứ N".
 /// Một lần chưa phải mẫu hình (WXS §3.12 Inv.6).
@@ -59,66 +58,44 @@ class SystemNotice {
 /// Điều hệ thống nhận ra, đọc từ [recent] — mới nhất đứng đầu.
 ///
 /// Hai luật, theo đúng thứ tự:
-///   1. CHỈ xét tình huống thuộc cụm chiều của [mood] — cảm xúc vừa check-in.
-///   2. Trong cụm đó, ưu tiên tình huống vừa chọn (`recent.first`), chưa đủ
-///      ngưỡng thì mới lấy cái lặp nhiều nhất.
-/// Không có gì trong cụm đủ ngưỡng thì trả về null và thẻ im lặng.
+///   1. Ưu tiên tình huống vừa chọn (`recent.first`) nếu nó đã đủ ngưỡng.
+///   2. Không thì lấy tình huống lặp nhiều nhất.
+/// Không có gì đủ ngưỡng thì trả về null và thẻ im lặng.
 ///
-/// VÌ SAO PHẢI LỌC THEO CẢM XÚC. Khách nói thẳng nguyên tắc (2026-08-22):
-/// "hệ thống nhận ra là nhận diện tình huống vừa check-in". Bản trước xếp hạng
-/// trên TOÀN BỘ lịch sử, nên trên tài khoản thật của khách hôm đó: check-in
-/// "Tôi đang căng thẳng", mà thẻ đọc "tôi vừa học được một điều nhỏ nhưng hữu
-/// ích" — một tình huống trụ P-STEADY ghi từ tuần trước, ngược hẳn cảm xúc đang
-/// có. Khách đọc ra là app không ghi nhận lần check-in của mình.
+/// KHÔNG lọc theo cảm xúc check-in nữa (16/12/2026): bộ tình huống 13/12 không
+/// còn gắn tình huống với cảm xúc, và bản mẫu v568 đọc `repeats()[0]` trên toàn
+/// bộ ghi nhận. Bảng cảm xúc → chiều cũ đã bỏ.
 ///
-/// Chỉ ưu tiên `recent.first` thôi thì KHÔNG chữa được ca đó: tình huống vừa
-/// chọn hôm ấy (C2-03) mới một lần, dưới ngưỡng, nên vẫn rơi về đúng câu sai.
-/// Bộ lọc cảm xúc mới là mắt xích thiếu.
+/// Chỉ xét tình huống thuộc khung SCA. Bỏ hai nhóm ngoài khung (`rules/sca.json`
+/// → outside_framework):
+///   • nhóm P (trạng thái tích cực) "chỉ ghi nhận". Đây cũng là điều giữ lỗi
+///     khách báo 22/08 không quay lại: check-in "căng thẳng" mà thẻ đọc "tôi vừa
+///     học được một điều nhỏ nhưng hữu ích".
+///   • nhóm N (định hướng nghề nghiệp) "chỉ thuộc Hành trình và Chiêm nghiệm sâu".
 ///
-/// Dùng lại `kMoodDimensions` của bước Notice (§III) chứ không tự định nghĩa
-/// bảng thứ hai: hai chỗ lệch nhau thì app gợi tình huống theo một cụm rồi lại
-/// nhận ra theo cụm khác.
+/// Ngưỡng áp cho mọi nhánh: một lần chưa phải mẫu hình, nên tình huống vừa chọn
+/// không được phép chen lên chỉ vì nó mới.
 ///
-/// [mood] null — vào Home mà chưa check-in hôm nay — thì không lọc. Thẻ chỉ hiện
-/// sau check-in, nên nhánh này chỉ còn phục vụ test và lối vào bất thường.
-///
-/// Ngưỡng vẫn áp cho mọi nhánh: một lần chưa phải mẫu hình, nên tình huống vừa
-/// chọn không được phép chen lên chỉ vì nó mới. Đây là điều giữ thẻ ở đúng chỗ
-/// của nó — ghi nhận một điều đã lặp, không phải tường thuật thao tác vừa xong.
-///
-/// Đọc recentSituationIds, không đọc `wr_pattern_counts` (v2.0 §4.3). Trước bản
-/// 2026-07-31, thẻ này nói "Đây là lần thứ 4 bạn gặp tình huống X" trong khi
-/// người dùng chỉ mới ghi tình huống đó MỘT lần qua luồng hiện hành — ba cái
-/// còn lại là số tích luỹ cũ và số cộng từ màn `/wr/situation` đã bỏ.
+/// Đọc recentSituationIds, không đọc `wr_pattern_counts` (v2.0 §4.3).
 SystemNotice? systemNotice({
   required List<String> recent,
   required List<WrSituation> situations,
-  Mood? mood,
   int threshold = kSystemNoticeThreshold,
 }) {
   final labels = {for (final s in situations) s.code: s.text};
+  final outside = {
+    for (final s in situations)
+      if (s.isCareerOrientation ||
+          s.groupCode == 'P' ||
+          s.scaDimension.isPositive)
+        s.code,
+  };
+  final inScope = [
+    for (final code in recent)
+      if (!outside.contains(code)) code,
+  ];
 
-  // Lọc TRƯỚC khi đếm, không phải sau: đếm trên toàn bộ rồi mới bỏ đi những mã
-  // ngoài cụm vẫn cho ra đúng con số, nhưng lọc trước giữ hàm này nói đúng một
-  // điều — "trong những gì thuộc cảm xúc này, điều nào đang lặp".
-  final dims = mood == null ? null : kMoodDimensions[mood];
-  final inMood = dims == null
-      ? recent
-      : () {
-          final codes = {
-            for (final s in situations)
-              // Cụm cảm xúc gồm cả hai nhóm tích cực (P-STEADY/P-ACHIEVE) nên đọc
-              // [scaDimension], chỉ bỏ nhóm N (ngoài khung SCA, không lên Hôm nay).
-              if (!s.isCareerOrientation && dims.contains(s.scaDimension))
-                s.code,
-          };
-          return [
-            for (final code in recent)
-              if (codes.contains(code)) code,
-          ];
-        }();
-
-  final ranked = rankSituations(inMood);
+  final ranked = rankSituations(inScope);
 
   SystemNotice? build(RepeatedSituation r) => r.count < threshold
       ? null
@@ -130,8 +107,8 @@ SystemNotice? systemNotice({
           count: r.count,
         );
 
-  if (inMood.isNotEmpty) {
-    final latest = ranked.where((r) => r.situationCode == inMood.first);
+  if (inScope.isNotEmpty) {
+    final latest = ranked.where((r) => r.situationCode == inScope.first);
     final notice = latest.isEmpty ? null : build(latest.first);
     if (notice != null) return notice;
   }

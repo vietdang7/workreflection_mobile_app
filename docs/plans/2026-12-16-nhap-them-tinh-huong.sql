@@ -1,4 +1,5 @@
--- BẢN NHÁP, CHƯA CHẠY. Không đặt trong supabase/migrations để không ai lỡ đẩy lên.
+-- ĐÃ CHẠY trên database thật ngày 16/12/2026 (Duy duyệt). Chạy lại vô hại: chỉ thêm khi chưa có.
+-- Không đặt trong supabase/migrations để không ai lỡ đẩy lên.
 -- Nguồn: docs/spec-13-12-2026/content/situations.json (81 mục, bản 13/12/2026).
 -- Cơ sở dữ liệu dùng chung 3 app: thêm dòng mới, và chỉ bỏ dấu "đã nghỉ" ở 7 dòng cũ.
 --

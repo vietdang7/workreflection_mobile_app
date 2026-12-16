@@ -7,14 +7,23 @@
 // app chép nguyên ba chặng đó ra và hiện cho mọi người dùng thật. File này thay
 // chúng bằng chặng tính từ Episode thật.
 //
-// LUẬT KHÉP CHẶNG — đúng chú thích của script, cả hai điều kiện chứ không phải
-// một:
-//   · ít nhất [kChapterMinEntries] lần nhìn lại trong chặng
-//   · cách lần khép trước ít nhất [kChapterMinWeeks] tuần
-// Chặng đầu tiên tính tuần từ lần nhìn lại đầu tiên. Chặng khép đúng lúc điều
-// kiện thứ hai trong hai điều kiện được thoả: nếu đủ 8 lần trước khi đủ 6 tuần
-// thì khép ở mốc 6 tuần (mọi lần trước mốc đó thuộc chặng này); nếu đủ 6 tuần
-// trước khi đủ 8 lần thì khép ngay ở lần thứ 8. Chặng đang đi dở không hiện.
+// LUẬT CHẶNG — `docs/spec-13-12-2026/rules/chapters.json` (13/12/2026). Điều
+// kiện TẠO tách khỏi điều kiện CHUYỂN:
+//   · Tạo: chặng đầu tiên hình thành ngay khi có [kChapterMinEntries] ghi nhận
+//     hợp lệ trải trong ít nhất [kChapterMinWeeks] tuần (tính từ ghi nhận đầu).
+//     Không chờ có thay đổi.
+//   · Chuyển: khi một tiểu cấu phần KHÁC tiểu cấu phần đang chiếm ưu thế của
+//     chặng xuất hiện ở [kChapterSwitchConsecutive] ghi nhận liên tiếp, chặng
+//     cũ khép lại ngay trước ghi nhận đầu của chuỗi đó, chặng mới mở từ đó.
+//     Chưa đủ thì giữ chặng hiện tại.
+// Chặng cuối cùng là chặng ĐANG MỞ và cũng được hiện ra. Bỏ luật cũ "khép sau
+// mỗi 8 lần và 6 tuần".
+//
+// Ghi nhận hợp lệ: lần nhìn lại có thời điểm và có tình huống tra được tên.
+// Tiểu cấu phần của ghi nhận: theo bảng tình huống → tiểu cấu phần
+// ([chapterDimensions]). Nhóm P, N và dòng cũ không có tiểu cấu phần: vẫn là
+// ghi nhận của chặng nhưng không tính vào chuỗi chuyển chặng (suy diễn của app,
+// đặc tả chưa nói).
 //
 // NỘI DUNG MỘT CHẶNG. Script chỉ có chữ cứng cho ba khối, nên quy tắc dưới đây
 // được SUY RA từ ý nghĩa của từng khối, đếm theo tình huống (cùng đơn vị với
@@ -37,6 +46,7 @@
 
 import '../l10n/wr_tr.dart';
 import 'wr_thresholds.dart';
+import '../models/wr_content.dart';
 import '../models/wr_episode.dart';
 import 'wr_repeated_situations.dart' show kRepeatedSituationsMinCount;
 
@@ -54,8 +64,21 @@ const bool kWrChaptersVisible = true;
 
 const int kChapterMinEntries = kWrChapterValidEntries;
 
-/// Số tuần tối thiểu kể từ lần khép trước (script `CHAPTER_MIN_WEEKS`).
+/// Số tuần tối thiểu mà các ghi nhận của chặng đầu phải trải qua.
 const int kChapterMinWeeks = kWrChapterMinWeeks;
+
+/// Số ngày một chặng vừa hình thành còn được gắn nhãn "Có chặng mới".
+const int kChapterNewDays = 14;
+
+/// Số ghi nhận liên tiếp cùng một tiểu cấu phần mới để chuyển chặng.
+const int kChapterSwitchConsecutive = kWrChapterSwitchConsecutive;
+
+/// Tiểu cấu phần của từng mã tình huống, cho phép chuyển chặng. Chỉ tình huống
+/// của bộ hiện hành mới có; nhóm P, N và dòng cũ là null.
+Map<String, ScaDimension?> chapterDimensions(List<WrSituation> situations) => {
+  for (final s in situations)
+    s.code: s.hasV2Classification && !s.isRetired ? s.needDimension : null,
+};
 
 /// Một khối trong bản đọc chặng: một tình huống, số lần chặng này, số lần
 /// chặng trước (null ở chặng đầu tiên).
@@ -80,6 +103,8 @@ class WrChapter {
     required this.end,
     required this.episodes,
     required this.isLatest,
+    required this.formedAt,
+    this.dominant,
     this.rose,
     this.faded,
     this.steady,
@@ -88,16 +113,30 @@ class WrChapter {
   /// Thứ tự từ 1, chặng cũ nhất là 1.
   final int number;
 
-  /// Mốc mở chặng (lần khép trước, hoặc lần nhìn lại đầu tiên).
+  /// Thời điểm ghi nhận đầu tiên của chặng.
   final DateTime start;
 
-  /// Mốc khép chặng.
+  /// Thời điểm ghi nhận cuối cùng của chặng (chặng đang mở: ghi nhận gần nhất).
   final DateTime end;
+
+  /// Tiểu cấu phần chiếm ưu thế của chặng; null khi chưa có ghi nhận nào mang
+  /// tiểu cấu phần. Không hiện ra màn hình.
+  final ScaDimension? dominant;
 
   final List<ReflectionEpisode> episodes;
 
-  /// Chặng khép gần nhất.
+  /// Chặng cuối cùng, tức chặng đang mở.
   final bool isLatest;
+
+  bool get isOpen => isLatest;
+
+  /// Lúc chặng hình thành: chặng đầu là lúc đủ ngưỡng tạo, các chặng sau là
+  /// ghi nhận đầu của chuỗi chuyển chặng.
+  final DateTime formedAt;
+
+  /// Chặng vừa hình thành trong [kChapterNewDays] ngày qua.
+  bool isNewAt(DateTime now) =>
+      now.difference(formedAt).inDays < kChapterNewDays;
 
   final WrChapterItem? rose;
   final WrChapterItem? faded;
@@ -183,64 +222,110 @@ class WrChapter {
 DateTime? chapterEpisodeTime(ReflectionEpisode e) =>
     e.openedAt ?? e.closedAt ?? e.updatedAt;
 
-/// Các chặng ĐÃ KHÉP, cũ nhất đứng đầu.
+/// Ghi nhận hợp lệ, cũ nhất đứng đầu.
+List<ReflectionEpisode> _validEntries(
+  List<ReflectionEpisode> episodes,
+  Map<String, String> labels,
+) => [
+  for (final e in episodes)
+    if (chapterEpisodeTime(e) != null && labels.containsKey(e.situationCode)) e,
+]..sort((a, b) => chapterEpisodeTime(a)!.compareTo(chapterEpisodeTime(b)!));
+
+/// Vị trí ghi nhận làm chặng đầu hình thành, hoặc null khi chưa đủ.
+int? _firstChapterIndex(List<ReflectionEpisode> valid) {
+  if (valid.length < kChapterMinEntries) return null;
+  final first = chapterEpisodeTime(valid.first)!;
+  const span = Duration(days: kChapterMinWeeks * 7);
+  for (var i = kChapterMinEntries - 1; i < valid.length; i++) {
+    if (!chapterEpisodeTime(valid[i])!.difference(first).isNegative &&
+        chapterEpisodeTime(valid[i])!.difference(first) >= span) {
+      return i;
+    }
+  }
+  return null;
+}
+
+/// Tiểu cấu phần nhiều lần nhất; hoà thì theo thứ tự khung để ổn định.
+ScaDimension? _dominantOf(
+  Iterable<ReflectionEpisode> eps,
+  Map<String, ScaDimension?> dimensions,
+) {
+  final counts = <ScaDimension, int>{};
+  for (final e in eps) {
+    final d = dimensions[e.situationCode];
+    if (d != null) counts[d] = (counts[d] ?? 0) + 1;
+  }
+  if (counts.isEmpty) return null;
+  final ranked = counts.entries.toList()
+    ..sort((a, b) {
+      final c = b.value.compareTo(a.value);
+      return c != 0 ? c : a.key.index.compareTo(b.key.index);
+    });
+  return ranked.first.key;
+}
+
+/// Mọi chặng, cũ nhất đứng đầu; chặng cuối là chặng đang mở.
 ///
 /// [labels] tra tên tình huống theo mã (đúng map của tab Hiểu mình); mã không
-/// có trong map thì không được chọn làm khối nào — không bao giờ hiện mã nội
-/// bộ ra màn hình.
+/// có trong map không phải ghi nhận hợp lệ và không bao giờ hiện ra màn hình.
+/// [dimensions] lấy từ [chapterDimensions].
 List<WrChapter> buildChapters(
   List<ReflectionEpisode> episodes, {
   required Map<String, String> labels,
+  required Map<String, ScaDimension?> dimensions,
   required DateTime now,
 }) {
-  final timed = [
-    for (final e in episodes)
-      if (chapterEpisodeTime(e) != null) e,
-  ]..sort((a, b) => chapterEpisodeTime(a)!.compareTo(chapterEpisodeTime(b)!));
-  if (timed.length < kChapterMinEntries) return const [];
+  final valid = _validEntries(episodes, labels);
+  final created = _firstChapterIndex(valid);
+  if (created == null) return const [];
 
-  final spans =
-      <({DateTime start, DateTime end, List<ReflectionEpisode> eps})>[];
-  var i = 0;
-  var start = chapterEpisodeTime(timed.first)!;
-  const minSpan = Duration(days: kChapterMinWeeks * 7);
-
-  while (timed.length - i >= kChapterMinEntries) {
-    final eighth = chapterEpisodeTime(timed[i + kChapterMinEntries - 1])!;
-    final deadline = start.add(minSpan);
-    int endIndex;
-    DateTime close;
-    if (!eighth.isBefore(deadline)) {
-      // Đủ tuần trước, đủ lần sau: khép ngay ở lần thứ 8.
-      endIndex = i + kChapterMinEntries;
-      close = eighth;
-    } else {
-      // Đủ lần trước, đủ tuần sau: khép ở mốc 6 tuần, nếu mốc đó đã tới.
-      if (now.isBefore(deadline)) break;
-      endIndex = i;
-      while (endIndex < timed.length &&
-          chapterEpisodeTime(timed[endIndex])!.isBefore(deadline)) {
-        endIndex++;
-      }
-      close = deadline;
+  // Ranh giới các chặng: vị trí ghi nhận đầu của mỗi chặng.
+  final starts = <int>[0];
+  ScaDimension? streakDim;
+  var streakStart = -1;
+  var streakLen = 0;
+  for (var j = created + 1; j < valid.length; j++) {
+    final d = dimensions[valid[j].situationCode];
+    if (d == null) continue;
+    final dominant = _dominantOf(
+      valid.sublist(starts.last, streakLen > 0 ? streakStart : j),
+      dimensions,
+    );
+    if (d == dominant) {
+      streakDim = null;
+      streakLen = 0;
+      continue;
     }
-    spans.add((start: start, end: close, eps: timed.sublist(i, endIndex)));
-    i = endIndex;
-    start = close;
+    if (d == streakDim) {
+      streakLen++;
+    } else {
+      streakDim = d;
+      streakStart = j;
+      streakLen = 1;
+    }
+    if (streakLen >= kChapterSwitchConsecutive) {
+      starts.add(streakStart);
+      streakDim = null;
+      streakLen = 0;
+    }
   }
 
   final chapters = <WrChapter>[];
   Map<String, int>? previous;
-  for (var n = 0; n < spans.length; n++) {
-    final s = spans[n];
-    final counts = _situationCounts(s.eps, labels);
+  for (var n = 0; n < starts.length; n++) {
+    final from = starts[n];
+    final to = n + 1 < starts.length ? starts[n + 1] : valid.length;
+    final eps = valid.sublist(from, to);
+    final counts = _situationCounts(eps, labels);
     chapters.add(
       WrChapter(
         number: n + 1,
-        start: s.start,
-        end: s.end,
-        episodes: s.eps,
-        isLatest: n == spans.length - 1,
+        start: chapterEpisodeTime(eps.first)!,
+        end: chapterEpisodeTime(eps.last)!,
+        episodes: eps,
+        isLatest: n == starts.length - 1,
+        formedAt: chapterEpisodeTime(valid[n == 0 ? created : from])!,
+        dominant: _dominantOf(eps, dimensions),
         rose: _rose(counts, previous, labels),
         faded: previous == null ? null : _faded(counts, previous, labels),
         steady: previous == null ? null : _steady(counts, previous, labels),
@@ -251,14 +336,18 @@ List<WrChapter> buildChapters(
   return chapters;
 }
 
-/// Số lần nhìn lại của chặng đang đi dở — dùng cho trạng thái chờ.
-int openChapterEntries(
-  List<ReflectionEpisode> episodes,
-  List<WrChapter> chapters,
-) {
-  final timed = episodes.where((e) => chapterEpisodeTime(e) != null).length;
-  final closed = chapters.fold<int>(0, (s, c) => s + c.entries);
-  return timed - closed;
+/// Trạng thái tích luỹ khi chưa có chặng nào (`accumulating`): số ghi nhận
+/// hợp lệ đã có và số tuần chúng trải qua.
+({int entries, int weeks}) chapterProgress(
+  List<ReflectionEpisode> episodes, {
+  required Map<String, String> labels,
+}) {
+  final valid = _validEntries(episodes, labels);
+  if (valid.isEmpty) return (entries: 0, weeks: 0);
+  final days = chapterEpisodeTime(
+    valid.last,
+  )!.difference(chapterEpisodeTime(valid.first)!).inDays;
+  return (entries: valid.length, weeks: days ~/ 7);
 }
 
 Map<String, int> _situationCounts(

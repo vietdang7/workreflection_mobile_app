@@ -12,6 +12,7 @@ import {
   buildExtractionPrompt,
   dominantPillar,
   normalizeAnalysis,
+  redactCompanyName,
 } from './analysis.ts';
 
 Deno.test('bản trả về đầy đủ đi qua nguyên vẹn', () => {
@@ -33,6 +34,60 @@ Deno.test('bản trả về đầy đủ đi qua nguyên vẹn', () => {
   assertEquals(analysis.responsibilities.length, 2);
   assertEquals(analysis.pillars.C, 4);
   assertEquals(extractedText, 'Chuyên viên nhân sự...');
+  // Spec 13/12: kết quả không mang tên công ty, kể cả khi model lỡ trả.
+  assertEquals('organization' in (analysis as unknown as Record<string, unknown>), false);
+});
+
+Deno.test('cờ JD: giữ giá trị hợp lệ, thiếu hoặc lạ thì chưa đủ dữ liệu', () => {
+  const { analysis } = normalizeAnalysis({
+    doc_type: 'jd',
+    dim_flags: {
+      S1: 'co_trong_jd',
+      s2: 'khong_co_trong_jd',
+      S3: 'có',
+      A1: 'CO_TRONG_JD',
+      C1: 'co_trong_jd',
+    },
+  });
+  const f = analysis.dim_flags;
+  assertEquals(f.S1, 'co_trong_jd');
+  assertEquals(f.S2, 'khong_co_trong_jd');
+  assertEquals(f.S3, 'chua_du_du_lieu');
+  assertEquals(f.A1, 'co_trong_jd');
+  assertEquals(f.A4, 'chua_du_du_lieu');
+  // Văn hoá luôn chưa đủ dữ liệu, dù model trả gì.
+  assertEquals(f.C1, 'chua_du_du_lieu');
+  assertEquals(Object.keys(f).length, 10);
+});
+
+Deno.test('cờ JD: CV hoặc model bảo không phải JD thì không có cờ thật', () => {
+  const flags = { S1: 'co_trong_jd' };
+  const cv = normalizeAnalysis({ doc_type: 'cv', dim_flags: flags }, 'cv');
+  assertEquals(cv.analysis.dim_flags.S1, 'chua_du_du_lieu');
+  const notJd = normalizeAnalysis({ doc_type: 'other', dim_flags: flags }, 'jd');
+  assertEquals(notJd.analysis.dim_flags.S1, 'chua_du_du_lieu');
+});
+
+Deno.test('xoá tên công ty người dùng gõ, không phân biệt hoa thường', () => {
+  assertEquals(
+    redactCompanyName('Gia nhập ABC Corp. abc corp đang tuyển.', 'ABC Corp'),
+    'Gia nhập [TÊN CÔNG TY]. [TÊN CÔNG TY] đang tuyển.',
+  );
+  // Nguyên từ; tên ngắn phải đúng hoa thường.
+  assertEquals(
+    redactCompanyName('Làm ở An: Ban quản lý lo an toàn', 'An'),
+    'Làm ở [TÊN CÔNG TY]: Ban quản lý lo an toàn',
+  );
+  // PDF: dấu tách rời (NFD) và xuống dòng giữa tên vẫn xoá được.
+  assertEquals(
+    redactCompanyName('Tại Công ty\nÁnh Dương.'.normalize('NFD'), 'công ty Ánh Dương'),
+    'Tại [TÊN CÔNG TY].'.normalize('NFC'),
+  );
+  // Tên quá ngắn thì bỏ qua: xoá "A" là xoá nát cả tài liệu.
+  assertEquals(redactCompanyName('A và B', 'A'), 'A và B');
+  assertEquals(redactCompanyName('Không đổi', null), 'Không đổi');
+  // Ký tự đặc biệt trong tên không làm vỡ biểu thức.
+  assertEquals(redactCompanyName('Cty (VN)+ tuyển', 'Cty (VN)+'), '[TÊN CÔNG TY] tuyển');
 });
 
 Deno.test('thiếu trường thì về rỗng, không văng', () => {
@@ -84,4 +139,9 @@ Deno.test('lời dặn cấm suy đoán và nói rõ loại tài liệu', () => 
   assertEquals(jd.includes('mô tả công việc (JD)'), true);
   assertEquals(jd.includes('CHỈ ghi những gì thật sự có trong tài liệu'), true);
   assertEquals(buildExtractionPrompt('cv').includes('hồ sơ năng lực (CV)'), true);
+  // Không còn xin tên công ty, và hỏi đủ 7 mảng.
+  assertEquals(jd.includes('"organization"'), false);
+  for (const code of ['S1', 'S2', 'S3', 'A1', 'A2', 'A3', 'A4']) {
+    assertEquals(jd.includes(`- ${code}:`), true);
+  }
 });

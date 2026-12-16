@@ -19,12 +19,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/data/wr_reading_feedback_repository.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_career_health.dart';
 import '../../../core/logic/wr_chapters.dart';
 import '../../../core/logic/wr_entitlement.dart';
 import '../../../core/logic/wr_experience_reading.dart';
+import '../../../core/data/wr_reading_feedback_repository.dart';
+import '../../../core/logic/wr_gap_matrix.dart';
+import '../../../core/logic/wr_overview_reading.dart';
+import '../../../core/logic/wr_thresholds.dart';
 import '../../../core/logic/wr_sca_deep_dive.dart';
 import '../../../core/logic/wr_self_check_questions.dart';
 import '../../../core/models/wr_content.dart';
@@ -38,6 +41,7 @@ import '../../../core/widgets/wr_empty_card.dart';
 import '../../../core/widgets/wr_hero_header.dart';
 import '../../../core/widgets/wr_paragraph.dart';
 import '../ai_consent_providers.dart';
+import '../growth_providers.dart' show wrGapMatrixProvider;
 import '../wr_providers.dart';
 import 'wr_discover_screen.dart' show scriptPillarColor;
 
@@ -164,7 +168,6 @@ class WrExperienceInterpretScreen extends ConsumerWidget {
             _ExpSynthesisView(
               premium: premium,
               episodes: episodes,
-              tally: tally,
               latestCheck: latestCheck,
               hasSurvey: hasSurvey,
             ),
@@ -177,6 +180,7 @@ class WrExperienceInterpretScreen extends ConsumerWidget {
     final chapters = buildChapters(
       episodes,
       labels: labels,
+      dimensions: chapterDimensions(situations),
       now: DateTime.now(),
     );
     final latestChapter = chapters.isEmpty ? null : chapters.last;
@@ -313,7 +317,7 @@ class WrExperienceInterpretScreen extends ConsumerWidget {
               '${latestChapter.range}. What has surfaced, and what has stopped '
                   'coming back.',
             ),
-            isNew: latestChapter.isLatest,
+            isNew: latestChapter.isNewAt(DateTime.now()),
             locked: !premium,
             onTap: () => context.push('/wr/chapter/${latestChapter.id}'),
           ),
@@ -1336,26 +1340,23 @@ class _ExpPillarSurveyView extends StatelessWidget {
 // Màn con 3 — Tổng quan (`screenExpSynthesis`)
 // ---------------------------------------------------------------------------
 //
-// Hai biến: dom (nhóm nhiều lần nhìn lại nhất) và blocked (nhóm nhiều điều
-// kiện đang cản trở nhất). Bốn trường hợp: trùng nhau, lệch nhau, không có cản
-// trở, thiếu một phía. Xem [buildOverview].
-//
-// Vòng phản hồi (tài liệu §7): "Khớp với tôi" / "Chưa đúng lắm". Sau "Chưa
-// đúng lắm" không xin lỗi, không đổi câu ngay: giữ nguyên bản cũ kèm ghi nhận
-// cho tới khi có thêm [kRereadAfterReflections] lần nhìn lại.
+// Lỗi D4 của gói đặc tả 13/12: câu mở ở mức 3 trụ ("hai phía cùng chỉ về
+// một chỗ") đặt ngay trên phần đọc ở mức 10 tiểu cấu phần nên hai câu có thể đá
+// nhau. Bỏ hẳn câu mở mức trụ; Tổng quan đọc thẳng ma trận ở mức tiểu cấu
+// phần. Hai nút "Khớp với tôi" / "Chưa đúng lắm" giờ xác nhận chính bản đọc đó:
+// sau "Chưa đúng lắm" giữ nguyên bản cũ cho tới khi có thêm
+// [kWrRereadAfterDisagree] lần nhìn lại.
 
 class _ExpSynthesisView extends ConsumerStatefulWidget {
   const _ExpSynthesisView({
     required this.premium,
     required this.episodes,
-    required this.tally,
     required this.latestCheck,
     required this.hasSurvey,
   });
 
   final bool premium;
   final List<ReflectionEpisode> episodes;
-  final PillarTally tally;
   final ScaSelfCheckResponse? latestCheck;
   final bool hasSurvey;
 
@@ -1366,12 +1367,12 @@ class _ExpSynthesisView extends ConsumerStatefulWidget {
 class _ExpSynthesisViewState extends ConsumerState<_ExpSynthesisView> {
   /// Phản hồi vừa bấm trong lượt mở màn này, cùng bản đọc đã được phản hồi.
   bool? _verdict;
-  OverviewInputs? _verdictInputs;
+  OverviewReading? _verdictReading;
 
-  Future<void> _answer(OverviewInputs inputs, bool match) async {
+  Future<void> _answer(OverviewReading reading, bool match) async {
     setState(() {
       _verdict = match;
-      _verdictInputs = inputs;
+      _verdictReading = reading;
     });
     final userId = ref.read(currentUserIdProvider);
     if (userId == null) return;
@@ -1381,8 +1382,8 @@ class _ExpSynthesisViewState extends ConsumerState<_ExpSynthesisView> {
           .insert(
             userId: userId,
             kind: kReadingKindOverview,
-            readingKey: buildOverview(inputs).key,
-            reading: inputs.toJson(),
+            readingKey: reading.key!,
+            reading: reading.toJson(),
             match: match,
           );
       ref.invalidate(wrOverviewFeedbackProvider);
@@ -1395,39 +1396,27 @@ class _ExpSynthesisViewState extends ConsumerState<_ExpSynthesisView> {
   Widget build(BuildContext context) {
     if (!widget.premium) return const _SynthesisLocked();
 
-    final total = widget.episodes.length;
-    final dom = _dominant(widget.tally);
+    // Điều kiện mở (`rules/ai-layers.json` → Tổng quan, 16/12/2026): khảo sát
+    // đủ 20 câu VÀ ít nhất 1 tiểu cấu phần đạt ngưỡng nhu cầu. Vế sau đếm trong
+    // 30 ngày, nên KHÔNG dùng làm cổng: người nghỉ ghi một tháng sẽ thấy màn
+    // này tự khoá lại. Thiếu vế sau thì thẻ "Chỗ đáng bắt đầu trước" tự nói
+    // chưa đủ dữ liệu, như bản mẫu v568.
     final latest = widget.latestCheck;
-    final hasReflections = total >= kExperienceMinReflections && dom != null;
-    if (!hasReflections || !widget.hasSurvey || latest == null) {
-      return _SynthesisMissing(
-        total: total,
-        hasSurvey: widget.hasSurvey,
-        hasDom: dom != null,
-      );
+    final legacy = latest != null && isLegacySurvey(latest.answers);
+    if (!widget.hasSurvey || latest == null || legacy) {
+      return _SynthesisMissing(legacy: widget.hasSurvey && legacy);
     }
 
-    // Mảnh "phần khó rút gọn" của dom do AI viết cùng khối "khó ở chỗ nào".
-    final hardPart = ref
-        .watch(wrExperienceAiReadingProvider)
-        .valueOrNull
-        ?.of(dom)
-        ?.hardPart;
-    final current = OverviewInputs(
-      dom: dom,
-      domCount: widget.tally.appearance[dom] ?? 0,
-      total: total,
-      answers: latest.answers,
-      hardPart: hardPart,
-      hardPartLocale: hardPart == null ? null : wrLocaleCode,
-    );
-
     // Bản nào đang hiện, và phản hồi nào đi kèm.
-    var inputs = current;
+    final current = OverviewReading.of(
+      ref.watch(wrGapMatrixProvider),
+      latest.answers,
+    );
+    var reading = current;
     bool? verdict;
-    var waitLeft = kRereadAfterReflections;
-    if (_verdict != null && _verdictInputs != null) {
-      inputs = _verdictInputs!;
+    var waitLeft = kWrRereadAfterDisagree;
+    if (_verdict != null && _verdictReading != null) {
+      reading = _verdictReading!;
       verdict = _verdict;
     } else {
       final fb = ref.watch(wrOverviewFeedbackProvider).valueOrNull;
@@ -1435,62 +1424,41 @@ class _ExpSynthesisViewState extends ConsumerState<_ExpSynthesisView> {
         final since = widget.episodes
             .where((e) => e.openedAt?.isAfter(fb.createdAt) ?? false)
             .length;
-        final held = OverviewInputs.fromJson(fb.reading);
-        if (!fb.match && since < kRereadAfterReflections && held != null) {
-          inputs = held;
+        final held = OverviewReading.fromJson(fb.reading);
+        if (!fb.match && since < kWrRereadAfterDisagree && held != null) {
+          reading = held;
           verdict = false;
-          waitLeft = kRereadAfterReflections - since;
-        } else if (fb.match && fb.readingKey == buildOverview(current).key) {
+          waitLeft = kWrRereadAfterDisagree - since;
+        } else if (fb.match && fb.readingKey == current.key) {
           verdict = true;
         }
       }
     }
-    final o = buildOverview(inputs);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        WrParagraph(
-          o.head,
-          key: Key('wr_exp_overview_${o.kind.name}'),
-          textAlign: TextAlign.start,
-          style: _lead,
-        ),
         if (surveyIsStale(latest.takenAt, DateTime.now())) ...[
-          const SizedBox(height: 6),
           Text(
             wrKeepCompounds(kSurveyStaleNote),
             key: const Key('wr_exp_survey_stale'),
             style: _tiny.copyWith(color: kCondMidColor),
           ),
+          const SizedBox(height: 12),
         ],
-        const SizedBox(height: 10),
-        WrParagraph(
-          o.body,
-          key: const Key('wr_exp_overview_body'),
-          textAlign: TextAlign.start,
-          style: _para,
-        ),
-        if (o.link != null) ...[
-          const SizedBox(height: 10),
-          WrParagraph(
-            o.link!,
-            key: const Key('wr_exp_overview_link'),
-            textAlign: TextAlign.start,
-            style: _para,
-          ),
-        ],
-        const SizedBox(height: 18),
-        _StartHereCard(overview: o),
+        _StartHereCard(reading: reading),
         const SizedBox(height: 20),
-        if (verdict == null)
-          _FeedbackAsk(
-            onOff: () => _answer(inputs, false),
-            onMatch: () => _answer(inputs, true),
-          )
-        else
-          _FeedbackDone(match: verdict, waitLeft: waitLeft),
-        const SizedBox(height: 14),
+        // Chưa đọc ra chỗ nào thì không có gì để xác nhận.
+        if (reading.key != null) ...[
+          if (verdict == null)
+            _FeedbackAsk(
+              onOff: () => _answer(reading, false),
+              onMatch: () => _answer(reading, true),
+            )
+          else
+            _FeedbackDone(match: verdict, waitLeft: waitLeft),
+          const SizedBox(height: 14),
+        ],
         WrCardMinimal(
           key: const Key('wr_exp_synthesis_over_time'),
           padding: const EdgeInsets.all(16),
@@ -1528,56 +1496,147 @@ class _ExpSynthesisViewState extends ConsumerState<_ExpSynthesisView> {
   }
 }
 
-/// Thẻ "Chỗ đáng bắt đầu trước": một nhóm, một câu lý do, một nút dẫn thẳng
-/// sang năm điều kiện của nhóm đó.
+/// Thẻ "Chỗ đáng bắt đầu trước" (bản mẫu v568): tiểu cấu phần đứng đầu ma
+/// trận 4 ô (`rules/matrix.json`), kèm vài chỗ còn lại. Đọc trực tiếp ma trận
+/// ở mức 10 tiểu cấu phần, không suy từ nhóm ba trụ (lỗi D4 của gói đặc tả).
 class _StartHereCard extends StatelessWidget {
-  const _StartHereCard({required this.overview});
+  const _StartHereCard({required this.reading});
 
-  final ExperienceOverview overview;
+  /// Bản đang hiện: mới đọc, hoặc bản cũ đang giữ sau "Chưa đúng lắm".
+  final OverviewReading reading;
+
+  static String _band(double v) => v >= kWrBandNangDo
+      ? tr('nâng đỡ', 'supportive')
+      : v >= kWrBandChuaDeu
+      ? tr('nâng đỡ chưa đều', 'supportive but uneven')
+      : v >= kWrBandThatThuong
+      ? tr('thất thường', 'uneven')
+      : tr('cản trở', 'holding you back');
+
+  static SelfCheckPillar _pillarOf(GapReading g) =>
+      SelfCheckPillar.values.byName(g.dimension.dbValue[0].toLowerCase());
 
   @override
   Widget build(BuildContext context) {
-    final p = overview.startPillar;
-    return Container(
-      key: const Key('wr_exp_overview_start'),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: WrTokens.accentAquaSoft,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: WrTokens.accentAqua),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    final gaps = reading.gaps;
+    final answers = reading.answers;
+    final top = gaps.firstOrNull;
+    final children = <Widget>[];
+    if (top == null) {
+      children.addAll([
+        _eyebrow(
+          tr('CHỖ ĐÁNG BẮT ĐẦU TRƯỚC', 'WHERE TO START'),
+          WrTokens.accentAquaText,
+        ),
+        const SizedBox(height: 6),
+        WrParagraph(
+          tr(
+            'Chưa đủ dữ liệu từ những lần bạn nhìn lại để chỉ ra một chỗ cụ '
+                'thể. Ghi thêm vài lần nữa rồi đọc lại.',
+            'Not enough look-backs yet to point to one place. Write a few '
+                'more, then read again.',
+          ),
+          key: const Key('wr_exp_overview_start_empty'),
+          textAlign: TextAlign.start,
+          style: _para,
+        ),
+      ]);
+    } else {
+      final down = [
+        for (final q in kSelfCheckQuestions)
+          if (q.dim == top.dimension &&
+              (condScoreOf(answers, q.id) ?? 5) <= 2 &&
+              kCondPhrases[q.id] != null)
+            kCondPhrases[q.id]!.down,
+      ];
+      final detail = down.isEmpty
+          ? ''
+          : tr(
+              ' Một điều cụ thể: ${down.first}.',
+              ' One specific thing: ${down.first}.',
+            );
+      children.addAll([
+        _eyebrow(
+          '${tr('CHỖ ĐÁNG BẮT ĐẦU TRƯỚC', 'WHERE TO START')} · '
+          '${top.cell!.label.toUpperCase()}',
+          WrTokens.accentAquaText,
+        ),
+        const SizedBox(height: 7),
+        Text(
+          wrKeepCompounds(kWrDimensionQuestion[top.dimension] ?? ''),
+          key: const Key('wr_exp_overview_start_pillar'),
+          style: TextStyle(
+            fontSize: 15.5,
+            fontWeight: FontWeight.w700,
+            color: WrTokens.textTitle,
+            height: 1.45,
+          ),
+        ),
+        const SizedBox(height: 6),
+        WrParagraph(
+          '${top.cell!.blurb} ${tr('Bạn đã nhìn lại ${top.need} lần quanh điều '
+              'này, và điều kiện ở đây đang ${_band(top.condition!)}.', 'You have '
+              'looked back ${top.need} times around this, and the conditions '
+              'here are ${_band(top.condition!)}.')}$detail',
+          key: const Key('wr_exp_overview_start_reason'),
+          textAlign: TextAlign.start,
+          style: _para,
+        ),
+        const SizedBox(height: 12),
+        _ghostButton(
+          const Key('wr_exp_overview_start_open'),
+          tr('Xem đề xuất thực hành', 'See practice suggestions'),
+          () => context.go('/wr/growth'),
+        ),
+      ]);
+    }
+    final rest = gaps.skip(1).take(3).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          key: const Key('wr_exp_overview_start'),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: WrTokens.accentAquaSoft,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: WrTokens.accentAqua),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          ),
+        ),
+        if (rest.isNotEmpty) ...[
+          const SizedBox(height: 14),
           _eyebrow(
-            tr('CHỖ ĐÁNG BẮT ĐẦU TRƯỚC', 'WHERE TO START'),
-            WrTokens.accentAquaText,
+            tr('NHỮNG CHỖ CÒN LẠI', 'OTHER PLACES'),
+            WrTokens.textSecondary,
           ),
-          const SizedBox(height: 7),
-          Text(
-            wrKeepCompounds(p.displayName),
-            key: const Key('wr_exp_overview_start_pillar'),
-            style: TextStyle(
-              fontSize: 14.5,
-              fontWeight: FontWeight.w700,
-              color: WrTokens.textTitle,
-              height: 1.45,
+          for (final g in rest)
+            InkWell(
+              key: Key('wr_exp_overview_rest_${g.dimension.name}'),
+              onTap: () => context.push(_surveyPath(_pillarOf(g))),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        wrKeepCompounds(
+                          kWrDimensionQuestion[g.dimension] ?? '',
+                        ),
+                        style: _para,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(wrKeepCompounds('${g.cell!.label} ›'), style: _tiny),
+                  ],
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
-          WrParagraph(
-            overview.startReason,
-            textAlign: TextAlign.start,
-            style: _para,
-          ),
-          const SizedBox(height: 12),
-          _ghostButton(
-            const Key('wr_exp_overview_start_open'),
-            tr('Xem các điều kiện ở nhóm này', 'See the conditions here'),
-            () => context.push(_surveyPath(p)),
-          ),
         ],
-      ),
+      ],
     );
   }
 }
@@ -1692,67 +1751,41 @@ class _FeedbackDone extends StatelessWidget {
   }
 }
 
-/// Thiếu một phía: nói rõ thiếu phía nào, không đưa ra bản đọc một phía.
+/// Chưa có khảo sát 20 câu: nói rõ cần gì, không đưa ra bản đọc thiếu phía.
 class _SynthesisMissing extends StatelessWidget {
-  const _SynthesisMissing({
-    required this.total,
-    required this.hasSurvey,
-    required this.hasDom,
-  });
+  const _SynthesisMissing({required this.legacy});
 
-  final int total;
-  final bool hasSurvey;
-  final bool hasDom;
+  /// Đã làm bộ 15 câu cũ. Bộ đó không chia theo tiểu cấu phần nên không đọc
+  /// được ma trận.
+  final bool legacy;
 
   @override
   Widget build(BuildContext context) {
-    final reflectionGap = total < kExperienceMinReflections
+    final n = kSelfCheckQuestions.length;
+    final detail = legacy
         ? tr(
-            'cần $kExperienceMinReflections lần nhìn lại, bạn đã có $total lần',
-            'it needs $kExperienceMinReflections look-backs, you have $total',
+            'Bộ khảo sát điều kiện đã đổi sang $n câu. Kết quả bộ cũ của bạn vẫn '
+                'xem được ở phần "Từ điều kiện quanh bạn", nhưng phần tổng quan '
+                'cần bộ $n câu mới đọc được.',
+            'The conditions survey now has $n questions. Your earlier results '
+                'are still in "From the conditions around you", but the '
+                'overview needs the $n-question set.',
           )
         : tr(
-            'chưa lần nhìn lại nào gắn được với một nhóm trải nghiệm',
-            'none of your look-backs is tied to a group of experience yet',
+            'Còn thiếu $n câu khảo sát điều kiện làm việc. Khi có, hệ thống đặt '
+                'chúng cạnh những gì bạn ghi lại để nói chỗ nào đáng bắt đầu '
+                'trước.',
+            'The $n workplace conditions questions are still missing. Once '
+                'they are in, the system sets them beside what you have written '
+                'to say where it is worth starting.',
           );
-    final hasReflections = total >= kExperienceMinReflections && hasDom;
-    final String detail;
-    if (hasReflections) {
-      detail = tr(
-        'Phần đọc từ những lần nhìn lại đã có. Còn thiếu phần điều kiện quanh '
-            'bạn, là ${kSelfCheckQuestions.length} câu khảo sát. Khi có đủ hai phía, hệ thống mới '
-            'nói được chỗ nào đáng bắt đầu trước.',
-        'The reading from your look-backs is ready. The conditions around you '
-            'are still missing: the ${kSelfCheckQuestions.length} survey questions. Only with both '
-            'sides can the system say where it is worth starting.',
-      );
-    } else if (hasSurvey) {
-      detail = tr(
-        'Phần điều kiện quanh bạn đã có. Còn thiếu phần từ những lần nhìn lại: '
-            '$reflectionGap. Khi có đủ hai phía, hệ thống mới nói được chỗ nào '
-            'đáng bắt đầu trước.',
-        'The conditions around you are ready. The part from your look-backs is '
-            'still missing: $reflectionGap. Only with both sides can the system '
-            'say where it is worth starting.',
-      );
-    } else {
-      detail = tr(
-        'Còn thiếu cả hai phía: ${kSelfCheckQuestions.length} câu khảo sát điều kiện làm việc, và '
-            'phần từ những lần nhìn lại ($reflectionGap). Khi có đủ hai phía, '
-            'hệ thống mới nói được chỗ nào đáng bắt đầu trước.',
-        'Both sides are still missing: the ${kSelfCheckQuestions.length} workplace conditions '
-            'questions, and the part from your look-backs ($reflectionGap). '
-            'Only with both sides can the system say where it is worth '
-            'starting.',
-      );
-    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         WrParagraph(
           tr(
-            'Phần tổng quan cần cả hai phía mới đọc được.',
-            'The overview needs both sides to read.',
+            'Phần tổng quan cần kết quả khảo sát mới đọc được.',
+            'The overview needs your survey results to read.',
           ),
           textAlign: TextAlign.start,
           style: _lead,
@@ -1760,22 +1793,18 @@ class _SynthesisMissing extends StatelessWidget {
         const SizedBox(height: 10),
         WrParagraph(
           detail,
-          key: Key(
-            hasSurvey
-                ? 'wr_exp_synthesis_need_reflections'
-                : 'wr_exp_synthesis_need_survey',
-          ),
+          key: const Key('wr_exp_synthesis_need_survey'),
           textAlign: TextAlign.start,
           style: _para,
         ),
-        if (!hasSurvey) ...[
-          const SizedBox(height: 16),
-          _primaryButton(
-            const Key('wr_exp_synthesis_take_survey'),
-            tr('Làm khảo sát', 'Take the survey'),
-            () => context.push('/wr/self-check'),
-          ),
-        ],
+        const SizedBox(height: 16),
+        _primaryButton(
+          const Key('wr_exp_synthesis_take_survey'),
+          legacy
+              ? tr('Làm khảo sát $n câu', 'Take the $n-question survey')
+              : tr('Làm khảo sát', 'Take the survey'),
+          () => context.push('/wr/self-check'),
+        ),
       ],
     );
   }

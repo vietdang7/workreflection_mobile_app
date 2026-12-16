@@ -8,8 +8,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/data/wr_content_repository.dart';
 import '../../core/data/wr_episode_repository.dart';
 import '../../core/data/wr_intelligence_repository.dart';
-import '../../core/data/wr_reading_feedback_repository.dart';
 import '../../core/data/wr_experience_read_repository.dart';
+import '../../core/data/wr_reading_feedback_repository.dart';
 import '../../core/data/wr_repository.dart';
 import '../../core/logic/wr_career_profile.dart';
 import '../../core/logic/wr_entitlement.dart';
@@ -510,6 +510,27 @@ final wrContextDocumentsProvider = FutureProvider<List<WrContextDocument>>((
   if (userId == null) return const [];
   final repo = ref.watch(wrIntelligenceRepositoryProvider);
   return repo.fetchContextDocuments(userId);
+});
+
+/// Bản đọc JD gần nhất có cờ theo tiểu cấu phần (spec 13/12, tầng 2). Null khi
+/// người dùng chưa tải JD, hoặc JD chưa được đọc theo luật mới. Ma trận chỉ
+/// dùng cờ này để tinh chỉnh phép thử, không đổi ô.
+final wrJdAnalysisProvider = Provider<WrDocAnalysis?>((ref) {
+  final docs = ref.watch(wrContextDocumentsProvider).valueOrNull ?? const [];
+  WrContextDocument? best;
+  for (final d in docs) {
+    final a = d.analysis;
+    if (d.docType != 'jd' || !d.isReady || a == null || !a.hasJdFlags) {
+      continue;
+    }
+    final at = d.analyzedAt ?? d.uploadedAt;
+    final bestAt = best?.analyzedAt ?? best?.uploadedAt;
+    if (best == null ||
+        (at != null && (bestAt == null || at.isAfter(bestAt)))) {
+      best = d;
+    }
+  }
+  return best?.analysis;
 });
 
 /// Bối cảnh công việc dưới dạng CHỮ, gộp từ mọi nguồn đang có.

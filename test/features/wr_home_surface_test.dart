@@ -219,10 +219,11 @@ void main() {
       expect(n.count, 2);
     });
 
-    // Nguyên tắc khách nói thẳng 2026-08-22: "hệ thống nhận ra là nhận diện
-    // tình huống VỪA CHECK-IN". Dựng lại đúng dữ liệu tài khoản khách hôm đó.
-    group('lọc theo cảm xúc vừa check-in', () {
-      // P-08 trụ P-STEADY, ghi 3 lần tuần trước. C2-03 vừa ghi hôm nay, 1 lần.
+    // Khách 2026-08-22: check-in "căng thẳng" mà thẻ đọc chuyện nhóm P tuần
+    // trước. Từ 16/12 thẻ không lọc theo cảm xúc nữa, nên luật bỏ hai nhóm
+    // ngoài khung SCA (`rules/sca.json` → outside_framework) giữ lỗi đó không
+    // quay lại.
+    group('chỉ xét tình huống thuộc khung SCA', () {
       final khach = [
         _sit(
           'C2-03',
@@ -235,38 +236,40 @@ void main() {
           dim: ScaDimension.pSteady,
         ),
       ];
-      final lichSu = ['C2-03', ..._pattern('P-08', 3)];
 
-      test(
-        'check-in căng thẳng thì im lặng, không đọc chuyện trụ P tuần trước',
-        () {
-          expect(
-            systemNotice(
-              recent: lichSu,
-              situations: khach,
-              mood: Mood.stressed,
-            ),
-            isNull,
-            reason:
-                'stressed → A3+C2; trong cụm đó chưa mã nào lặp đủ 2 lần, '
-                'nên im lặng đúng hơn là nói một chuyện ngược cảm xúc',
-          );
-        },
-      );
-
-      test('check-in khá ổn thì đọc đúng tình huống trụ P đã lặp', () {
-        final n = systemNotice(
-          recent: lichSu,
-          situations: khach,
-          mood: Mood.okay,
+      test('nhóm P lặp nhiều cũng không lên thẻ', () {
+        expect(
+          systemNotice(
+            recent: ['C2-03', ..._pattern('P-08', 3)],
+            situations: khach,
+          ),
+          isNull,
         );
-        expect(n!.situationCode, 'P-08');
-        expect(n.count, 3);
       });
 
-      test('không truyền cảm xúc thì giữ nguyên hành vi cũ', () {
-        final n = systemNotice(recent: lichSu, situations: khach);
-        expect(n!.situationCode, 'P-08');
+      test('tình huống SCA đủ ngưỡng thì đọc, bất kể nhóm P nhiều hơn', () {
+        final n = systemNotice(
+          recent: [..._pattern('C2-03', 2), ..._pattern('P-08', 5)],
+          situations: khach,
+        );
+        expect(n!.situationCode, 'C2-03');
+        expect(n.count, 2);
+      });
+
+      test('nhóm N (định hướng nghề nghiệp) không lên thẻ', () {
+        final n = systemNotice(
+          recent: _pattern('A1-01', 4),
+          situations: [
+            WrSituation(
+              code: 'A1-01',
+              text: 'Tôi chưa rõ mình muốn đi tiếp hướng nào',
+              scaDimension: ScaDimension.a1,
+              wave: 1,
+              groupCode: 'N',
+            ),
+          ],
+        );
+        expect(n, isNull);
       });
     });
   });

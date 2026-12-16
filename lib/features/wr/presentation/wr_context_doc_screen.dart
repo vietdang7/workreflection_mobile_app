@@ -1,7 +1,10 @@
 // Tài liệu bối cảnh (JD · CV) — Hai Lớp v1.2 §III & §IV.
 //
 //   Tải lên  : Free (giới hạn số lượng — WrEntitlement.maxContextDocuments)
-//   AI đọc và phân tích : Premium (Edge Function `wr-doc-analyze`)
+//   AI đọc và phân tích : mọi gói (Edge Function `wr-doc-analyze`). Spec 13/12,
+//     khách chốt 16/12: AI hệ thống đọc JD cho cả bản miễn phí, có xin phép
+//     gửi sang AI, xoá tên công ty, email, số điện thoại trước khi đọc. Kết
+//     quả gồm cờ cho 7 tiểu cấu phần (xem core/models/wr_jd_flag.dart).
 //
 // File nằm trong Supabase Storage bucket `context-docs`, đường dẫn lưu vào
 // `wr_context_documents.file_path`. Từ 2026-08-04, `wr-doc-analyze` đọc file
@@ -19,13 +22,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/data/wr_intelligence_repository.dart';
-import '../../../core/data/wr_jd_text.dart';
 import '../../../core/data/wr_repository.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_entitlement.dart';
-import '../../../core/logic/wr_jd_reader.dart';
 import '../../../core/models/wr_content.dart';
 import '../../../core/models/wr_intelligence.dart';
+import '../../../core/models/wr_jd_flag.dart';
 import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/wr_ai_consent_sheet.dart';
@@ -34,7 +36,6 @@ import '../../../core/widgets/wr_option_row.dart';
 import '../../../core/widgets/wr_paragraph.dart';
 import '../../../core/widgets/wr_premium_lock.dart';
 import '../../../core/widgets/wr_sheet.dart';
-import '../jd_local_reading.dart';
 import '../wr_providers.dart';
 
 List<(String, String)> get _kDocTypes => <(String, String)>[
@@ -153,7 +154,7 @@ class _WrContextDocScreenState extends ConsumerState<WrContextDocScreen> {
     try {
       await ref
           .read(wrIntelligenceRepositoryProvider)
-          .analyzeContextDocument(documentId);
+          .analyzeContextDocument(documentId, companyName: _companyCtrl.text);
       ref.invalidate(wrContextDocumentsProvider);
       // Bối cảnh công việc vừa đổi: phần đối chiếu kỹ năng và Cơ hội phát triển
       // đang đọc chính nguồn này, để nguyên thì hai màn kia còn nói theo dữ
@@ -212,76 +213,14 @@ class _WrContextDocScreenState extends ConsumerState<WrContextDocScreen> {
     ref.invalidate(wrJobContextTextProvider);
   }
 
-  // ── Đọc JD ngay trên máy (spec 13/12, tầng 2) ─────────────────────────────
-
+  /// Tên công ty người dùng gõ: gửi kèm để máy chủ xoá khỏi tài liệu trước
+  /// khi AI đọc. Không lưu.
   final _companyCtrl = TextEditingController();
-  bool _readingLocal = false;
-  String? _localError;
 
   @override
   void dispose() {
     _companyCtrl.dispose();
     super.dispose();
-  }
-
-  /// Chọn tệp, tách chữ, xoá thông tin cá nhân, dò cờ, lưu cờ trên máy.
-  /// Chữ của JD chỉ nằm trong bộ nhớ lúc đọc, không lưu và không gửi đi.
-  Future<void> _readOnDevice() async {
-    if (_readingLocal) return;
-    setState(() {
-      _readingLocal = true;
-      _localError = null;
-    });
-    try {
-      final picked = await (widget.picker ?? _pickWithFilePicker)();
-      if (picked == null) return;
-      final userId = ref.read(currentUserIdProvider);
-      if (userId == null) {
-        throw StateError(tr('chưa đăng nhập', 'not signed in'));
-      }
-      final raw = await ref
-          .read(wrJdTextExtractorProvider)
-          .extract(picked.bytes, picked.ext);
-      final text = redactJdText(raw, companyName: _companyCtrl.text);
-      if (text.trim().isEmpty) {
-        if (mounted) {
-          setState(
-            () => _localError = tr(
-              'Mình chưa thấy chữ nào trong tệp này. Tệp chụp hoặc quét thành '
-                  'hình thì chưa đọc được, bạn thử bản PDF hoặc Word gốc nhé.',
-              'No text found in this file. Scanned or photographed files '
-                  'cannot be read yet; please try the original PDF or Word file.',
-            ),
-          );
-        }
-        return;
-      }
-      final reading = WrJdReading(
-        fileName: picked.name,
-        readAt: DateTime.now(),
-        flags: readJdFlags(text),
-      );
-      await ref.read(wrJdLocalStoreProvider).save(userId, reading);
-      ref.invalidate(wrJdLocalReadingProvider);
-    } catch (_) {
-      if (mounted) {
-        setState(
-          () => _localError = tr(
-            'Chưa đọc được tệp này. Bạn thử lại, hoặc dùng tệp PDF hay Word khác nhé.',
-            'Could not read this file. Please try again or use another PDF or Word file.',
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _readingLocal = false);
-    }
-  }
-
-  Future<void> _clearLocal() async {
-    final userId = ref.read(currentUserIdProvider);
-    if (userId == null) return;
-    await ref.read(wrJdLocalStoreProvider).clear(userId);
-    ref.invalidate(wrJdLocalReadingProvider);
   }
 
   Future<void> _pickType() async {
@@ -313,12 +252,8 @@ class _WrContextDocScreenState extends ConsumerState<WrContextDocScreen> {
         ref.watch(wrEntitlementProvider).valueOrNull ??
         WrEntitlement(plan: WrPlan.free);
     final docs = ref.watch(wrContextDocumentsProvider).valueOrNull ?? const [];
-    final local = ref.watch(wrJdLocalReadingProvider).valueOrNull;
     final canUpload = entitlement.canUploadContextDocument(docs.length);
     final maxDocs = entitlement.maxContextDocuments;
-    final canAnalyze = entitlement.canUseFeature(
-      WrPremiumFeature.contextDocAnalysis,
-    );
 
     final noticeBox = Container(
       padding: const EdgeInsets.all(12),
@@ -341,12 +276,12 @@ class _WrContextDocScreenState extends ConsumerState<WrContextDocScreen> {
           const SizedBox(height: 4),
           WrParagraph(
             tr(
-              'Vui lòng xoá tên công ty và thông tin nhận dạng tổ chức '
-                  'trong tài liệu. Phần còn lại, email và số điện thoại '
-                  'được xoá tự động trước khi đưa đi đọc.',
-              'Please remove company names and identifying details in '
-                  'your document. Email addresses and phone numbers are '
-                  'stripped automatically before reading.',
+              'Gõ tên công ty vào ô bên dưới để tên đó được xoá khỏi tài '
+                  'liệu trước khi AI đọc. Email và số điện thoại được xoá tự '
+                  'động.',
+              'Type the company name in the field below so it is removed '
+                  'from the document before the AI reads it. Emails and phone '
+                  'numbers are removed automatically.',
             ),
             textAlign: TextAlign.start,
             style: TextStyle(
@@ -369,7 +304,6 @@ class _WrContextDocScreenState extends ConsumerState<WrContextDocScreen> {
           _DocRow(
             doc: d,
             isAnalyzing: _analyzingId != null && _analyzingId == d.id,
-            canAnalyze: canAnalyze,
             onAnalyze: d.id == null ? null : () => _analyze(d.id!),
             onDelete: () => _delete(d),
           ),
@@ -388,6 +322,7 @@ class _WrContextDocScreenState extends ConsumerState<WrContextDocScreen> {
     final uploadButton = SizedBox(
       width: double.infinity,
       child: ElevatedButton.icon(
+        key: const Key('wr_context_doc_upload'),
         onPressed: (_busy || !canUpload) ? null : _pickType,
         style: ElevatedButton.styleFrom(
           backgroundColor: WrTokens.ctaBg,
@@ -407,10 +342,7 @@ class _WrContextDocScreenState extends ConsumerState<WrContextDocScreen> {
           wrKeepCompounds(
             _busy
                 ? tr('Đang tải lên…', 'Uploading…')
-                : tr(
-                    'Gửi tài liệu cho trợ lý',
-                    'Send a document to the assistant',
-                  ),
+                : tr('Chọn tệp để AI đọc', 'Choose a file for AI to read'),
           ),
           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
@@ -474,71 +406,45 @@ class _WrContextDocScreenState extends ConsumerState<WrContextDocScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                key: const Key('wr_jd_local_pick'),
-                onPressed: _readingLocal ? null : _readOnDevice,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: WrTokens.ctaBg,
-                  foregroundColor: WrTokens.ctaFg,
-                  minimumSize: const Size(double.infinity, 48),
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 12,
-                    horizontal: 16,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    side: BorderSide(color: WrTokens.accentCoralMotif),
-                  ),
-                  elevation: 0,
-                ),
-                icon: const Icon(Icons.attach_file_rounded, size: 18),
-                label: Text(
-                  wrKeepCompounds(
-                    _readingLocal
-                        ? tr('Đang đọc…', 'Reading…')
-                        : tr(
-                            'Chọn tệp để đọc trên máy',
-                            'Choose a file to read on this device',
-                          ),
-                  ),
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
+            const SizedBox(height: 14),
+            ...docsSection,
+            const SizedBox(height: 8),
+            uploadButton,
             const SizedBox(height: 8),
             Text(
               wrKeepCompounds(
                 tr(
-                  'Nhận tệp PDF hoặc Word (.docx). Tệp được đọc ngay trên điện '
-                      'thoại, không gửi đi đâu. App chỉ giữ lại kết quả bên dưới.',
-                  'Accepts PDF or Word (.docx). The file is read on your phone '
-                      'and never sent anywhere. Only the result below is kept.',
+                  'Nhận tệp PDF hoặc Word (.docx). Tệp được lưu trên máy chủ. Tên '
+                      'công ty bạn gõ ở trên, email và số điện thoại được xoá '
+                      'trước khi đưa cho AI đọc. AI chỉ đánh dấu công việc của bạn có nói rõ '
+                      'từng mảng hay không, không chấm điểm bạn.',
+                  'Accepts PDF or Word (.docx). The file is stored on our server. '
+                      'The company name you typed above, emails and phone numbers '
+                      'are removed before the AI reads it. The AI only marks whether '
+                      'your job spells out each area; it does not score you.',
                 ),
               ),
-              key: const Key('wr_jd_local_note'),
+              key: const Key('wr_context_doc_note'),
               style: TextStyle(
                 fontSize: 13,
                 height: 1.5,
                 color: WrTokens.textMuted,
               ),
             ),
-            if (_localError != null) ...[
+            if (!canUpload && maxDocs != null) ...[
               const SizedBox(height: 8),
               Text(
-                wrKeepCompounds(_localError!),
-                key: const Key('wr_jd_local_error'),
-                style: TextStyle(fontSize: 13.5, color: WrTokens.destructive),
+                wrKeepCompounds(
+                  tr(
+                    'Bản miễn phí lưu được $maxDocs tài liệu. Xoá tài liệu cũ để '
+                        'gửi tài liệu mới.',
+                    'The free version stores $maxDocs document. Delete the old '
+                        'one to send a new one.',
+                  ),
+                ),
+                key: const Key('wr_context_doc_limit'),
+                style: TextStyle(fontSize: 13.5, color: WrTokens.textMuted),
               ),
-            ],
-            if (local != null) ...[
-              const SizedBox(height: 12),
-              _JdLocalResultCard(reading: local, onRemove: _clearLocal),
             ],
             const SizedBox(height: 10),
             OutlinedButton(
@@ -569,46 +475,22 @@ class _WrContextDocScreenState extends ConsumerState<WrContextDocScreen> {
             const SizedBox(height: 22),
             WrEyebrow(tr('Trợ lý đọc tài liệu', 'Document reader')),
             const SizedBox(height: 10),
-            if (!canAnalyze) ...[
+            if (!entitlement.isPremium)
               WrPremiumLock(
                 key: const Key('wr_context_doc_lock'),
                 description: tr(
-                  'Bản đầy đủ có thêm lựa chọn gửi tài liệu cho trợ lý đọc kỹ, '
-                      'rút ra trách nhiệm và yêu cầu của vai trò, rồi chỉ ra '
-                      'khoảng cách giữa những gì công việc đòi hỏi và những gì '
-                      'bạn đang có.',
-                  'The full version adds the option to send your document to '
-                      'the assistant for a close read: the responsibilities and '
-                      'requirements of the role, and the gap between what the '
-                      'job asks and what you have.',
+                  'Bản đầy đủ cho trợ lý trò chuyện đọc tài liệu của bạn và bàn '
+                      'cùng bạn về nó, rồi đối chiếu kỹ năng bạn đã hình thành '
+                      'với những gì vai trò đó cần.',
+                  'The full version lets the chat assistant read your document '
+                      'and talk it through with you, then sets your formed skills '
+                      'against what the role needs.',
                 ),
-                ctaLabel: tr('Mở phân tích tài liệu', 'Open document analysis'),
+                ctaLabel: tr('Mở bản đầy đủ', 'Open the full version'),
                 paywallTrigger: 'context_doc',
-              ),
-              // Tài liệu đã tải lên từ trước vẫn hiện để người dùng xoá được.
-              if (docs.isNotEmpty) ...[
-                const SizedBox(height: 14),
-                ...docsSection,
-              ],
-            ] else ...[
+              )
+            else
               const _WhatAiDoes(),
-              const SizedBox(height: 6),
-              ...docsSection,
-              const SizedBox(height: 8),
-              uploadButton,
-              if (!canUpload && maxDocs != null) ...[
-                const SizedBox(height: 10),
-                Text(
-                  wrKeepCompounds(
-                    tr(
-                      'Bạn đã lưu đủ $maxDocs tài liệu. Xoá bớt để gửi tài liệu mới.',
-                      'You have stored $maxDocs documents. Delete one to send a new one.',
-                    ),
-                  ),
-                  style: TextStyle(fontSize: 13.5, color: WrTokens.textMuted),
-                ),
-              ],
-            ],
           ],
         ),
       ),
@@ -690,14 +572,12 @@ class _DocRow extends StatelessWidget {
   const _DocRow({
     required this.doc,
     required this.isAnalyzing,
-    required this.canAnalyze,
     required this.onAnalyze,
     required this.onDelete,
   });
 
   final WrContextDocument doc;
   final bool isAnalyzing;
-  final bool canAnalyze;
   final VoidCallback? onAnalyze;
   final VoidCallback onDelete;
 
@@ -755,7 +635,7 @@ class _DocRow extends StatelessWidget {
           ),
 
           // Đã đọc xong: cho thấy đúng thứ máy đã hiểu.
-          if (doc.isReady && a != null && !a.isEmpty) ...[
+          if (doc.isReady && a != null && (!a.isEmpty || a.hasJdFlags)) ...[
             const SizedBox(height: 12),
             if (a.title != null)
               WrParagraph(
@@ -767,11 +647,6 @@ class _DocRow extends StatelessWidget {
                   height: 1.4,
                 ),
                 textAlign: TextAlign.start,
-              ),
-            if (a.organization != null)
-              Text(
-                wrKeepCompounds(a.organization!),
-                style: TextStyle(fontSize: 14, color: WrTokens.textSecondary),
               ),
             if (a.summary.isNotEmpty) ...[
               const SizedBox(height: 7),
@@ -799,6 +674,10 @@ class _DocRow extends StatelessWidget {
                 label: tr('Kỹ năng được nêu', 'Skills mentioned'),
                 items: a.skills,
               ),
+            if (doc.docType == 'jd' && a.hasJdFlags) ...[
+              const SizedBox(height: 12),
+              _JdFlagsSection(analysis: a),
+            ],
             const SizedBox(height: 10),
             if (wrEnglish && looksVietnamese(a.summary)) ...[
               Text(
@@ -820,7 +699,7 @@ class _DocRow extends StatelessWidget {
             _TextButtonRow(
               label: tr('Đọc lại tài liệu này', 'Read this document again'),
               keyValue: 'wr_context_doc_reanalyze_${doc.id ?? ''}',
-              onTap: canAnalyze ? onAnalyze : null,
+              onTap: onAnalyze,
             ),
           ],
 
@@ -839,7 +718,7 @@ class _DocRow extends StatelessWidget {
             _TextButtonRow(
               label: tr('Thử đọc lại', 'Try reading again'),
               keyValue: 'wr_context_doc_retry_${doc.id ?? ''}',
-              onTap: canAnalyze ? onAnalyze : null,
+              onTap: onAnalyze,
             ),
           ],
 
@@ -847,11 +726,9 @@ class _DocRow extends StatelessWidget {
               !isAnalyzing) ...[
             const SizedBox(height: 10),
             _TextButtonRow(
-              label: canAnalyze
-                  ? tr('Đọc tài liệu này', 'Read this document')
-                  : tr('Đọc tài liệu (Premium)', 'Read document (Premium)'),
+              label: tr('Đọc tài liệu này', 'Read this document'),
               keyValue: 'wr_context_doc_analyze_${doc.id ?? ''}',
-              onTap: canAnalyze ? onAnalyze : null,
+              onTap: onAnalyze,
             ),
           ],
         ],
@@ -1011,18 +888,17 @@ class _StatusChip extends StatelessWidget {
   }
 }
 
-/// Kết quả đọc JD trên máy: mảng nào JD có nhắc, mảng nào chưa nhắc. Không
-/// hiện mã tiểu cấu phần, chỉ nhãn ngắn.
-class _JdLocalResultCard extends StatelessWidget {
-  const _JdLocalResultCard({required this.reading, required this.onRemove});
+/// Cờ JD theo tiểu cấu phần: mảng nào JD nói rõ, mảng nào chưa nói. Không hiện
+/// mã tiểu cấu phần, chỉ nhãn ngắn.
+class _JdFlagsSection extends StatelessWidget {
+  const _JdFlagsSection({required this.analysis});
 
-  final WrJdReading reading;
-  final VoidCallback onRemove;
+  final WrDocAnalysis analysis;
 
   @override
   Widget build(BuildContext context) {
-    final has = reading.dimsWith(JdFlag.coTrongJd);
-    final hasNot = reading.dimsWith(JdFlag.khongCoTrongJd);
+    final has = analysis.dimsWith(JdFlag.coTrongJd);
+    final hasNot = analysis.dimsWith(JdFlag.khongCoTrongJd);
     final label = TextStyle(
       fontSize: 14,
       fontWeight: FontWeight.w600,
@@ -1043,86 +919,46 @@ class _JdLocalResultCard extends StatelessWidget {
           ),
       ],
     );
-    return WrCard(
-      key: const Key('wr_jd_local_result'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  reading.fileName,
-                  style: label,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              TextButton(
-                key: const Key('wr_jd_local_remove'),
-                onPressed: onRemove,
-                child: Text(wrKeepCompounds(tr('Gỡ', 'Remove'))),
-              ),
-            ],
-          ),
+    return Column(
+      key: const Key('wr_jd_flags'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (has.isNotEmpty) ...[
           Text(
-            wrKeepCompounds(tr('Đã đọc trên máy', 'Read on this device')),
-            style: TextStyle(fontSize: 12.5, color: WrTokens.textMuted),
+            wrKeepCompounds(tr('JD của bạn có nói rõ', 'Your JD spells out')),
+            style: label,
           ),
+          list(has),
           const SizedBox(height: 10),
-          if (reading.tooShort)
-            Text(
-              wrKeepCompounds(
-                tr(
-                  'Tài liệu này khá ngắn nên chưa đủ để biết công việc đã nói '
-                      'rõ những gì. Phép thử vẫn được gợi ý như bình thường.',
-                  'This document is quite short, so there is not enough to tell '
-                      'what the job spells out. Practice suggestions work as usual.',
-                ),
-              ),
-              key: const Key('wr_jd_local_too_short'),
-              style: body,
-            )
-          else ...[
-            if (has.isNotEmpty) ...[
-              Text(
-                wrKeepCompounds(
-                  tr('JD của bạn có nhắc tới', 'Your JD mentions'),
-                ),
-                style: label,
-              ),
-              list(has),
-              const SizedBox(height: 10),
-            ],
-            if (hasNot.isNotEmpty) ...[
-              Text(
-                wrKeepCompounds(
-                  tr('JD của bạn chưa nhắc tới', 'Your JD does not mention'),
-                ),
-                style: label,
-              ),
-              list(hasNot),
-              const SizedBox(height: 10),
-            ],
-            Text(
-              wrKeepCompounds(
-                tr(
-                  'Văn hoá làm việc thì tài liệu không nói được, nên phần này '
-                      'không dựa vào JD. Kết quả chỉ giúp chọn phép thử sát hơn, '
-                      'không thay đổi cách đọc dữ liệu của bạn.',
-                  'A document cannot speak to work culture, so that part does '
-                      'not rely on your JD. The result only helps pick closer '
-                      'practices; it does not change how your data is read.',
-                ),
-              ),
-              style: TextStyle(
-                fontSize: 13,
-                height: 1.5,
-                color: WrTokens.textMuted,
-              ),
-            ),
-          ],
         ],
-      ),
+        if (hasNot.isNotEmpty) ...[
+          Text(
+            wrKeepCompounds(
+              tr('JD của bạn chưa nói tới', 'Your JD does not mention'),
+            ),
+            style: label,
+          ),
+          list(hasNot),
+          const SizedBox(height: 10),
+        ],
+        Text(
+          wrKeepCompounds(
+            tr(
+              'Văn hoá làm việc thì tài liệu không nói được, nên phần này không '
+                  'dựa vào JD. Kết quả chỉ giúp chọn phép thử sát hơn, không '
+                  'thay đổi cách đọc dữ liệu của bạn.',
+              'A document cannot speak to work culture, so that part does not '
+                  'rely on your JD. The result only helps pick closer practices; '
+                  'it does not change how your data is read.',
+            ),
+          ),
+          style: TextStyle(
+            fontSize: 13,
+            height: 1.5,
+            color: WrTokens.textMuted,
+          ),
+        ),
+      ],
     );
   }
 }

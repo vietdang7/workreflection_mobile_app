@@ -17,7 +17,12 @@ import 'package:go_router/go_router.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_career_memory_rules.dart';
 import '../../../core/logic/wr_chapters.dart'
-    show buildChapters, kWrChaptersVisible;
+    show
+        WrChapter,
+        buildChapters,
+        chapterDimensions,
+        kChapterSwitchConsecutive,
+        kWrChaptersVisible;
 import '../../../core/logic/wr_dominant_need.dart';
 import '../../../core/logic/wr_reflect_flow.dart';
 import '../../../core/logic/wr_entitlement.dart';
@@ -58,7 +63,10 @@ enum JourneyLearnedKind { milestone, tried }
 /// Nhãn hiển thị ([JourneyEntry.label]) không đủ để phân loại: STORY mang nhãn
 /// "Câu chuyện" ở Career Memory nhưng "Phản chiếu" ở phần xem trước của tab
 /// Hành trình, và INSIGHT phải khoá với bản miễn phí ở mọi nơi hiện nó.
-enum JourneyEntryKind { story, milestone, theme, insight, other }
+///
+/// [chapter]: chặng đã khép. Chỉ nằm trong Ký ức nghề nghiệp, không cộng vào ô
+/// Cột mốc và không mời "Mang về Hôm nay".
+enum JourneyEntryKind { story, milestone, theme, insight, chapter, other }
 
 /// Bản ghi hiển thị trên dòng thời gian — Episode hoặc Career Memory event.
 class JourneyEntry {
@@ -231,10 +239,7 @@ final _frozenChapterLine = RegExp(
 /// đọc ra tiếng Việt (máy thật 16/10: "Bạn xác nhận một tâm thế đang hình
 /// thành"). Chỉ nhận đúng những câu app tự viết; Cột mốc người dùng tự viết
 /// (màn Tâm thế, "Ghi lại") không khớp mẫu nào nên giữ nguyên văn.
-String localizeFrozenMilestoneText(
-  String frozen,
-  Map<String, String> labels,
-) {
+String localizeFrozenMilestoneText(String frozen, Map<String, String> labels) {
   final s = frozen.trim();
   for (final (vi, en) in _kFrozenMilestoneSentences) {
     if (s == vi || s == en) return tr(vi, en);
@@ -276,6 +281,9 @@ List<JourneyEntry> buildJourneyEntries({
   // Để dựng lại câu Insight v47 đã lưu theo ngôn ngữ đang bật
   // (`rebuildEpisodeInsight`).
   List<WrStory> stories = const [],
+  // Các chặng từ [buildChapters]. Chặng đã khép đi vào Ký ức nghề nghiệp
+  // (rules/chapters.json → switched); chặng đang mở thì không.
+  List<WrChapter> chapters = const [],
 }) {
   final entries = <JourneyEntry>[];
 
@@ -496,6 +504,31 @@ List<JourneyEntry> buildJourneyEntries({
         title: title,
         subtitle: mood == title ? null : mood,
         color: eventColor(ev),
+      ),
+    );
+  }
+
+  // Chặng đã khép: dựng lúc hiển thị từ chính các lần nhìn lại, giống Cột mốc
+  // trên STORY. Không ghi thêm hàng vào `wr_career_memory_events`: chặng là
+  // kết quả của luật trên dữ liệu đã có, cùng dữ liệu luôn ra cùng chặng.
+  for (final c in chapters) {
+    if (c.isOpen) continue;
+    entries.add(
+      JourneyEntry(
+        at: c.end,
+        label: kChapterLabel,
+        title: tr('${c.label} đã khép lại', '${c.label} has closed'),
+        subtitle: '${c.range}. ${c.lead}',
+        detail: tr(
+          'Một chặng khép lại khi một mảng mới giữ ưu thế qua '
+              '$kChapterSwitchConsecutive lần ghi nhận liên tiếp. Chặng sau trở '
+              'thành chặng đang mở.',
+          'A chapter closes when a new area stays dominant over '
+              '$kChapterSwitchConsecutive entries in a row. The next chapter '
+              'becomes the open one.',
+        ),
+        color: WrTokens.accentNavy,
+        kind: JourneyEntryKind.chapter,
       ),
     );
   }
@@ -733,6 +766,7 @@ String emotionLabel(String? emotion) => switch (emotion) {
 /// của chính đời mình không nên phải tra nghĩa.
 String get kStoryLabel => tr('CÂU CHUYỆN', 'STORY');
 String get kMilestoneLabel => tr('CỘT MỐC', 'MILESTONE');
+String get kChapterLabel => tr('CHẶNG ĐÃ KHÉP', 'CLOSED CHAPTER');
 String get kThemeLabel => tr('CHỦ ĐỀ', 'THEME');
 // "Insight" vào danh sách từ đã bỏ ("Logic đọc hiểu mình" §8, 15/10/2026),
 // thay bằng "Phần đọc", dù mockup v77 vẫn ghi Insight.
@@ -828,6 +862,12 @@ List<JourneyEntry> watchJourneyEntries(WidgetRef ref) {
               const <PracticeTheme>[])
         t.themeId: t.title,
     },
+    chapters: buildChapters(
+      episodes,
+      labels: {for (final s in situations) s.code: s.text},
+      dimensions: chapterDimensions(situations),
+      now: DateTime.now(),
+    ),
   );
 }
 
@@ -885,8 +925,7 @@ class WrJourneyScreen extends ConsumerWidget {
                         'The times you looked back',
                       ),
                       badgeCount: storyCount,
-                      onTap: () =>
-                          context.push('/wr/career-memory?type=story'),
+                      onTap: () => context.push('/wr/career-memory?type=story'),
                     ),
                     WrTile(
                       key: const Key('wr_journey_tile_milestone'),
@@ -906,8 +945,7 @@ class WrJourneyScreen extends ConsumerWidget {
                         'Recurring things you named',
                       ),
                       badgeCount: themeCount,
-                      onTap: () =>
-                          context.push('/wr/career-memory?type=theme'),
+                      onTap: () => context.push('/wr/career-memory?type=theme'),
                     ),
                     WrTile(
                       key: const Key('wr_journey_tile_insight'),
@@ -1047,9 +1085,6 @@ String _relativeOrDdmm(DateTime d) {
 // Hành trình theo chặng
 // ---------------------------------------------------------------------------
 
-/// Số ngày kể từ lúc chặng gần nhất khép mà thẻ vẫn gắn nhãn "Có chặng mới".
-const int kChapterNewDays = 14;
-
 class _ChapterJourneyCard extends ConsumerWidget {
   const _ChapterJourneyCard();
 
@@ -1062,12 +1097,11 @@ class _ChapterJourneyCard extends ConsumerWidget {
     final chapters = buildChapters(
       episodes,
       labels: {for (final s in situations) s.code: s.text},
+      dimensions: chapterDimensions(situations),
       now: now,
     );
     final latest = chapters.isEmpty ? null : chapters.last;
-    final hasNew =
-        latest != null &&
-        now.difference(latest.end).inDays < kChapterNewDays;
+    final hasNew = latest != null && latest.isNewAt(now);
 
     return WrCard(
       key: const Key('wr_journey_chapters_card'),
@@ -1121,10 +1155,10 @@ class _ChapterJourneyCard extends ConsumerWidget {
           Text(
             wrKeepCompounds(
               chapters.isEmpty
-                  ? tr('Chưa có chặng nào khép lại', 'No chapter closed yet')
+                  ? tr('Chưa có chặng nào', 'No chapter yet')
                   : tr(
-                      '${chapters.length} chặng đã đi qua',
-                      '${chapters.length} chapters passed',
+                      'Đang ở chặng ${chapters.length}',
+                      'In chapter ${chapters.length}',
                     ),
             ),
             style: TextStyle(
@@ -1138,8 +1172,8 @@ class _ChapterJourneyCard extends ConsumerWidget {
           Text(
             wrKeepCompounds(
               tr(
-                'Cứ sau một quãng đủ dài, hệ thống đọc lại quãng đó và ghi ra điều gì đã đổi so với chặng trước.',
-                'After a long enough stretch, the system reads through it and notes what changed compared to previous chapter.',
+                'Chặng mới bắt đầu khi điều bạn ghi lại nhiều nhất đổi hướng và giữ như vậy qua vài lần liên tiếp.',
+                'A new chapter begins when what you write down most shifts and stays that way for a few entries in a row.',
               ),
             ),
             style: _muted,
@@ -1295,12 +1329,14 @@ class _ContinueCard extends StatelessWidget {
 
 void _openPickCarrySheet(BuildContext context, List<JourneyEntry> entries) {
   final candidates = entries
-      .where((e) => e.kind != JourneyEntryKind.story)
+      .where(
+        (e) =>
+            e.kind != JourneyEntryKind.story &&
+            e.kind != JourneyEntryKind.chapter,
+      )
       .take(5)
       .toList();
-  final items = candidates.isNotEmpty
-      ? candidates
-      : entries.take(5).toList();
+  final items = candidates.isNotEmpty ? candidates : entries.take(5).toList();
 
   showWrSheet<void>(
     context: context,
@@ -1505,7 +1541,7 @@ JourneyEntryKind? _parseJourneyKind(String? raw) => switch (raw) {
           'Hypotheses you confirmed.',
         ),
       ),
-      JourneyEntryKind.other || null => (
+      JourneyEntryKind.chapter || JourneyEntryKind.other || null => (
         title: tr('Ký ức nghề nghiệp', 'Career memory'),
         subtitle: tr(
           'Toàn bộ ghi nhận nối theo thời gian.',
@@ -2243,8 +2279,9 @@ class _EntryRowState extends State<_EntryRow> {
                   Text(
                     wrKeepCompounds(excerpt),
                     maxLines: _open ? null : 2,
-                    overflow:
-                        _open ? TextOverflow.visible : TextOverflow.ellipsis,
+                    overflow: _open
+                        ? TextOverflow.visible
+                        : TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 14.5,
                       color: WrTokens.textSecondary,

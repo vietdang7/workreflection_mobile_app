@@ -3,7 +3,7 @@
 // Nguồn: "Logic đọc hiểu mình.docx" §7 (15/10/2026). Mỗi lần bấm ghi một
 // hàng: bản đọc nào (khoá + nguyên đầu vào), phán quyết gì, lúc nào. Sau "Chưa
 // đúng lắm" hệ thống giữ nguyên bản cũ cho tới khi có thêm
-// [kRereadAfterReflections] lần nhìn lại, nên phải lưu đủ đầu vào để dựng lại
+// [kWrRereadAfterDisagree] lần nhìn lại, nên phải lưu đủ đầu vào để dựng lại
 // đúng bản người dùng đã xem.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';

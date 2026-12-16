@@ -983,7 +983,6 @@ class WrSystemNoticeCard extends ConsumerWidget {
     final notice = systemNotice(
       recent: recentSituationIds(episodes),
       situations: situations,
-      mood: checkin.mood,
     );
 
     if (notice == null) return const SizedBox.shrink();

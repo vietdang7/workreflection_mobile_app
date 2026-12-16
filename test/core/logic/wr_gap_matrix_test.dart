@@ -12,6 +12,7 @@ import 'package:workreflection_mobile/core/logic/wr_gap_matrix.dart';
 import 'package:workreflection_mobile/core/logic/wr_self_check_questions.dart';
 import 'package:workreflection_mobile/core/models/wr_content.dart';
 import 'package:workreflection_mobile/core/models/wr_episode.dart';
+import 'package:workreflection_mobile/core/models/wr_jd_flag.dart';
 
 final _now = DateTime(2026, 12, 16, 9);
 
@@ -42,6 +43,35 @@ void main() {
 
   GapReading reading(ScaDimension d, List<GapReading> all) =>
       all.firstWhere((r) => r.dimension == d);
+
+  group('cờ JD', () {
+    test('không đổi ô, chỉ đi kèm; Văn hoá luôn chưa đủ dữ liệu', () {
+      List<GapReading> read(Map<ScaDimension, JdFlag> flags) => readGapMatrix(
+        episodes: [_ep('S1-01'), _ep('S1-04')],
+        situations: catalog.situations,
+        surveyAnswers: _survey({ScaDimension.s1: 2}),
+        now: _now,
+        jdFlags: flags,
+      );
+      final none = read(const {});
+      final withJd = read(const {
+        ScaDimension.s1: JdFlag.khongCoTrongJd,
+        ScaDimension.a1: JdFlag.coTrongJd,
+        ScaDimension.c1: JdFlag.coTrongJd,
+      });
+      for (var i = 0; i < none.length; i++) {
+        expect(withJd[i].cell, none[i].cell);
+      }
+      expect(
+        practiceGaps(withJd).map((r) => r.dimension),
+        practiceGaps(none).map((r) => r.dimension),
+      );
+      expect(reading(ScaDimension.s1, withJd).jdFlag, JdFlag.khongCoTrongJd);
+      expect(reading(ScaDimension.a1, withJd).jdFlag, JdFlag.coTrongJd);
+      expect(reading(ScaDimension.c1, withJd).jdFlag, JdFlag.chuaDuDuLieu);
+      expect(reading(ScaDimension.s1, none).jdFlag, JdFlag.chuaDuDuLieu);
+    });
+  });
 
   group('xếp ô', () {
     test('đủ bốn ô theo hai trục', () {
@@ -208,6 +238,83 @@ void main() {
       ]) {
         expect(options.optionsFor(r, branch: GapBranch.usability), isEmpty);
       }
+    });
+  });
+
+  // ai-layers.json, tầng 2: cờ JD không đổi ô, chỉ tinh chỉnh phép thử.
+  group('cờ JD xếp lại phép thử (bảng phân loại nháp)', () {
+    List<String> titles(ScaDimension d, JdFlag f, {double condition = 2}) =>
+        options
+            .optionsFor(
+              GapReading(
+                dimension: d,
+                need: 3,
+                condition: condition,
+                jdFlag: f,
+              ),
+            )
+            .map((o) => o.title)
+            .toList();
+
+    test('mọi tiêu đề trong bảng phân loại có thật trong bộ của khách', () {
+      for (final e in kPracticeApproachDraft.entries) {
+        final real = options.cell1[e.key]!.map((o) => o.title).toSet();
+        for (final t in e.value.keys) {
+          expect(real, contains(t), reason: '${e.key}: $t');
+        }
+        expect(
+          kJdScopeDims.map((d) => d.dbValue),
+          contains(e.key),
+          reason: 'Văn hoá không có cờ JD',
+        );
+      }
+    });
+
+    test('chưa đủ dữ liệu: giữ nguyên thứ tự của khách', () {
+      expect(
+        titles(ScaDimension.s2, JdFlag.chuaDuDuLieu),
+        options.cell1['S2']!.map((o) => o.title),
+      );
+    });
+
+    test('JD có nói tới: lựa chọn tiếp cận cái đã có lên trước', () {
+      expect(titles(ScaDimension.a2, JdFlag.coTrongJd), [
+        'Hỏi mốc bắt đầu chung',
+        'Hẹn một mốc trao đổi tiến độ',
+        'Đặt hai lịch cạnh nhau',
+      ]);
+    });
+
+    test('JD chưa nói tới: lựa chọn tạo mới lên trước, giữ thứ tự gốc', () {
+      expect(titles(ScaDimension.s2, JdFlag.khongCoTrongJd), [
+        'Hẹn trước cách làm thử',
+        'Ghi lại cách mình đã làm',
+        'Hỏi người đã làm trước',
+      ]);
+    });
+
+    test('không thêm, không bỏ lựa chọn nào', () {
+      for (final d in kJdScopeDims) {
+        for (final f in JdFlag.values) {
+          expect(
+            titles(d, f).toSet(),
+            options.cell1[d.dbValue]!.map((o) => o.title).toSet(),
+          );
+        }
+      }
+    });
+
+    test('ô 2 vẫn theo nhánh người dùng chọn, cờ JD không chen vào', () {
+      const r = GapReading(
+        dimension: ScaDimension.s1,
+        need: 3,
+        condition: 4,
+        jdFlag: JdFlag.khongCoTrongJd,
+      );
+      expect(
+        options.optionsFor(r, branch: GapBranch.availability).single.title,
+        'Tìm nơi làm rõ vai trò',
+      );
     });
   });
 }

@@ -32,7 +32,6 @@ enum WrPremiumFeature {
   selfCheckTrend,
   growthJourney,
   careerMemoryFullHistory,
-  contextDocAnalysis,
   deepReport,
 }
 

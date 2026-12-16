@@ -119,16 +119,10 @@ void main() {
         for (final id in ['cs-01', 'cs-02', 'cs-03']) id: 1,
         for (final id in ['cs-13', 'cs-14', 'cs-15']) id: 1,
       });
-    final o = buildOverview(
-      OverviewInputs(
-        dom: SelfCheckPillar.a,
-        domCount: 10,
-        total: 15,
-        answers: a,
-      ),
+    expect(
+      condSplit(a, SelfCheckPillar.s).downShare,
+      greaterThan(condSplit(a, SelfCheckPillar.a).downShare),
     );
-    expect(o.blocked, SelfCheckPillar.s);
-    expect(o.blockedCount, 3);
     expect(surveyLead(a), contains('tập trung ở Sự rõ ràng'));
   });
 

@@ -14,12 +14,16 @@
 //   Ô 3 Theo dõi thêm           nhu cầu thấp, điều kiện yếu  → không gợi ý
 //   Ô 4 Đang ổn định            nhu cầu thấp, điều kiện tốt  → không gợi ý
 //
-// Cờ JD không đổi ô (chỉ tinh chỉnh phép thử), nên không có mặt ở đây.
+// Cờ JD (`rules/ai-layers.json` tầng 2) đi kèm mỗi tiểu cấu phần nhưng KHÔNG
+// đổi ô: [GapReading.cell] không đọc nó. Nó chỉ là nguồn "availability khách
+// quan" (`matrix.json` → aau_sources) để màn hình nói rõ JD có thiết kế điều
+// kiện này hay chưa. Không có JD thì mọi phép đọc vẫn chạy đủ.
 //
 // Pure Dart, không phụ thuộc Flutter.
 
 import '../models/wr_content.dart';
 import '../models/wr_episode.dart';
+import '../models/wr_jd_flag.dart';
 import 'wr_self_check_questions.dart' show conditionScoreOf;
 import 'wr_thresholds.dart';
 
@@ -59,15 +63,55 @@ enum GapCell {
   bool get generatesPractice => this == realGap || this == exploitGap;
 }
 
+/// Tên hiển thị của 10 tiểu cấu phần: câu hỏi của khách, nguyên văn
+/// (`rules/sca.json` → labels). Không bao giờ hiện mã `S1`…`A4`. Chưa có bản
+/// tiếng Anh nên luôn là tiếng Việt.
+const Map<ScaDimension, String> kWrDimensionQuestion = {
+  ScaDimension.s1: 'Ai làm gì, đến đâu thì xong?',
+  ScaDimension.s2: 'Chúng ta phối hợp với nhau theo cách nào?',
+  ScaDimension.s3: 'Thông tin đến đúng người, đúng lúc không?',
+  ScaDimension.c1: 'Tôi có thể tin người làm cùng không?',
+  ScaDimension.c2: 'Tôi có được là chính mình ở đây không?',
+  ScaDimension.c3: 'Chúng ta có thực sự nói chuyện được không?',
+  ScaDimension.a1: 'Tôi có đang đi đúng hướng không?',
+  ScaDimension.a2: 'Nhịp làm việc của tôi có ổn định không?',
+  ScaDimension.a3: 'Tôi có đang học từ những gì mình trải qua không?',
+  ScaDimension.a4: 'Tôi có đang ngày càng làm tốt hơn không?',
+};
+
+/// Tên và câu mô tả của bốn ô, nguyên văn `rules/matrix.json`.
+extension GapCellText on GapCell {
+  String get label => switch (this) {
+    GapCell.realGap => 'Khoảng trống thực sự',
+    GapCell.exploitGap => 'Khoảng trống khai thác',
+    GapCell.watch => 'Theo dõi thêm',
+    GapCell.stable => 'Đang ổn định',
+  };
+
+  String get blurb => switch (this) {
+    GapCell.realGap =>
+      'Bạn để tâm tới điều này, mà điều kiện quanh nó chưa đỡ được.',
+    GapCell.exploitGap =>
+      'Bạn để tâm tới điều này, và điều kiện quanh nó có vẻ đã có sẵn.',
+    GapCell.watch =>
+      'Điều kiện ở đây còn yếu, nhưng chưa xuất hiện trong những lần bạn nhìn lại.',
+    GapCell.stable => 'Chưa thấy khoảng trống đáng kể ở đây.',
+  };
+}
+
 /// Kết quả đọc một tiểu cấu phần.
 class GapReading {
   const GapReading({
     required this.dimension,
     required this.need,
     required this.condition,
+    this.jdFlag = JdFlag.chuaDuDuLieu,
   });
 
   final ScaDimension dimension;
+
+  /// Cờ JD của tiểu cấu phần này. Không bao giờ đổi [cell].
+  final JdFlag jdFlag;
 
   /// Số ghi nhận hợp lệ trong cửa sổ.
   final int need;
@@ -123,6 +167,7 @@ List<GapReading> readGapMatrix({
   required List<WrSituation> situations,
   required Map<String, dynamic>? surveyAnswers,
   required DateTime now,
+  Map<ScaDimension, JdFlag> jdFlags = const {},
 }) {
   final need = needCounts(episodes: episodes, situations: situations, now: now);
   return [
@@ -133,6 +178,9 @@ List<GapReading> readGapMatrix({
         condition: surveyAnswers == null
             ? null
             : conditionScoreOf(surveyAnswers, d),
+        jdFlag: kJdScopeDims.contains(d)
+            ? (jdFlags[d] ?? JdFlag.chuaDuDuLieu)
+            : JdFlag.chuaDuDuLieu,
       ),
   ];
 }
@@ -243,17 +291,101 @@ class WrPracticeOptions {
 
   /// Phép thử cho một tiểu cấu phần đã xếp ô. Rỗng với ô 3, ô 4 và khi chưa
   /// xếp được ô. Ô 2 của Cấu trúc và Hoạt động cần [branch]; chưa có thì rỗng.
+  ///
+  /// Bộ ô 1 được xếp lại theo cờ JD ([orderByJd]); không thêm, không bỏ lựa
+  /// chọn nào.
   List<PracticeOption> optionsFor(GapReading r, {GapBranch? branch}) {
     final key = r.dimension.dbValue;
     switch (r.cell) {
       case GapCell.realGap:
-        return cell1[key] ?? const [];
+        return orderByJd(key, cell1[key] ?? const [], r.jdFlag);
       case GapCell.exploitGap:
-        if (!r.needsBranchQuestion) return cell1[key] ?? const [];
+        if (!r.needsBranchQuestion) {
+          return orderByJd(key, cell1[key] ?? const [], r.jdFlag);
+        }
         final o = branch == null ? null : cell2[key]?[branch];
         return o == null ? const [] : [o];
       case GapCell.watch || GapCell.stable || null:
         return const [];
     }
   }
+}
+
+// ---------------------------------------------------------------------------
+// Cờ JD tinh chỉnh phép thử (`rules/ai-layers.json`, tầng 2)
+// ---------------------------------------------------------------------------
+
+/// Một phép thử ô 1 nhắm vào điều kiện theo cách nào.
+///
+/// `ai-layers.json` → effect: "điều kiện chưa được thiết kế cần một phép thử
+/// khác với điều kiện đã có mà chưa tới tay".
+enum PracticeApproach {
+  /// Tiếp cận điều kiện đã có: hỏi, tìm, xác nhận, dùng cái sẵn có.
+  access,
+
+  /// Tạo điều kiện chưa có: hẹn, ghi lại, đặt nhịp mới.
+  create,
+}
+
+/// BẢN NHÁP, CHỜ KHÁCH DUYỆT (16/12/2026). Bộ phép thử của khách không đánh
+/// dấu cách tiếp cận, nên bảng này do bên mình phân loại theo tiêu đề. Lựa chọn
+/// không có trong bảng là "không rõ" và giữ nguyên vị trí tương đối. Chỉ 7 tiểu
+/// cấu phần có cờ JD (Văn hoá luôn "chưa đủ dữ liệu"). Test đối chiếu từng tiêu
+/// đề với `assets/spec/options-cell1.json`, nên khách đổi chữ là test báo.
+const Map<String, Map<String, PracticeApproach>> kPracticeApproachDraft = {
+  'S1': {
+    'Hỏi ai là người chốt': PracticeApproach.access,
+    'Hỏi thế nào là xong': PracticeApproach.access,
+  },
+  'S2': {
+    'Hỏi người đã làm trước': PracticeApproach.access,
+    'Hẹn trước cách làm thử': PracticeApproach.create,
+    'Ghi lại cách mình đã làm': PracticeApproach.create,
+  },
+  'S3': {
+    'Hỏi nên theo kênh nào': PracticeApproach.access,
+    'Gửi lại bản tóm tắt': PracticeApproach.create,
+    'Xác nhận trước khi làm theo': PracticeApproach.access,
+  },
+  'A1': {
+    'Hỏi phần việc nối vào đâu': PracticeApproach.access,
+    'Tìm người dùng kết quả': PracticeApproach.access,
+    'Hỏi lý do khi hướng đổi': PracticeApproach.access,
+  },
+  'A2': {
+    'Hẹn một mốc trao đổi tiến độ': PracticeApproach.create,
+    'Hỏi mốc bắt đầu chung': PracticeApproach.access,
+  },
+  'A3': {
+    'Dừng mười phút cuối ngày': PracticeApproach.create,
+    'Hỏi về buổi nhìn lại': PracticeApproach.access,
+  },
+  'A4': {
+    'Hỏi điều chỉnh đã tới đâu': PracticeApproach.access,
+  },
+};
+
+/// Xếp lại [options] của tiểu cấu phần [dim] theo cờ JD.
+///
+/// JD có nói tới thì điều kiện đã được thiết kế: lựa chọn "tiếp cận" lên
+/// trước. JD chưa nói tới thì lựa chọn "tạo mới" lên trước. Chưa đủ dữ liệu thì
+/// giữ nguyên thứ tự của khách. Xếp ổn định: trong mỗi nhóm giữ thứ tự gốc.
+List<PracticeOption> orderByJd(
+  String dim,
+  List<PracticeOption> options,
+  JdFlag flag,
+) {
+  final want = switch (flag) {
+    JdFlag.coTrongJd => PracticeApproach.access,
+    JdFlag.khongCoTrongJd => PracticeApproach.create,
+    JdFlag.chuaDuDuLieu => null,
+  };
+  final kinds = kPracticeApproachDraft[dim];
+  if (want == null || kinds == null) return options;
+  return [
+    for (final o in options)
+      if (kinds[o.title] == want) o,
+    for (final o in options)
+      if (kinds[o.title] != want) o,
+  ];
 }

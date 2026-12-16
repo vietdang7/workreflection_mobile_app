@@ -29,26 +29,30 @@ class WrChaptersScreen extends ConsumerWidget {
     final chapters = buildChapters(
       episodes,
       labels: labels,
+      dimensions: chapterDimensions(situations),
       now: DateTime.now(),
     );
-    final openEntries = openChapterEntries(episodes, chapters);
+    final progress = chapterProgress(episodes, labels: labels);
 
     return WrDetailScaffold(
       art: WrHeroArt.grow,
       backLabel: tr('Hành trình', 'Journey'),
       eyebrow: tr('Hành trình', 'Journey'),
-      title: tr('Những chặng đã đi qua', 'The chapters behind you'),
+      title: tr('Các chặng của bạn', 'Your chapters'),
       children: [
         WrParagraph(
           tr(
-            'Mỗi chặng là một quãng đủ dài để thấy được thay đổi: ít nhất '
-                '$kChapterMinEntries lần nhìn lại và cách chặng trước khoảng '
-                '$kChapterMinWeeks tuần. Hệ thống tự đọc, bạn chỉ cần mở ra '
-                'xem.',
-            'Each chapter is a stretch long enough to see change: at least '
-                '$kChapterMinEntries look-backs and about $kChapterMinWeeks '
-                'weeks after the one before. The system reads it for you; you '
-                'only need to open it.',
+            'Chặng đầu tiên hình thành khi bạn có $kChapterMinEntries lần nhìn '
+                'lại trải trong ít nhất $kChapterMinWeeks tuần. Chặng mới chỉ '
+                'bắt đầu khi điều bạn ghi lại nhiều nhất đổi sang một hướng '
+                'khác và giữ như vậy qua $kChapterSwitchConsecutive lần liên '
+                'tiếp. Hệ thống tự đọc, bạn chỉ cần mở ra xem.',
+            'Your first chapter forms once you have $kChapterMinEntries '
+                'look-backs spread over at least $kChapterMinWeeks weeks. A new '
+                'chapter only begins when what you write down most shifts '
+                'elsewhere and stays there for $kChapterSwitchConsecutive '
+                'entries in a row. The system reads it for you; you only need '
+                'to open it.',
           ),
           textAlign: TextAlign.start,
           style: TextStyle(
@@ -62,12 +66,14 @@ class WrChaptersScreen extends ConsumerWidget {
           WrEmptyCard(
             key: const Key('wr_chapters_empty'),
             body: tr(
-              'Chặng đầu tiên sẽ khép lại khi bạn có đủ $kChapterMinEntries '
-                  'lần nhìn lại trong khoảng $kChapterMinWeeks tuần. Hiện '
-                  'chặng đang đi có $openEntries lần.',
-              'Your first chapter closes once you have $kChapterMinEntries '
-                  'look-backs across about $kChapterMinWeeks weeks. The '
-                  'current one has $openEntries so far.',
+              'Chặng đầu tiên sẽ hình thành khi bạn có $kChapterMinEntries '
+                  'lần nhìn lại trải trong ít nhất $kChapterMinWeeks tuần. '
+                  'Hiện bạn có ${progress.entries} lần, trong '
+                  '${progress.weeks} tuần.',
+              'Your first chapter forms once you have $kChapterMinEntries '
+                  'look-backs over at least $kChapterMinWeeks weeks. So far '
+                  'you have ${progress.entries}, over ${progress.weeks} '
+                  'weeks.',
             ),
           ),
         // Mới nhất đứng đầu, đúng thứ tự `CHAPTERS` của script.
@@ -119,7 +125,7 @@ class _ChapterCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    wrKeepCompounds(tr('Chặng gần nhất', 'Latest chapter')),
+                    wrKeepCompounds(tr('Đang mở', 'Open now')),
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
@@ -130,10 +136,7 @@ class _ChapterCard extends StatelessWidget {
               else
                 Text(
                   wrKeepCompounds(tr('${c.entries} lần', '${c.entries} times')),
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: WrTokens.textMuted,
-                  ),
+                  style: TextStyle(fontSize: 13, color: WrTokens.textMuted),
                 ),
             ],
           ),

@@ -16,7 +16,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/data/wr_content_repository.dart';
 import '../../../core/l10n/wr_tr.dart';
-import '../../../core/logic/wr_career_memory_rules.dart' show kMilestoneBehavior;
+import '../../../core/logic/wr_career_memory_rules.dart'
+    show kMilestoneBehavior;
 import '../../../core/logic/wr_chapters.dart';
 import '../../../core/logic/wr_entitlement.dart';
 import '../../../core/models/wr_content.dart';
@@ -128,6 +129,7 @@ class _WrChapterReadScreenState extends ConsumerState<WrChapterReadScreen> {
     final chapters = buildChapters(
       episodes,
       labels: labels,
+      dimensions: chapterDimensions(situations),
       now: DateTime.now(),
     );
     final premium =
@@ -146,11 +148,11 @@ class _WrChapterReadScreenState extends ConsumerState<WrChapterReadScreen> {
         children: [
           WrParagraph(
             tr(
-              'Chặng đầu tiên sẽ khép lại khi bạn có đủ $kChapterMinEntries '
-                  'lần nhìn lại trong khoảng $kChapterMinWeeks tuần. Hệ thống '
-                  'tự đọc, bạn chỉ cần mở ra xem.',
-              'Your first chapter closes once you have $kChapterMinEntries '
-                  'look-backs across about $kChapterMinWeeks weeks. The system '
+              'Chặng đầu tiên sẽ hình thành khi bạn có $kChapterMinEntries '
+                  'lần nhìn lại trải trong ít nhất $kChapterMinWeeks tuần. Hệ '
+                  'thống tự đọc, bạn chỉ cần mở ra xem.',
+              'Your first chapter forms once you have $kChapterMinEntries '
+                  'look-backs over at least $kChapterMinWeeks weeks. The system '
                   'reads it for you; you only need to open it.',
             ),
             key: const Key('wr_chapter_read_empty'),
@@ -288,7 +290,10 @@ class _WrChapterReadScreenState extends ConsumerState<WrChapterReadScreen> {
           color: WrTokens.accentCoral,
           title: r.title,
           detail: r.previousCount == null
-              ? tr('${r.count} lần trong chặng này', '${r.count} times in this chapter')
+              ? tr(
+                  '${r.count} lần trong chặng này',
+                  '${r.count} times in this chapter',
+                )
               : tr(
                   '${r.count} lần, chặng trước ${r.previousCount} lần',
                   '${r.count} times, ${r.previousCount} in the chapter before',
@@ -321,10 +326,12 @@ class _WrChapterReadScreenState extends ConsumerState<WrChapterReadScreen> {
     final ask = c.ask;
     return [
       Text(
-        wrKeepCompounds(tr(
-          '${c.entries} lần nhìn lại trong chặng này',
-          '${c.entries} look-backs in this chapter',
-        )),
+        wrKeepCompounds(
+          tr(
+            '${c.entries} lần nhìn lại trong chặng này',
+            '${c.entries} look-backs in this chapter',
+          ),
+        ),
         key: const Key('wr_chapter_entries'),
         style: TextStyle(fontSize: 13, color: WrTokens.textMuted),
       ),
@@ -362,7 +369,9 @@ class _WrChapterReadScreenState extends ConsumerState<WrChapterReadScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  wrKeepCompounds(tr('ĐÃ GHI VÀO HÀNH TRÌNH', 'SAVED TO YOUR JOURNEY')),
+                  wrKeepCompounds(
+                    tr('ĐÃ GHI VÀO HÀNH TRÌNH', 'SAVED TO YOUR JOURNEY'),
+                  ),
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
@@ -399,7 +408,9 @@ class _WrChapterReadScreenState extends ConsumerState<WrChapterReadScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  wrKeepCompounds(tr('MỘT CÂU HỎI CHO BẠN', 'A QUESTION FOR YOU')),
+                  wrKeepCompounds(
+                    tr('MỘT CÂU HỎI CHO BẠN', 'A QUESTION FOR YOU'),
+                  ),
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
@@ -410,7 +421,10 @@ class _WrChapterReadScreenState extends ConsumerState<WrChapterReadScreen> {
                 const SizedBox(height: 8),
                 Text(
                   wrKeepCompounds(ask),
-                  style: WrText.serifQuote(fontSize: 15.5, color: WrTokens.textTitle),
+                  style: WrText.serifQuote(
+                    fontSize: 15.5,
+                    color: WrTokens.textTitle,
+                  ),
                 ),
                 const SizedBox(height: 13),
                 Row(
