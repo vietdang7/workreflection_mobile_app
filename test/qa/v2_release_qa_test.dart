@@ -48,6 +48,7 @@ void main() {
             final unseen = catalog.realSituations.where(
               (s) =>
                   !s.isRetired &&
+                  s.hasV2Classification &&
                   dims.contains(situationDim(s)) &&
                   !recent.contains(s.code),
             );
@@ -86,7 +87,9 @@ void main() {
         episode('other'),
         episode(null),
         episode(''),
-        episode('A1-01'),
+        // A1-01 thuộc nhóm N từ bộ 13/12 (ngoài khung SCA): dùng một tình
+        // huống trụ A còn được phân loại.
+        episode('A3-01'),
         episode('P-01'),
       ], twice);
       expect(tally.classified, 2);
@@ -111,7 +114,7 @@ void main() {
       'S2-05',
       'C1-01',
       'C2-01',
-      'A1-01',
+      'A3-02',
       'A3-01',
       'P-01',
       'P-02',

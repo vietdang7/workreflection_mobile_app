@@ -44,6 +44,9 @@ Cách giữ mà không rối:
 13. Tracking hành vi người dùng.
 14. Web App.
 
+## Quyết định thêm (15/12 chiều)
+- **Màn 38 "Người đồng hành được đọc gì":** chị chốt giữ như hiện tại. Trợ lý trò chuyện vẫn đọc như bây giờ, không làm quyền theo từng ghi nhận, không sửa cơ sở dữ liệu hay máy chủ. Màn 38 trong app (/wr/ai-consent, phần công bố AI đã sửa ở Đợt 1) giữ nguyên.
+
 ## Còn chờ
 - **22 mẫu câu "Điều nhận ra":** file `content/insight-templates.json` vẫn ghi `not_written`. Chưa có thì mục này để "còn ít dữ liệu". Nên nhắc chị trong buổi họp 21/12.
 - **Tài khoản Apple:** chị nâng quyền Admin cho Duy và đồng ý điều khoản mới, nếu chưa làm.

@@ -107,7 +107,10 @@ SystemNotice? systemNotice({
       : () {
           final codes = {
             for (final s in situations)
-              if (dims.contains(s.scaDimension)) s.code,
+              // Cụm cảm xúc gồm cả hai nhóm tích cực (P-STEADY/P-ACHIEVE) nên đọc
+              // [scaDimension], chỉ bỏ nhóm N (ngoài khung SCA, không lên Hôm nay).
+              if (!s.isCareerOrientation && dims.contains(s.scaDimension))
+                s.code,
           };
           return [
             for (final code in recent)
@@ -197,6 +200,7 @@ StorySuggestion? suggestStory({
       ? null
       : situations
             .where((s) => s.code == notice.situationCode)
+            .where((s) => !s.isCareerOrientation)
             .map((s) => s.scaDimension)
             .firstOrNull;
   final need = dominantNeedFromBehaviour(recent, situations);

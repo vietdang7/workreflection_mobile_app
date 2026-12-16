@@ -515,7 +515,7 @@ List<RepeatedSituation> patternsForPillar(
   List<WrSituation> situations, {
   int limit = 3,
 }) {
-  final codeToDim = {for (final s in situations) s.code: s.scaDimension};
+  final codeToDim = {for (final s in situations) s.code: s.needDimension};
   return rankSituations(recent)
       .where((r) {
         final dim = codeToDim[r.situationCode];

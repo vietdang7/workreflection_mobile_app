@@ -1,7 +1,8 @@
-// Contract tests for the generated v2 seed assets.
+// Contract tests for the generated seed assets.
 //
-// The importer is the only place that maps SITUATIONS_v2.js into the two
-// checked-in assets. These tests ensure the generated situation/story pair is
+// The importer (scripts/import_situations_spec_13_12.js) is the only place that
+// maps the client's 81 situations (docs/spec-13-12-2026/content/situations.json)
+// into the two checked-in assets. These tests ensure the generated situation/story pair is
 // still one exact editorial entity at the repository boundary.
 
 import 'dart:convert';
@@ -46,6 +47,22 @@ Map<String, dynamic> _retirementAudit() {
   return Map<String, dynamic>.from(jsonDecode(result.stdout as String) as Map);
 }
 
+// Số tình huống theo từng `dim` trong file của khách (13/12/2026).
+const _specDimCounts = {
+  'S1': 5,
+  'S2': 4,
+  'S3': 7,
+  'C1': 7,
+  'C2': 9,
+  'C3': 4,
+  'A1': 5,
+  'A2': 5,
+  'A3': 10,
+  'A4': 4,
+  'P': 13,
+  'N': 7,
+};
+
 void main() {
   late List<Map<String, dynamic>> situationRows;
   late List<Map<String, dynamic>> storyRows;
@@ -58,9 +75,9 @@ void main() {
   });
 
   group('v2 seed shape', () {
-    test('contains 73 real rows plus the client custom option', () {
-      expect(situationRows, hasLength(74));
-      expect(realSituations, hasLength(73));
+    test('contains 80 real rows plus the client custom option', () {
+      expect(situationRows, hasLength(81));
+      expect(realSituations, hasLength(80));
       expect(situationRows.where((row) => row['custom'] == true), hasLength(1));
       expect(
         situationRows.singleWhere((row) => row['custom'] == true)['id'],
@@ -68,43 +85,49 @@ void main() {
       );
     });
 
-    test('has the 49/24 valence split (S2-04 back per script)', () {
-      expect(
-        realSituations.where(
-          (row) => row['valence'] == WrValence.thachThuc.dbValue,
-        ),
-        hasLength(49),
-      );
-      expect(
-        realSituations.where(
-          (row) => row['valence'] == WrValence.tichCuc.dbValue,
-        ),
-        hasLength(24),
-      );
+    test('dim distribution matches the client file', () {
+      final counts = <String, int>{};
+      for (final row in realSituations) {
+        final dim = row['dim'] as String;
+        counts[dim] = (counts[dim] ?? 0) + 1;
+      }
+      expect(counts, _specDimCounts);
     });
 
-    test('each of the six check-in moods has 12 situations', () {
-      for (final mood in kWrV2MoodCodes) {
+    test('only the positive group P is tich-cuc', () {
+      for (final row in realSituations) {
         expect(
-          realSituations.where((row) => row['mood'] == mood),
-          hasLength(mood == 'outofsync' ? 13 : 12),
-          reason: '$mood must have 12 rows',
+          row['valence'],
+          row['dim'] == 'P'
+              ? WrValence.tichCuc.dbValue
+              : WrValence.thachThuc.dbValue,
+          reason: '${row['id']}',
         );
       }
     });
 
-    test('challenge subgroups are balanced at eight rows each', () {
-      for (final subgroup in const ['S1', 'S2', 'C1', 'C2', 'A1', 'A3']) {
+    test('codes reused for a different meaning are renamed', () {
+      final ids = realSituations.map((row) => row['id']).toSet();
+      expect(ids, containsAll(const ['S1-N1', 'S1-N2', 'S2-N1']));
+      expect(ids.intersection(const {'S1-06', 'S1-09', 'S2-09'}), isEmpty);
+    });
+
+    test('every real row carries the short practice title', () {
+      for (final row in realSituations) {
         expect(
-          realSituations.where(
-            (row) =>
-                row['subgroup'] == subgroup &&
-                row['valence'] == WrValence.thachThuc.dbValue,
-          ),
-          hasLength(subgroup == 'S2' ? 9 : 8),
-          reason: '$subgroup must have 8 challenge rows',
+          (row['ptitle'] as String?)?.trim(),
+          isNotEmpty,
+          reason: '${row['id']}',
         );
       }
+    });
+
+    test('assets match the generator output', () {
+      final result = Process.runSync('node', [
+        'scripts/import_situations_spec_13_12.js',
+        '--check',
+      ]);
+      expect(result.exitCode, 0, reason: '${result.stdout}${result.stderr}');
     });
 
     test('active situation ids are unique', () {
@@ -118,7 +141,7 @@ void main() {
       final situationIds = _codes(realSituations, 'id');
       final storyIds = _codes(storyRows, 'story_id');
 
-      expect(storyRows, hasLength(73));
+      expect(storyRows, hasLength(80));
       expect(storyIds, hasLength(storyRows.length));
       expect(storyIds, situationIds);
     });
@@ -152,7 +175,7 @@ void main() {
         situationsJson: situationRows,
         storiesJson: storyRows,
       );
-      expect(catalog.realSituations, hasLength(73));
+      expect(catalog.realSituations, hasLength(80));
       expect(catalog.situationFor('other')!.isCustom, isTrue);
       expect(catalog.situationFor('other')!.hasV2Classification, isFalse);
       expect(catalog.situationFor('other')!.explicitValence, isNull);
@@ -163,9 +186,9 @@ void main() {
     test('explicit audit passes without deleting historical rows', () {
       final audit = _retirementAudit();
       expect(audit['pass'], isTrue);
-      expect(audit['retiredCount'], 10);
+      expect(audit['retiredCount'], 15);
       expect(audit['activeRetiredCodes'], isEmpty);
-      expect(audit['activeRealCount'], 73);
+      expect(audit['activeRealCount'], 80);
       expect(audit['customCount'], 1);
     });
   });
