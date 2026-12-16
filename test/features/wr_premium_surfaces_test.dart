@@ -271,13 +271,14 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Tải lên JD hoặc CV của bạn'), findsOneWidget);
-      expect(find.text('Chưa có tài liệu nào.'), findsOneWidget);
-      expect(find.text('Thêm tài liệu'), findsOneWidget);
+      // Bản miễn phí đọc JD ngay trên máy, không còn gửi tệp lên máy chủ.
+      expect(find.byKey(const Key('wr_jd_local_pick')), findsOneWidget);
+      expect(find.text('Gửi tài liệu cho trợ lý'), findsNothing);
       expect(find.text('TRỢ LÝ ĐỌC TÀI LIỆU'), findsOneWidget);
       expect(find.byKey(const Key('wr_context_doc_lock')), findsOneWidget);
     });
 
-    testWidgets('Free đã đủ quota: nút thêm bị khoá và nêu lý do', (
+    testWidgets('Free có tài liệu cũ: vẫn thấy để xoá, không gửi thêm lên được', (
       tester,
     ) async {
       final intel = FakeWrIntelligenceRepository()
@@ -288,13 +289,10 @@ void main() {
 
       expect(find.text('Mô tả công việc (JD)'), findsOneWidget);
       expect(
-        find.textContaining('Bản miễn phí lưu được 1 tài liệu'),
+        find.byKey(const Key('wr_context_doc_delete_doc-1')),
         findsOneWidget,
       );
-      final btn = tester.widget<ElevatedButton>(
-        find.widgetWithText(ElevatedButton, 'Thêm tài liệu'),
-      );
-      expect(btn.onPressed, isNull);
+      expect(find.text('Gửi tài liệu cho trợ lý'), findsNothing);
     });
 
     testWidgets('Free: không bấm đọc được, nút nói rõ đây là phần Premium', (
@@ -307,6 +305,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Đọc tài liệu (Premium)'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('wr_context_doc_analyze_doc-1')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('wr_context_doc_analyze_doc-1')));
       await tester.pumpAndSettle();
       expect(intel.analyzeContextDocumentCalls, isEmpty);
@@ -322,6 +322,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Chưa đọc'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('wr_context_doc_analyze_doc-1')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('wr_context_doc_analyze_doc-1')));
       await tester.pumpAndSettle();
 
@@ -421,6 +423,8 @@ void main() {
 
       await tester.pumpWidget(_wrap(const WrContextDocScreen(), intel: intel));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('wr_context_doc_analyze_doc-1')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('wr_context_doc_analyze_doc-1')));
       await tester.pumpAndSettle();
 
@@ -450,7 +454,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Thêm tài liệu'));
+      await tester.ensureVisible(find.text('Gửi tài liệu cho trợ lý'));
+      await tester.tap(find.text('Gửi tài liệu cho trợ lý'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Mô tả công việc (JD)'));
       await tester.pumpAndSettle();
@@ -468,6 +473,8 @@ void main() {
       await tester.pumpWidget(_wrap(const WrContextDocScreen(), intel: intel));
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.byKey(const Key('wr_context_doc_delete_doc-1')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('wr_context_doc_delete_doc-1')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('wr_context_doc_delete_confirm')));
