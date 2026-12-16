@@ -2,7 +2,7 @@ name: workreflection_mobile
 description: "WorkReflection mobile app — daily career reflection."
 publish_to: 'none'
 
-version: 1.1.0+1
+version: 1.2.0+1
 
 environment:
   sdk: ^3.11.1
@@ -46,9 +46,6 @@ dependencies:
   in_app_purchase: ^3.2.0
   youtube_player_iframe: ^6.0.2
   video_player: ^2.11.1
-  pdfrx: ^2.4.7
-  archive: ^4.0.9
-  xml: ^6.6.1
 
 dev_dependencies:
   flutter_test:
