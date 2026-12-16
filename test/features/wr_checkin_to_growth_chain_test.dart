@@ -64,6 +64,7 @@ const _situations = [
     code: 'C2-01',
     text: _situationText,
     scaDimension: ScaDimension.c2,
+    groupCode: 'C2',
     wave: 1,
     humanNeed: HumanNeed.ketNoi,
     pillarCode: 'C',
@@ -89,6 +90,7 @@ final _wideSituations = [
       code: 'C2-0$i',
       text: 'Tình huống C2 số $i',
       scaDimension: ScaDimension.c2,
+      groupCode: 'C2',
       wave: 1,
       humanNeed: HumanNeed.ketNoi,
       pillarCode: 'C',
@@ -302,7 +304,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(WrPatternsScreen), findsOneWidget);
     expect(
-      find.textContaining('Chưa điều nào trở lại đủ $kRepeatedSituationsMinCount lần'),
+      find.textContaining(
+        'Chưa điều nào trở lại đủ $kRepeatedSituationsMinCount lần',
+      ),
       findsOneWidget,
     );
 
@@ -327,10 +331,12 @@ void main() {
     expect(
       find.descendant(
         of: find.text('1 · Điểm lặp lại').evaluate().isNotEmpty
-            ? find.ancestor(
-                of: find.text('1 · Điểm lặp lại'),
-                matching: find.byType(Semantics),
-              ).first
+            ? find
+                  .ancestor(
+                    of: find.text('1 · Điểm lặp lại'),
+                    matching: find.byType(Semantics),
+                  )
+                  .first
             : find.byType(WrDiscoverScreen),
         matching: find.text('1'),
       ),
@@ -344,7 +350,10 @@ void main() {
     expect(find.text(_situationText), findsOneWidget);
     final row = find.byKey(const Key('wr_patterns_row_C2-01'));
     expect(
-      find.descendant(of: row, matching: find.textContaining('3 lần trong 30 ngày')),
+      find.descendant(
+        of: row,
+        matching: find.textContaining('3 lần trong 30 ngày'),
+      ),
       findsOneWidget,
     );
 

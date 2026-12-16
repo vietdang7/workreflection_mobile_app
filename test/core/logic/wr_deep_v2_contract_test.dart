@@ -34,6 +34,7 @@ WrSituation _situation({
     code: code,
     text: code,
     scaDimension: dimension,
+    groupCode: dimension.isPositive ? 'P' : dimension.dbValue,
     pillarCode: pillar,
     subgroup: subgroup,
     mood: mood,
@@ -120,6 +121,31 @@ void main() {
     );
     expect(f.positiveShare, closeTo(0.60, 1e-9));
     expect(deepRung(f), DeepRung.positiveBalance);
+  });
+
+  test('tình huống bộ 13/12 không có cảm xúc vẫn được đếm và gom cụm', () {
+    final catalog = [
+      for (final code in ['A2-N1', 'A2-N2'])
+        WrSituation(
+          code: code,
+          text: code,
+          scaDimension: ScaDimension.a2,
+          groupCode: 'A2',
+          pillarCode: 'A',
+          valence: WrValence.thachThuc,
+          wave: 1,
+        ),
+    ];
+    expect(catalog.every((s) => s.hasV2Classification), isTrue);
+    final f = _facts(
+      situations: catalog,
+      episodes: [
+        for (var i = 0; i < 3; i++) _episode('A2-N1'),
+        for (var i = 0; i < 3; i++) _episode('A2-N2'),
+      ],
+    );
+    expect(f.classifiedTotal, 6);
+    expect(deepCluster(f)?.subgroup, 'A2');
   });
 
   test('missing subgroup in one pillar cannot form an R2 cluster', () {

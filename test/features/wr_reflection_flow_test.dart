@@ -392,7 +392,7 @@ void main() {
       );
     });
 
-    testWidgets('script Sprint 2: "Xem tất cả" vẫn giữ chip cảm xúc và link', (
+    testWidgets('chip cảm xúc vẫn hiện, không còn nút "Xem tất cả"', (
       tester,
     ) async {
       final h = _Harness();
@@ -407,11 +407,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('wr_step_mood_chip')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('wr_step_show_all')));
+      // Bộ tình huống 13/12 không lọc theo cảm xúc nên không còn gì để "xem
+      // tất cả"; chỉ còn "Xem tình huống khác".
+      expect(find.byKey(const Key('wr_step_show_all')), findsNothing);
+      await tester.tap(find.byKey(const Key('wr_step_reshuffle')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('wr_step_mood_chip')), findsOneWidget);
-      expect(find.byKey(const Key('wr_step_show_all')), findsOneWidget);
-      expect(find.byKey(const Key('wr_step_reshuffle')), findsOneWidget);
     });
 
     testWidgets('check-in lần hai luôn mở phiên mới, kể cả khi còn phiên dở', (
@@ -444,7 +445,9 @@ void main() {
 
       // v568: lưới 3×2 vẫn ở trên Home; chọn lại cảm xúc và bấm "Chiêm nghiệm sâu"
       // vẫn phải hỏi lại tình huống, không nhảy thẳng vào bước dở của phiên cũ.
-      await tester.ensureVisible(find.byKey(const Key('wr_home_checkin_tired')));
+      await tester.ensureVisible(
+        find.byKey(const Key('wr_home_checkin_tired')),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('wr_home_checkin_tired')));
       await tester.pumpAndSettle();
@@ -1169,6 +1172,7 @@ void main() {
           code: 'P-11',
           text: title,
           scaDimension: ScaDimension.pSteady,
+          groupCode: 'P',
           pillarCode: 'A',
           subgroup: 'Ap',
           mood: 'ok',
@@ -1981,6 +1985,7 @@ const _someSituations = [
     code: 'A3-sit-01',
     text: 'Việc dồn nhiều hơn mình xử lý nổi',
     scaDimension: ScaDimension.a3,
+    groupCode: 'A3',
     pillarCode: 'A',
     subgroup: 'A3',
     mood: 'tired',
@@ -1991,6 +1996,7 @@ const _someSituations = [
     code: 'A1-sit-01',
     text: 'Không biết mình đang đi về đâu',
     scaDimension: ScaDimension.a1,
+    groupCode: 'A1',
     pillarCode: 'A',
     subgroup: 'A1',
     mood: 'tired',

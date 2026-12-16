@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workreflection_mobile/core/data/wr_canonical_catalog.dart';
 import 'package:workreflection_mobile/core/logic/wr_situation_picker.dart';
-import 'package:workreflection_mobile/core/models/checkin.dart';
 import 'package:workreflection_mobile/core/models/mobile_profile.dart';
 
 void main() {
@@ -19,7 +18,6 @@ void main() {
     expect(
       () => pickSituationChoices(
         all: catalog.situations,
-        mood: Mood.foggy,
         recentIds: profile.recentSituationIds,
       ),
       returnsNormally,

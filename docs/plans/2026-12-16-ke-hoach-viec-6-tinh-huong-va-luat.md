@@ -111,6 +111,17 @@ File thêm tình huống vào cơ sở dữ liệu **phải chạy trước** kh
 - Nhóm "cản trở nhiều nhất" so theo tỉ lệ câu (sửa lỗi D5), vì bộ mới có nhóm 6 câu và nhóm 8 câu.
 - Không cần migration. Tiếng Anh là bản dịch nháp.
 
+## Gợi ý tình huống theo bảng mới (Bước 3, đã làm 16/12, chưa commit)
+- Người dùng chọn trong cả bộ 80 tình huống, không lọc theo cảm xúc (sơ đồ của chị và bản mẫu v568). Bỏ nút "Xem tất cả" và việc chèn P-11 ngẫu nhiên; giữ chống lặp 30 mã gần nhất.
+- `hasV2Classification` nay đọc nhóm của bảng mới (`dim`), không đòi `subgroup` và `mood`. Trước đó 20 tình huống mới bị loại khỏi mọi phép đếm (Điểm lặp lại, đếm theo trụ, Diễn giải sâu).
+- Diễn giải sâu gom cụm R2 theo nhóm của bảng mới. Tên chủ đề của cụm chỉ còn giữ cho S1, S2 và nhóm P; nhóm khác tạm dùng tên trụ (khách chỉ có tên dạng câu hỏi).
+- Thẻ "Ghi nhận từ hệ thống" ở Hôm nay vẫn lọc theo cảm xúc (`kMoodDimensions`), chưa đổi.
+
+## Ma trận 4 ô (Bước 4, phần luật, đã làm 16/12, chưa commit)
+- `lib/core/logic/wr_gap_matrix.dart`: xếp ô 10 tiểu cấu phần, thứ tự ưu tiên, chọn phép thử từ bộ của chị (`assets/spec/options-cell1.json`, `options-cell2.json`, chép nguyên văn, test so từng ký tự).
+- Nhu cầu đếm trong 30 ngày theo `rules/thresholds.json` (bản mẫu đếm toàn bộ lịch sử, theo luật thì đúng là 30 ngày).
+- Chưa nối lên màn hình. Theo bản mẫu, ma trận hiện ở hai chỗ: thẻ "Từ khoảng trống" ở Phát triển (Premium, ô 2 hỏi ba nhánh rồi "Đưa vào thực hành") và "Chỗ đáng bắt đầu trước" ở Tổng quan.
+
 ## Sơ đồ logic chị gửi (16/12, 09:35)
 Hai file zip gửi kèm giống hệt bản trong repo. Theo `defects/known-defects.json`, bản mẫu chỉ mới sửa D10.
 - JD: có trong JD thì gợi ý tiếp cận điều kiện đã có; không có trong JD thì gợi ý tạo mới điều kiện. Không đổi ô.

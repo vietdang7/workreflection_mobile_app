@@ -76,20 +76,15 @@ class _WrStepScreenState extends ConsumerState<WrStepScreen> {
   /// được, và để danh sách không bị trộn lại mỗi lần widget dựng lại.
   List<WrSituation>? _choices;
 
-  /// true khi người dùng đã bấm "Xem tất cả, không chỉ theo cảm xúc" (§III).
-  /// "Xem tình huống khác" bật lại bộ lọc (script Sprint 2).
-  bool _ignoreMoodFilter = false;
-
   /// Đã chọn xong ở CHÍNH màn này và đi tiếp sang bước 2. Khi người dùng bấm
   /// lùi từ bước 2 về (script Sprint 2: lùi về bước 1 giữ nguyên lựa chọn), màn
   /// này phải hiện lại danh sách để đổi tình huống, không tự chuyển tiếp nữa.
   bool _pickedHere = false;
 
-  /// Cảm xúc dùng để lọc chip.
+  /// Cảm xúc vừa chọn, chỉ để hiện chip ở đầu màn. Không dùng để lọc tình
+  /// huống (bộ tình huống 13/12/2026 không gắn với cảm xúc).
   ///
-  /// Ưu tiên cảm xúc vừa chạm ở Home; chưa có thì đọc check-in hôm nay. Đọc
-  /// check-in chứ không suy từ `energy` của Episode: "căng thẳng" và "mệt mỏi"
-  /// cùng là năng lượng thấp nhưng §III lọc theo hai cụm chiều khác nhau.
+  /// Ưu tiên cảm xúc vừa chạm ở Home; chưa có thì đọc check-in hôm nay.
   Mood? get _mood =>
       ref.read(pendingMoodProvider) ??
       ref.read(todayCheckinProvider).valueOrNull?.mood;
@@ -97,7 +92,7 @@ class _WrStepScreenState extends ConsumerState<WrStepScreen> {
   List<String> get _recentIds =>
       ref.read(wrRecentSituationIdsProvider).valueOrNull ?? const [];
 
-  /// Năm tình huống cho bước Notice, đã lọc theo cảm xúc và tránh lặp (§III, §IV).
+  /// Năm tình huống cho bước Notice, lấy từ cả bộ tình huống và tránh lặp (§IV).
   List<WrSituation> _situationChoices() {
     // Đã chốt danh sách thì giữ nguyên, kể cả khi lịch sử xoay vòng đang tải
     // lại sau một lần chọn (lùi từ bước 2 về phải thấy đúng danh sách cũ).
@@ -116,17 +111,13 @@ class _WrStepScreenState extends ConsumerState<WrStepScreen> {
 
     return _choices ??= pickSituationChoices(
       all: all,
-      mood: _ignoreMoodFilter ? null : _mood,
       recentIds: recent.valueOrNull ?? const [],
     );
   }
 
-  /// Trộn lại danh sách. "Xem tình huống khác" lọc lại theo cảm xúc, "Xem tất
-  /// cả" bỏ lọc (script Sprint 2, `getSituationChoices(state.homeMoodDims)` /
-  /// `getSituationChoices(null)`).
-  void _reshuffle({required bool dropMoodFilter}) {
+  /// "Xem tình huống khác": trộn lại năm tình huống khác (bản mẫu v568).
+  void _reshuffle() {
     setState(() {
-      _ignoreMoodFilter = dropMoodFilter;
       _choices = null;
       _selectedCode = null;
     });
@@ -241,10 +232,7 @@ class _WrStepScreenState extends ConsumerState<WrStepScreen> {
     }
 
     final choices = _situationChoices();
-    // Script Sprint 2: chip cảm xúc và link "Xem tất cả" còn nguyên sau khi
-    // bấm "Xem tất cả" (chúng chỉ phụ thuộc cảm xúc đã chọn).
     final mood = _mood;
-    final filtered = mood != null;
 
     WrSituation? selectedSituation;
     for (final sit in choices) {
@@ -255,7 +243,7 @@ class _WrStepScreenState extends ConsumerState<WrStepScreen> {
     return WrFlowScaffold(
       eyebrow: reflectStepEyebrow(0),
       // Chip cảm xúc vừa chọn ở Home (`.mood-chip`).
-      eyebrowTrailing: filtered
+      eyebrowTrailing: mood != null
           ? WrMoodChip(key: const Key('wr_step_mood_chip'), mood: mood)
           : null,
       title: kPickStoryTitle,
@@ -283,7 +271,7 @@ class _WrStepScreenState extends ConsumerState<WrStepScreen> {
               GestureDetector(
                 key: const Key('wr_step_reshuffle'),
                 behavior: HitTestBehavior.opaque,
-                onTap: () => _reshuffle(dropMoodFilter: false),
+                onTap: _reshuffle,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(
@@ -311,22 +299,6 @@ class _WrStepScreenState extends ConsumerState<WrStepScreen> {
                   ),
                 ),
               ),
-              if (filtered)
-                GestureDetector(
-                  key: const Key('wr_step_show_all'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => _reshuffle(dropMoodFilter: true),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Text(
-                      wrKeepCompounds(tr('Xem tất cả', 'See all')),
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        color: WrTokens.textSecondary,
-                      ),
-                    ),
-                  ),
-                ),
             ],
           ),
         ),

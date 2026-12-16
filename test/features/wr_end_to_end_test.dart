@@ -116,6 +116,7 @@ class _Stage {
         code: 'C2-01',
         text: 'Ý tưởng của tôi biến mất trong cuộc họp',
         scaDimension: ScaDimension.c2,
+        groupCode: 'C2',
         wave: 1,
         humanNeed: HumanNeed.ketNoi,
         pillarCode: 'C',
@@ -127,6 +128,7 @@ class _Stage {
         code: 'A3-01',
         text: 'Chuyện này sao lại xảy ra lần nữa?',
         scaDimension: ScaDimension.a3,
+        groupCode: 'A3',
         wave: 1,
         humanNeed: HumanNeed.roRang,
         pillarCode: 'A',
@@ -412,10 +414,7 @@ void main() {
       find.byKey(const Key('wr_journey_memory_lock'), skipOffstage: false),
       findsNothing,
     );
-    expect(
-      find.byKey(const Key('wr_journey_tile_story')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('wr_journey_tile_story')), findsOneWidget);
     final memoryTile = find.byKey(const Key('wr_journey_tile_memory'));
     expect(memoryTile, findsOneWidget);
     expect(

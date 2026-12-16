@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workreflection_mobile/core/data/wr_canonical_catalog.dart';
 import 'package:workreflection_mobile/core/logic/wr_situation_picker.dart';
 import 'package:workreflection_mobile/core/models/wr_content.dart';
-import 'package:workreflection_mobile/core/models/checkin.dart';
 import 'package:workreflection_mobile/core/l10n/wr_tr.dart';
 
 void main() {
@@ -26,6 +25,7 @@ void main() {
       code: 'A1-01',
       text: 'STALE REMOTE TEXT',
       scaDimension: ScaDimension.a1,
+      groupCode: 'A1',
       pillarCode: 'A',
       subgroup: 'A1',
       mood: 'foggy',
@@ -78,6 +78,7 @@ void main() {
         code: 'remote-v2-unknown',
         text: 'Old history label',
         scaDimension: ScaDimension.a1,
+        groupCode: 'A1',
         pillarCode: 'A',
         subgroup: 'A1',
         mood: 'foggy',
@@ -98,10 +99,7 @@ void main() {
       expect(historyOnly.mood, isNull);
       expect(historyOnly.explicitValence, isNull);
       expect(historyOnly.hasV2Classification, isFalse);
-      expect(
-        pickSituationChoices(all: [historyOnly], mood: Mood.foggy, count: 1),
-        isEmpty,
-      );
+      expect(pickSituationChoices(all: [historyOnly], count: 1), isEmpty);
     },
   );
 
@@ -152,45 +150,49 @@ void main() {
   // Bộ 13/12/2026 viết lại phần lớn câu chữ tiếng Việt. Bản dịch cũ chỉ được
   // giữ ở trường có câu tiếng Việt không đổi (scripts/import_situations_spec_13_12.js),
   // còn lại để trống chờ dịch. Bật lại test khi đã có bản dịch mới.
-  test('cả 80 tình huống và 80 story đều có bản tiếng Anh thật', skip: 'Chờ bản dịch tiếng Anh cho bộ tình huống 13/12/2026', () {
-    // `trDb(vi, en)` rơi về tiếng Việt khi cột tiếng Anh rỗng, im lặng và
-    // không báo lỗi. Bản v2 sinh từ SITUATIONS_v2.js vốn chỉ có tiếng Việt, nên
-    // nếu không có `scripts/situations_v2_en.json` thì toàn bộ thư viện đọc ra
-    // tiếng Việt trong chế độ tiếng Anh mà mọi test vẫn xanh. Test này là chỗ
-    // duy nhất phát hiện được điều đó.
-    for (final situation in catalog.realSituations) {
-      final en = situation.textEn;
-      expect(
-        en != null && en.trim().isNotEmpty,
-        isTrue,
-        reason: 'tình huống ${situation.code} thiếu text_en',
-      );
-      expect(
-        en,
-        isNot(situation.textVi),
-        reason:
-            'tình huống ${situation.code} chép nguyên tiếng Việt sang cột EN',
-      );
-    }
-
-    for (final story in catalog.stories) {
-      final fields = <String, String?>{
-        'title_en': story.titleEn,
-        'story_content_en': story.storyContentEn,
-        'reflection_question_en': story.reflectionQuestionEn,
-        'self_reflection_en': story.selfReflectionEn,
-        'aha_message_en': story.ahaMessageEn,
-        'practice_action_en': story.practiceActionEn,
-      };
-      fields.forEach((name, value) {
+  test(
+    'cả 80 tình huống và 80 story đều có bản tiếng Anh thật',
+    skip: 'Chờ bản dịch tiếng Anh cho bộ tình huống 13/12/2026',
+    () {
+      // `trDb(vi, en)` rơi về tiếng Việt khi cột tiếng Anh rỗng, im lặng và
+      // không báo lỗi. Bản v2 sinh từ SITUATIONS_v2.js vốn chỉ có tiếng Việt, nên
+      // nếu không có `scripts/situations_v2_en.json` thì toàn bộ thư viện đọc ra
+      // tiếng Việt trong chế độ tiếng Anh mà mọi test vẫn xanh. Test này là chỗ
+      // duy nhất phát hiện được điều đó.
+      for (final situation in catalog.realSituations) {
+        final en = situation.textEn;
         expect(
-          value != null && value.trim().isNotEmpty,
+          en != null && en.trim().isNotEmpty,
           isTrue,
-          reason: 'story ${story.storyId} thiếu $name',
+          reason: 'tình huống ${situation.code} thiếu text_en',
         );
-      });
-    }
-  });
+        expect(
+          en,
+          isNot(situation.textVi),
+          reason:
+              'tình huống ${situation.code} chép nguyên tiếng Việt sang cột EN',
+        );
+      }
+
+      for (final story in catalog.stories) {
+        final fields = <String, String?>{
+          'title_en': story.titleEn,
+          'story_content_en': story.storyContentEn,
+          'reflection_question_en': story.reflectionQuestionEn,
+          'self_reflection_en': story.selfReflectionEn,
+          'aha_message_en': story.ahaMessageEn,
+          'practice_action_en': story.practiceActionEn,
+        };
+        fields.forEach((name, value) {
+          expect(
+            value != null && value.trim().isNotEmpty,
+            isTrue,
+            reason: 'story ${story.storyId} thiếu $name',
+          );
+        });
+      }
+    },
+  );
 
   test('bật tiếng Anh thì thư viện đọc ra tiếng Anh', () {
     wrEnglish = true;
