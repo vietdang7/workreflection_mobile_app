@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/data/wr_commit_draft_store.dart';
 import '../../../../core/l10n/wr_tr.dart';
 import '../../../../core/logic/wr_flow_error.dart';
 import '../../../../core/logic/wr_reflect_v47.dart';
@@ -53,6 +54,9 @@ class _WrCommitScreenState extends ConsumerState<WrCommitScreen> {
 
   /// Đã đọc lại lựa chọn đã lưu của phiên này chưa (mở lại phiên còn dở).
   Object? _restoredFor;
+
+  /// Đã đọc bản nháp trên máy ("Lưu nháp") của phiên này chưa.
+  String? _draftLoadedFor;
 
   @override
   void dispose() {
@@ -89,6 +93,41 @@ class _WrCommitScreenState extends ConsumerState<WrCommitScreen> {
     _controller.text = action;
   }
 
+  /// Nạp bản nháp của nút "Lưu nháp" (thẻ đang chọn hoặc câu đang tự viết).
+  ///
+  /// Chỉ khi phiên chưa có bước nhỏ đã lưu: [_restore] đã điền câu ĐÃ cam kết
+  /// thì câu đó thắng. Người dùng kịp chọn hay gõ gì trong lúc chờ đọc thì
+  /// cũng không đè lên.
+  void _loadLocalDraft(ReflectionEpisode episode) {
+    final id = episode.id;
+    if (id == null || _draftLoadedFor == id) return;
+    _draftLoadedFor = id;
+    final action = episode.tinyAction?.trim();
+    if (action != null && action.isNotEmpty) return;
+    WrCommitDraftStore.load(id).then((draft) {
+      if (!mounted || draft == null) return;
+      if (ref.read(episodeFlowProvider)?.id != id) return;
+      if (_picked != null || _writing) return;
+      setState(() {
+        if (draft.text != null) {
+          _writing = true;
+          _controller.text = draft.text!;
+        } else {
+          _picked = draft.pickedId;
+        }
+      });
+    });
+  }
+
+  /// Bản nháp đang có trên màn, null khi chưa chọn hay gõ gì.
+  WrCommitDraft? _currentDraft() {
+    final text = _controller.text.trim();
+    if (_writing && text.isNotEmpty) return WrCommitDraft.text(text);
+    final picked = _picked;
+    if (!_writing && picked != null) return WrCommitDraft.picked(picked);
+    return null;
+  }
+
   Future<void> _save(String action, {String? choice}) async {
     if (_busy) return;
     final text = action.trim();
@@ -98,7 +137,10 @@ class _WrCommitScreenState extends ConsumerState<WrCommitScreen> {
       _error = null;
     });
     try {
+      final id = ref.read(episodeFlowProvider)?.id;
       await ref.read(episodeFlowProvider.notifier).commit(text, choice: choice);
+      // Đã lưu thật thì bỏ bản nháp trên máy.
+      if (id != null) await WrCommitDraftStore.clear(id);
       if (mounted) context.push('/wr/flow/done');
     } catch (e, s) {
       logFlowError('commitAction', e, s);
@@ -124,6 +166,7 @@ class _WrCommitScreenState extends ConsumerState<WrCommitScreen> {
 
     final options = _options(episode);
     _restore(episode, options);
+    _loadLocalDraft(episode);
 
     ReflectNextOption? picked;
     for (final o in options) {
@@ -267,6 +310,9 @@ class _WrCommitScreenState extends ConsumerState<WrCommitScreen> {
   }
 
   Future<void> _leave() async {
+    // "Lưu nháp": giữ cả thẻ đang chọn hoặc câu đang tự viết, không chỉ phiên.
+    final id = ref.read(episodeFlowProvider)?.id;
+    if (id != null) await WrCommitDraftStore.save(id, _currentDraft());
     try {
       await ref.read(episodeFlowProvider.notifier).pause();
     } catch (e, s) {

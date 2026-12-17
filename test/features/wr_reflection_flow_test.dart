@@ -1118,6 +1118,112 @@ void main() {
       );
     });
 
+    // "Lưu nháp" ở bước 4 (bản mẫu v568): giữ cả câu đang tự gõ hoặc thẻ đang
+    // chọn, chỉ trên máy. Lượt chiêm nghiệm vẫn KHÔNG bị khép.
+    group('Lưu nháp ở bước 4', () {
+      Future<_Harness> atCommit(WidgetTester tester) async {
+        final h = _Harness();
+        h.seedOpenEpisode(
+          moment: HumanMoment.celebration,
+          state: ExperienceState.exploring,
+          patternsDone: const [
+            ReflectionPattern.notice,
+            ReflectionPattern.explore,
+          ],
+          notes: const {'explore': 'Mình đã dám trình bày'},
+        );
+        await _pump(tester, h.app());
+        await _resume(tester);
+        await tester.tap(find.byKey(const Key('wr_flow_primary')));
+        await tester.pumpAndSettle();
+        expect(find.byType(WrCommitScreen), findsOneWidget);
+        return h;
+      }
+
+      Future<void> leaveAndReopen(WidgetTester tester, _Harness h) async {
+        await tester.tap(find.byKey(const Key('wr_flow_close')));
+        await tester.pumpAndSettle();
+        expect(find.byType(WrCommitScreen), findsNothing);
+        expect(find.byType(WrHomeScreen), findsOneWidget);
+        // Mở lại đúng đường người dùng đi: tiếp tục phiên từ Home (đánh thức
+        // phiên đang ngủ), qua lại bước Ý nghĩa rồi tới bước 4.
+        await _resume(tester);
+        if (find.byType(WrCommitScreen).evaluate().isEmpty) {
+          await tester.tap(find.byKey(const Key('wr_flow_primary')));
+          await tester.pumpAndSettle();
+        }
+        expect(find.byType(WrCommitScreen), findsOneWidget);
+      }
+
+      testWidgets('đang tự gõ thì mở lại còn nguyên câu, phiên chưa khép', (
+        tester,
+      ) async {
+        final h = await atCommit(tester);
+        final own = find.byKey(const Key('wr_commit_write_own'));
+        await tester.ensureVisible(own);
+        await tester.pumpAndSettle();
+        await tester.tap(own);
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const Key('wr_commit_field')),
+          'Mai tôi hỏi lại anh trưởng nhóm',
+        );
+        await tester.pumpAndSettle();
+
+        await leaveAndReopen(tester, h);
+
+        expect(h.episodes.integrateCalls, isEmpty);
+        expect(
+          h.episodes.episodes.single.state,
+          isNot(ExperienceState.integrated),
+        );
+        final field = tester.widget<TextField>(
+          find.byKey(const Key('wr_commit_field')),
+        );
+        expect(field.controller!.text, 'Mai tôi hỏi lại anh trưởng nhóm');
+        expect(_primary(tester).onPressed, isNotNull);
+      });
+
+      testWidgets('đang chọn thẻ thì mở lại vẫn chọn đúng thẻ đó', (
+        tester,
+      ) async {
+        final h = await atCommit(tester);
+        await _tapCard(tester, 1);
+        expect(_primary(tester).onPressed, isNotNull);
+
+        await leaveAndReopen(tester, h);
+
+        expect(_primary(tester).onPressed, isNotNull);
+        await tester.tap(find.byKey(const Key('wr_flow_primary')));
+        await tester.pumpAndSettle();
+        expect(find.byType(WrDoneScreen), findsOneWidget);
+      });
+
+      testWidgets('lưu thật thì bản nháp trên máy bị xoá', (tester) async {
+        final h = await atCommit(tester);
+        final own = find.byKey(const Key('wr_commit_write_own'));
+        await tester.ensureVisible(own);
+        await tester.pumpAndSettle();
+        await tester.tap(own);
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const Key('wr_commit_field')),
+          'Một bước nhỏ',
+        );
+        await tester.pumpAndSettle();
+        await leaveAndReopen(tester, h);
+
+        await tester.tap(find.byKey(const Key('wr_flow_primary')));
+        await tester.pumpAndSettle();
+        expect(find.byType(WrDoneScreen), findsOneWidget);
+        final prefs = await SharedPreferences.getInstance();
+        expect(
+          prefs.getKeys().where((k) => k.startsWith('wr_commit_draft_')),
+          isEmpty,
+        );
+      });
+    });
+
     testWidgets('màn Xong nhắc lại điều được giữ, lần đầu là một cột mốc', (
       tester,
     ) async {

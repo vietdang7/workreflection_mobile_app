@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/data/wr_intelligence_repository.dart';
+import '../../../core/data/wr_self_check_draft_store.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_entitlement.dart';
 import '../../../core/logic/wr_sca_deep_dive.dart';
@@ -62,9 +63,58 @@ class _WrSelfCheckScreenState extends ConsumerState<WrSelfCheckScreen> {
   WrSelfCheckQuestion get _currentQuestion =>
       kSelfCheckQuestions[_questionIndex];
 
+  /// Lượt nạp bài dở lúc mở màn. Mọi lần ghi bài dở chờ nó xong trước, để
+  /// một lần chạm thật nhanh lúc vừa mở không ghi đè mất bài cũ.
+  late final Future<void> _restoring;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoring = _restoreDraft();
+  }
+
+  /// Nạp bài dở (nút "Lưu & đóng") và mở ở câu đầu tiên chưa trả lời.
+  Future<void> _restoreDraft() async {
+    final userId = ref.read(currentUserIdProvider);
+    if (userId == null) return;
+    final draft = await WrSelfCheckDraftStore.load(userId);
+    if (!mounted || draft.isEmpty) return;
+    if (_answers.isNotEmpty || _step != 1) {
+      // Người dùng đã kịp chọn trong lúc chờ đọc: giữ câu vừa chọn, chỉ bù
+      // những câu bài dở có mà lượt này chưa có. Không nhảy câu dưới tay họ.
+      setState(() {
+        for (final e in draft.entries) {
+          _answers.putIfAbsent(e.key, () => e.value);
+        }
+      });
+      return;
+    }
+    final firstOpen = kSelfCheckQuestions.indexWhere(
+      (q) => !draft.containsKey(q.id),
+    );
+    setState(() {
+      _answers.addAll(draft);
+      // Đủ câu mà chưa lưu được lên máy chủ (lần trước mất mạng): mở ở câu
+      // cuối, chọn lại là nộp.
+      _step = firstOpen == -1 ? kSelfCheckQuestions.length : firstOpen + 1;
+    });
+  }
+
+  /// Ghi bài dở xuống máy sau mỗi lần chọn.
+  void _saveDraft() {
+    final userId = ref.read(currentUserIdProvider);
+    if (userId == null) return;
+    unawaited(
+      _restoring.then(
+        (_) => WrSelfCheckDraftStore.save(userId, Map.of(_answers)),
+      ),
+    );
+  }
+
   void _answer(int value) {
     final q = _currentQuestion;
     setState(() => _answers[q.id] = value);
+    _saveDraft();
     _advanceTimer?.cancel();
     _advanceTimer = Timer(const Duration(milliseconds: 260), () {
       if (!mounted) return;
@@ -125,6 +175,12 @@ class _WrSelfCheckScreenState extends ConsumerState<WrSelfCheckScreen> {
           ),
         );
         ref.invalidate(wrSelfCheckHistoryProvider);
+        // Đã lưu đủ bài lên máy chủ: bỏ bài dở. Lưu hỏng thì nhảy qua dòng
+        // này, bài dở còn nguyên để lần sau nộp lại. Chạy nền, xếp sau lần
+        // ghi bài dở của câu cuối; màn kết quả không phải chờ.
+        unawaited(
+          _restoring.then((_) => WrSelfCheckDraftStore.clear(userId)),
+        );
       }
     } catch (e) {
       if (mounted) {
