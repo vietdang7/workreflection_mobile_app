@@ -9,6 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
 import 'package:workreflection_mobile/core/widgets/wr_title_text.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:workreflection_mobile/core/data/wr_self_check_draft_store.dart';
 import 'package:workreflection_mobile/core/data/wr_content_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_intelligence_repository.dart';
 import 'package:workreflection_mobile/core/logic/wr_self_check_questions.dart';
@@ -22,6 +24,7 @@ import '../support/fake_wr_intelligence_repository.dart';
 Widget _wrap({
   required FakeWrIntelligenceRepository intel,
   FakeWrContentRepository? content,
+  String userId = 'u1',
 }) {
   // Bộ câu hỏi là route CON của '/', không phải route gốc: có vậy ngăn xếp mới
   // có chỗ để lùi về khi người dùng bấm "Đóng". Dựng nó làm route gốc thì
@@ -55,7 +58,7 @@ Widget _wrap({
       wrContentRepositoryProvider.overrideWithValue(
         content ?? FakeWrContentRepository(),
       ),
-      currentUserIdProvider.overrideWithValue('u1'),
+      currentUserIdProvider.overrideWithValue(userId),
     ],
     child: MaterialApp.router(
       builder: wrTextScaleBuilder,
@@ -88,6 +91,9 @@ WrEntitlementRecord _premium() => WrEntitlementRecord(
 );
 
 void main() {
+  // Bài dở lưu trên máy: mỗi test bắt đầu với máy trống.
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   testWidgets('không còn màn giới thiệu: mở ra là câu 1', (tester) async {
     final intel = FakeWrIntelligenceRepository()..seedEntitlement(null);
     await tester.pumpWidget(_wrap(intel: intel));
@@ -206,8 +212,9 @@ void main() {
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.byType(WrSelfCheckScreen), findsNothing);
       expect(find.text('HOME'), findsOneWidget);
-      // Bài dở không được ghi xuống.
+      // Bài dở không lên database, chỉ giữ trên máy.
       expect(intel.insertSelfCheckResponseCalls, isEmpty);
+      expect(await WrSelfCheckDraftStore.load('u1'), hasLength(3));
     });
 
     testWidgets('lùi ở câu 1 là rời màn', (tester) async {
@@ -308,6 +315,116 @@ void main() {
 
       final saved = intel.insertSelfCheckResponseCalls.single;
       expect(saved.answers.values.toSet(), {5});
+    });
+  });
+
+  // "Lưu & đóng" (bản mẫu v568): câu đã trả lời được giữ lại, mở lại làm tiếp.
+  group('Lưu & đóng giữ bài dở', () {
+    Future<void> answer(WidgetTester tester, String label, int times) async {
+      for (var i = 0; i < times; i++) {
+        await tester.ensureVisible(find.text(label));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label));
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pumpAndSettle();
+      }
+    }
+
+    Future<void> closeAndReopen(
+      WidgetTester tester,
+      FakeWrIntelligenceRepository intel, {
+      String userId = 'u1',
+    }) async {
+      await tester.ensureVisible(find.byKey(const Key('wr_self_check_close')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('wr_self_check_close')));
+      await tester.pumpAndSettle();
+      expect(find.text('HOME'), findsOneWidget);
+      // Dựng lại cả app, như mở lại app hôm sau.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(_wrap(intel: intel, userId: userId));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('đóng ở câu 4, mở lại thì ở câu 4 và còn đủ 3 câu', (
+      tester,
+    ) async {
+      final intel = FakeWrIntelligenceRepository()..seedEntitlement(null);
+      await tester.pumpWidget(_wrap(intel: intel));
+      await tester.pumpAndSettle();
+      await answer(tester, 'Thường xuyên', 3);
+      expect(find.text('Câu 4 / 20'), findsOneWidget);
+
+      await closeAndReopen(tester, intel);
+      expect(find.text('Câu 4 / 20'), findsOneWidget);
+
+      await answer(tester, 'Đôi khi', kSelfCheckQuestions.length - 3);
+      final saved = intel.insertSelfCheckResponseCalls.single.answers;
+      expect(saved, hasLength(kSelfCheckQuestions.length));
+      for (final q in kSelfCheckQuestions.take(3)) {
+        expect(saved[q.id], 4, reason: q.id);
+      }
+    });
+
+    testWidgets('làm xong và lưu được: bài dở bị xoá', (tester) async {
+      final intel = FakeWrIntelligenceRepository()..seedEntitlement(null);
+      await tester.pumpWidget(_wrap(intel: intel));
+      await tester.pumpAndSettle();
+      await _completeSurvey(tester);
+
+      expect(intel.insertSelfCheckResponseCalls, hasLength(1));
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.containsKey(WrSelfCheckDraftStore.keyFor('u1')), isFalse);
+    });
+
+    testWidgets('lưu lên máy chủ hỏng: bài dở còn nguyên để nộp lại', (
+      tester,
+    ) async {
+      final intel = FakeWrIntelligenceRepository()..seedEntitlement(null);
+      await tester.pumpWidget(_wrap(intel: intel));
+      await tester.pumpAndSettle();
+      intel.nextError = Exception('mất mạng');
+      await _completeSurvey(tester);
+
+      expect(intel.insertSelfCheckResponseCalls, isEmpty);
+      expect(
+        await WrSelfCheckDraftStore.load('u1'),
+        hasLength(kSelfCheckQuestions.length),
+      );
+    });
+
+    testWidgets('tài khoản khác trên cùng máy không thấy bài dở', (
+      tester,
+    ) async {
+      final intel = FakeWrIntelligenceRepository()..seedEntitlement(null);
+      await tester.pumpWidget(_wrap(intel: intel));
+      await tester.pumpAndSettle();
+      await answer(tester, 'Đôi khi', 5);
+
+      await closeAndReopen(tester, intel, userId: 'u2');
+      expect(find.text('Câu 1 / 20'), findsOneWidget);
+      expect(await WrSelfCheckDraftStore.load('u1'), hasLength(5));
+    });
+
+    testWidgets('bản lưu hỏng hoặc của bộ câu cũ: làm lại từ câu 1', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({
+        WrSelfCheckDraftStore.keyFor('u1'):
+            '{"scq-1": 3, "${kSelfCheckQuestions.first.id}": 9}',
+      });
+      final intel = FakeWrIntelligenceRepository()..seedEntitlement(null);
+      await tester.pumpWidget(_wrap(intel: intel));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Câu 1 / 20'), findsOneWidget);
+    });
+
+    test('đọc bản lưu không phải JSON: rỗng, không lỗi', () async {
+      SharedPreferences.setMockInitialValues({
+        WrSelfCheckDraftStore.keyFor('u1'): 'không phải json',
+      });
+      expect(await WrSelfCheckDraftStore.load('u1'), isEmpty);
     });
   });
 }
