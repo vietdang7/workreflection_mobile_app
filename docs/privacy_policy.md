@@ -1,6 +1,6 @@
 # Chính sách quyền riêng tư — WorkReflection
 
-**Có hiệu lực từ:** 05/08/2026
+**Có hiệu lực từ:** 21/12/2026
 
 WorkReflection là ứng dụng giúp bạn ghi lại và nhìn nhận trải nghiệm công việc hằng ngày. Vì nội dung bạn viết ra là chuyện riêng tư, chúng tôi nói rõ ở đây: chúng tôi thu thập gì, để làm gì, và bạn kiểm soát chúng ra sao.
 
@@ -23,6 +23,8 @@ WorkReflection là ứng dụng giúp bạn ghi lại và nhìn nhận trải ng
 
 **Dữ liệu sử dụng**: các mốc thời gian và số lần bạn dùng từng tính năng, phục vụ việc hiển thị tiến trình và thống kê của chính bạn trong ứng dụng.
 
+**Dữ liệu sử dụng ứng dụng để cải thiện sản phẩm**: tên màn hình bạn mở, các bước bạn hoàn thành (ví dụ đã trả lời tới câu khảo sát thứ mấy, đã bấm mua hay huỷ), thời điểm, phiên bản ứng dụng, loại máy, ngôn ngữ, và một mã ngẫu nhiên do ứng dụng tạo cho lần cài đặt này. Chúng tôi **không** ghi nội dung bạn viết (ghi chép, câu trả lời khảo sát, tin nhắn với trợ lý AI) và không dùng mã quảng cáo của thiết bị. Dữ liệu này lưu trên hệ thống của chúng tôi, quản trị viên chỉ xem ở dạng số liệu tổng hợp, và dữ liệu chi tiết tự xoá sau 180 ngày. Bạn tắt được bất cứ lúc nào tại **Tài khoản → Chia sẻ dữ liệu sử dụng**.
+
 Chúng tôi **không** thu thập vị trí, danh bạ, lịch sử duyệt web, và **không** cài công cụ quảng cáo hay theo dõi hành vi của bên thứ ba trong ứng dụng.
 
 ## 2. Quyền truy cập thiết bị
@@ -41,6 +43,7 @@ Chúng tôi **không** thu thập vị trí, danh bạ, lịch sử duyệt web,
 - Lưu và hiển thị lại nội dung bạn đã ghi
 - Tạo gợi ý, chủ đề thực hành và phản hồi từ trợ lý AI
 - Hiển thị thống kê tiến trình cá nhân của bạn
+- Phân tích cách sử dụng ở dạng tổng hợp (màn hình nào được dùng, bước nào người dùng dừng lại) để cải thiện ứng dụng
 - Hỗ trợ khi bạn liên hệ
 
 Chúng tôi **không** dùng dữ liệu của bạn để quảng cáo, **không** bán hay cho thuê dữ liệu cho bất kỳ bên nào, và **không** ghép dữ liệu của bạn với dữ liệu từ ứng dụng hay trang web của công ty khác.

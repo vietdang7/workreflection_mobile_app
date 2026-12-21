@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'core/analytics/wr_analytics_providers.dart';
 import 'core/data/seed_service.dart';
 import 'core/l10n/wr_locale_scope.dart';
 import 'core/l10n/wr_tr.dart';
@@ -93,6 +94,10 @@ class _WrAppState extends ConsumerState<WrApp> {
     wrSetLocale(localeCode);
 
     ref.watch(wrIapControllerProvider);
+
+    // Thống kê hành vi: nghe router, vòng đời app, luồng mua.
+    // Người dùng tắt được ở màn Tài khoản. Xem lib/core/analytics/.
+    ref.watch(wrAnalyticsTrackerProvider);
 
     final bgMode = ref.watch(appBackgroundModeProvider);
     final isWatercolor = bgMode == AppBackgroundMode.watercolor;

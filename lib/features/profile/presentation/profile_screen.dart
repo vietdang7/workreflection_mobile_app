@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/analytics/wr_analytics_providers.dart';
 import '../../../core/data/wr_repository.dart';
 import '../../../core/logic/wr_ai_disclosure.dart';
 import '../../../core/logic/wr_entitlement.dart';
@@ -1025,6 +1026,24 @@ class _SettingsSection extends ConsumerWidget {
               Icons.chevron_right,
               color: WrTokens.textMuted,
               size: 16,
+            ),
+          ),
+
+          // Chia sẻ dữ liệu sử dụng — app tự ghi màn nào, bao lâu để cải thiện
+          // app; không ghi nội dung người dùng viết. Xem lib/core/analytics/.
+          _SettingRow(
+            key: const Key('profile_usage_analytics_btn'),
+            icon: Icons.insights_outlined,
+            label: tr('Chia sẻ dữ liệu sử dụng', 'Share usage data'),
+            onTap: () => ref
+                .read(wrUsageAnalyticsEnabledProvider.notifier)
+                .set(!ref.read(wrUsageAnalyticsEnabledProvider)),
+            trailing: Switch(
+              key: const Key('profile_usage_analytics_switch'),
+              value: ref.watch(wrUsageAnalyticsEnabledProvider),
+              onChanged: (v) =>
+                  ref.read(wrUsageAnalyticsEnabledProvider.notifier).set(v),
+              activeThumbColor: WrTokens.accentAquaText,
             ),
           ),
 
