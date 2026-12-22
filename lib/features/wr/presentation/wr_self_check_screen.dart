@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/analytics/wr_analytics_model.dart';
+import '../../../core/analytics/wr_analytics_providers.dart';
 import '../../../core/data/wr_intelligence_repository.dart';
 import '../../../core/data/wr_self_check_draft_store.dart';
 import '../../../core/l10n/wr_tr.dart';
@@ -115,6 +117,13 @@ class _WrSelfCheckScreenState extends ConsumerState<WrSelfCheckScreen> {
     final q = _currentQuestion;
     setState(() => _answers[q.id] = value);
     _saveDraft();
+    // Thống kê: chỉ ghi ĐÃ TRẢ LỜI MẤY CÂU, không ghi đáp án.
+    ref
+        .read(wrAnalyticsServiceProvider)
+        .track(
+          WrAnalyticsEventName.surveyAnswer,
+          props: {'answered': _answers.length},
+        );
     _advanceTimer?.cancel();
     _advanceTimer = Timer(const Duration(milliseconds: 260), () {
       if (!mounted) return;
@@ -146,6 +155,9 @@ class _WrSelfCheckScreenState extends ConsumerState<WrSelfCheckScreen> {
   }
 
   Future<void> _finishSurvey() async {
+    ref
+        .read(wrAnalyticsServiceProvider)
+        .track(WrAnalyticsEventName.surveyComplete);
     final sScore = computePillarScore(SelfCheckPillar.s, _answers);
     final cScore = computePillarScore(SelfCheckPillar.c, _answers);
     final aScore = computePillarScore(SelfCheckPillar.a, _answers);

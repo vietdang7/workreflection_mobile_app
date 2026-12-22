@@ -8,9 +8,13 @@
 // ở `test/core/wr_paragraph_test.dart`.
 import 'dart:async';
 
+import 'package:workreflection_mobile/core/analytics/wr_analytics_model.dart';
 import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
 
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   wrParagraphKeepsTail = false;
+  // Không để widget test dựng WrApp gặp hẹn giờ gửi thống kê hay gọi Supabase.
+  // Test riêng của phần thống kê tự bật lại.
+  wrAnalyticsRuntimeEnabled = false;
   await testMain();
 }
