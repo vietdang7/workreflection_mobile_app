@@ -136,13 +136,10 @@ import '../../features/wr/presentation/flow/wr_moment_screen.dart';
 import '../../features/wr/presentation/flow/wr_step_screen.dart';
 import '../../features/wr/presentation/wr_experience_interpret_screen.dart';
 import '../../features/wr/presentation/wr_chapters_screen.dart';
-import '../../features/wr/presentation/wr_chapter_read_screen.dart';
-import '../../features/wr/presentation/wr_stance_keep_screen.dart';
 import '../../features/wr/presentation/wr_step_options_screen.dart';
 import '../../features/wr/presentation/wr_timeline_read_screen.dart';
 import '../../features/wr/presentation/wr_journey_narrative_screen.dart';
 import 'auth_change_notifier.dart';
-
 
 // ---------------------------------------------------------------------------
 // Pure redirect logic — no Flutter/Supabase dependencies, fully testable.
@@ -651,10 +648,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/wr/tra-chieu',
         builder: (context, state) => WrTraChieuScreen(),
       ),
-      wrRoute(
-        path: '/wr/tra-chieu/lich',
-        builder: (context, state) => WrTraChieuCalendarScreen(),
-      ),
 
       // Thư viện học tập — video, tài liệu của web xem ngay trong app (khách
       // 10/10). Lối vào là thẻ dưới Trà Chiều ở tab Phát triển.
@@ -859,6 +852,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/wr/mood-library',
         builder: (context, state) => WrMoodLibraryScreen(
           initialMood: moodFromContentKey(state.uri.queryParameters['mood']),
+          fromList: state.uri.queryParameters['from'] == 'list',
         ),
       ),
       wrRoute(
@@ -877,8 +871,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         // script; `&pillar=s|c|a` mở bên trong một nhóm: những chuyện đang
         // quay lại (tab=1) hoặc năm điều kiện (tab=2).
         builder: (context, state) => WrExperienceInterpretScreen(
-          initialTab:
-              int.tryParse(state.uri.queryParameters['tab'] ?? '') ?? 0,
+          initialTab: int.tryParse(state.uri.queryParameters['tab'] ?? '') ?? 0,
           pillar: SelfCheckPillar.values
               .where((p) => p.name == state.uri.queryParameters['pillar'])
               .firstOrNull,
@@ -889,24 +882,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => WrChaptersScreen(),
       ),
       wrRoute(
-        path: '/wr/chapter/:id',
-        builder: (context, state) => WrChapterReadScreen(
-          chapterId: state.pathParameters['id'] ?? 'ch3',
-        ),
-      ),
-      wrRoute(
-        path: '/wr/growth/stance-keep',
-        builder: (context, state) => WrStanceKeepScreen(),
-      ),
-      wrRoute(
         path: '/wr/practice-options',
         builder: (context, state) => WrStepOptionsScreen(themeId: ''),
       ),
       wrRoute(
         path: '/wr/practice-options/:themeId',
-        builder: (context, state) => WrStepOptionsScreen(
-          themeId: state.pathParameters['themeId'] ?? '',
-        ),
+        builder: (context, state) =>
+            WrStepOptionsScreen(themeId: state.pathParameters['themeId'] ?? ''),
       ),
       wrRoute(
         path: '/wr/timeline-read',

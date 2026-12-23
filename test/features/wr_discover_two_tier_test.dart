@@ -92,7 +92,8 @@ List<ReflectionEpisode> _episodes(
   Map<String, int> countByCode, {
   DateTime? from,
 }) {
-  final base = from ?? DateTime(2026, 7, 20);
+  // Điểm lặp lại đếm trong 30 ngày tính từ hôm nay, nên ngày mẫu cũng vậy.
+  final base = from ?? DateTime.now().subtract(const Duration(days: 5));
   final list = <ReflectionEpisode>[];
   var i = 0;
   countByCode.forEach((code, times) {
@@ -340,7 +341,7 @@ void main() {
       },
     );
 
-    testWidgets('mẫu số đếm số lần chọn tình huống trong cửa sổ 30 lần', (
+    testWidgets('mẫu số đếm số lần chọn tình huống trong 30 ngày', (
       tester,
     ) async {
       final episodes = FakeWrEpisodeRepository()
@@ -514,16 +515,15 @@ void main() {
       );
     });
 
-    testWidgets('chỉ đếm trong 30 lần nhìn lại gần nhất', (tester) async {
+    testWidgets('chỉ đếm trong 30 ngày gần nhất', (tester) async {
       final content = FakeWrContentRepository()
         ..seedSituations(manySituations(3));
       final episodes = FakeWrEpisodeRepository()
         ..seed([
-          ..._episodes({'sit-02': 3}, from: DateTime(2026, 6, 1)),
           ..._episodes({
-            'sit-00': 16,
-            'sit-01': 14,
-          }, from: DateTime(2026, 8, 1)),
+            'sit-02': 3,
+          }, from: DateTime.now().subtract(const Duration(days: 40))),
+          ..._episodes({'sit-00': 3, 'sit-01': 2}),
         ]);
 
       await _pump(
@@ -574,6 +574,9 @@ void main() {
     testWidgets('mỗi lần hiện ngày và đúng câu người dùng đã kể ở bước 2', (
       tester,
     ) async {
+      final now = DateTime.now();
+      final d1 = DateTime(now.year, now.month, now.day - 4, 9);
+      final d2 = DateTime(now.year, now.month, now.day - 16, 9);
       final content = FakeWrContentRepository()..seedSituations([_sit]);
       final episodes = FakeWrEpisodeRepository()
         ..seed([
@@ -584,7 +587,7 @@ void main() {
             state: ExperienceState.integrated,
             situationCode: 'sit-01',
             notes: const {'explore': 'Sếp cắt lời khi tôi vừa mở miệng'},
-            openedAt: DateTime(2026, 7, 15, 9),
+            openedAt: d1,
           ),
           ReflectionEpisode(
             id: 'n2',
@@ -593,7 +596,7 @@ void main() {
             state: ExperienceState.integrated,
             situationCode: 'sit-01',
             notes: const {'explore': '   '},
-            openedAt: DateTime(2026, 7, 3, 9),
+            openedAt: d2,
           ),
         ]);
 
@@ -610,8 +613,8 @@ void main() {
       await _openDetail(tester, 'sit-01');
       expect(find.text('“Sếp cắt lời khi tôi vừa mở miệng”'), findsOneWidget);
       expect(find.text('Có gì đó chưa ổn'), findsOneWidget);
-      expect(find.text('15/07/2026'), findsOneWidget);
-      expect(find.text('03/07/2026'), findsOneWidget);
+      expect(find.text('4 ngày trước'), findsOneWidget);
+      expect(find.text('16 ngày trước'), findsOneWidget);
     });
 
     testWidgets('mọi dòng mở được, số mục mở ra khớp con số trên thẻ', (

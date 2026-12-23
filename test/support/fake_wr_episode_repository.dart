@@ -81,7 +81,30 @@ class FakeWrEpisodeRepository implements WrEpisodeRepository {
   Future<ReflectionEpisode> openEpisode(ReflectionEpisode episode) async {
     _maybeThrow();
     openEpisodeCalls.add(episode);
-    final withId = episode.copyWith(id: 'ep${++_seq}');
+    // Như cột `opened_at ... default now()` trên máy chủ.
+    final e = episode;
+    final withId = ReflectionEpisode(
+      id: 'ep${++_seq}',
+      userId: e.userId,
+      humanMoment: e.humanMoment,
+      state: e.state,
+      energy: e.energy,
+      situationCode: e.situationCode,
+      scaDimension: e.scaDimension,
+      humanNeed: e.humanNeed,
+      intention: e.intention,
+      patternsDone: e.patternsDone,
+      notes: e.notes,
+      draftMeaning: e.draftMeaning,
+      confirmedInsightId: e.confirmedInsightId,
+      reflectChoice: e.reflectChoice,
+      tinyAction: e.tinyAction,
+      themeId: e.themeId,
+      memoryEventId: e.memoryEventId,
+      openedAt: e.openedAt ?? DateTime.now(),
+      updatedAt: e.updatedAt,
+      closedAt: e.closedAt,
+    );
     return _store(withId);
   }
 

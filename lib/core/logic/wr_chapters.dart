@@ -45,6 +45,7 @@
 // Pure Dart, không phụ thuộc Flutter → test được trực tiếp.
 
 import '../l10n/wr_tr.dart';
+import 'wr_career_health.dart' show pillarOfDimension;
 import 'wr_thresholds.dart';
 import '../models/wr_content.dart';
 import '../models/wr_episode.dart';
@@ -55,8 +56,7 @@ import 'wr_repeated_situations.dart' show kRepeatedSituationsMinCount;
 ///
 /// Họp khách 14/10: bản đọc chặng (~3 tháng) đang đọc dữ liệu chồng chéo,
 /// người dùng thử thấy rối → TẠM ẨN ở cả tab Hiểu mình lẫn Hành trình. Chỉ ẩn
-/// lối vào; dữ liệu Episode vẫn tích luỹ như cũ, route `/wr/chapters` và
-/// `/wr/chapter/:id` vẫn còn.
+/// lối vào; dữ liệu Episode vẫn tích luỹ như cũ, route `/wr/chapters` vẫn còn.
 ///
 /// Khách chốt 15/12/2026: bật lại theo luật mới (8 ghi nhận trong 6 tuần,
 /// `chapter_create` của gói đặc tả 13/12/2026).
@@ -142,7 +142,7 @@ class WrChapter {
   final WrChapterItem? faded;
   final WrChapterItem? steady;
 
-  /// Mã ổn định của chặng, dùng trong đường dẫn `/wr/chapter/:id`.
+  /// Mã ổn định của chặng.
   String get id => 'ch$number';
 
   int get entries => episodes.length;
@@ -174,48 +174,25 @@ class WrChapter {
       'What you wrote down in this chapter looks much like the one before.',
     );
   }
+}
 
-  String get note {
-    if (isFirst) {
-      return tr(
-        'Đây là chặng nền. Từ chặng sau, phần "đã thôi lặp lại" mới có nghĩa.',
-        'This is the baseline chapter. From the next one on, the "no longer '
-            'repeating" part starts to mean something.',
-      );
-    }
-    final f = faded;
-    if (f != null) {
-      return tr(
-        'Chuyện "${f.title}" gần như không còn xuất hiện ở chặng này, sau khi '
-            'lặp lại ${f.previousCount} lần ở chặng trước. Nó có thể đã được '
-            'giải quyết, cũng có thể chỉ là bạn đã quen với nó.',
-        '"${f.title}" barely shows up in this chapter, after coming back '
-            '${f.previousCount} times in the one before. It may have been '
-            'resolved, or you may simply have got used to it.',
-      );
-    }
-    final r = rose;
-    if (r != null) {
-      return tr(
-        'Chuyện "${r.title}" quay lại nhiều hơn hẳn ở chặng này: ${r.count} '
-            'lần, chặng trước ${r.previousCount} lần.',
-        '"${r.title}" came back far more often in this chapter: ${r.count} '
-            'times, against ${r.previousCount} in the one before.',
-      );
-    }
-    return tr(
-      'Không có chuyện nào nổi lên hay lắng xuống rõ rệt so với chặng trước.',
-      'Nothing rose or faded clearly compared with the chapter before.',
-    );
-  }
+/// Tên nhóm điều kiện chiếm ưu thế của chặng ("Sự rõ ràng"), null khi chưa có
+/// ghi nhận nào mang tiểu cấu phần. Không bao giờ trả về mã.
+String? chapterGroupName(WrChapter c) {
+  final d = c.dominant;
+  return d == null ? null : pillarOfDimension(d)?.displayName;
+}
 
-  /// Câu hỏi cuối chặng. Null khi không có khối "đã thôi lặp lại".
-  String? get ask => faded == null
-      ? null
-      : tr(
-          'Chuyện đó đã nhẹ đi thật, hay bạn chỉ thôi để ý tới nó?',
-          'Has it really eased, or have you just stopped noticing it?',
-        );
+/// Tình huống quay lại nhiều nhất trong chặng, null khi không tra được tên.
+String? chapterTopSituation(WrChapter c, Map<String, String> labels) {
+  final counts = _situationCounts(c.episodes, labels);
+  if (counts.isEmpty) return null;
+  final ranked = counts.entries.toList()
+    ..sort((a, b) {
+      final n = b.value.compareTo(a.value);
+      return n != 0 ? n : a.key.compareTo(b.key);
+    });
+  return labels[ranked.first.key];
 }
 
 /// Thời điểm của một lần nhìn lại — sát nhất với lúc người dùng bắt đầu.

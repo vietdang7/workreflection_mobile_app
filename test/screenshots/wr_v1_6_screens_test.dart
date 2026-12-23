@@ -51,7 +51,6 @@ import 'package:workreflection_mobile/features/wr/presentation/wr_home_screen.da
 import 'package:workreflection_mobile/features/wr/presentation/wr_mood_library_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_mood_reader_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_journey_screen.dart';
-import 'package:workreflection_mobile/features/wr/presentation/wr_tra_chieu_screen.dart';
 import 'package:workreflection_mobile/features/wr/wr_providers.dart';
 import 'package:workreflection_mobile/l10n/app_localizations.dart';
 
@@ -266,10 +265,6 @@ class _Stage {
           builder: (_, __) => const WrDiscoverScreen(),
         ),
         GoRoute(path: '/wr/growth', builder: (_, __) => const WrGrowthScreen()),
-        GoRoute(
-          path: '/wr/tra-chieu/lich',
-          builder: (_, __) => const WrTraChieuCalendarScreen(),
-        ),
         GoRoute(path: '/profile', builder: (_, __) => const Scaffold()),
         GoRoute(path: '/wr/flow/done', builder: (_, __) => const Scaffold()),
         GoRoute(

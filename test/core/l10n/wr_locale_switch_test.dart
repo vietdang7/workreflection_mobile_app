@@ -72,11 +72,11 @@ void main() {
       expect(notice, isNotNull);
       expect(
         notice!.sentence,
-        'Bạn đã gặp tình huống "tôi cứ ra quyết định theo cảm xúc" 2 lần',
+        'Bạn đã gặp tình huống “tôi cứ ra quyết định theo cảm xúc” 2 lần',
       );
       // Hai dấu, không phải bốn. Bản trước màn Hôm nay bọc thêm một cặp nữa
       // quanh cả câu, nên người đọc mất một nhịp để biết dấu nào đóng dấu nào.
-      expect('"'.allMatches(notice.sentence).length, 2);
+      expect(RegExp('[“”]').allMatches(notice.sentence).length, 2);
     });
 
     test('tiếng Anh: dịch cả câu bao và giữ nguyên chữ hoa bên trong', () {
@@ -88,9 +88,9 @@ void main() {
 
       expect(
         notice!.sentence,
-        'You have met "I keep making decisions on how I feel" 2 times',
+        'You have met “I keep making decisions on how I feel” 2 times',
       );
-      expect('"'.allMatches(notice.sentence).length, 2);
+      expect(RegExp('[“”]').allMatches(notice.sentence).length, 2);
     });
   });
 

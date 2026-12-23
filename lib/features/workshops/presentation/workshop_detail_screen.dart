@@ -19,6 +19,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/data/workshop_repository.dart';
+import '../../../core/logic/wr_vn_time.dart';
 import '../../../core/models/workshop_models.dart';
 import '../../../core/theme/wr_theme.dart';
 import '../../../core/theme/wr_tokens.dart';
@@ -107,7 +108,7 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
   bool _registering = false;
 
   String _formatDate(DateTime d) => DateFormat('dd/MM/yyyy').format(d);
-  String _formatTime(DateTime d) => DateFormat('HH:mm').format(d);
+  String _formatTime(DateTime d) => DateFormat('HH:mm').format(toVietnamTime(d));
 
   String _formatPrice(num price, String currency) {
     final f = NumberFormat('#,###', 'vi_VN');

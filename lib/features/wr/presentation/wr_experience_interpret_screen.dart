@@ -35,6 +35,7 @@ import '../../../core/models/wr_episode.dart';
 import '../../../core/models/wr_intelligence.dart';
 import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/wr_ai_consent_sheet.dart';
+import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/wr_card.dart';
 import '../../../core/widgets/wr_detail_scaffold.dart';
 import '../../../core/widgets/wr_empty_card.dart';
@@ -145,7 +146,12 @@ class WrExperienceInterpretScreen extends ConsumerWidget {
             eyebrow: p.displayName,
             title: pillarCondLabel(latestCheck.answers, p).text,
             children: [
-              _ExpPillarSurveyView(pillar: p, answers: latestCheck.answers),
+              _ExpPillarBothSidesView(
+                pillar: p,
+                latest: latestCheck,
+                side1: pillarStories(episodes, situations, p),
+                recurring: recurringStories(episodes, situations, p),
+              ),
             ],
           );
         }
@@ -319,7 +325,7 @@ class WrExperienceInterpretScreen extends ConsumerWidget {
             ),
             isNew: latestChapter.isNewAt(DateTime.now()),
             locked: !premium,
-            onTap: () => context.push('/wr/chapter/${latestChapter.id}'),
+            onTap: () => context.push('/wr/chapters'),
           ),
       ],
     );
@@ -826,10 +832,10 @@ class _AiInviteIfUnasked extends ConsumerWidget {
           children: [
             WrParagraph(
               tr(
-                'Phần "Bạn đang khó ở chỗ nào" do AI viết từ những dòng bạn đã '
+                'Phần “Bạn đang khó ở chỗ nào” do AI viết từ những dòng bạn đã '
                     'ghi lại, nên cần bạn cho phép gửi dữ liệu đó đi thì mới '
                     'chạy được.',
-                'AI writes "Where it is hard for you" from the lines you have '
+                'AI writes “Where it is hard for you” from the lines you have '
                     'written, so it only works once you allow that data to be '
                     'sent.',
               ),
@@ -1199,6 +1205,7 @@ class _SurveyPillarRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = pillarCondLabel(answers, pillar);
+    final split = condSplit(answers, pillar);
     return InkWell(
       key: Key('wr_exp_survey_row_${pillar.name}'),
       onTap: () => context.push(_surveyPath(pillar)),
@@ -1226,10 +1233,28 @@ class _SurveyPillarRow extends StatelessWidget {
             ),
             const SizedBox(height: 5),
             Text(
-              wrKeepCompounds(pillarCondSubline(condSplit(answers, pillar))),
+              wrKeepCompounds(pillarCondSubline(split)),
               key: Key('wr_exp_survey_sub_${pillar.name}'),
               style: _tiny,
             ),
+            // Câu mở màn có đếm phần nâng đỡ thì mỗi nhóm cũng phải nói ra (L-09).
+            if (label.blocked && split.up.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                wrKeepCompounds(
+                  tr(
+                    '${countWord(split.up.length)} điều đang nâng đỡ',
+                    '${split.up.length} supporting you',
+                  ),
+                ),
+                key: Key('wr_exp_survey_up_${pillar.name}'),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: condColor(CondLevel.up),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -1238,68 +1263,63 @@ class _SurveyPillarRow extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Màn con 2b — Các điều kiện của một nhóm (`screenExpPillarSurvey`)
+// Màn con 2b — hai phía của một nhóm (mockup v574 `openPillar`)
 // ---------------------------------------------------------------------------
+//
+// CT-1 của bản chỉnh sửa 18/12/2026: vào một nhóm phải thấy cả lời người dùng đã
+// ghi trong chính nhóm đó (Phía 1) lẫn kết quả khảo sát (Phía 2).
 
-class _ExpPillarSurveyView extends StatelessWidget {
-  const _ExpPillarSurveyView({required this.pillar, required this.answers});
+/// Số trích dẫn tối đa ở Phía 1 (mockup `st.slice(0,4)`).
+const int kPillarQuoteMax = 4;
+
+class _ExpPillarBothSidesView extends ConsumerWidget {
+  const _ExpPillarBothSidesView({
+    required this.pillar,
+    required this.latest,
+    required this.side1,
+    required this.recurring,
+  });
 
   final SelfCheckPillar pillar;
-  final Map<String, dynamic> answers;
+  final ScaSelfCheckResponse latest;
+  final ({int count, List<({String episodeId, WrittenLine line})> quotes})
+  side1;
+  final List<RecurringStory> recurring;
 
   @override
-  Widget build(BuildContext context) {
-    final s = condSplit(answers, pillar);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = condSplit(latest.answers, pillar);
+    final condShape = pillarCondShape(pillar, s);
+    final reading = ref
+        .watch(wrExperienceAiReadingProvider)
+        .valueOrNull
+        ?.of(pillar);
+    final top = recurring.firstOrNull;
 
     Widget group(String label, CondLevel level) {
       final items = s.phrasesOf(level);
       if (items.isEmpty) return const SizedBox.shrink();
-      final color = condColor(level);
       return Padding(
         key: Key('wr_exp_pillar_group_${level.name}'),
-        padding: const EdgeInsets.only(top: 18),
+        padding: const EdgeInsets.only(top: 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _eyebrow(label, color),
-            const SizedBox(height: 9),
-            WrCardMinimal(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Column(
-                children: [
-                  for (var i = 0; i < items.length; i++) ...[
-                    if (i > 0) Divider(height: 1, color: WrTokens.divider),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 11),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '·',
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              height: 1.5,
-                              color: color,
-                            ),
-                          ),
-                          const SizedBox(width: 9),
-                          Expanded(
-                            child: Text(
-                              wrKeepCompounds(items[i]),
-                              style: TextStyle(
-                                fontSize: 13.5,
-                                height: 1.5,
-                                color: WrTokens.textTitle,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
+            Divider(height: 1, color: WrTokens.divider),
+            const SizedBox(height: 12),
+            _eyebrow(label, condColor(level)),
+            for (final t in items)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  wrKeepCompounds(t),
+                  style: TextStyle(
+                    fontSize: 14,
+                    height: 1.5,
+                    color: WrTokens.textTitle,
+                  ),
+                ),
               ),
-            ),
           ],
         ),
       );
@@ -1308,27 +1328,120 @@ class _ExpPillarSurveyView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        WrParagraph(
-          pillarCondLead(pillar, s),
-          key: const Key('wr_exp_pillar_lead'),
-          textAlign: TextAlign.start,
-          style: _lead,
+        WrCardMinimal(
+          key: const Key('wr_exp_pillar_side1'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              WrEyebrow(
+                tr(
+                  'Phía 1 · Từ những lần bạn nhìn lại',
+                  'Side 1 · From your look-backs',
+                ),
+              ),
+              const SizedBox(height: 10),
+              if (side1.count == 0)
+                Text(
+                  wrKeepCompounds(
+                    tr(
+                      'Bạn chưa kể câu chuyện nào thuộc nhóm này. Điều đó không có nghĩa là ổn hay không ổn, chỉ là chưa đủ dữ liệu để đọc cùng bạn.',
+                      'You have not told a story in this group yet. That does not mean it is fine or not fine, only that there is not enough yet to read with you.',
+                    ),
+                  ),
+                  key: const Key('wr_exp_pillar_side1_empty'),
+                  style: _para,
+                )
+              else ...[
+                if (reading != null) ...[
+                  WrParagraph(
+                    reading.shape,
+                    key: const Key('wr_exp_pillar_side1_shape'),
+                    textAlign: TextAlign.start,
+                    style: _lead,
+                  ),
+                  const SizedBox(height: 6),
+                  WrParagraph(
+                    reading.detail,
+                    textAlign: TextAlign.start,
+                    style: _para,
+                  ),
+                  const SizedBox(height: 10),
+                ] else if (top != null) ...[
+                  // Chưa có câu đọc của AI: nói đúng điều đếm được, không suy
+                  // diễn hình dạng.
+                  WrParagraph(
+                    tr(
+                      'Chuyện quay lại nhiều nhất ở nhóm này: “${top.title}”, ${top.count} lần.',
+                      'What comes back most in this group: “${top.title}”, ${top.count} times.',
+                    ),
+                    key: const Key('wr_exp_pillar_side1_shape'),
+                    textAlign: TextAlign.start,
+                    style: _lead,
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                Text(
+                  wrKeepCompounds(
+                    tr(
+                      '${side1.count} câu chuyện bạn đã ghi có liên quan tới nhóm này.',
+                      '${side1.count} stories you wrote relate to this group.',
+                    ),
+                  ),
+                  key: const Key('wr_exp_pillar_side1_count'),
+                  style: _para,
+                ),
+                for (final q in side1.quotes.take(kPillarQuoteMax))
+                  InkWell(
+                    key: Key('wr_exp_pillar_quote_${q.episodeId}'),
+                    onTap: () => context.push('/wr/episode/${q.episodeId}'),
+                    child: _Quote(line: q.line),
+                  ),
+              ],
+            ],
+          ),
         ),
-        group(tr('ĐANG CẢN TRỞ BẠN', 'HOLDING YOU BACK'), CondLevel.down),
-        group(tr('CÒN THẤT THƯỜNG', 'STILL UNEVEN'), CondLevel.mid),
-        group(tr('ĐANG NÂNG ĐỠ BẠN', 'SUPPORTING YOU'), CondLevel.up),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
+        WrCardMinimal(
+          key: const Key('wr_exp_pillar_side2'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              WrEyebrow(
+                tr(
+                  'Phía 2 · Từ khảo sát điều kiện làm việc',
+                  'Side 2 · From the conditions survey',
+                ),
+              ),
+              if (condShape != null) ...[
+                const SizedBox(height: 10),
+                WrParagraph(
+                  condShape,
+                  key: const Key('wr_exp_pillar_lead'),
+                  textAlign: TextAlign.start,
+                  style: _para,
+                ),
+              ],
+              group(tr('Đang nâng đỡ', 'Supporting you'), CondLevel.up),
+              group(tr('Thất thường', 'Uneven'), CondLevel.mid),
+              group(tr('Đang cản trở', 'Holding you back'), CondLevel.down),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        ..._surveySource(latest, withScope: false),
+        const SizedBox(height: 6),
         Text(
           wrKeepCompounds(
             tr(
-              'Mỗi dòng ở đây là một câu trong bộ khảo sát. Phần “còn thất '
+              'Mỗi dòng ở Phía 2 là một câu trong bộ khảo sát. Phần “thất '
                   'thường” là những điều có lúc có, có lúc không, nên chưa '
                   'thành chỗ dựa.',
-              'Each line here is one question in the survey. “Still uneven” '
+              'Each line on side 2 is one question in the survey. “Uneven” '
                   'means it is there some of the time and not at others, so it '
                   'is not yet something to lean on.',
             ),
           ),
+          key: const Key('wr_exp_pillar_source'),
           style: _tiny,
         ),
       ],
@@ -1765,10 +1878,10 @@ class _SynthesisMissing extends StatelessWidget {
     final detail = legacy
         ? tr(
             'Bộ khảo sát điều kiện đã đổi sang $n câu. Kết quả bộ cũ của bạn vẫn '
-                'xem được ở phần "Từ điều kiện quanh bạn", nhưng phần tổng quan '
+                'xem được ở phần “Từ điều kiện quanh bạn”, nhưng phần tổng quan '
                 'cần bộ $n câu mới đọc được.',
             'The conditions survey now has $n questions. Your earlier results '
-                'are still in "From the conditions around you", but the '
+                'are still in “From the conditions around you”, but the '
                 'overview needs the $n-question set.',
           )
         : tr(

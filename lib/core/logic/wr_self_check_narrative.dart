@@ -227,10 +227,10 @@ get _narratives => <SelfCheckPillar, Map<SelfCheckBand, (String, String)>>{
       tr(
         'Công việc bị cắt ngang thường xuyên, việc quan trọng hay thua việc gấp, '
             'và bạn ít có dịp dừng lại xem điều gì đang thực sự diễn ra. Đó là lý '
-            'do cảm giác "làm rất nhiều mà không thấy mình đi tới đâu" xuất hiện.',
+            'do cảm giác “làm rất nhiều mà không thấy mình đi tới đâu” xuất hiện.',
         'Work gets interrupted often, important loses to urgent, and you rarely '
             'get a chance to stop and see what is actually going on. That is why '
-            'the feeling of "doing so much and getting nowhere" turns up.',
+            'the feeling of “doing so much and getting nowhere” turns up.',
       ),
     ),
     SelfCheckBand.blocked: (

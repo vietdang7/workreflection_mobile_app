@@ -121,16 +121,20 @@ final RegExp _slotPattern = RegExp(r'\{(\w+)\}');
 
 /// Đổi một ô trống sang ngôn ngữ đang bật, giữ nguyên dấu ngoặc kép bao ngoài.
 ///
-/// `{first}`/`{last}` được bọc `"..."` lúc ghép câu, nên phải bóc ra mới tra
-/// được, rồi bọc lại để câu đọc vẫn như cũ.
+/// `{first}`/`{last}` được bọc ngoặc kép lúc ghép câu, nên phải bóc ra mới tra
+/// được, rồi bọc lại. Câu đông cứng trước 22/12/2026 dùng ngoặc thẳng, câu mới
+/// dùng ngoặc cong; nhận cả hai, viết ra luôn là ngoặc cong.
 String _swap(String raw, Map<String, String> phraseSwaps) {
   final value = raw.trim();
   final quoted =
-      value.length >= 2 && value.startsWith('"') && value.endsWith('"');
+      value.length >= 2 &&
+      ((value.startsWith('"') && value.endsWith('"')) ||
+          (value.startsWith('“') && value.endsWith('”')));
   final inner = quoted ? value.substring(1, value.length - 1) : value;
 
   final swapped = phraseSwaps[inner.trim()];
-  if (swapped == null) return raw;
+  // Chữ người dùng tự viết: giữ nguyên lời, chỉ thống nhất kiểu ngoặc.
+  if (swapped == null) return quoted ? '“$inner”' : raw;
 
-  return quoted ? '"$swapped"' : swapped;
+  return quoted ? '“$swapped”' : swapped;
 }

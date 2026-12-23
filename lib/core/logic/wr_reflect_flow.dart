@@ -173,9 +173,9 @@ String noticeSubtitle(String? moodLabel) {
   }
   return tr(
     'Những tình huống dưới đây thường xuất hiện khi ai đó chọn '
-        '"$moodLabel".',
+        '“$moodLabel”.',
     'These situations often come up for people who pick '
-        '"$moodLabel".',
+        '“$moodLabel”.',
   );
 }
 

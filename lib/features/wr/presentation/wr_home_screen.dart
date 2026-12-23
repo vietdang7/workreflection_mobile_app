@@ -10,8 +10,10 @@ import '../../../core/logic/wr_quick_capture.dart';
 import '../../../core/models/wr_episode.dart';
 import '../../../core/logic/wr_repeated_situations.dart';
 import '../../../core/models/checkin.dart';
+import '../../../core/models/wr_mood_content.dart' show MoodContentKey;
 import '../../../core/theme/wr_text.dart';
 import '../../../core/theme/wr_tokens.dart';
+import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/wr_app_background.dart';
 import '../../../core/widgets/wr_card.dart';
@@ -29,6 +31,7 @@ import '../growth_providers.dart';
 import '../mood_content_providers.dart';
 import '../wr_providers.dart';
 import 'flow/wr_quick_capture_sheet.dart';
+import 'wr_mood_visuals.dart';
 import 'wr_mood_reader_screen.dart';
 
 typedef CheckinOption = ({
@@ -87,50 +90,6 @@ String _shortMoodTileLabel(String id) => switch (id) {
   'ok' => tr('Khá ổn', 'Doing okay'),
   'happy' => tr('Đang vui', 'Feeling good'),
   _ => '',
-};
-
-IconData _moodTileIcon(String id) => switch (id) {
-  'stress' => Icons.air_rounded,
-  'tired' => Icons.dark_mode_outlined,
-  'foggy' => Icons.waves_rounded,
-  'outofsync' => Icons.short_text_rounded,
-  'ok' => Icons.eco_outlined,
-  'happy' => Icons.wb_sunny_outlined,
-  _ => Icons.circle_outlined,
-};
-
-Color _moodTileAccent(String id) => switch (id) {
-  'stress' || 'outofsync' => WrTokens.accentCoral,
-  'tired' || 'foggy' => WrTokens.accentNavy,
-  'ok' || 'happy' => WrTokens.accentAquaText,
-  _ => WrTokens.accentNavy,
-};
-
-String _moodPromptSubtitle(Mood mood) => switch (mood) {
-  Mood.stressed => tr(
-    'Đừng cố sắp xếp cho gọn, chỉ cần viết 1–2 câu điều làm bạn căng nhất.',
-    'No need to organize it, just jot 1–2 lines about what feels heaviest.',
-  ),
-  Mood.tired => tr(
-    'Ngày cạn năng lượng chỉ cần 1 dòng ngắn hoặc 30 giây nói ra là đủ rồi.',
-    'On a low-energy day, one short line or 30 seconds speaking is enough.',
-  ),
-  Mood.foggy => tr(
-    'Khi mọi thứ còn mơ hồ, đặt thành vài chữ ngắn cũng đã giúp nhẹ đầu hơn.',
-    'When things feel unclear, putting a few words down can lighten the load.',
-  ),
-  Mood.outofsync => tr(
-    'Ghi lại một khoảnh khắc làm bạn thấy lệch nhịp, không cần giải thích dài.',
-    'Note one moment that felt out of sync, no long explanation needed.',
-  ),
-  Mood.okay => tr(
-    'Một ngày bình ổn, ghi nhanh một điều bạn muốn nhớ lại sau này.',
-    'A steady day, capture one short thing worth remembering later.',
-  ),
-  Mood.happy => tr(
-    'Giữ lại điều vừa làm bạn có năng lượng hôm nay trước khi nó trôi qua.',
-    'Hold on to what gave you energy today before it slips away.',
-  ),
 };
 
 class WrHomeScreen extends ConsumerWidget {
@@ -304,7 +263,7 @@ class _CheckinTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final label = _shortMoodTileLabel(option.id);
-    final accent = _moodTileAccent(option.id);
+    final accent = wrMoodAccent(option.id);
 
     return Semantics(
       button: true,
@@ -330,7 +289,7 @@ class _CheckinTile extends ConsumerWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(_moodTileIcon(option.id), size: 24, color: accent),
+              Icon(wrMoodIcon(option.id), size: 24, color: accent),
               const SizedBox(height: 8),
               FittedBox(
                 fit: BoxFit.scaleDown,
@@ -359,6 +318,15 @@ class _CheckinTile extends ConsumerWidget {
 // 2 · Thẻ nghe audio ngay sau khi chọn cảm xúc (ảnh 02)
 // ---------------------------------------------------------------------------
 
+/// "Điểm dừng 2 phút": số phút lấy từ chính bài đang hiện, để tiêu đề không nói
+/// khác thời lượng ghi trong thẻ.
+String _pauseHeading(String duration) {
+  final minutes = RegExp(r'^\d+').stringMatch(duration.trim());
+  return minutes == null
+      ? tr('Điểm dừng', 'A pause')
+      : tr('Điểm dừng $minutes phút', 'A $minutes-minute pause');
+}
+
 class _MoodContentSection extends ConsumerWidget {
   const _MoodContentSection();
 
@@ -373,12 +341,28 @@ class _MoodContentSection extends ConsumerWidget {
 
     return Padding(
       key: const Key('wr_home_mood_content'),
-      padding: const EdgeInsets.only(top: 14),
-      child: WrMoodAudioPlayer(
-        item: item,
-        compact: true,
-        mood: mood,
-        onReadMore: () => context.push('/wr/mood-content/${item.id}'),
+      padding: const EdgeInsets.only(top: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            wrKeepCompounds(_pauseHeading(item.duration)),
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              color: WrTokens.textTitle,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 12),
+          WrMoodAudioPlayer(
+            item: item,
+            compact: true,
+            mood: mood,
+            onReadMore: () =>
+                context.push('/wr/mood-library?mood=${mood.moodContentKey}'),
+          ),
+        ],
       ),
     );
   }
@@ -429,7 +413,7 @@ class _CaptureSection extends ConsumerWidget {
             children: [
               if (mood != null) ...[
                 Text(
-                  wrKeepCompounds(_moodPromptSubtitle(mood)),
+                  wrKeepCompounds(wrMoodPrompt(mood)),
                   style: TextStyle(
                     fontSize: 15,
                     color: WrTokens.textSecondary,
@@ -450,37 +434,37 @@ class _CaptureSection extends ConsumerWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        key: const Key('wr_home_quick_note'),
-                        onPressed: () =>
-                            openQuickCaptureSheet(context, voiceFirst: true),
-                        style: OutlinedButton.styleFrom(
-                          backgroundColor: WrTokens.bgSubtle,
-                          foregroundColor: WrTokens.textTitle,
-                          minimumSize: const Size(0, 48),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 12,
-                          ),
-                          side: BorderSide(color: WrTokens.borderControl),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
+                    // Mockup `.two.tight` (auto 1fr): nút này vừa chữ, nút
+                    // bên cạnh lấy phần còn lại để không xuống dòng.
+                    OutlinedButton.icon(
+                      key: const Key('wr_home_quick_note'),
+                      onPressed: () =>
+                          openQuickCaptureSheet(context, voiceFirst: true),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: WrTokens.bgSubtle,
+                        foregroundColor: WrTokens.textTitle,
+                        minimumSize: const Size(0, 48),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
                         ),
-                        icon: Icon(
-                          Icons.mic_none_rounded,
-                          size: 19,
+                        side: BorderSide(color: WrTokens.borderControl),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      icon: Icon(
+                        Icons.mic_none_rounded,
+                        size: 19,
+                        color: WrTokens.textTitle,
+                      ),
+                      label: Text(
+                        wrKeepCompounds(tr('Ghi nhanh', 'Quick note')),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
                           color: WrTokens.textTitle,
-                        ),
-                        label: Text(
-                          wrKeepCompounds(tr('Ghi nhanh', 'Quick note')),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: WrTokens.textTitle,
-                          ),
                         ),
                       ),
                     ),
@@ -494,7 +478,7 @@ class _CaptureSection extends ConsumerWidget {
                           foregroundColor: WrTokens.textTitle,
                           minimumSize: const Size(0, 48),
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
+                            horizontal: 6,
                             vertical: 12,
                           ),
                           side: BorderSide(color: WrTokens.borderControl),
@@ -502,15 +486,21 @@ class _CaptureSection extends ConsumerWidget {
                             borderRadius: BorderRadius.circular(14),
                           ),
                         ),
-                        child: Text(
-                          wrKeepCompounds(
-                            tr('Chiêm nghiệm sâu', 'Deep reflection'),
-                          ),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: WrTokens.textTitle,
+                        // Máy rộng 360 không đủ chỗ cho cả dòng: thu chữ lại một chút,
+                        // đừng để ngắt giữa tiếng thành "nghiệ / m".
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            wrKeepCompounds(
+                              tr('Chiêm nghiệm sâu', 'Deep reflection'),
+                            ),
+                            maxLines: 1,
+                            softWrap: false,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: WrTokens.textTitle,
+                            ),
                           ),
                         ),
                       ),
@@ -1156,14 +1146,8 @@ class _ContinueTodayCard extends StatelessWidget {
                     textBaseline: TextBaseline.alphabetic,
                     children: [
                       Flexible(
-                        child: Text(
-                          wrKeepCompounds(
-                            tr('Tiếp tục hôm nay', 'Continue today'),
-                          ),
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: WrTokens.textMuted,
-                          ),
+                        child: WrEyebrow(
+                          tr('Tiếp tục hôm nay', 'Continue today'),
                         ),
                       ),
                       const SizedBox(width: 10),

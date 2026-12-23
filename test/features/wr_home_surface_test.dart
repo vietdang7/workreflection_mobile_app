@@ -114,7 +114,8 @@ Widget _wrap({
       ),
       GoRoute(
         path: '/wr/mood-library',
-        builder: (_, __) => const Scaffold(body: Text('THƯ VIỆN')),
+        builder: (_, s) =>
+            Scaffold(body: Text('THƯ VIỆN ${s.uri.queryParameters['mood']}')),
       ),
       GoRoute(
         path: '/wr/mood-content/:id',
@@ -194,7 +195,7 @@ void main() {
       expect(n!.count, 5);
       expect(
         n.sentence,
-        'Bạn đã gặp tình huống "ngại phản biện với đồng nghiệp" 5 lần',
+        'Bạn đã gặp tình huống “ngại phản biện với đồng nghiệp” 5 lần',
       );
     });
 
@@ -520,21 +521,22 @@ void main() {
 
       expect(find.byKey(const Key('wr_home_mood_content')), findsOneWidget);
       expect(find.text('Ba nhịp thở trước khi phản hồi'), findsOneWidget);
-      expect(find.text('Nghe cho lúc Căng thẳng'), findsOneWidget);
-      expect(find.text('0:00 / 3 phút'), findsOneWidget);
+      expect(find.text('Dành cho lúc Căng thẳng'), findsOneWidget);
+      expect(find.text('3 phút'), findsOneWidget);
+      expect(find.text('Điểm dừng 3 phút'), findsOneWidget);
       // Không được lấy nhầm mục của cảm xúc khác.
       expect(find.text('Bài của vui'), findsNothing);
       expect(find.text('Bài thứ hai'), findsNothing);
     });
 
     testWidgets('nhãn thẻ đổi theo từng cảm xúc', (tester) async {
-      // Người vừa chọn "đang vui" mà thấy "Nghe cho lúc Căng thẳng" thì thẻ mất
+      // Người vừa chọn "đang vui" mà thấy "Dành cho lúc Căng thẳng" thì thẻ mất
       // hết ý nghĩa.
       const expected = {
         Mood.stressed: 'Căng thẳng',
         Mood.tired: 'Mệt mỏi',
         Mood.foggy: 'Mơ hồ',
-        Mood.outofsync: 'Lệch nhau',
+        Mood.outofsync: 'Lệch nhịp',
         Mood.okay: 'Khá ổn',
         Mood.happy: 'Đang vui',
       };
@@ -546,7 +548,7 @@ void main() {
 
         await _pump(tester, _wrap(moodContent: moodContent, repo: repo));
         expect(
-          find.text('Nghe cho lúc ${entry.value}'),
+          find.text('Dành cho lúc ${entry.value}'),
           findsOneWidget,
           reason: 'sai nhãn cho ${entry.key.name}',
         );
@@ -563,18 +565,27 @@ void main() {
         ]);
 
       await _pump(tester, _wrap(moodContent: moodContent, repo: repo));
+      // Phông của môi trường test rộng hơn phông thật; khung thường sẽ đẩy
+      // link xuống dòng dù trên máy hai nút vừa một hàng.
+      tester.view.physicalSize = const Size(1800, 3000);
+      await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('wr_home_mood_content')), findsOneWidget);
       expect(find.text('Nháp'), findsNothing);
       expect(find.byIcon(Icons.headphones_outlined), findsOneWidget);
-      expect(find.byKey(const Key('wr_home_mood_listen')), findsOneWidget);
+      final listen = find.byKey(const Key('wr_home_mood_listen'));
+      expect(listen, findsOneWidget);
+      // Ảnh "Chỉnh" mục D6: hai nút cùng một hàng, nút nghe bên trái.
+      final link = find.byKey(const Key('wr_home_mood_library_link'));
       expect(
-        find.byKey(const Key('wr_home_mood_content_image')),
-        findsNothing,
+        tester.getCenter(listen).dy,
+        moreOrLessEquals(tester.getCenter(link).dy, epsilon: 1),
       );
+      expect(tester.getRect(listen).right, lessThan(tester.getRect(link).left));
+      expect(find.byKey(const Key('wr_home_mood_content_image')), findsNothing);
     });
 
-    testWidgets('chạm thẻ mở đúng màn đọc của mục đó', (tester) async {
+    testWidgets('chạm thẻ mở Thư viện của đúng cảm xúc', (tester) async {
       final repo = FakeWrRepository()..seedTodayCheckin(_checkin(Mood.tired));
       final moodContent = FakeWrMoodContentRepository()
         ..seedContent([fakeMoodContent(id: 'abc', mood: Mood.tired)]);
@@ -583,10 +594,12 @@ void main() {
       await tester.tap(find.byKey(const Key('wr_home_mood_content_card')));
       await tester.pumpAndSettle();
 
-      expect(find.text('ĐỌC abc'), findsOneWidget);
+      expect(find.text('THƯ VIỆN tired'), findsOneWidget);
     });
 
-    testWidgets('link Đọc góc nhìn mở màn đọc của mục đó', (tester) async {
+    testWidgets('link Đọc góc nhìn mở Thư viện của đúng cảm xúc', (
+      tester,
+    ) async {
       final repo = FakeWrRepository()..seedTodayCheckin(_checkin(Mood.happy));
       final moodContent = FakeWrMoodContentRepository()
         ..seedContent([fakeMoodContent(id: 'm1', mood: Mood.happy)]);
@@ -595,7 +608,7 @@ void main() {
       await tester.tap(find.byKey(const Key('wr_home_mood_library_link')));
       await tester.pumpAndSettle();
 
-      expect(find.text('ĐỌC m1'), findsOneWidget);
+      expect(find.text('THƯ VIỆN happy'), findsOneWidget);
     });
 
     group('Lần gần nhất bạn thấy như vậy', () {

@@ -161,10 +161,6 @@ Widget _wrap(
         builder: (_, __) => const WrTraChieuScreen(),
       ),
       GoRoute(path: '/wr/paywall', builder: (_, __) => const Scaffold()),
-      GoRoute(
-        path: '/wr/tra-chieu/lich',
-        builder: (_, __) => const WrTraChieuCalendarScreen(),
-      ),
       // Đường tĩnh đặt TRƯỚC `:id` để không bị nuốt, giống app_router.dart.
       GoRoute(
         path: '/wr/growth/themes',
@@ -559,10 +555,7 @@ void main() {
       await _pump(tester, _wrap(const WrHomeScreen(), intel: withPractice()));
 
       expect(find.byKey(const Key('wr_home_continue_today')), findsOneWidget);
-      expect(
-        find.text(wrKeepCompounds('Tiếp tục hôm nay')),
-        findsOneWidget,
-      );
+      expect(find.text(wrKeepCompounds('TIẾP TỤC HÔM NAY')), findsOneWidget);
       expect(find.text('Dám lên tiếng'), findsOneWidget);
       expect(find.text('Bước 2 / 4'), findsOneWidget);
       expect(find.text('Bước số 2 của t1'), findsOneWidget);
@@ -716,89 +709,35 @@ void main() {
 
   // -------------------------------------------------------------------------
   group('Trà Chiều Nghề Nghiệp', () {
-    testWidgets('hiện buổi sắp tới bằng chữ: giờ, địa điểm, giá', (
+    testWidgets('chi tiết buổi: địa điểm và giá lấy đúng từ web', (
       tester,
     ) async {
-      final workshops = FakeWorkshopRepository()
-        ..seedWorkshops([_traChieu(location: 'TP.HCM, địa điểm báo sau')]);
-
-      await _pump(
-        tester,
-        _wrap(const WrTraChieuScreen(), workshops: workshops),
-      );
-
-      expect(find.byKey(const Key('wr_tra_chieu_next')), findsOneWidget);
-      expect(
-        find.text('"Bận cả tuần, nhưng mình đang đi về đâu?"'),
-        findsOneWidget,
-      );
-      expect(find.text('TP.HCM, địa điểm báo sau'), findsOneWidget);
-      expect(find.text('Giữ chỗ 99.000đ'), findsOneWidget);
-    });
-
-    testWidgets('mô tả ngắn của buổi hiện trên thẻ buổi sắp tới', (
-      tester,
-    ) async {
-      // Khách 2026-07-30 liệt kê đủ năm thứ tab này phải nói bằng chữ: tên,
-      // mô tả ngắn, lịch, địa điểm, giá.
       final workshops = FakeWorkshopRepository()
         ..seedWorkshops([
-          _traChieu(
-            description:
-                'Một buổi cho những người đang thấy mình bận nhưng '
-                'không rõ đang đi đâu.',
-          ),
+          _traChieu(description: '   ', location: 'TP.HCM, địa điểm báo sau'),
         ]);
 
       await _pump(
         tester,
         _wrap(const WrTraChieuScreen(), workshops: workshops),
       );
-
       expect(
-        find.byKey(const Key('wr_tra_chieu_next_description')),
+        find.text('“Bận cả tuần, nhưng mình đang đi về đâu?”'),
         findsOneWidget,
       );
+      await tester.tap(find.byKey(const Key('wr_tra_chieu_session_tc1')));
+      await tester.pumpAndSettle();
+
       expect(
-        find.textContaining('bận nhưng không rõ đang đi đâu'),
+        find.text('Gồm trà và bánh · TP.HCM, địa điểm báo sau'),
         findsOneWidget,
       );
-    });
-
-    testWidgets('buổi không có mô tả thì không chừa khoảng trống', (
-      tester,
-    ) async {
-      final workshops = FakeWorkshopRepository()
-        ..seedWorkshops([_traChieu(description: '   ')]);
-
-      await _pump(
-        tester,
-        _wrap(const WrTraChieuScreen(), workshops: workshops),
+      expect(find.textContaining('99.000đ'), findsOneWidget);
+      // Buổi không có mô tả thì dùng câu chung, không để khoảng trống.
+      final d = tester.widget<Text>(
+        find.byKey(const Key('wr_tra_chieu_sheet_description')),
       );
-
-      expect(
-        find.byKey(const Key('wr_tra_chieu_next_description')),
-        findsNothing,
-      );
-    });
-
-    testWidgets('cấu hình link Zalo mặc định 0866883047 dựng nút Zalo', (
-      tester,
-    ) async {
-      final workshops = FakeWorkshopRepository()..seedWorkshops([_traChieu()]);
-
-      await _pump(
-        tester,
-        _wrap(const WrTraChieuScreen(), workshops: workshops),
-      );
-
-      expect(kTraChieuZaloUrl, 'https://zalo.me/0866883047');
-      expect(find.byKey(const Key('wr_tra_chieu_zalo_button')), findsOneWidget);
-      // Lối đăng ký qua web thì luôn phải còn.
-      expect(
-        find.byKey(const Key('wr_tra_chieu_detail_button')),
-        findsOneWidget,
-      );
+      expect(d.data!.trim(), isNotEmpty);
     });
 
     testWidgets('TUYỆT ĐỐI không chèn ảnh, dù workshop có image_url', (
@@ -821,31 +760,43 @@ void main() {
       expect(find.byKey(const Key('wr_reflect_band_tab_act')), findsOneWidget);
     });
 
-    testWidgets('ba luật và phần vì sao đều có mặt', (tester) async {
-      final workshops = FakeWorkshopRepository()..seedWorkshops([_traChieu()]);
+    testWidgets('bấm một buổi mở chi tiết: mô tả, giá, nghi thức, nút Zalo', (
+      tester,
+    ) async {
+      final workshops = FakeWorkshopRepository()
+        ..seedWorkshops([
+          _traChieu(description: 'Một câu hỏi duy nhất cho cả bàn.'),
+        ]);
 
       await _pump(
         tester,
         _wrap(const WrTraChieuScreen(), workshops: workshops),
       );
+      // Màn danh sách không có nút giữ ghế: nút nằm trong từng buổi.
+      expect(find.byKey(const Key('wr_tra_chieu_zalo_button')), findsNothing);
 
-      expect(find.text('Ba luật của mọi buổi'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('wr_tra_chieu_session_tc1')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Một câu hỏi duy nhất cho cả bàn.'), findsOneWidget);
+      expect(find.byKey(const Key('wr_tra_chieu_sheet_price')), findsOneWidget);
+      expect(find.text('Nghi thức trà chiều'), findsOneWidget);
       for (final rule in kTraChieuRules) {
         expect(find.text(rule), findsOneWidget);
       }
-      expect(find.text('Vì sao lại là Trà Chiều'), findsOneWidget);
+      expect(kTraChieuZaloUrl, 'https://zalo.me/0866883047');
+      expect(find.byKey(const Key('wr_tra_chieu_zalo_button')), findsOneWidget);
+      expect(_contentImages, findsNothing);
     });
 
-    testWidgets('chưa mở buổi nào thì hiện buổi mặc định theo script', (
+    testWidgets('chưa mở buổi nào thì nói rõ, không bịa buổi mẫu', (
       tester,
     ) async {
       await _pump(tester, _wrap(const WrTraChieuScreen()));
 
-      expect(find.byKey(const Key('wr_tra_chieu_next')), findsOneWidget);
-      expect(
-        find.text('"Bận cả tuần, nhưng mình đang đi về đâu?"'),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('wr_tra_chieu_empty')), findsOneWidget);
+      expect(find.byKey(const Key('wr_tra_chieu_zalo_button')), findsOneWidget);
+      expect(find.textContaining('mình đang đi về đâu'), findsNothing);
     });
 
     testWidgets('bỏ qua workshop không phải Trà Chiều', (tester) async {
@@ -869,11 +820,11 @@ void main() {
         _wrap(const WrTraChieuScreen(), workshops: workshops),
       );
 
-      expect(find.byKey(const Key('wr_tra_chieu_next')), findsOneWidget);
+      expect(find.byKey(const Key('wr_tra_chieu_empty')), findsOneWidget);
       expect(find.text('Workshop Tư duy hệ thống'), findsNothing);
     });
 
-    testWidgets('lịch các buổi liệt kê đủ, mỗi buổi một dòng chữ', (
+    testWidgets('liệt kê đủ các buổi sắp tới, tên trong ngoặc cong', (
       tester,
     ) async {
       final workshops = FakeWorkshopRepository()
@@ -885,7 +836,7 @@ void main() {
           ),
           _traChieu(
             id: 'b',
-            title: 'Buổi B',
+            title: 'ÁP LỰC TỪ SẾP',
             date: DateTime.now().add(const Duration(days: 21)),
           ),
         ]);
@@ -894,55 +845,11 @@ void main() {
         tester,
         _wrap(const WrTraChieuScreen(), workshops: workshops),
       );
-      await tester.tap(find.byKey(const Key('wr_tra_chieu_calendar_row')));
-      await tester.pumpAndSettle();
 
-      expect(find.text('"Buổi A"'), findsOneWidget);
-      expect(find.text('"Buổi B"'), findsOneWidget);
+      expect(find.text('“Buổi A”'), findsOneWidget);
+      // Web nhập chữ in hoa toàn bộ thì app hạ về chữ thường.
+      expect(find.text('“Áp lực từ sếp”'), findsOneWidget);
       expect(_contentImages, findsNothing);
-    });
-
-    testWidgets('lịch các buổi gom vào một thẻ duy nhất theo script', (
-      tester,
-    ) async {
-      final workshops = FakeWorkshopRepository()
-        ..seedWorkshops([
-          _traChieu(
-            id: 'w1',
-            title: 'Buổi A',
-            description: 'Một câu hỏi duy nhất cho cả bàn.',
-            date: DateTime.now().add(const Duration(days: 30)),
-          ),
-        ]);
-
-      await _pump(
-        tester,
-        _wrap(const WrTraChieuCalendarScreen(), workshops: workshops),
-      );
-
-      expect(find.text('"Buổi A"'), findsOneWidget);
-      expect(find.text('Một câu hỏi duy nhất cho cả bàn.'), findsOneWidget);
-      expect(_contentImages, findsNothing);
-    });
-
-    testWidgets('bấm vào một buổi thì mở bottom sheet chi tiết buổi', (
-      tester,
-    ) async {
-      await _pump(tester, _wrap(const WrTraChieuCalendarScreen()));
-
-      // Bấm vào buổi TC1 đầu tiên
-      await tester.tap(find.byKey(const Key('wr_tra_chieu_session_TC1')));
-      await tester.pumpAndSettle();
-
-      // Hiện bottom sheet với thông tin buổi và nút Zalo giữ chỗ
-      expect(
-        find.byKey(const Key('wr_tra_chieu_sheet_zalo_button')),
-        findsOneWidget,
-      );
-      expect(
-        find.text('10 đến 12 người · 2 tiếng · 1 câu hỏi'),
-        findsOneWidget,
-      );
     });
   });
 
@@ -1527,7 +1434,7 @@ void main() {
       await tester.tap(find.byKey(const Key('wr_growth_theme_tra_chieu')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Ba luật của mọi buổi'), findsOneWidget);
+      expect(find.byKey(const Key('wr_tra_chieu_empty')), findsOneWidget);
       expect(intel.enrollThemeCalls, isEmpty);
     });
   });

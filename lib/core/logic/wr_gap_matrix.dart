@@ -68,15 +68,15 @@ enum GapCell {
 /// tiếng Anh nên luôn là tiếng Việt.
 const Map<ScaDimension, String> kWrDimensionQuestion = {
   ScaDimension.s1: 'Ai làm gì, đến đâu thì xong?',
-  ScaDimension.s2: 'Chúng ta phối hợp với nhau theo cách nào?',
+  ScaDimension.s2: 'Việc phối hợp diễn ra theo cách nào?',
   ScaDimension.s3: 'Thông tin đến đúng người, đúng lúc không?',
-  ScaDimension.c1: 'Tôi có thể tin người làm cùng không?',
-  ScaDimension.c2: 'Tôi có được là chính mình ở đây không?',
-  ScaDimension.c3: 'Chúng ta có thực sự nói chuyện được không?',
-  ScaDimension.a1: 'Tôi có đang đi đúng hướng không?',
-  ScaDimension.a2: 'Nhịp làm việc của tôi có ổn định không?',
-  ScaDimension.a3: 'Tôi có đang học từ những gì mình trải qua không?',
-  ScaDimension.a4: 'Tôi có đang ngày càng làm tốt hơn không?',
+  ScaDimension.c1: 'Bạn có thể tin người làm cùng không?',
+  ScaDimension.c2: 'Bạn có được là chính mình ở đây không?',
+  ScaDimension.c3: 'Mọi người có thực sự nói chuyện được với nhau không?',
+  ScaDimension.a1: 'Bạn có đang đi đúng hướng không?',
+  ScaDimension.a2: 'Nhịp làm việc của bạn có ổn định không?',
+  ScaDimension.a3: 'Bạn có đang học từ những gì đã trải qua không?',
+  ScaDimension.a4: 'Bạn có đang làm tốt hơn theo thời gian không?',
 };
 
 /// Tên và câu mô tả của bốn ô, nguyên văn `rules/matrix.json`.
@@ -360,9 +360,7 @@ const Map<String, Map<String, PracticeApproach>> kPracticeApproachDraft = {
     'Dừng mười phút cuối ngày': PracticeApproach.create,
     'Hỏi về buổi nhìn lại': PracticeApproach.access,
   },
-  'A4': {
-    'Hỏi điều chỉnh đã tới đâu': PracticeApproach.access,
-  },
+  'A4': {'Hỏi điều chỉnh đã tới đâu': PracticeApproach.access},
 };
 
 /// Xếp lại [options] của tiểu cấu phần [dim] theo cờ JD.

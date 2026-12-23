@@ -95,7 +95,7 @@ class WrPalette {
     brightness: Brightness.light,
     bgApp: Color(0xFFFBF3EA),
     bgCard: Color(0xFFFFFDF9),
-    bgSubtle: Color(0xFFF4EAE0),
+    bgSubtle: Color(0xFFDCE5EF),
     bgNav: Color(0xFFFFFDF9),
     textTitle: Color(0xFF1B3563),
     textPrimary: Color(0xFF22305A),

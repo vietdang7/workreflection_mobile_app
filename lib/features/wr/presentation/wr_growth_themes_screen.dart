@@ -71,7 +71,12 @@ class _WrGrowthThemesScreenState extends ConsumerState<WrGrowthThemesScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              wrKeepCompounds(tr('Không bắt đầu được. Thử lại.', 'Could not start. Try again.')),
+              wrKeepCompounds(
+                tr(
+                  'Không bắt đầu được. Thử lại.',
+                  'Could not start. Try again.',
+                ),
+              ),
             ),
           ),
         );
@@ -111,7 +116,7 @@ class _WrGrowthThemesScreenState extends ConsumerState<WrGrowthThemesScreen> {
               !t.isRetired,
         )
         .toList();
-    final activeCount = enrollments.where((e) => e.completedAt == null).length;
+    final activeCount = tryingThemeCount(enrollments);
     final canEnroll = entitlement.canEnrollPracticeTheme(activeCount);
     final quota = entitlement.maxActivePracticeThemes;
 
@@ -121,17 +126,18 @@ class _WrGrowthThemesScreenState extends ConsumerState<WrGrowthThemesScreen> {
     final rest = available.where((t) => t.themeId != suggestedId).toList();
 
     final themeById = {for (final t in themes) t.themeId: t};
-    final activeThemes = <(PracticeTheme, PracticeEnrollment)>[
-      for (final e in enrollments)
-        if (themeById[e.themeId] case final t?) (t, e),
-    ]..sort((a, b) {
-        final sa = a.$2.startedAt;
-        final sb = b.$2.startedAt;
-        if (sa == null && sb == null) return 0;
-        if (sa == null) return 1;
-        if (sb == null) return -1;
-        return sb.compareTo(sa);
-      });
+    final activeThemes =
+        <(PracticeTheme, PracticeEnrollment)>[
+          for (final e in enrollments)
+            if (themeById[e.themeId] case final t?) (t, e),
+        ]..sort((a, b) {
+          final sa = a.$2.startedAt;
+          final sb = b.$2.startedAt;
+          if (sa == null && sb == null) return 0;
+          if (sa == null) return 1;
+          if (sb == null) return -1;
+          return sb.compareTo(sa);
+        });
 
     return WrDetailScaffold(
       art: WrHeroArt.act,
@@ -159,10 +165,8 @@ class _WrGrowthThemesScreenState extends ConsumerState<WrGrowthThemesScreen> {
             items: activeThemes,
             noun: 'chủ đề',
             nounEn: 'themes',
-            itemBuilder: (context, pair, _) => _ActiveThemeCard(
-              theme: pair.$1,
-              enrollment: pair.$2,
-            ),
+            itemBuilder: (context, pair, _) =>
+                _ActiveThemeCard(theme: pair.$1, enrollment: pair.$2),
           ),
           const SizedBox(height: 14),
         ],
@@ -399,7 +403,9 @@ class _ActiveThemeCard extends ConsumerWidget {
     final steps =
         ref.watch(practiceStepsProvider(theme.themeId)).valueOrNull ?? const [];
     final doneCount = steps.isNotEmpty
-        ? steps.where((s) => enrollment.completedSteps.contains(s.stepId)).length
+        ? steps
+              .where((s) => enrollment.completedSteps.contains(s.stepId))
+              .length
         : enrollment.completedSteps.length.clamp(0, 4);
     final isKeeping = doneCount >= 4 || enrollment.completedAt != null;
 
@@ -636,7 +642,7 @@ class _TraChieuRow extends StatelessWidget {
             const SizedBox(height: 6),
             WrParagraph(
               tr(
-                'Đưa trải nghiệm "Nhìn lại" bước ra đời thực. Không chỉ là một bàn '
+                'Đưa trải nghiệm “Nhìn lại” bước ra đời thực. Không chỉ là một bàn '
                     'trà, đây là không gian để bạn mượn câu chuyện của những người đi '
                     'làm khác soi chiếu lại mình, và nhận ra bản thân không hề đơn độc '
                     'trong những trăn trở hiện tại.',
@@ -664,7 +670,11 @@ class _TraChieuRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 4),
-                Icon(Icons.arrow_forward, size: 14, color: WrTokens.accentCoral),
+                Icon(
+                  Icons.arrow_forward,
+                  size: 14,
+                  color: WrTokens.accentCoral,
+                ),
               ],
             ),
           ],

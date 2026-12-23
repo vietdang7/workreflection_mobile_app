@@ -30,7 +30,7 @@ void main() {
       expect(_ids(o), ['reframe', 'small', 'talk']);
       expect(
         o.first.fit,
-        contains('"Ngồi im quan sát xem mọi người phản ứng"'),
+        contains('“Ngồi im quan sát xem mọi người phản ứng”'),
       );
     });
 
@@ -74,7 +74,7 @@ void main() {
 
     test('câu đã thử quá dài được cắt gọn', () {
       final o = buildUserThemeMentorOptions('x', tried: 'a' * 200);
-      expect(o.first.fit, contains('…"'));
+      expect(o.first.fit, contains('…”'));
     });
   });
 

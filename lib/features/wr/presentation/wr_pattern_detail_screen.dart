@@ -12,6 +12,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_entitlement.dart';
 import '../../../core/logic/wr_repeated_situations.dart';
+import '../../../core/logic/wr_thresholds.dart';
 import '../../../core/models/wr_episode.dart';
 import '../../../core/models/wr_intelligence.dart';
 import '../../../core/theme/wr_tokens.dart';
@@ -67,7 +68,15 @@ class WrPatternDetailScreen extends ConsumerWidget {
         ref.watch(wrPatternNarrativesProvider).valueOrNull ?? const [];
 
     final label = situationLabel(situations, situationCode);
-    final related = episodesForSituation(episodes, situationCode);
+    // Danh sách và con số lấy cùng một tập. Không có lần nào trong 30 ngày thì
+    // vẫn liệt kê những lần cũ hơn, nhưng không gọi chúng là "trong 30 ngày".
+    final inWindow = [
+      for (final e in episodesInRepeatWindow(episodes, now: DateTime.now()))
+        if (e.situationCode == situationCode) e,
+    ];
+    final related = inWindow.isNotEmpty
+        ? inWindow
+        : episodesForSituation(episodes, situationCode);
     final count = related.length;
     final hasEnoughData = count >= kInsightThreshold;
     final canRead = entitlement.canUseFeature(WrPremiumFeature.patternAdvanced);
@@ -75,10 +84,11 @@ class WrPatternDetailScreen extends ConsumerWidget {
 
     final signalLine = switch (count) {
       0 => tr('Chưa có ghi nhận', 'No records yet'),
+      _ when inWindow.isEmpty => tr('$count ghi nhận', '$count records'),
       1 => tr('Tín hiệu mới', 'New signal'),
       _ => tr(
-        '$count lần trong $kRecentSituationsWindow ngày qua',
-        '$count times in the past $kRecentSituationsWindow days',
+        '$count lần trong $kWrRepeatWindowDays ngày qua',
+        '$count times in the past $kWrRepeatWindowDays days',
       ),
     };
 
@@ -159,16 +169,7 @@ class WrPatternDetailScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(
-                          wrKeepCompounds(
-                            tr('Từ ghi chép của bạn', 'From your notes'),
-                          ),
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: WrTokens.textMuted,
-                          ),
-                        ),
+                        WrEyebrow(tr('Từ ghi chép của bạn', 'From your notes')),
                         const SizedBox(height: 12),
                         if (related.isEmpty)
                           WrParagraph(

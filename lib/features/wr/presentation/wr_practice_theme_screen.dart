@@ -114,16 +114,18 @@ class _WrPracticeThemeScreenState extends ConsumerState<WrPracticeThemeScreen> {
       );
       if (!mounted) return;
       if (ok) {
-        // Script `moveToKeep`: chuyển thẳng sang màn Tâm thế & duy trì.
-        context.pushReplacement('/wr/growth/stance-keep');
+        // Script `moveToKeep`: chuyển thẳng sang Nhật ký thực hành, khối Đang duy trì.
+        context.pushReplacement('/wr/growth/journey');
       } else {
         messenger.showSnackBar(
           SnackBar(
             content: Text(
-              wrKeepCompounds(tr(
-                'Chưa ghi nhận được. Thử lại.',
-                'Could not save it. Try again.',
-              )),
+              wrKeepCompounds(
+                tr(
+                  'Chưa ghi nhận được. Thử lại.',
+                  'Could not save it. Try again.',
+                ),
+              ),
             ),
           ),
         );
@@ -249,7 +251,10 @@ class _WrPracticeThemeScreenState extends ConsumerState<WrPracticeThemeScreen> {
         if (steps.isEmpty)
           Text(
             wrKeepCompounds(
-              tr('Chủ đề này chưa có bước nào.', 'This theme has no steps yet.'),
+              tr(
+                'Chủ đề này chưa có bước nào.',
+                'This theme has no steps yet.',
+              ),
             ),
             style: _mutedStyle(),
           )
@@ -278,7 +283,7 @@ class _WrPracticeThemeScreenState extends ConsumerState<WrPracticeThemeScreen> {
         if (allDone) ...[
           const SizedBox(height: 12),
           if (enrollment.completedAt != null)
-            _KeepingCard(onOpen: () => context.push('/wr/growth/stance-keep'))
+            _KeepingCard(onOpen: () => context.push('/wr/growth/journey'))
           else
             _RoundDoneCard(
               busy: _busy,
@@ -525,10 +530,7 @@ class _Shell extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: 8),
-            ...children,
-          ],
+          children: [const SizedBox(height: 8), ...children],
         ),
       ),
     );
@@ -680,11 +682,7 @@ class _UnlockLink extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.lock_outline,
-              size: 13,
-              color: WrTokens.accentCoral,
-            ),
+            Icon(Icons.lock_outline, size: 13, color: WrTokens.accentCoral),
             const SizedBox(width: 5),
             Text(
               wrKeepCompounds(tr('Premium · Mở khoá', 'Premium · Unlock')),

@@ -29,12 +29,13 @@ import 'package:workreflection_mobile/features/wr/growth_providers.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_growth_skills_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_practice_theme_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_skill_moment.dart';
-import 'package:workreflection_mobile/features/wr/presentation/wr_stance_keep_screen.dart';
+import 'package:workreflection_mobile/features/wr/presentation/wr_growth_journey_screen.dart';
 import 'package:workreflection_mobile/features/wr/wr_providers.dart';
 import 'package:workreflection_mobile/l10n/app_localizations.dart';
 
 import '../support/fake_wr_content_repository.dart';
 import '../support/fake_wr_intelligence_repository.dart';
+import '../support/practice_try.dart';
 
 Widget _wrap(
   Widget home, {
@@ -201,32 +202,36 @@ void main() {
   group('Yêu cầu 05/08 — màn chủ đề', () {
     // Script `practiceDetail`: các bước nằm chung MỘT thẻ, mỗi bước là một hàng
     // ngăn bằng kẻ mảnh.
-    testWidgets('các bước dùng khung riêng của tấm trượt 4 bước, không dùng nối dọc hay divider', (
-      tester,
-    ) async {
-      await _pumpLarge(
-        tester,
-        _wrap(
-          const WrPracticeThemeScreen(themeId: 'pt-c1'),
-          intel: _trustTheme(),
-        ),
-      );
-
-      expect(find.byType(WrListCard), findsNothing);
-      expect(find.byKey(const Key('wr_practice_step_connector')), findsNothing);
-
-      for (final id in ['pt-c1-1', 'pt-c1-2', 'pt-c1-3']) {
-        final step = find.byKey(Key('wr_practice_step_$id'));
-        expect(step, findsOneWidget, reason: id);
-        final container = tester.widget<Container>(
-          find.descendant(of: step, matching: find.byType(Container)).first,
+    testWidgets(
+      'các bước dùng khung riêng của tấm trượt 4 bước, không dùng nối dọc hay divider',
+      (tester) async {
+        await _pumpLarge(
+          tester,
+          _wrap(
+            const WrPracticeThemeScreen(themeId: 'pt-c1'),
+            intel: _trustTheme(),
+          ),
         );
-        final deco = container.decoration! as BoxDecoration;
-        expect(deco.color, WrTokens.bgSubtle);
-        expect(deco.border, isNotNull);
-      }
-      expect(find.byType(Divider), findsNothing);
-    });
+
+        expect(find.byType(WrListCard), findsNothing);
+        expect(
+          find.byKey(const Key('wr_practice_step_connector')),
+          findsNothing,
+        );
+
+        for (final id in ['pt-c1-1', 'pt-c1-2', 'pt-c1-3']) {
+          final step = find.byKey(Key('wr_practice_step_$id'));
+          expect(step, findsOneWidget, reason: id);
+          final container = tester.widget<Container>(
+            find.descendant(of: step, matching: find.byType(Container)).first,
+          );
+          final deco = container.decoration! as BoxDecoration;
+          expect(deco.color, WrTokens.bgSubtle);
+          expect(deco.border, isNotNull);
+        }
+        expect(find.byType(Divider), findsNothing);
+      },
+    );
 
     testWidgets('bước đã xong không mờ đi; bước chưa tới chữ nhạt', (
       tester,
@@ -280,13 +285,15 @@ void main() {
       await _pumpLarge(
         tester,
         _wrap(
-          const WrStanceKeepScreen(),
+          const WrGrowthJourneyScreen(),
           intel: _trustTheme(completedAt: DateTime(2026, 8, 1)),
           content: content,
         ),
       );
 
       await tester.tap(find.byKey(const Key('wr_keep_mark_pt-c1')));
+      await tester.pumpAndSettle();
+      await fillPracticeTry(tester);
       await tester.pumpAndSettle();
 
       final logged = content.insertMemoryEventCalls
@@ -295,7 +302,10 @@ void main() {
       expect(logged, hasLength(1));
       expect(logged.single.themeId, 'pt-c1');
       // Script `markKeep`: mục Career Memory "Duy trì: ‹chủ đề›".
-      expect(logged.single.reflectionText, 'Duy trì: Tin và được tin');
+      expect(
+        logged.single.reflectionText,
+        'Duy trì: Tin và được tin · Có ích: Mình hỏi lại phạm vi',
+      );
     });
   });
 
@@ -360,7 +370,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('"Dám lên tiếng" giờ là một kỹ năng của bạn.'),
+        find.text('“Dám lên tiếng” giờ là một kỹ năng của bạn.'),
         findsOneWidget,
       );
     });
@@ -419,7 +429,7 @@ void main() {
       await _pumpLarge(
         tester,
         _wrap(
-          const WrStanceKeepScreen(),
+          const WrGrowthJourneyScreen(),
           intel: twoVoiceThemes(),
           content: fourEach(),
         ),
@@ -440,13 +450,15 @@ void main() {
       await _pumpLarge(
         tester,
         _wrap(
-          const WrStanceKeepScreen(),
+          const WrGrowthJourneyScreen(),
           intel: twoVoiceThemes(),
           content: content,
         ),
       );
 
       await tester.tap(find.byKey(const Key('wr_keep_mark_pt-c2')));
+      await tester.pumpAndSettle();
+      await fillPracticeTry(tester);
       await tester.pumpAndSettle();
 
       expect(
@@ -478,7 +490,9 @@ void main() {
       final box =
           tester
                   .widget<Container>(
-                    find.descendant(of: card, matching: find.byType(Container)).first,
+                    find
+                        .descendant(of: card, matching: find.byType(Container))
+                        .first,
                   )
                   .decoration
               as BoxDecoration;

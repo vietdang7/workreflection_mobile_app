@@ -153,102 +153,102 @@
   "condition_phrase_by_question": {
     "1": {
       "up": "Trách nhiệm được làm rõ từ đầu",
-      "mid": "Việc làm rõ trách nhiệm từ đầu",
+      "mid": "Trách nhiệm lúc được làm rõ từ đầu, lúc không",
       "down": "Trách nhiệm chưa được làm rõ từ đầu"
     },
     "2": {
       "up": "Kết quả mong đợi được thống nhất trước",
-      "mid": "Việc thống nhất kết quả mong đợi",
+      "mid": "Kết quả mong đợi lúc được thống nhất trước, lúc không",
       "down": "Kết quả mong đợi chưa được thống nhất"
     },
     "3": {
       "up": "Nguyên tắc phối hợp đã thống nhất",
-      "mid": "Nguyên tắc phối hợp trong nhóm",
+      "mid": "Nguyên tắc phối hợp mới thống nhất một phần",
       "down": "Nguyên tắc phối hợp chưa thống nhất"
     },
     "4": {
       "up": "Quy trình được áp dụng thống nhất",
-      "mid": "Mức thống nhất khi áp dụng quy trình",
+      "mid": "Quy trình lúc được áp dụng thống nhất, lúc không",
       "down": "Mỗi người áp dụng quy trình một kiểu"
     },
     "5": {
       "up": "Thay đổi được cập nhật kịp thời",
-      "mid": "Việc cập nhật khi có thay đổi",
+      "mid": "Thay đổi lúc được cập nhật kịp, lúc đến muộn",
       "down": "Thay đổi thường đến muộn"
     },
     "6": {
-      "up": "Thông tin tra cứu lại được",
-      "mid": "Cách lưu trữ thông tin quan trọng",
+      "up": "Thông tin quan trọng tra cứu lại được",
+      "mid": "Thông tin lúc tìm được ngay, lúc phải mất công",
       "down": "Phải mất công đi tìm thông tin"
     },
     "7": {
       "up": "Cấp quản lý giữ đúng cam kết",
-      "mid": "Việc giữ cam kết của cấp quản lý",
+      "mid": "Cam kết của cấp quản lý lúc giữ, lúc không",
       "down": "Cam kết của cấp quản lý hay đổi"
     },
     "8": {
       "up": "Người làm cùng nói sao làm vậy",
-      "mid": "Sự nhất quán của người làm cùng",
+      "mid": "Người làm cùng lúc nói sao làm vậy, lúc không",
       "down": "Người làm cùng nói một đằng làm một nẻo"
     },
     "9": {
-      "up": "Nhận sai mà không bị phán xét",
-      "mid": "Cách nhóm phản ứng khi có người làm sai",
+      "up": "Nhận sai không kéo theo phán xét",
+      "mid": "Nhận sai lúc được đón nhận, lúc bị phán xét",
       "down": "Nhận sai thường kéo theo phán xét"
     },
     "10": {
-      "up": "Nói được kể cả trước cấp quản lý",
-      "mid": "Mức thoải mái khi có mặt cấp quản lý",
-      "down": "Khó nói thật khi có mặt cấp quản lý"
+      "up": "Bạn nói được kể cả trước cấp quản lý",
+      "mid": "Bạn lúc nói được trước cấp quản lý, lúc không",
+      "down": "Bạn khó nói thật khi có mặt cấp quản lý"
     },
     "11": {
       "up": "Phản hồi mang tính xây dựng",
-      "mid": "Cách người làm cùng đưa phản hồi",
+      "mid": "Phản hồi lúc cụ thể, lúc chung chung",
       "down": "Phản hồi thường chung chung"
     },
     "12": {
       "up": "Bất đồng được bàn trên sự việc",
-      "mid": "Cách nhóm xử lý khi có bất đồng",
+      "mid": "Bất đồng lúc bàn được trên sự việc, lúc không",
       "down": "Bất đồng dễ chuyển thành chuyện cá nhân"
     },
     "13": {
-      "up": "Thấy rõ việc mình đóng góp vào đâu",
-      "mid": "Sự liên hệ giữa việc của bạn và mục tiêu chung",
-      "down": "Chưa thấy việc mình đóng góp vào đâu"
+      "up": "Phần việc của bạn gắn rõ với kết quả chung",
+      "mid": "Việc của bạn lúc gắn rõ với kết quả chung, lúc không",
+      "down": "Phần việc của bạn chưa gắn rõ với kết quả chung"
     },
     "14": {
       "up": "Quyết định được gắn với mục tiêu chung",
-      "mid": "Sự hiện diện của mục tiêu chung trong quyết định",
-      "down": "Mục tiêu chung ít được nhắc tới"
+      "mid": "Quyết định lúc gắn với mục tiêu chung, lúc không",
+      "down": "Mục tiêu chung ít được nhắc khi ra quyết định"
     },
     "15": {
-      "up": "Nhịp phân công việc đều đặn",
-      "mid": "Nhịp phân công việc trong nhóm",
+      "up": "Nhịp phân công việc ổn định",
+      "mid": "Nhịp phân công việc lúc ổn định, lúc xáo trộn",
       "down": "Nhịp phân công việc hay bị xáo trộn"
     },
     "16": {
-      "up": "Có nhịp phối hợp định kỳ",
-      "mid": "Nhịp phối hợp trong nhóm",
-      "down": "Chưa có nhịp phối hợp định kỳ"
+      "up": "Nhóm có nhịp phối hợp định kỳ",
+      "mid": "Nhịp phối hợp định kỳ lúc có, lúc không",
+      "down": "Nhóm chưa có nhịp phối hợp định kỳ"
     },
     "17": {
-      "up": "Có thời gian chính thức để nhìn lại",
-      "mid": "Việc dành thời gian nhìn lại",
-      "down": "Chưa có lúc nào để cùng nhìn lại"
+      "up": "Nhóm có thời gian chính thức để nhìn lại",
+      "mid": "Thời gian nhìn lại lúc có, lúc bị bỏ qua",
+      "down": "Nhóm chưa có lúc nào để cùng nhìn lại"
     },
     "18": {
-      "up": "Nhìn lại đi tới gốc rễ",
-      "mid": "Độ sâu của những lần nhìn lại",
-      "down": "Nhìn lại thường chỉ dừng ở bề mặt"
+      "up": "Những lần nhìn lại đi tới gốc rễ",
+      "mid": "Nhìn lại lúc tới gốc rễ, lúc dừng ở bề mặt",
+      "down": "Những lần nhìn lại thường dừng ở bề mặt"
     },
     "19": {
       "up": "Điều chỉnh được chuyển thành hành động",
-      "mid": "Việc chuyển điều chỉnh thành hành động",
+      "mid": "Điều chỉnh lúc thành hành động, lúc để đó",
       "down": "Điều chỉnh ít đi tới hành động"
     },
     "20": {
-      "up": "Cải tiến có người theo dõi",
-      "mid": "Việc theo dõi các đề xuất cải tiến",
+      "up": "Đề xuất cải tiến có người theo dõi",
+      "mid": "Đề xuất cải tiến lúc có người theo dõi, lúc không",
       "down": "Đề xuất cải tiến không ai theo dõi"
     }
   }

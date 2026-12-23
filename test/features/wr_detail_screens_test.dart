@@ -23,6 +23,7 @@ import 'package:workreflection_mobile/features/wr/wr_providers.dart';
 import '../support/fake_wr_content_repository.dart';
 import '../support/fake_wr_episode_repository.dart';
 import '../support/fake_wr_intelligence_repository.dart';
+import '../support/practice_try.dart';
 
 Widget _wrap(
   Widget screen, {
@@ -509,6 +510,8 @@ void main() {
       );
 
       await tester.tap(find.byKey(const Key('wr_practice_maintain_t1')));
+      await tester.pumpAndSettle();
+      await fillPracticeTry(tester);
       await tester.pumpAndSettle();
 
       final behaviors = content.insertMemoryEventCalls

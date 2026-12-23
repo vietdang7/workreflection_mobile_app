@@ -33,6 +33,13 @@ Map<String, dynamic> _json(String path) =>
     jsonDecode(File(path).readAsStringSync()) as Map<String, dynamic>;
 
 void main() {
+  test('nhãn 10 tiểu cấu phần trùng `rules/sca.json`', () {
+    final labels = _json('docs/spec-13-12-2026/rules/sca.json')['labels'] as Map;
+    expect({
+      for (final e in kWrDimensionQuestion.entries) e.key.dbValue: e.value,
+    }, labels);
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
   late WrCanonicalCatalog catalog;
   late WrPracticeOptions options;

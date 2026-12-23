@@ -78,7 +78,7 @@ void main() {
       expect(surveyLead(_old(5)), contains('Trong 15 điều kiện'));
       expect(surveyLead(_new(5)), contains('Trong 20 điều kiện'));
       String lead(Map<String, int> a, SelfCheckPillar p) =>
-          pillarCondLead(p, condSplit(a, p));
+          pillarCondShape(p, condSplit(a, p))!;
       expect(lead(_old(5), SelfCheckPillar.a), startsWith('Năm điều kiện'));
       expect(lead(_new(5), SelfCheckPillar.s), startsWith('Sáu điều kiện'));
       expect(lead(_new(5), SelfCheckPillar.a), startsWith('Tám điều kiện'));

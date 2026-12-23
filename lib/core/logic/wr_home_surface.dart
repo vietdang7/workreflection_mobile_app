@@ -50,8 +50,8 @@ class SystemNotice {
 
   /// Câu hiển thị trên thẻ navy — đúng một sự kiện, không kết luận gì thêm.
   String get sentence => tr(
-    'Bạn đã gặp tình huống "$situationText" $count lần',
-    'You have met "$situationText" $count times',
+    'Bạn đã gặp tình huống “$situationText” $count lần',
+    'You have met “$situationText” $count times',
   );
 }
 

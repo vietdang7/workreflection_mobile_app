@@ -16,6 +16,7 @@ import '../../../core/data/wr_learning_repository.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/models/wr_learning_resource.dart';
 import '../../../core/theme/wr_tokens.dart';
+import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/wr_card.dart';
 import '../../../core/widgets/wr_detail_scaffold.dart';
 import '../../../core/widgets/wr_hero_header.dart';
@@ -26,10 +27,8 @@ import '../../workshops/workshops_providers.dart' show activeWorkshopsProvider;
 import '../../../core/logic/wr_tra_chieu.dart' show upcomingTraChieu;
 
 /// Nhãn chương trình — dùng chung cho thẻ ở tab Phát triển và màn danh sách.
-String get kLearningLibraryLabel => tr(
-  'Tâm thế người đi làm',
-  'Workplace Mindset',
-);
+String get kLearningLibraryLabel =>
+    tr('Tâm thế người đi làm', 'Workplace Mindset');
 
 /// Câu giới thiệu chuỗi — dùng ở thẻ tab Phát triển.
 String get kLearningLibraryIntro => tr(
@@ -70,11 +69,12 @@ class WrExpandScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final resources = ref.watch(wrLearningResourcesProvider).valueOrNull ?? const [];
-    final workshops = ref.watch(activeWorkshopsProvider).valueOrNull ?? const [];
+    final resources =
+        ref.watch(wrLearningResourcesProvider).valueOrNull ?? const [];
+    final workshops =
+        ref.watch(activeWorkshopsProvider).valueOrNull ?? const [];
     final teaCount = upcomingTraChieu(workshops, now: DateTime.now()).length;
     final epCount = resources.isNotEmpty ? resources.length : 4;
-    final sessionCount = teaCount > 0 ? teaCount : 7;
 
     return WrDetailScaffold(
       art: WrHeroArt.act,
@@ -116,8 +116,10 @@ class WrExpandScreen extends ConsumerWidget {
           eyebrow: tr('Workshop', 'Workshop'),
           title: tr('Trà chiều nghề nghiệp', 'Career Tea Time'),
           meta: tr(
-            'Nơi gặp gỡ và trò chuyện về nghề nghiệp · $sessionCount buổi',
-            'A place to meet and talk about career · $sessionCount sessions',
+            'Nơi gặp gỡ và trò chuyện về nghề nghiệp'
+                '${teaCount > 0 ? ' · $teaCount buổi' : ''}',
+            'A place to meet and talk about career'
+                '${teaCount > 0 ? ' · $teaCount sessions' : ''}',
           ),
           onTap: () => context.push('/wr/tra-chieu'),
         ),
@@ -217,14 +219,7 @@ class _ExpandMenuCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  wrKeepCompounds(eyebrow),
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: WrTokens.textSecondary,
-                  ),
-                ),
+                WrEyebrow(eyebrow),
                 const SizedBox(height: 2),
                 Text(
                   wrKeepCompounds(title),
@@ -311,7 +306,8 @@ class WrLearningLibraryScreen extends ConsumerWidget {
                       child: _TamTheEpisodeCard(
                         key: Key('wr_learning_resource_${items[i].id}'),
                         episodeNumber: i + 1,
-                        duration: items[i].durationLabel ?? tr('9 phút', '9 min'),
+                        duration:
+                            items[i].durationLabel ?? tr('9 phút', '9 min'),
                         title: items[i].title,
                         imageUrl: items[i].displayImageUrl,
                         onTap: () => openLearningResource(context, items[i]),
@@ -477,7 +473,10 @@ class _Notice extends StatelessWidget {
           ),
           if (action != null) ...[
             const SizedBox(height: 8),
-            TextButton(onPressed: onAction, child: Text(wrKeepCompounds(action!))),
+            TextButton(
+              onPressed: onAction,
+              child: Text(wrKeepCompounds(action!)),
+            ),
           ],
         ],
       ),
@@ -540,10 +539,7 @@ class LearningPlayMark extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: WrTokens.ctaBg,
-        shape: BoxShape.circle,
-      ),
+      decoration: BoxDecoration(color: WrTokens.ctaBg, shape: BoxShape.circle),
       child: Icon(
         resource.isVideo ? Icons.play_arrow_rounded : Icons.open_in_new,
         size: resource.isVideo ? size * 0.6 : size * 0.45,
@@ -724,7 +720,10 @@ class WrLearningLibrarySection extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text(wrKeepCompounds(kLearningLibraryLabel), style: WrLinkRow.labelStyle),
+              child: Text(
+                wrKeepCompounds(kLearningLibraryLabel),
+                style: WrLinkRow.labelStyle,
+              ),
             ),
             InkWell(
               key: const Key('wr_learning_see_all'),
@@ -736,12 +735,14 @@ class WrLearningLibrarySection extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      wrKeepCompounds(items.length > 1
-                          ? tr(
-                              'Xem tất cả (${items.length})',
-                              'See all (${items.length})',
-                            )
-                          : tr('Xem tất cả', 'See all')),
+                      wrKeepCompounds(
+                        items.length > 1
+                            ? tr(
+                                'Xem tất cả (${items.length})',
+                                'See all (${items.length})',
+                              )
+                            : tr('Xem tất cả', 'See all'),
+                      ),
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,

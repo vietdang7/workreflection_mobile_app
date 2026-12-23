@@ -41,10 +41,15 @@ void main() {
           'Trong 14 ngày qua, bạn đang học cách sự rõ ràng, từ "Tôi không biết '
           'ai là người quyết định cuối cùng", đến "Tôi luôn phải chờ người khác".';
       final out = localizeFrozenInsightText(frozen, situations: _situations);
-      expect(out, contains('"I always have to wait for other people"'));
+      expect(out, contains('“I always have to wait for other people”'));
       expect(out, isNot(contains('group chats')));
-      expect(out, contains('"I do not know who makes the final call"'));
-      expect(RegExp('[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]').hasMatch(out), isFalse);
+      expect(out, contains('“I do not know who makes the final call”'));
+      expect(
+        RegExp(
+          '[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]',
+        ).hasMatch(out),
+        isFalse,
+      );
     });
 
     test('câu tiếng Anh đã lưu được kể lại bằng tiếng Việt', () {
@@ -60,8 +65,8 @@ void main() {
       expect(
         out,
         'Cùng một mạch sự rõ ràng chạy suốt 14 ngày qua: bắt đầu ở '
-        '"Tôi không biết ai là người quyết định cuối cùng", và gần nhất là '
-        '"Tôi lạc giữa quá nhiều nhóm chat".',
+        '“Tôi không biết ai là người quyết định cuối cùng”, và gần nhất là '
+        '“Tôi lạc giữa quá nhiều nhóm chat”.',
       );
       // Không sót mảnh tiếng Anh nào.
       expect(out, isNot(contains('thread')));
@@ -79,8 +84,8 @@ void main() {
       final out = localizeFrozenInsightText(frozen, situations: _situations);
 
       expect(out, startsWith('The same thread of clarity runs across'));
-      expect(out, contains('"I do not know who makes the final call"'));
-      expect(out, contains('"I am lost among too many group chats"'));
+      expect(out, contains('“I do not know who makes the final call”'));
+      expect(out, contains('“I am lost among too many group chats”'));
     });
 
     test('CHỮ NGƯỜI DÙNG TỰ VIẾT giữ nguyên, không bị dịch', () {
@@ -99,9 +104,9 @@ void main() {
 
       expect(out, startsWith('Cùng một mạch sự rõ ràng chạy suốt 14 ngày qua'));
       // Nhãn tình huống đổi sang tiếng Việt...
-      expect(out, contains('"Tôi lạc giữa quá nhiều nhóm chat"'));
+      expect(out, contains('“Tôi lạc giữa quá nhiều nhóm chat”'));
       // ...còn chữ của chính người dùng thì không ai được đụng vào.
-      expect(out, contains('"$userWords"'));
+      expect(out, contains('“$userWords”'));
     });
 
     test(
@@ -197,8 +202,8 @@ void main() {
       expect(
         entries.single.subtitle,
         'Cùng một mạch sự rõ ràng chạy suốt 14 ngày qua: bắt đầu ở '
-        '"Tôi không biết ai là người quyết định cuối cùng", và gần nhất là '
-        '"Tôi lạc giữa quá nhiều nhóm chat".',
+        '“Tôi không biết ai là người quyết định cuối cùng”, và gần nhất là '
+        '“Tôi lạc giữa quá nhiều nhóm chat”.',
       );
     });
 

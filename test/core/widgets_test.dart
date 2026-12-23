@@ -25,11 +25,11 @@ void main() {
       expect(find.text('HELLO WORLD'), findsOneWidget);
     });
 
-    testWidgets('uses textSecondary and fontSize 12', (tester) async {
+    testWidgets('uses textSecondary and fontSize 11.5', (tester) async {
       await tester.pumpWidget(wrap(const WrEyebrow('test')));
       final text = tester.widget<Text>(find.byType(Text));
       expect(text.style?.color, WrTokens.textSecondary);
-      expect(text.style?.fontSize, 12);
+      expect(text.style?.fontSize, 11.5);
     });
   });
 
@@ -68,18 +68,22 @@ void main() {
       expect(find.text('dark content'), findsOneWidget);
     });
 
-    testWidgets('has textTitle background in light mode and bgCard in dark mode', (
-      tester,
-    ) async {
-      await tester.pumpWidget(wrap(const WrCardDark(child: Text('x'))));
-      final lightBox = tester.widget<Container>(find.byType(Container).first);
-      expect((lightBox.decoration as BoxDecoration).color, WrTokens.textTitle);
+    testWidgets(
+      'has textTitle background in light mode and bgCard in dark mode',
+      (tester) async {
+        await tester.pumpWidget(wrap(const WrCardDark(child: Text('x'))));
+        final lightBox = tester.widget<Container>(find.byType(Container).first);
+        expect(
+          (lightBox.decoration as BoxDecoration).color,
+          WrTokens.textTitle,
+        );
 
-      WrTokens.setBrightness(Brightness.dark);
-      await tester.pumpWidget(wrap(const WrCardDark(child: Text('x'))));
-      final darkBox = tester.widget<Container>(find.byType(Container).first);
-      expect((darkBox.decoration as BoxDecoration).color, WrTokens.bgCard);
-    });
+        WrTokens.setBrightness(Brightness.dark);
+        await tester.pumpWidget(wrap(const WrCardDark(child: Text('x'))));
+        final darkBox = tester.widget<Container>(find.byType(Container).first);
+        expect((darkBox.decoration as BoxDecoration).color, WrTokens.bgCard);
+      },
+    );
   });
 
   group('WrProgressTrack', () {

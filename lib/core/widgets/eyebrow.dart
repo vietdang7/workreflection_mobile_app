@@ -18,7 +18,7 @@ class WrEyebrow extends StatelessWidget {
       wrKeepCompounds(text.toUpperCase()),
       textAlign: center ? TextAlign.center : null,
       style: TextStyle(
-        fontSize: 12,
+        fontSize: 11.5,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.6,
         color: color ?? WrTokens.textSecondary,

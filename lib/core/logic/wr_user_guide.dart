@@ -545,11 +545,11 @@ List<WrGuideSection> wrGuideSections() => [
           'Danh sách các tình huống đã quay trở lại nhiều lần với bạn, '
               'kèm số lần xuất hiện. Tính từ $kRepeatedSituationsMinCount lần '
               'trở lên, hiện $kRepeatedSituationsTop dòng, còn lại nằm sau '
-              '"Xem thêm".',
+              '“Xem thêm”.',
           'A list of the situations that have come back to you, with how '
               'many times each appeared. Counted from '
               '$kRepeatedSituationsMinCount times up, showing '
-              '$kRepeatedSituationsTop lines, with the rest behind "See more".',
+              '$kRepeatedSituationsTop lines, with the rest behind “See more”.',
         ),
       ),
       WrGuideNote(
@@ -611,7 +611,7 @@ List<WrGuideSection> wrGuideSections() => [
               'still are.',
         ),
       ),
-      WrGuideHeading(tr('Trà Chiều Nghề Nghiệp', 'Career Afternoon Tea')),
+      WrGuideHeading(tr('Trà chiều nghề nghiệp', 'Career Afternoon Tea')),
       WrGuideText(
         tr(
           'Những buổi gặp gỡ ngoài đời thực, quy mô nhỏ khoảng 10 đến 12 '
@@ -782,6 +782,10 @@ List<WrGuideSection> wrGuideSections() => [
             'Tổng quan hai nguồn và xu hướng điều kiện làm việc theo thời gian.',
             'Both sources side by side, and working conditions trends over '
                 'time.',
+          ),
+          tr(
+            'Nhìn lại dòng thời gian, đọc theo từng chặng.',
+            'Looking back along the timeline, chapter by chapter.',
           ),
           tr(
             'Phần đọc từ AI trong Dấu ấn hành trình.',

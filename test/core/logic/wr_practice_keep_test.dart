@@ -207,7 +207,7 @@ void main() {
       expect(text, contains('“Mình gần như không nói gì”'));
       expect(text, contains('“Hôm nay mình hỏi lại một câu”'));
       // Nhịp tích luỹ là nhịp không được bỏ.
-      expect(text, contains('nhiều hơn trước'));
+      expect(text, contains('đang dần hình thành'));
       // Không số lần, không tự xưng.
       expect(text, isNot(contains('tôi thấy')));
       expect(text, isNot(matches(RegExp(r'\d'))));

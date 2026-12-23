@@ -138,7 +138,7 @@ List<ReflectionEpisode> _closedEpisodes(String code, int count) => [
       humanMoment: HumanMoment.confusion,
       state: ExperienceState.integrated,
       situationCode: code,
-      closedAt: DateTime(2026, 7, 20).add(Duration(hours: i)),
+      closedAt: DateTime.now().subtract(Duration(hours: i)),
     ),
 ];
 
@@ -472,7 +472,7 @@ void main() {
       // "CHỦ ĐỀ LẶP LẠI" thuộc về Hiểu mình, không lặp lại ở đây.
       expect(find.textContaining('CHỦ ĐỀ LẶP LẠI'), findsNothing);
       // Diễn biến theo thời gian giờ là một dòng dẫn sang màn riêng.
-      expect(find.byKey(const Key('wr_journey_narrative_row')), findsOneWidget);
+      expect(find.byKey(const Key('wr_journey_chapters_card')), findsOneWidget);
     });
 
     // Mockup v47 (script khách 06/10) bỏ lối "Xem trong Hiểu mình" khỏi tab,
@@ -693,7 +693,10 @@ void main() {
   // ───────────────────────────────────────────────────────────────────────────
 
   group('Nhìn lại dòng thời gian', () {
-    Widget wrapRead({FakeWrIntelligenceRepository? intel, bool premium = false}) {
+    Widget wrapRead({
+      FakeWrIntelligenceRepository? intel,
+      bool premium = false,
+    }) {
       final i = intel ?? FakeWrIntelligenceRepository();
       if (premium) {
         i.seedEntitlement(
@@ -737,21 +740,21 @@ void main() {
       );
     }
 
-    FakeWrIntelligenceRepository seeded() => FakeWrIntelligenceRepository()
-      ..seedPatternNarratives([
-        PatternNarrative(
-          id: 'n1',
-          userId: 'u1',
-          narrative: [
-            'Mở đầu bài đọc.',
-            'Đoạn một.',
-            'Đoạn hai.',
-            'Đoạn ba.',
-            'Đoạn bốn.',
-            'Đoạn năm.',
-          ].join('\n\n'),
-        ),
-      ]);
+    FakeWrIntelligenceRepository seeded() =>
+        FakeWrIntelligenceRepository()..seedPatternNarratives([
+          PatternNarrative(
+            id: 'n1',
+            userId: 'u1',
+            narrative: [
+              'Mở đầu bài đọc.',
+              'Đoạn một.',
+              'Đoạn hai.',
+              'Đoạn ba.',
+              'Đoạn bốn.',
+              'Đoạn năm.',
+            ].join('\n\n'),
+          ),
+        ]);
 
     testWidgets('bản miễn phí đọc được mở đầu + bốn đoạn, chỉ khoá phần '
         'diễn biến đầy đủ', (tester) async {

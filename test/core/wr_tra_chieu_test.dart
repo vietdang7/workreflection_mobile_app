@@ -13,6 +13,7 @@ WorkshopDetail _w({
   DateTime? startsAt,
   DateTime? endsAt,
   String? location,
+  int? maxParticipants,
   num price = 99000,
   String currency = 'VND',
 }) => WorkshopDetail(
@@ -24,6 +25,7 @@ WorkshopDetail _w({
   startsAt: startsAt,
   endsAt: endsAt,
   location: location,
+  maxParticipants: maxParticipants,
   price: price,
   currency: currency,
   currentParticipants: 0,
@@ -110,24 +112,73 @@ void main() {
 
     test('ngày giờ bỏ phần nào không có dữ liệu', () {
       expect(traChieuWhenLabel(_w(date: DateTime(2026, 8, 22))), 'T7 22/08');
+      final start = DateTime.parse('2026-08-22T08:30:00+00:00');
       expect(
-        traChieuWhenLabel(
-          _w(
-            date: DateTime(2026, 8, 22),
-            startsAt: DateTime(2026, 8, 22, 15, 30),
-          ),
-        ),
+        traChieuWhenLabel(_w(date: DateTime(2026, 8, 22), startsAt: start)),
         'T7 22/08, 15:30',
       );
       expect(
         traChieuWhenLabel(
           _w(
             date: DateTime(2026, 8, 22),
-            startsAt: DateTime(2026, 8, 22, 15, 30),
-            endsAt: DateTime(2026, 8, 22, 17, 30),
+            startsAt: start,
+            endsAt: DateTime.parse('2026-08-22T10:30:00+00:00'),
           ),
         ),
         'T7 22/08, 15:30 – 17:30',
+      );
+    });
+
+    // Web lưu giờ quốc tế; app từng in thẳng ra thành "08:00 – 10:00".
+    test('giờ quốc tế của web hiện thành giờ Việt Nam', () {
+      final w = WorkshopDetail.fromJson({
+        'id': 'w3',
+        'title': 'TRÀ CHIỀU NGHỀ NGHIỆP #03',
+        'category': 'Trà chiều Nghề nghiệp',
+        'date': '2027-01-16T15:00:00',
+        'starts_at': '2027-01-16T08:00:00+00:00',
+        'ends_at': '2027-01-16T10:00:00+00:00',
+        'price': 219000,
+        'currency': 'VND',
+        'max_participants': 30,
+        'status': 'active',
+        'is_active': true,
+      });
+      expect(traChieuWhenLabel(w), 'T7 16/01, 15:00 – 17:00');
+      expect(traChieuCardLabel(w), 'T7 16/01 · 15:00');
+      expect(traChieuPriceLabel(w), '219.000đ');
+      expect(
+        traChieuFormatLabel(w),
+        'Tối đa 30 người · 2 tiếng · một câu hỏi duy nhất',
+      );
+    });
+
+    test('qua nửa đêm giờ Việt Nam thì thứ và ngày cũng đổi theo', () {
+      expect(
+        traChieuWhenLabel(
+          _w(
+            date: DateTime(2027, 1, 15),
+            startsAt: DateTime.parse('2027-01-15T18:00:00+00:00'),
+          ),
+        ),
+        'T7 16/01, 01:00',
+      );
+    });
+
+    test('khuôn buổi: thiếu số chỗ hay giờ thì giữ câu chung', () {
+      expect(
+        traChieuFormatLabel(_w()),
+        '10 đến 12 người · 2 tiếng · một câu hỏi duy nhất',
+      );
+      expect(
+        traChieuFormatLabel(
+          _w(
+            maxParticipants: 12,
+            startsAt: DateTime.parse('2027-01-16T08:00:00Z'),
+            endsAt: DateTime.parse('2027-01-16T09:30:00Z'),
+          ),
+        ),
+        'Tối đa 12 người · 1,5 tiếng · một câu hỏi duy nhất',
       );
     });
 

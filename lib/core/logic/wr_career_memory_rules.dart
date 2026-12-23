@@ -646,8 +646,8 @@ String? themeProgressNarrative({
   return pickVariant(_kThemeProgress, inTheme.length)
       .replaceAll('{days}', '$kThemeWindowDays')
       .replaceAll('{need}', needSeekingLabel(need))
-      .replaceAll('{first}', '"$first"')
-      .replaceAll('{last}', '"$last"');
+      .replaceAll('{first}', '“$first”')
+      .replaceAll('{last}', '“$last”');
 }
 
 /// Khung "Một khoảng lặng đáng chú ý".

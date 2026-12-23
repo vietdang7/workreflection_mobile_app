@@ -512,4 +512,21 @@ void main() {
       expect(countOf(_steps('Giữ tập trung', 3)), 0);
     });
   });
+
+  test('lần thử: ghép rồi tách lại đúng, mảnh cũ không có ghi chú', () {
+    final text = joinPracticeTry(
+      'Duy trì: A · B',
+      'Chưa rõ',
+      'Hỏi: ai · khi nào',
+    );
+    final parts = splitPracticeTry(text);
+    expect(parts.head, 'Duy trì: A · B');
+    expect(parts.result, 'Chưa rõ');
+    expect(parts.note, 'Hỏi: ai · khi nào');
+
+    final old = splitPracticeTry('Duy trì: A');
+    expect(old.head, 'Duy trì: A');
+    expect(old.result, isNull);
+    expect(old.note, isNull);
+  });
 }

@@ -15,7 +15,7 @@ import 'package:workreflection_mobile/core/widgets/wr_list_more.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_growth_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_growth_themes_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_practice_theme_screen.dart';
-import 'package:workreflection_mobile/features/wr/presentation/wr_stance_keep_screen.dart';
+import 'package:workreflection_mobile/features/wr/presentation/wr_growth_journey_screen.dart';
 import 'package:workreflection_mobile/features/wr/wr_providers.dart';
 import 'package:workreflection_mobile/l10n/app_localizations.dart';
 
@@ -52,7 +52,7 @@ Widget _wrap(
         ),
       ),
       GoRoute(
-        path: '/wr/growth/stance-keep',
+        path: '/wr/growth/journey',
         builder: (_, __) => const Scaffold(body: Text('StanceKeep')),
       ),
       GoRoute(
@@ -265,7 +265,10 @@ void main() {
       ]);
 
       await _pumpLarge(tester, _wrap(const WrGrowthScreen(), intel: intel));
-      expect(find.byKey(const Key('wr_growth_active_pt-voice')), findsOneWidget);
+      expect(
+        find.byKey(const Key('wr_growth_active_pt-voice')),
+        findsOneWidget,
+      );
 
       await tester.tap(find.byKey(const Key('wr_growth_continue_step')));
       await tester.pumpAndSettle();
@@ -288,7 +291,10 @@ void main() {
 
       await _pumpLarge(tester, _wrap(const WrGrowthScreen(), intel: intel));
       expect(find.byKey(const Key('wr_growth_active_pt-voice')), findsNothing);
-      expect(find.byKey(const Key('wr_growth_active_pt-rhythm')), findsOneWidget);
+      expect(
+        find.byKey(const Key('wr_growth_active_pt-rhythm')),
+        findsOneWidget,
+      );
 
       await _pumpLarge(
         tester,
@@ -297,7 +303,10 @@ void main() {
       expect(find.text('Đang duy trì'), findsOneWidget);
       expect(find.text('Đang làm quen'), findsOneWidget);
 
-      await _pumpLarge(tester, _wrap(const WrStanceKeepScreen(), intel: intel));
+      await _pumpLarge(
+        tester,
+        _wrap(const WrGrowthJourneyScreen(), intel: intel),
+      );
       expect(find.byKey(const Key('wr_keep_row_pt-voice')), findsOneWidget);
     });
 
@@ -320,55 +329,56 @@ void main() {
       expect(moiNhat.dy, lessThan(cuHon.dy));
     });
 
-    testWidgets(
-      'quá $kWrListMax chủ đề thì phần dôi nằm sau Xem thêm',
-      (tester) async {
-        final intel = FakeWrIntelligenceRepository();
-        final ids = ['pt-1', 'pt-2', 'pt-3', 'pt-4', 'pt-5', 'pt-6'];
-        intel.seedPracticeThemes([
-          for (final id in ids) _theme(id, 'Chủ đề $id'),
-        ]);
-        for (final id in ids) {
-          intel.seedPracticeSteps(id, [_step('$id-1', id, 1, 'Nhận diện')]);
-        }
-        // pt-6 mới nhất, pt-1 cũ nhất.
-        intel.seedEnrollments([
-          for (var i = 0; i < ids.length; i++)
-            _enroll(ids[i], startedAt: DateTime(2026, 7, i + 1)),
-        ]);
+    testWidgets('quá $kWrListMax chủ đề thì phần dôi nằm sau Xem thêm', (
+      tester,
+    ) async {
+      final intel = FakeWrIntelligenceRepository();
+      final ids = ['pt-1', 'pt-2', 'pt-3', 'pt-4', 'pt-5', 'pt-6'];
+      intel.seedPracticeThemes([
+        for (final id in ids) _theme(id, 'Chủ đề $id'),
+      ]);
+      for (final id in ids) {
+        intel.seedPracticeSteps(id, [_step('$id-1', id, 1, 'Nhận diện')]);
+      }
+      // pt-6 mới nhất, pt-1 cũ nhất.
+      intel.seedEnrollments([
+        for (var i = 0; i < ids.length; i++)
+          _enroll(ids[i], startedAt: DateTime(2026, 7, i + 1)),
+      ]);
 
-        await _pumpLarge(
-          tester,
-          _wrap(const WrGrowthThemesScreen(), intel: intel),
+      await _pumpLarge(
+        tester,
+        _wrap(const WrGrowthThemesScreen(), intel: intel),
+      );
+
+      // 5 dòng mới nhất hiện sẵn, dòng cũ nhất nằm sau nút.
+      expect(find.text('Chủ đề pt-6'), findsOneWidget);
+      expect(find.text('Chủ đề pt-2'), findsOneWidget);
+      expect(find.text('Chủ đề pt-1'), findsNothing);
+      expect(find.text('Xem thêm 1 chủ đề nữa'), findsOneWidget);
+
+      await tester.tap(find.byType(WrListMoreButton));
+      await tester.pumpAndSettle();
+
+      // Không có chủ đề nào bị cắt mất — bấm là ra đủ cả 6.
+      for (final id in ids) {
+        expect(
+          find.text('Chủ đề $id'),
+          findsOneWidget,
+          reason: '$id phải hiện sau khi xổ',
         );
-
-        // 5 dòng mới nhất hiện sẵn, dòng cũ nhất nằm sau nút.
-        expect(find.text('Chủ đề pt-6'), findsOneWidget);
-        expect(find.text('Chủ đề pt-2'), findsOneWidget);
-        expect(find.text('Chủ đề pt-1'), findsNothing);
-        expect(find.text('Xem thêm 1 chủ đề nữa'), findsOneWidget);
-
-        await tester.tap(find.byType(WrListMoreButton));
-        await tester.pumpAndSettle();
-
-        // Không có chủ đề nào bị cắt mất — bấm là ra đủ cả 6.
-        for (final id in ids) {
-          expect(
-            find.text('Chủ đề $id'),
-            findsOneWidget,
-            reason: '$id phải hiện sau khi xổ',
-          );
-        }
-        expect(find.text('Thu gọn'), findsOneWidget);
-      },
-    );
+      }
+      expect(find.text('Thu gọn'), findsOneWidget);
+    });
 
     testWidgets('đúng $kWrListMax chủ đề thì không có nút Xem thêm', (
       tester,
     ) async {
       final intel = FakeWrIntelligenceRepository();
       final ids = ['pt-1', 'pt-2', 'pt-3', 'pt-4', 'pt-5'];
-      intel.seedPracticeThemes([for (final id in ids) _theme(id, 'Chủ đề $id')]);
+      intel.seedPracticeThemes([
+        for (final id in ids) _theme(id, 'Chủ đề $id'),
+      ]);
       for (final id in ids) {
         intel.seedPracticeSteps(id, [_step('$id-1', id, 1, 'Nhận diện')]);
       }
@@ -485,7 +495,9 @@ void main() {
         '(khách 04/8, chủ đề do phần mềm tự thêm)', (tester) async {
       final intel = FakeWrIntelligenceRepository();
       final ids = ['pt-1', 'pt-2', 'pt-3', 'pt-4'];
-      intel.seedPracticeThemes([for (final id in ids) _theme(id, 'Chủ đề $id')]);
+      intel.seedPracticeThemes([
+        for (final id in ids) _theme(id, 'Chủ đề $id'),
+      ]);
 
       await _pumpLarge(tester, _wrap(const WrGrowthScreen(), intel: intel));
 
