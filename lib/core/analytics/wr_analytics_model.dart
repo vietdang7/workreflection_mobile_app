@@ -15,7 +15,7 @@ import 'dart:math';
 /// Phải khớp dòng `version:` trong pubspec.yaml (phần trước dấu `+`).
 /// `test/core/analytics/wr_analytics_model_test.dart` đối chiếu hai chỗ này,
 /// nâng pubspec mà quên ở đây thì test đỏ.
-const String kWrAppVersion = '1.2.0';
+const String kWrAppVersion = '1.3.0';
 
 /// Rời app quá lâu thì lần mở lại tính là một phiên mới.
 const Duration kWrSessionTimeout = Duration(minutes: 30);
