@@ -1,7 +1,7 @@
 // Nhật ký thực hành — ảnh 21, 22, 43 theo `rules/display.json` → `practice_log`.
 //
-// Khối trên: "Tâm thế đang hình thành" (cần >= 3 lần thử trên >= 2 chủ đề).
-// Khối dưới: danh sách chủ đề thu gọn sẵn, mở nhiều thẻ cùng lúc được, sắp
+// Khối trên: "Tâm thế đang hình thành" ([WrStanceCard]). Khối cuối: "Đang duy
+// trì", chủ đề đã đi hết bốn bước. Ở giữa: danh sách chủ đề thu gọn sẵn, mở nhiều thẻ cùng lúc được, sắp
 // mới nhất trước, chủ đề đủ 4 bước xuống cuối kèm nhãn "Đã đủ 4 bước", tối đa
 // 5 + `WrListMoreButton`, ô tìm chỉ hiện khi > 5 chủ đề, chưa có chủ đề hiện
 // `WrEmptyCard` (ảnh 43).
@@ -13,10 +13,11 @@ import 'package:go_router/go_router.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_practice_v47.dart';
 import '../../../core/logic/wr_skill_formation.dart'
-    show kPracticeMaintainedBehavior;
+    show kPracticeMaintainedBehavior, splitPracticeTry;
 import '../../../core/models/wr_content.dart';
 import '../../../core/models/wr_intelligence.dart';
 import '../../../core/theme/wr_tokens.dart';
+import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/wr_card.dart';
 import '../../../core/widgets/wr_detail_scaffold.dart';
 import '../../../core/widgets/wr_empty_card.dart';
@@ -26,7 +27,9 @@ import '../../../core/widgets/wr_motif.dart';
 import '../../../core/widgets/wr_paragraph.dart';
 import '../../../core/widgets/wr_small_button.dart';
 import '../growth_providers.dart';
+import 'wr_growth_screen.dart' show WrKeepRow;
 import 'wr_skill_moment.dart';
+import 'wr_stance_card.dart';
 
 class WrGrowthJourneyScreen extends ConsumerStatefulWidget {
   const WrGrowthJourneyScreen({super.key});
@@ -39,7 +42,6 @@ class WrGrowthJourneyScreen extends ConsumerStatefulWidget {
 class _WrGrowthJourneyScreenState extends ConsumerState<WrGrowthJourneyScreen> {
   final Set<String> _openIds = {};
   final _search = TextEditingController();
-  String? _stanceFeedback;
 
   @override
   void dispose() {
@@ -54,24 +56,24 @@ class _WrGrowthJourneyScreenState extends ConsumerState<WrGrowthJourneyScreen> {
         ref.watch(practiceEnrollmentsProvider).valueOrNull ?? const [];
     final events =
         ref.watch(practiceMemoryEventsProvider).valueOrNull ?? const [];
-    final notes = ref.watch(practiceStepNotesProvider).valueOrNull ?? const {};
-    final stance = buildStanceObservation(
-      events: events,
-      notes: notes.values.toList(),
-    );
+    final keeping = ref.watch(wrKeepingThemesProvider);
 
     final themeById = {for (final t in themes) t.themeId: t};
     final items = <(PracticeTheme, PracticeEnrollment)>[];
     for (final e in enrollments) {
+      // Đã chuyển sang duy trì thì nằm ở khối dưới, không lặp lại ở đây.
+      if (e.completedAt != null) continue;
       final t = themeById[e.themeId];
       if (t != null) items.add((t, e));
     }
 
     // Sắp mới nhất trước; chủ đề đã đủ 4 bước xuống cuối danh sách.
     items.sort((a, b) {
-      final aDone = a.$2.completedSteps.length >= kPracticeStageCount ||
+      final aDone =
+          a.$2.completedSteps.length >= kPracticeStageCount ||
           a.$2.completedAt != null;
-      final bDone = b.$2.completedSteps.length >= kPracticeStageCount ||
+      final bDone =
+          b.$2.completedSteps.length >= kPracticeStageCount ||
           b.$2.completedAt != null;
       if (aDone != bDone) return aDone ? 1 : -1;
       final sa = a.$2.startedAt;
@@ -107,13 +109,9 @@ class _WrGrowthJourneyScreenState extends ConsumerState<WrGrowthJourneyScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        _StanceCard(
-          stance: stance,
-          feedback: _stanceFeedback,
-          onFeedback: (v) => setState(() => _stanceFeedback = v),
-        ),
+        const WrStanceCard(),
         const SizedBox(height: 20),
-        if (items.isEmpty)
+        if (items.isEmpty && keeping.isEmpty)
           WrEmptyCard(
             key: const Key('wr_growth_journey_empty'),
             body: tr(
@@ -123,17 +121,8 @@ class _WrGrowthJourneyScreenState extends ConsumerState<WrGrowthJourneyScreen> {
             motif: WrMotifKind.ring,
             subtle: true,
           )
-        else ...[
-          Text(
-            wrKeepCompounds(
-              tr('Những cách bạn đã thử', 'Ways you have tried'),
-            ),
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: WrTokens.textSecondary,
-            ),
-          ),
+        else if (items.isNotEmpty) ...[
+          WrEyebrow(tr('Những cách bạn đã thử', 'Ways you have tried')),
           const SizedBox(height: 10),
           if (items.length > kWrListMax) ...[
             Container(
@@ -180,20 +169,21 @@ class _WrGrowthJourneyScreenState extends ConsumerState<WrGrowthJourneyScreen> {
               itemBuilder: (context, pair, _) {
                 final theme = pair.$1;
                 final enrollment = pair.$2;
-                final themeEvents = [
-                  for (final ev in events)
-                    if (ev.themeId == theme.themeId &&
-                        (ev.behavior == kPracticeMaintainedBehavior ||
-                            ev.behavior == 'practice_step_done'))
-                      ev,
-                ]..sort((a, b) {
-                    final da = a.createdAt;
-                    final db = b.createdAt;
-                    if (da == null && db == null) return 0;
-                    if (da == null) return 1;
-                    if (db == null) return -1;
-                    return db.compareTo(da);
-                  });
+                final themeEvents =
+                    [
+                      for (final ev in events)
+                        if (ev.themeId == theme.themeId &&
+                            (ev.behavior == kPracticeMaintainedBehavior ||
+                                ev.behavior == 'practice_step_done'))
+                          ev,
+                    ]..sort((a, b) {
+                      final da = a.createdAt;
+                      final db = b.createdAt;
+                      if (da == null && db == null) return 0;
+                      if (da == null) return 1;
+                      if (db == null) return -1;
+                      return db.compareTo(da);
+                    });
                 final open = _openIds.contains(theme.themeId);
                 return _LogThemeCard(
                   theme: theme,
@@ -211,113 +201,47 @@ class _WrGrowthJourneyScreenState extends ConsumerState<WrGrowthJourneyScreen> {
               },
             ),
         ],
-      ],
-    );
-  }
-}
-
-class _StanceCard extends StatelessWidget {
-  const _StanceCard({
-    required this.stance,
-    required this.feedback,
-    required this.onFeedback,
-  });
-
-  final String? stance;
-  final String? feedback;
-  final ValueChanged<String> onFeedback;
-
-  @override
-  Widget build(BuildContext context) {
-    return WrCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+        if (keeping.isNotEmpty) ...[
+          const SizedBox(height: 24),
+          WrEyebrow(tr('Đang duy trì', 'Maintaining')),
+          const SizedBox(height: 6),
           Text(
             wrKeepCompounds(
-              tr('Tâm thế đang hình thành', 'A stance taking shape'),
+              tr(
+                'Những chủ đề bạn đã đi hết bốn bước. Mỗi lần dùng lại trong công việc thật, ghi nhận một dòng để giữ mạch.',
+                'Themes where you finished all four steps. Each time you use one again in real work, record a line to keep the thread.',
+              ),
             ),
             style: TextStyle(
               fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: WrTokens.accentCoral,
+              color: WrTokens.textMuted,
+              height: 1.55,
             ),
           ),
-          const SizedBox(height: 8),
-          if (stance == null)
-            WrParagraph(
-              tr(
-                'Phần này cần ít nhất ba lần thử, trải trên hai chủ đề khác nhau, mới đọc được. Chưa đủ thì để trống còn hơn đoán.',
-                'This section needs at least three tries across two themes to read. Better to leave it quiet than guess.',
-              ),
-              textAlign: TextAlign.start,
-              style: TextStyle(
-                fontSize: 15,
-                color: WrTokens.textSecondary,
-                height: 1.55,
-              ),
-            )
-          else ...[
-            WrParagraph(
-              stance!,
-              textAlign: TextAlign.start,
-              style: TextStyle(
-                fontSize: 15,
-                color: WrTokens.textPrimary,
-                height: 1.55,
-              ),
-            ),
-            const SizedBox(height: 12),
-            if (feedback != null)
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: WrTokens.bgSubtle,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: WrTokens.borderControl),
-                ),
-                child: Text(
-                  wrKeepCompounds(
-                    feedback == 'yes'
-                        ? tr(
-                            'Đã ghi nhận. Những lần thử tới sẽ được đọc tiếp từ đây.',
-                            'Noted. Future tries will build from here.',
-                          )
-                        : tr(
-                            'Đã ghi nhận. Bản đọc này được giữ nguyên và đọc lại sau vài lần nhìn lại nữa.',
-                            'Noted. This reading is kept and revisited after a few more reflections.',
-                          ),
-                  ),
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: WrTokens.textSecondary,
-                    height: 1.5,
-                  ),
-                ),
-              )
-            else
-              Row(
+          const SizedBox(height: 10),
+          WrCard(
+            key: const Key('wr_stance_keep_list'),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: WrCappedList<KeepingTheme>(
+              items: keeping,
+              noun: 'chủ đề',
+              nounEn: 'themes',
+              gap: 0,
+              itemBuilder: (context, item, i) => Column(
                 children: [
-                  Expanded(
-                    child: WrSmallButton(
-                      kind: WrSmallButtonKind.ghost,
-                      label: tr('Đúng với mình', 'Fits me'),
-                      onTap: () => onFeedback('yes'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: WrSmallButton(
-                      kind: WrSmallButtonKind.ghost,
-                      label: tr('Chưa đúng lắm', 'Not quite'),
-                      onTap: () => onFeedback('no'),
-                    ),
+                  if (i > 0)
+                    Divider(height: 1, thickness: 1, color: WrTokens.divider),
+                  WrKeepRow(
+                    item: item,
+                    now: DateTime.now(),
+                    doneLabel: tr('✓ Đã ghi hôm nay', '✓ Recorded today'),
                   ),
                 ],
               ),
-          ],
+            ),
+          ),
         ],
-      ),
+      ],
     );
   }
 }
@@ -349,7 +273,8 @@ class _LogThemeCard extends ConsumerWidget {
         '${tries.length} lần thử trong công việc thật',
         '${tries.length} tries in real work',
       ),
-      if (chosen != null) tr('Đang chọn: ${chosen.title}', 'Chosen: ${chosen.title}'),
+      if (chosen != null)
+        tr('Đang chọn: ${chosen.title}', 'Chosen: ${chosen.title}'),
     ];
 
     return WrCard(
@@ -479,6 +404,8 @@ class _TryTimelineItem extends StatelessWidget {
     final when = d == null
         ? tr('Gần đây', 'Recently')
         : '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
+    final text = event.reflectionText?.trim() ?? '';
+    final (head: _, :result, :note) = splitPracticeTry(text);
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -506,15 +433,19 @@ class _TryTimelineItem extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  wrKeepCompounds(when),
+                  wrKeepCompounds(result == null ? when : '$when · $result'),
                   style: TextStyle(fontSize: 12.5, color: WrTokens.textMuted),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   wrKeepCompounds(
-                    event.reflectionText?.trim().isNotEmpty == true
-                        ? event.reflectionText!
-                        : tr('Đã thử trong công việc', 'Tried in real work'),
+                    note ??
+                        (text.isNotEmpty
+                            ? text
+                            : tr(
+                                'Đã thử trong công việc',
+                                'Tried in real work',
+                              )),
                   ),
                   style: TextStyle(
                     fontSize: 14.5,

@@ -119,6 +119,34 @@ List<ReflectionEpisode> recentEpisodes(
   return coded.take(window).toList();
 }
 
+/// Những lần chọn tình huống trong [kWrRepeatWindowDays] ngày gần nhất, mới nhất
+/// đứng đầu.
+///
+/// Dùng cho mọi chỗ nói "N lần trong 30 ngày" (Điểm lặp lại, màn chi tiết, số
+/// trên ô ở Hiểu mình). [recentSituationIds] giữ 30 MỤC gần nhất, không phải 30
+/// ngày: người ghi thưa sẽ thấy cả chuyện từ mấy tháng trước.
+List<ReflectionEpisode> episodesInRepeatWindow(
+  List<ReflectionEpisode> episodes, {
+  required DateTime now,
+}) {
+  final from = now.subtract(const Duration(days: kWrRepeatWindowDays));
+  return [
+    for (final e in recentEpisodes(episodes, window: episodes.length))
+      if (e.openedAt ?? e.updatedAt ?? e.closedAt case final at?
+          when !at.isBefore(from))
+        e,
+  ];
+}
+
+/// Điểm lặp lại: tình huống quay lại đủ [kRepeatedSituationsMinCount] lần trong
+/// [kWrRepeatWindowDays] ngày.
+List<RepeatedSituation> repeatedInWindow(
+  List<ReflectionEpisode> episodes, {
+  required DateTime now,
+}) => rankSituations([
+  for (final e in episodesInRepeatWindow(episodes, now: now)) e.situationCode!,
+], minCount: kRepeatedSituationsMinCount);
+
 /// Xếp hạng tình huống theo số lần xuất hiện trong [recent].
 ///
 /// Giảm dần theo số lần; hoà thì theo mã để thứ tự ổn định giữa hai lần dựng

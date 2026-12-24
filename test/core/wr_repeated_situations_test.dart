@@ -279,4 +279,28 @@ void main() {
       expect(countSituation(episodes, 'moi'), 30);
     });
   });
+
+  // `rules/thresholds.json`: repeat_window_days = 30.
+  group('Điểm lặp lại: 30 ngày, không phải 30 mục', () {
+    final now = DateTime(2026, 7, 31, 12);
+
+    test('lần cũ hơn 30 ngày không tính', () {
+      final episodes = [
+        _ep('cu', 'a', openedAt: DateTime(2026, 6, 20)),
+        _ep('moi1', 'a', openedAt: DateTime(2026, 7, 10)),
+        _ep('moi2', 'a', openedAt: DateTime(2026, 7, 20)),
+        _ep('b1', 'b', openedAt: DateTime(2026, 5, 1)),
+        _ep('b2', 'b', openedAt: DateTime(2026, 5, 2)),
+      ];
+
+      final result = repeatedInWindow(episodes, now: now);
+      expect(result.map((r) => (r.situationCode, r.count)), [('a', 2)]);
+    });
+
+    test('ghi dày hơn 30 lần trong tháng vẫn đếm đủ', () {
+      final episodes = _many('a', 42, from: DateTime(2026, 7, 15));
+
+      expect(repeatedInWindow(episodes, now: now).single.count, 42);
+    });
+  });
 }

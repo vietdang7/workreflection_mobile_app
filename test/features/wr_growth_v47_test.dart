@@ -589,7 +589,7 @@ void main() {
       ]);
       expect(
         call.theme.mentorOptions.first.fit,
-        contains('"Đã thử nói thẳng"'),
+        contains('“Đã thử nói thẳng”'),
       );
       // Script `buildPracticeSteps`: mô tả bước 3 không nhắc lại điều đã thử —
       // ba cách gợi ý ở trên đã tránh nó.

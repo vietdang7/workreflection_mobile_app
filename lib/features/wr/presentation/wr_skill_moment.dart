@@ -19,6 +19,7 @@ import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/wr_paragraph.dart';
 import '../growth_providers.dart';
 import '../wr_providers.dart';
+import 'wr_practice_note_sheet.dart';
 
 /// Chủ đề đang được ghi nhận — lượt ghi chưa xong.
 final Set<String> _maintainInFlight = {};
@@ -53,11 +54,16 @@ bool maintainedThisSessionToday(String themeId, DateTime now) {
 /// Một mảnh ký ức trong Career Memory, không phải một ô đếm riêng — cùng nguồn
 /// sự thật với hoàn thành bước (luật số 1, Nguyên tắc Logic Dữ liệu).
 ///
+/// Hỏi lời kể và kết quả trước (mockup v574 `logTry`); đóng tấm là không ghi.
+///
+/// [onSending] gọi lúc bắt đầu gửi, để nút chỉ báo bận từ lúc đó.
+///
 /// Trả true khi đã ghi (hoặc hôm nay đã ghi từ trước).
 Future<bool> logPracticeMaintained({
   required BuildContext context,
   required WidgetRef ref,
   required PracticeTheme theme,
+  VoidCallback? onSending,
 }) async {
   final userId = ref.read(currentUserIdProvider);
   if (userId == null) return false;
@@ -73,6 +79,9 @@ Future<bool> logPracticeMaintained({
   final messenger = ScaffoldMessenger.of(context);
 
   try {
+    final practiceTry = await showPracticeTrySheet(context);
+    if (practiceTry == null) return false;
+    onSending?.call();
     await contentRepo.insertMemoryEvent(
       CareerMemoryEvent(
         id: '',
@@ -85,15 +94,36 @@ Future<bool> logPracticeMaintained({
         // Script `markKeep`: mục Career Memory "Duy trì: ‹chủ đề›". Tiền tố
         // "Duy trì" có trong `wrPracticeLabelMapProvider` nên Hành trình đổi
         // được theo ngôn ngữ đang bật.
-        reflectionText: tr('Duy trì: ${theme.title}', 'Upkeep: ${theme.title}'),
+        reflectionText: joinPracticeTry(
+          tr('Duy trì: ${theme.title}', 'Upkeep: ${theme.title}'),
+          practiceTry.result,
+          practiceTry.note,
+        ),
       ),
     );
     _maintainedThisSession[theme.themeId] = now;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          wrKeepCompounds(
+            tr(
+              'Đã lưu vào Nhật ký thực hành và Hành trình',
+              'Saved to your Practice log and Journey',
+            ),
+          ),
+        ),
+      ),
+    );
   } catch (_) {
     messenger.showSnackBar(
       SnackBar(
         content: Text(
-          wrKeepCompounds(tr('Chưa ghi nhận được. Thử lại.', 'Could not record it. Try again.')),
+          wrKeepCompounds(
+            tr(
+              'Chưa ghi nhận được. Thử lại.',
+              'Could not record it. Try again.',
+            ),
+          ),
         ),
       ),
     );
@@ -239,8 +269,8 @@ Future<void> showSkillFormedCelebration(
               wrKeepCompounds(
                 skill.formedLine ??
                     tr(
-                      '"${skill.title}" giờ là một kỹ năng của bạn.',
-                      '"${skill.title}" is now a skill of yours.',
+                      '“${skill.title}” giờ là một kỹ năng của bạn.',
+                      '“${skill.title}” is now a skill of yours.',
                     ),
               ),
               key: const Key('wr_skill_formed_line'),
@@ -384,10 +414,7 @@ class _WrMaintainPracticeActionState
         ),
         child: Text(
           wrKeepCompounds(
-            tr(
-              'Tôi vừa thực hành điều này hôm nay',
-              'I practised this today',
-            ),
+            tr('Tôi vừa thực hành điều này hôm nay', 'I practised this today'),
           ),
           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
@@ -427,12 +454,14 @@ class _WrKeepMarkButtonState extends ConsumerState<WrKeepMarkButton> {
 
   Future<void> _mark() async {
     if (_busy || _on) return;
-    setState(() => _busy = true);
     try {
       await logPracticeMaintained(
         context: context,
         ref: ref,
         theme: widget.theme,
+        onSending: () {
+          if (mounted) setState(() => _busy = true);
+        },
       );
     } finally {
       if (mounted) setState(() => _busy = false);

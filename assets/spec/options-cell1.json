@@ -100,7 +100,7 @@
     "C3": [
       {
         "t": "Hỏi lại cho rõ trước",
-        "f": "Bạn chưa chắc mình hiểu đúng ý người kia.",
+        "f": "Bạn chưa chắc đã hiểu đúng ý người kia.",
         "x": "Cuộc trao đổi dài thêm."
       },
       {
@@ -117,12 +117,12 @@
     "A1": [
       {
         "t": "Hỏi phần việc nối vào đâu",
-        "f": "Bạn không thấy việc mình nối vào mục tiêu nào.",
+        "f": "Bạn không thấy việc đang làm nối vào mục tiêu nào.",
         "x": "Câu trả lời có thể cũng chưa rõ."
       },
       {
         "t": "Tìm người dùng kết quả",
-        "f": "Bạn không biết việc mình đi tới đâu.",
+        "f": "Bạn không biết việc đang làm đi tới đâu.",
         "x": "Phải lần theo vài khâu mới tới."
       },
       {
@@ -202,7 +202,7 @@
       },
       {
         "t": "Hỏi lại cho rõ trước",
-        "f": "Bạn chưa chắc mình hiểu đúng tình hình.",
+        "f": "Bạn chưa chắc đã hiểu đúng tình hình.",
         "x": "Cuộc trao đổi dài thêm."
       }
     ],

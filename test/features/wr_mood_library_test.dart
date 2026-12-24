@@ -30,6 +30,7 @@ Widget _wrap({
         path: '/wr/mood-library',
         builder: (_, s) => WrMoodLibraryScreen(
           initialMood: moodFromContentKey(s.uri.queryParameters['mood']),
+          fromList: s.uri.queryParameters['from'] == 'list',
         ),
       ),
       GoRoute(
@@ -80,265 +81,134 @@ Future<void> _pump(WidgetTester tester, Widget app) async {
 void main() {
   // -------------------------------------------------------------------------
   group('Màn Thư viện', () {
-    testWidgets('nhóm đủ bốn cảm xúc, đúng thứ tự lưới check-in', (
+    testWidgets('danh sách sáu cảm xúc, đúng thứ tự lưới check-in', (
       tester,
     ) async {
-      final repo = FakeWrMoodContentRepository()
-        ..seedContent([
-          fakeMoodContent(id: 'a', mood: Mood.happy, title: 'Của vui'),
-          fakeMoodContent(id: 'b', mood: Mood.stressed, title: 'Của căng'),
-          fakeMoodContent(id: 'c', mood: Mood.okay, title: 'Của ổn'),
-          fakeMoodContent(id: 'd', mood: Mood.tired, title: 'Của mệt'),
-        ]);
-
-      await _pump(tester, _wrap(moodContent: repo));
-
-      for (final label in ['Căng thẳng', 'Mệt mỏi', 'Khá ổn', 'Đang vui']) {
-        expect(find.text(label), findsOneWidget);
-      }
-
-      // Thứ tự phải khớp lưới check-in ở Home, nếu không người dùng phải quét
-      // mắt tìm nhóm của mình.
+      // Có check-in rồi thì vẫn mở danh sách, như mockup.
+      await _pump(
+        tester,
+        _wrap(
+          moodContent: FakeWrMoodContentRepository(),
+          checkedInMood: Mood.tired,
+        ),
+      );
       final positions = [
-        'Căng thẳng',
-        'Mệt mỏi',
-        'Khá ổn',
-        'Đang vui',
-      ].map((l) => tester.getTopLeft(find.text(l)).dy).toList();
-      final sorted = [...positions]..sort();
-      expect(positions, sorted);
+        for (final l in [
+          'Căng thẳng',
+          'Mệt mỏi',
+          'Mơ hồ',
+          'Lệch nhịp',
+          'Khá ổn',
+          'Đang vui',
+        ])
+          tester.getTopLeft(find.text(l)).dy,
+      ];
+      expect(positions, [...positions]..sort());
+      expect(
+        find.text(
+          'Có thể vai trò, kỳ vọng hoặc hướng đi của bạn chưa được nói rõ.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.getTopLeft(find.text('Thư viện cảm xúc')).dy,
+        greaterThan(112),
+      );
     });
 
-    testWidgets(
-      'đã check-in thì mở sẵn nhóm của cảm xúc đó, chip chuyển nhóm',
-      (tester) async {
-        // Khách chốt 2026-07-29: đi từ Home, nơi người dùng vừa nói mình đang
-        // mệt — bày cả sáu nhóm là bắt họ tự lọc lại điều vừa nói. v47 giữ ý đó
-        // và thêm hàng chip để tự chuyển nhóm khi muốn.
-        final repo = FakeWrMoodContentRepository()
-          ..seedContent([
-            fakeMoodContent(id: 'a', mood: Mood.happy, title: 'Của vui'),
-            fakeMoodContent(id: 'b', mood: Mood.stressed, title: 'Của căng'),
-            fakeMoodContent(id: 'd', mood: Mood.tired, title: 'Của mệt'),
-          ]);
-
-        await _pump(
-          tester,
-          _wrap(moodContent: repo, checkedInMood: Mood.tired),
-        );
-
-        expect(find.text('Của mệt'), findsOneWidget);
-        expect(find.text('Của vui'), findsNothing);
-        expect(find.text('Của căng'), findsNothing);
-        expect(find.byKey(const Key('wr_reflect_band_tired')), findsOneWidget);
-
-        await tester.tap(find.byKey(const Key('wr_mood_chip_stress')));
-        await tester.pumpAndSettle();
-        expect(find.text('Của căng'), findsOneWidget);
-        expect(find.text('Của mệt'), findsNothing);
-        expect(find.byKey(const Key('wr_reflect_band_stress')), findsOneWidget);
-      },
-    );
-
-    testWidgets('chưa check-in thì mở nhóm Khá ổn, như mockup', (tester) async {
-      final repo = FakeWrMoodContentRepository()
-        ..seedContent([
-          fakeMoodContent(id: 'c', mood: Mood.okay, title: 'Của ổn'),
-          fakeMoodContent(id: 'd', mood: Mood.tired, title: 'Của mệt'),
-        ]);
-
-      await _pump(tester, _wrap(moodContent: repo));
-
-      expect(find.text('Của ổn'), findsOneWidget);
-      expect(find.text('Của mệt'), findsNothing);
-    });
-
-    testWidgets('bài đầu là thẻ "Nên bắt đầu từ đây", Đọc/Nghe lọc theo loại', (
+    testWidgets('mở một cảm xúc: một bài đọc, một bài nghe, còn lại thu gọn', (
       tester,
     ) async {
       final repo = FakeWrMoodContentRepository()
         ..seedContent([
           fakeMoodContent(
             id: 'r1',
-            mood: Mood.okay,
+            mood: Mood.tired,
             sortOrder: 1,
-            title: 'Bài đọc một',
-          ),
-          fakeMoodContent(
-            id: 'a1',
-            mood: Mood.okay,
-            sortOrder: 2,
-            type: MoodContentType.audio,
-            kind: 'HEALING AUDIO',
-            duration: '3 phút',
-            title: 'Bài nghe một',
+            title: 'Đọc một',
           ),
           fakeMoodContent(
             id: 'r2',
-            mood: Mood.okay,
-            sortOrder: 3,
-            title: 'Bài đọc hai',
+            mood: Mood.tired,
+            sortOrder: 2,
+            title: 'Đọc hai',
           ),
+          fakeMoodContent(
+            id: 'a1',
+            mood: Mood.tired,
+            sortOrder: 3,
+            type: MoodContentType.audio,
+            title: 'Nghe một',
+          ),
+          fakeMoodContent(id: 'v', mood: Mood.happy, title: 'Của vui'),
         ]);
-
       await _pump(tester, _wrap(moodContent: repo));
-      expect(find.byKey(const Key('wr_mood_featured_r1')), findsOneWidget);
-      expect(find.text('NÊN BẮT ĐẦU TỪ ĐÂY'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('wr_mood_library_tired')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('wr_reflect_band_tired')), findsOneWidget);
+      expect(find.byKey(const Key('wr_mood_reading_r1')), findsOneWidget);
       expect(find.byKey(const Key('wr_mood_row_a1')), findsOneWidget);
-      expect(find.text('3 gợi ý'), findsOneWidget);
-      expect(find.text('Nghe · 3 phút'), findsOneWidget);
-      // Mockup Sprint 2: "Đọc · 2 phút đọc", giữ nguyên chữ thời lượng.
-      expect(find.text('Đọc · 3 phút đọc'), findsWidgets);
+      expect(find.text('Đọc hai'), findsNothing);
+      expect(find.text('Của vui'), findsNothing);
 
-      await tester.tap(find.byKey(const Key('wr_mood_filter_audio')));
+      await tester.tap(find.text('Xem thêm 1 bài nữa'));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('wr_mood_featured_a1')), findsOneWidget);
-      expect(find.text('Bài đọc một'), findsNothing);
-      expect(find.text('1 gợi ý'), findsOneWidget);
-
-      await tester.tap(find.byKey(const Key('wr_mood_filter_reading')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('wr_mood_featured_r1')), findsOneWidget);
       expect(find.byKey(const Key('wr_mood_row_r2')), findsOneWidget);
-      expect(find.text('Bài nghe một'), findsNothing);
+
+      await tester.ensureVisible(
+        find.byKey(const Key('wr_mood_library_other')),
+      );
+      await tester.tap(find.byKey(const Key('wr_mood_library_other')));
+      await tester.pumpAndSettle();
+      expect(find.text('Thư viện cảm xúc'), findsOneWidget);
     });
 
-    testWidgets(
-      'cảm xúc đó chưa có nội dung thì nói rỗng, không bày nhóm khác',
-      (tester) async {
-        final repo = FakeWrMoodContentRepository()
-          ..seedContent([
-            fakeMoodContent(id: 'a', mood: Mood.happy, title: 'Của vui'),
-          ]);
-
-        await _pump(
-          tester,
-          _wrap(moodContent: repo, checkedInMood: Mood.tired),
-        );
-
-        expect(find.byKey(const Key('wr_mood_library_none')), findsOneWidget);
-        expect(find.text('Của vui'), findsNothing);
-      },
-    );
-
-    testWidgets('các mục trong một nhóm xếp theo sort_order', (tester) async {
-      final repo = FakeWrMoodContentRepository()
-        ..seedContent([
-          fakeMoodContent(
-            id: 'x',
-            mood: Mood.okay,
-            sortOrder: 3,
-            title: 'Bài ba',
-          ),
-          fakeMoodContent(
-            id: 'y',
-            mood: Mood.okay,
-            sortOrder: 1,
-            title: 'Bài một',
-          ),
-          fakeMoodContent(
-            id: 'z',
-            mood: Mood.okay,
-            sortOrder: 2,
-            title: 'Bài hai',
-          ),
-        ]);
-
-      await _pump(tester, _wrap(moodContent: repo));
-
-      final one = tester.getTopLeft(find.text('Bài một')).dy;
-      final two = tester.getTopLeft(find.text('Bài hai')).dy;
-      final three = tester.getTopLeft(find.text('Bài ba')).dy;
-      expect(one, lessThan(two));
-      expect(two, lessThan(three));
-    });
-
-    testWidgets('không có nhãn Nháp trên thẻ và dòng (chỉ màn đọc báo nháp)', (
+    testWidgets('mở thẳng một cảm xúc thì nút lùi về danh sách', (
       tester,
     ) async {
-      final repo = FakeWrMoodContentRepository()
-        ..seedContent([
-          fakeMoodContent(
-            id: 'draft',
-            mood: Mood.okay,
-            sortOrder: 1,
-            placeholder: true,
-          ),
-          fakeMoodContent(
-            id: 'real',
-            mood: Mood.okay,
-            sortOrder: 2,
-            placeholder: false,
-          ),
-        ]);
-
-      await _pump(tester, _wrap(moodContent: repo));
-
-      expect(find.text('Nháp'), findsNothing);
-    });
-
-    testWidgets(
-      'thẻ "Nên bắt đầu từ đây": tiêu đề serif 17, nằm dưới dải ảnh',
-      (tester) async {
-        final repo = FakeWrMoodContentRepository()
-          ..seedContent([
-            fakeMoodContent(id: 'r1', mood: Mood.okay, title: 'Bài đầu'),
-          ]);
-
-        await _pump(tester, _wrap(moodContent: repo));
-
-        final title = tester.widget<Text>(find.text('Bài đầu'));
-        expect(title.style!.fontFamily, 'Lora');
-        expect(title.style!.fontSize, 17);
-        // Dải ảnh cao 112: chữ "THƯ VIỆN" bắt đầu ở 118, dưới dải.
-        expect(tester.getTopLeft(find.text('THƯ VIỆN')).dy, greaterThan(112));
-      },
-    );
-
-    testWidgets('thư viện rỗng thì nói thẳng, không hiện khung trống', (
-      tester,
-    ) async {
-      await _pump(tester, _wrap(moodContent: FakeWrMoodContentRepository()));
-      expect(find.textContaining('Chưa có nội dung'), findsOneWidget);
+      await _pump(
+        tester,
+        _wrap(
+          moodContent: FakeWrMoodContentRepository(),
+          initial: '/wr/mood-library?mood=happy',
+        ),
+      );
+      expect(find.byKey(const Key('wr_mood_library_none')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('wr_mood_library_back')));
+      await tester.pumpAndSettle();
+      expect(find.text('Thư viện cảm xúc'), findsOneWidget);
     });
 
     testWidgets('lỗi đọc cũng không làm vỡ màn', (tester) async {
       final repo = FakeWrMoodContentRepository()
         ..nextError = Exception('mất mạng');
-      await _pump(tester, _wrap(moodContent: repo));
-      expect(find.textContaining('Chưa có nội dung'), findsOneWidget);
+      await _pump(
+        tester,
+        _wrap(moodContent: repo, initial: '/wr/mood-library?mood=tired'),
+      );
+      expect(find.byKey(const Key('wr_mood_library_none')), findsOneWidget);
+      expect(find.byKey(const Key('wr_mood_library_capture')), findsOneWidget);
     });
 
-    testWidgets('chạm một bài mở đúng màn đọc; Xong thì quay về Thư viện', (
+    testWidgets('chạm bài mở đúng màn đọc; Xong thì quay về cảm xúc đó', (
       tester,
     ) async {
       final repo = FakeWrMoodContentRepository()
         ..seedContent([
-          fakeMoodContent(
-            id: 'abc',
-            mood: Mood.tired,
-            sortOrder: 1,
-            title: 'Kiệt sức không phải là yếu đuối',
-          ),
-          fakeMoodContent(
-            id: 'def',
-            mood: Mood.tired,
-            sortOrder: 2,
-            title: 'Nghỉ một nhịp',
-          ),
+          fakeMoodContent(id: 'abc', mood: Mood.tired, title: 'Nghỉ một nhịp'),
         ]);
-
-      await _pump(tester, _wrap(moodContent: repo, checkedInMood: Mood.tired));
-      await tester.tap(find.byKey(const Key('wr_mood_row_def')));
+      await _pump(
+        tester,
+        _wrap(moodContent: repo, initial: '/wr/mood-library?mood=tired'),
+      );
+      await tester.tap(find.byKey(const Key('wr_mood_reading_abc')));
       await tester.pumpAndSettle();
-      expect(find.byType(WrMoodReaderScreen), findsOneWidget);
       expect(find.byKey(const Key('wr_mood_reader_title')), findsOneWidget);
-      expect(find.text('Nghỉ một nhịp'), findsWidgets);
-
       await tester.tap(find.byKey(const Key('wr_mood_reader_done')));
       await tester.pumpAndSettle();
       expect(find.byType(WrMoodReaderScreen), findsNothing);
-      expect(find.byType(WrMoodLibraryScreen), findsOneWidget);
+      expect(find.byKey(const Key('wr_mood_reading_abc')), findsOneWidget);
     });
   });
 
@@ -388,7 +258,7 @@ void main() {
       );
 
       expect(find.byKey(const Key('wr_mood_audio_player')), findsOneWidget);
-      expect(find.text('Nghe · 3 phút'), findsOneWidget);
+      expect(find.text('3 phút'), findsOneWidget);
     });
 
     testWidgets('đoạn đầu là lời dẫn, đoạn cuối hỏi thì thành "Câu hỏi để '
@@ -494,7 +364,7 @@ void main() {
       expect(title.style!.fontFamily, 'Lora');
       expect(title.style!.fontSize, 22);
       expect(title.style!.fontWeight, FontWeight.w600);
-      expect(find.text('Đọc · 3 phút đọc'), findsOneWidget);
+      expect(find.text('3 phút đọc'), findsOneWidget);
     });
 
     testWidgets('nội dung nháp báo rõ chưa thu âm/biên tập', (tester) async {

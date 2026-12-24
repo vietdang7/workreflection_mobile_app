@@ -111,10 +111,10 @@ String? practiceSuggestionReason(
       final n = suggestion.reasonCount;
       return n > 1
           ? tr(
-              'Vì bạn đã gặp "$text" $n lần.',
-              'Because you have met "$text" $n times.',
+              'Vì bạn đã gặp “$text” $n lần.',
+              'Because you have met “$text” $n times.',
             )
-          : tr('Vì bạn đã gặp "$text".', 'Because you have met "$text".');
+          : tr('Vì bạn đã gặp “$text”.', 'Because you have met “$text”.');
     case PracticeMatchKind.jobContext:
       // Khớp từ JD/CV đã đọc hoặc mô tả vai trò họ tự viết. Nói "công việc bạn
       // mô tả" chứ không nói "JD của bạn": người dùng có thể chỉ mới gõ vài

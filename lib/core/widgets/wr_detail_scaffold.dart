@@ -18,8 +18,10 @@ class WrDetailScaffold extends StatelessWidget {
     required this.children,
     this.art,
     this.backLabel,
+    this.onRefresh,
   });
 
+  /// Trùng tiêu đề hoặc trùng nút quay lại thì không hiện (NT-3, 18/12/2026).
   final String eyebrow;
   final String title;
   final List<Widget> children;
@@ -30,9 +32,24 @@ class WrDetailScaffold extends StatelessWidget {
   /// Nhãn trên nút quay lại viên thuốc; mặc định "Quay lại".
   final String? backLabel;
 
+  /// Có thì kéo xuống để đọc lại dữ liệu.
+  final Future<void> Function()? onRefresh;
+
+  bool get _showEyebrow {
+    String norm(String s) => s.trim().toLowerCase();
+    final e = norm(eyebrow);
+    return e.isNotEmpty &&
+        e != norm(title) &&
+        e != norm(backLabel ?? tr('Quay lại', 'Back'));
+  }
+
   @override
   Widget build(BuildContext context) {
     final banded = art != null;
+    final onRefresh = this.onRefresh;
+    Widget refreshable(Widget list) => onRefresh == null
+        ? list
+        : RefreshIndicator(onRefresh: onRefresh, child: list);
     final scaffold = Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
@@ -55,25 +72,32 @@ class WrDetailScaffold extends StatelessWidget {
         ),
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
-          children: [
-            WrEyebrow(eyebrow),
-            const SizedBox(height: 10),
-            WrParagraph(
-              title,
-              style: TextStyle(
-                fontFamily: 'Lora',
-                fontSize: 24,
-                fontWeight: FontWeight.w600,
-                color: WrTokens.textTitle,
-                height: 1.3,
+        child: refreshable(
+          ListView(
+            physics: onRefresh == null
+                ? null
+                : const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
+            children: [
+              if (_showEyebrow) ...[
+                WrEyebrow(eyebrow),
+                const SizedBox(height: 10),
+              ],
+              WrParagraph(
+                title,
+                style: TextStyle(
+                  fontFamily: 'Lora',
+                  fontSize: 24,
+                  fontWeight: FontWeight.w600,
+                  color: WrTokens.textTitle,
+                  height: 1.3,
+                ),
+                textAlign: TextAlign.start,
               ),
-              textAlign: TextAlign.start,
-            ),
-            const SizedBox(height: 20),
-            ...children,
-          ],
+              const SizedBox(height: 20),
+              ...children,
+            ],
+          ),
         ),
       ),
     );

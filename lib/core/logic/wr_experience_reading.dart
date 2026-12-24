@@ -65,8 +65,9 @@ int? condScoreOf(Map<String, dynamic> answers, String questionId) {
   return v;
 }
 
-/// Ba cách gọi tên một câu, mỗi mức một cách. Cột giữa gọi tên ĐIỀU đó chứ
-/// không khẳng định, để tiêu đề "CÒN THẤT THƯỜNG" làm phần đánh giá.
+/// Ba cách gọi tên một câu, mỗi mức một cách. Bộ 20 câu: cả ba cột là câu trần
+/// thuật ngắn, tối đa 12 từ; cột giữa nói đúng ý không ổn định, thường theo
+/// khuôn "lúc …, lúc …" (NT-7, 22/12/2026).
 class CondPhrase {
   const CondPhrase(this.up, this.mid, this.down);
 
@@ -91,8 +92,8 @@ Map<String, CondPhrase> get kCondPhrases => {
       'Responsibilities made clear from the start',
     ),
     tr(
-      'Việc làm rõ trách nhiệm từ đầu',
-      'Making responsibilities clear from the start',
+      'Trách nhiệm lúc được làm rõ từ đầu, lúc không',
+      'Responsibilities are sometimes clear from the start, sometimes not',
     ),
     tr(
       'Trách nhiệm chưa được làm rõ từ đầu',
@@ -104,14 +105,17 @@ Map<String, CondPhrase> get kCondPhrases => {
       'Kết quả mong đợi được thống nhất trước',
       'Expected results agreed beforehand',
     ),
-    tr('Việc thống nhất kết quả mong đợi', 'Agreeing on expected results'),
+    tr(
+      'Kết quả mong đợi lúc được thống nhất trước, lúc không',
+      'Expected results are sometimes agreed beforehand, sometimes not',
+    ),
     tr('Kết quả mong đợi chưa được thống nhất', 'Expected results not agreed'),
   ),
   'cs-03': CondPhrase(
     tr('Nguyên tắc phối hợp đã thống nhất', 'Agreed ways of working together'),
     tr(
-      'Nguyên tắc phối hợp trong nhóm',
-      'How the team agrees to work together',
+      'Nguyên tắc phối hợp mới thống nhất một phần',
+      'Ways of working together are only partly agreed',
     ),
     tr(
       'Nguyên tắc phối hợp chưa thống nhất',
@@ -124,8 +128,8 @@ Map<String, CondPhrase> get kCondPhrases => {
       'The process is applied consistently',
     ),
     tr(
-      'Mức thống nhất khi áp dụng quy trình',
-      'How consistently the process is applied',
+      'Quy trình lúc được áp dụng thống nhất, lúc không',
+      'The process is sometimes applied consistently, sometimes not',
     ),
     tr(
       'Mỗi người áp dụng quy trình một kiểu',
@@ -134,14 +138,20 @@ Map<String, CondPhrase> get kCondPhrases => {
   ),
   'cs-05': CondPhrase(
     tr('Thay đổi được cập nhật kịp thời', 'Changes are shared in time'),
-    tr('Việc cập nhật khi có thay đổi', 'Updates when things change'),
+    tr(
+      'Thay đổi lúc được cập nhật kịp, lúc đến muộn',
+      'Changes are sometimes shared in time, sometimes late',
+    ),
     tr('Thay đổi thường đến muộn', 'Changes tend to be shared late'),
   ),
   'cs-06': CondPhrase(
-    tr('Thông tin tra cứu lại được', 'Information can be found again'),
     tr(
-      'Cách lưu trữ thông tin quan trọng',
-      'How important information is stored',
+      'Thông tin quan trọng tra cứu lại được',
+      'Important information can be found again',
+    ),
+    tr(
+      'Thông tin lúc tìm được ngay, lúc phải mất công',
+      'Information is sometimes found right away, sometimes takes effort',
     ),
     tr(
       'Phải mất công đi tìm thông tin',
@@ -150,7 +160,10 @@ Map<String, CondPhrase> get kCondPhrases => {
   ),
   'cs-07': CondPhrase(
     tr('Cấp quản lý giữ đúng cam kết', 'Managers keep their commitments'),
-    tr('Việc giữ cam kết của cấp quản lý', 'Whether managers keep commitments'),
+    tr(
+      'Cam kết của cấp quản lý lúc giữ, lúc không',
+      'Managers sometimes keep their commitments, sometimes not',
+    ),
     tr(
       'Cam kết của cấp quản lý hay đổi',
       'Managers\' commitments often change',
@@ -158,17 +171,23 @@ Map<String, CondPhrase> get kCondPhrases => {
   ),
   'cs-08': CondPhrase(
     tr('Người làm cùng nói sao làm vậy', 'Colleagues do what they say'),
-    tr('Sự nhất quán của người làm cùng', 'Whether colleagues are consistent'),
+    tr(
+      'Người làm cùng lúc nói sao làm vậy, lúc không',
+      'Colleagues sometimes do what they say, sometimes not',
+    ),
     tr(
       'Người làm cùng nói một đằng làm một nẻo',
       'Colleagues say one thing and do another',
     ),
   ),
   'cs-09': CondPhrase(
-    tr('Nhận sai mà không bị phán xét', 'Mistakes admitted without judgement'),
     tr(
-      'Cách nhóm phản ứng khi có người làm sai',
-      'How the team responds to mistakes',
+      'Nhận sai không kéo theo phán xét',
+      'Admitting mistakes does not bring judgement',
+    ),
+    tr(
+      'Nhận sai lúc được đón nhận, lúc bị phán xét',
+      'Admitting mistakes is sometimes welcomed, sometimes judged',
     ),
     tr(
       'Nhận sai thường kéo theo phán xét',
@@ -177,26 +196,32 @@ Map<String, CondPhrase> get kCondPhrases => {
   ),
   'cs-10': CondPhrase(
     tr(
-      'Nói được kể cả trước cấp quản lý',
-      'Able to speak up even before managers',
+      'Bạn nói được kể cả trước cấp quản lý',
+      'You can speak up even before managers',
     ),
     tr(
-      'Mức thoải mái khi có mặt cấp quản lý',
-      'How comfortable it is with managers present',
+      'Bạn lúc nói được trước cấp quản lý, lúc không',
+      'You can sometimes speak up before managers, sometimes not',
     ),
     tr(
-      'Khó nói thật khi có mặt cấp quản lý',
-      'Hard to be honest with managers present',
+      'Bạn khó nói thật khi có mặt cấp quản lý',
+      'You find it hard to be honest with managers present',
     ),
   ),
   'cs-11': CondPhrase(
     tr('Phản hồi mang tính xây dựng', 'Feedback is constructive'),
-    tr('Cách người làm cùng đưa phản hồi', 'How colleagues give feedback'),
+    tr(
+      'Phản hồi lúc cụ thể, lúc chung chung',
+      'Feedback is sometimes specific, sometimes vague',
+    ),
     tr('Phản hồi thường chung chung', 'Feedback tends to be vague'),
   ),
   'cs-12': CondPhrase(
     tr('Bất đồng được bàn trên sự việc', 'Disagreements stay on the matter'),
-    tr('Cách nhóm xử lý khi có bất đồng', 'How the team handles disagreement'),
+    tr(
+      'Bất đồng lúc bàn được trên sự việc, lúc không',
+      'Disagreements sometimes stay on the matter, sometimes not',
+    ),
     tr(
       'Bất đồng dễ chuyển thành chuyện cá nhân',
       'Disagreements easily become personal',
@@ -204,16 +229,16 @@ Map<String, CondPhrase> get kCondPhrases => {
   ),
   'cs-13': CondPhrase(
     tr(
-      'Thấy rõ việc mình đóng góp vào đâu',
-      'Seeing clearly what your work contributes to',
+      'Phần việc của bạn gắn rõ với kết quả chung',
+      'Your work is clearly tied to the shared result',
     ),
     tr(
-      'Sự liên hệ giữa việc của bạn và mục tiêu chung',
-      'The link between your work and the shared goal',
+      'Việc của bạn lúc gắn rõ với kết quả chung, lúc không',
+      'Your work is sometimes clearly tied to the shared result, sometimes not',
     ),
     tr(
-      'Chưa thấy việc mình đóng góp vào đâu',
-      'Not yet seeing what your work contributes to',
+      'Phần việc của bạn chưa gắn rõ với kết quả chung',
+      'Your work is not yet clearly tied to the shared result',
     ),
   ),
   'cs-14': CondPhrase(
@@ -222,43 +247,64 @@ Map<String, CondPhrase> get kCondPhrases => {
       'Decisions tied to the shared goal',
     ),
     tr(
-      'Sự hiện diện của mục tiêu chung trong quyết định',
-      'The shared goal\'s presence in decisions',
+      'Quyết định lúc gắn với mục tiêu chung, lúc không',
+      'Decisions are sometimes tied to the shared goal, sometimes not',
     ),
     tr(
-      'Mục tiêu chung ít được nhắc tới',
-      'The shared goal is rarely mentioned',
+      'Mục tiêu chung ít được nhắc khi ra quyết định',
+      'The shared goal is rarely mentioned when decisions are made',
     ),
   ),
   'cs-15': CondPhrase(
-    tr('Nhịp phân công việc đều đặn', 'Work is assigned in a steady rhythm'),
-    tr('Nhịp phân công việc trong nhóm', 'The rhythm of assigning work'),
+    tr('Nhịp phân công việc ổn định', 'The rhythm of assigning work is steady'),
+    tr(
+      'Nhịp phân công việc lúc ổn định, lúc xáo trộn',
+      'The rhythm of assigning work is sometimes steady, sometimes disrupted',
+    ),
     tr(
       'Nhịp phân công việc hay bị xáo trộn',
       'The rhythm of assigning work is often disrupted',
     ),
   ),
   'cs-16': CondPhrase(
-    tr('Có nhịp phối hợp định kỳ', 'A regular rhythm of working together'),
-    tr('Nhịp phối hợp trong nhóm', 'The team\'s working rhythm'),
     tr(
-      'Chưa có nhịp phối hợp định kỳ',
-      'No regular rhythm of working together yet',
+      'Nhóm có nhịp phối hợp định kỳ',
+      'The team has a regular rhythm of working together',
+    ),
+    tr(
+      'Nhịp phối hợp định kỳ lúc có, lúc không',
+      'The regular working rhythm is sometimes there, sometimes not',
+    ),
+    tr(
+      'Nhóm chưa có nhịp phối hợp định kỳ',
+      'The team has no regular rhythm of working together yet',
     ),
   ),
   'cs-17': CondPhrase(
     tr(
-      'Có thời gian chính thức để nhìn lại',
-      'Proper time set aside to look back',
+      'Nhóm có thời gian chính thức để nhìn lại',
+      'The team has proper time set aside to look back',
     ),
-    tr('Việc dành thời gian nhìn lại', 'Setting aside time to look back'),
-    tr('Chưa có lúc nào để cùng nhìn lại', 'No time yet to look back together'),
+    tr(
+      'Thời gian nhìn lại lúc có, lúc bị bỏ qua',
+      'Time to look back is sometimes there, sometimes skipped',
+    ),
+    tr(
+      'Nhóm chưa có lúc nào để cùng nhìn lại',
+      'The team has no time yet to look back together',
+    ),
   ),
   'cs-18': CondPhrase(
-    tr('Nhìn lại đi tới gốc rễ', 'Looking back reaches the root cause'),
-    tr('Độ sâu của những lần nhìn lại', 'How deep looking back goes'),
     tr(
-      'Nhìn lại thường chỉ dừng ở bề mặt',
+      'Những lần nhìn lại đi tới gốc rễ',
+      'Looking back reaches the root cause',
+    ),
+    tr(
+      'Nhìn lại lúc tới gốc rễ, lúc dừng ở bề mặt',
+      'Looking back sometimes reaches the root, sometimes stays on the surface',
+    ),
+    tr(
+      'Những lần nhìn lại thường dừng ở bề mặt',
       'Looking back often stops at the surface',
     ),
   ),
@@ -268,19 +314,19 @@ Map<String, CondPhrase> get kCondPhrases => {
       'Adjustments turn into action',
     ),
     tr(
-      'Việc chuyển điều chỉnh thành hành động',
-      'Turning adjustments into action',
+      'Điều chỉnh lúc thành hành động, lúc để đó',
+      'Adjustments sometimes turn into action, sometimes are left aside',
     ),
     tr('Điều chỉnh ít đi tới hành động', 'Adjustments rarely lead to action'),
   ),
   'cs-20': CondPhrase(
     tr(
-      'Cải tiến có người theo dõi',
-      'Improvements have someone following them',
+      'Đề xuất cải tiến có người theo dõi',
+      'Improvement ideas have someone following them',
     ),
     tr(
-      'Việc theo dõi các đề xuất cải tiến',
-      'Following up on improvement ideas',
+      'Đề xuất cải tiến lúc có người theo dõi, lúc không',
+      'Improvement ideas are sometimes followed up, sometimes not',
     ),
     tr(
       'Đề xuất cải tiến không ai theo dõi',
@@ -479,6 +525,24 @@ class PillarCondLabel {
   bool get blocked => tone == CondLevel.down;
 }
 
+/// Số đếm viết bằng chữ, đứng đầu câu (L-15, 18/12/2026). Một nhóm nhiều nhất
+/// 8 câu; ngoài bảng thì trả về chữ số.
+String countWord(int n) => wrLocaleCode == 'en'
+    ? '$n'
+    : switch (n) {
+        1 => 'Một',
+        2 => 'Hai',
+        3 => 'Ba',
+        4 => 'Bốn',
+        5 => 'Năm',
+        6 => 'Sáu',
+        7 => 'Bảy',
+        8 => 'Tám',
+        9 => 'Chín',
+        10 => 'Mười',
+        _ => '$n',
+      };
+
 /// Xét theo thứ tự, dừng ở nhánh đầu tiên đúng. Nhánh "có câu cản trở" đứng
 /// trước các nhánh điểm: bốn câu tốt và một câu điểm 1 vẫn có trung bình cao,
 /// nhưng điều đang chặn người dùng là câu điểm 1.
@@ -493,7 +557,7 @@ PillarCondLabel pillarCondLabel(
   if (s.down.isNotEmpty) {
     return PillarCondLabel(
       tr(
-        '${s.down.length} điều đang cản trở',
+        '${countWord(s.down.length)} điều đang cản trở',
         s.down.length == 1
             ? '1 thing holding you back'
             : '${s.down.length} things holding you back',
@@ -524,19 +588,17 @@ PillarCondLabel pillarCondLabel(
   );
 }
 
-/// Dòng phụ dưới nhãn: tối đa hai cụm cụ thể, phần còn lại đếm gộp.
+/// Dòng phụ dưới nhãn: tối đa hai cụm cụ thể, phần còn lại đếm gộp. Không lặp
+/// lại "Đang cản trở:" vì nhãn ngay trên đã nói (L-10, 18/12/2026).
 String pillarCondSubline(CondSplit s) {
   String more(int n) => tr(' · và $n điều nữa', ' · and $n more');
   if (s.down.isNotEmpty) {
     final p = s.phrasesOf(CondLevel.down);
-    return tr('Đang cản trở: ', 'Holding you back: ') +
-        p.take(2).join(' · ') +
-        (p.length > 2 ? more(p.length - 2) : '');
+    return p.take(2).join(' · ') + (p.length > 2 ? more(p.length - 2) : '');
   }
   if (s.up.isNotEmpty) {
     final p = s.phrasesOf(CondLevel.up);
-    return tr('Đang nâng đỡ: ', 'Supporting you: ') +
-        p.take(2).join(' · ') +
+    return p.take(2).join(' · ') +
         (p.length > 2 ? more(p.length - 2) : '') +
         (s.mid.isNotEmpty
             ? tr(
@@ -546,7 +608,7 @@ String pillarCondSubline(CondSplit s) {
             : '');
   }
   return tr(
-    'Cả ${s.mid.length} điều ở nhóm này đều còn thất thường',
+    'Cả ${s.mid.length} điều ở nhóm này còn thất thường',
     'All ${s.mid.length} here are still uneven',
   );
 }
@@ -649,19 +711,13 @@ String _joinAnd(List<String> parts) {
   return '${parts.sublist(0, parts.length - 1).join(', ')}$and${parts.last}';
 }
 
-/// Số câu của một nhóm viết bằng chữ, đứng đầu câu: bộ cũ 5 câu mỗi nhóm, bộ 20
-/// câu có 6 (Sự rõ ràng, Mối quan hệ) hoặc 8 (Cách làm việc).
-String _countWord(int n) => switch (n) {
-  5 => 'Năm',
-  6 => 'Sáu',
-  8 => 'Tám',
-  _ => '$n',
-};
-
-/// Câu mở màn bên trong một nhóm điều kiện.
-String pillarCondLead(SelfCheckPillar pillar, CondSplit s) {
+/// Câu đọc hình dạng của phía khảo sát trong một nhóm, null khi không có gì để
+/// nói thêm ngoài danh sách. Câu cũ kể lại nguyên văn từng mục đang cản trở đã
+/// bỏ: người đọc gặp cùng nội dung ba lần (NT-6, L-16, 18/12/2026).
+String? pillarCondShape(SelfCheckPillar pillar, CondSplit s) {
   if (s.down.isEmpty) {
-    final n = _countWord(s.answered);
+    if (s.answered == 0) return null;
+    final n = countWord(s.answered);
     return s.mid.isEmpty
         ? tr(
             '$n điều kiện ở nhóm này chưa có điều nào đang cản trở bạn.',
@@ -674,19 +730,7 @@ String pillarCondLead(SelfCheckPillar pillar, CondSplit s) {
                 'uneven ones are what still depends on the period.',
           );
   }
-  final chain = _matchingChain(pillar, s);
-  if (chain != null) return chain.sentence;
-  final p = s.phrasesOf(CondLevel.down).map(_lowerFirst).toList();
-  return s.down.length == 1
-      ? tr(
-          'Một điều ở nhóm này đang cản trở bạn: ${p.single}.',
-          'One thing in this group is holding you back: ${p.single}.',
-        )
-      : tr(
-          '${s.down.length} điều ở nhóm này đang cản trở bạn: ${_joinAnd(p)}.',
-          '${s.down.length} things in this group are holding you back: '
-              '${_joinAnd(p)}.',
-        );
+  return _matchingChain(pillar, s)?.sentence;
 }
 
 /// Mảnh "chuỗi cản trở" của nhóm [pillar] trong câu nối Tổng quan.
@@ -889,6 +933,42 @@ List<RecurringStory> recurringStories(
     return c != 0 ? c : b.$2.compareTo(a.$2);
   });
   return [for (final o in out) o.$1];
+}
+
+/// Phía 1 của một nhóm: mọi lần nhìn lại thuộc nhóm [pillar], kể cả chuyện mới
+/// ghi một lần (CT-1, 18/12/2026). `count` tính cả lần chỉ đánh dấu; `quotes`
+/// là dòng người dùng tự viết, mới nhất trước, kèm mã để mở lại lần ghi đó.
+({int count, List<({String episodeId, WrittenLine line})> quotes})
+pillarStories(
+  List<ReflectionEpisode> episodes,
+  List<WrSituation> situations,
+  SelfCheckPillar pillar,
+) {
+  final byCode = {for (final s in situations) s.code: s};
+  final mine =
+      [
+        for (final e in episodes)
+          if (byCode[e.situationCode] case final s?
+              when pillarOfSituation(s) == pillar)
+            e,
+      ]..sort(
+        (a, b) =>
+            (b.openedAt ?? DateTime(0)).compareTo(a.openedAt ?? DateTime(0)),
+      );
+  return (
+    count: mine.length,
+    quotes: [
+      for (final e in mine)
+        if ((e.id, _ownWords(e)) case (
+          final id?,
+          final t?,
+        ) when e.openedAt != null)
+          (
+            episodeId: id,
+            line: WrittenLine(text: t, date: _vnDay(e.openedAt!)),
+          ),
+    ],
+  );
 }
 
 /// Đủ dữ liệu để viết câu hình dạng chưa (§2): từ hai chuyện quay lại trở lên,

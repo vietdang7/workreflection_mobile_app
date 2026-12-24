@@ -91,9 +91,8 @@ Widget _wrap({
       GoRoute(path: '/test', builder: (_, __) => home),
       GoRoute(
         path: '/wr/career-memory',
-        builder: (_, s) => WrCareerMemoryScreen(
-          initialType: s.uri.queryParameters['type'],
-        ),
+        builder: (_, s) =>
+            WrCareerMemoryScreen(initialType: s.uri.queryParameters['type']),
       ),
       GoRoute(
         path: '/wr/paywall',
@@ -375,9 +374,14 @@ void main() {
         find.byKey(const Key('wr_career_memory_filter_bar')),
         findsOneWidget,
       );
-      expect(find.text('Tất cả 7'), findsOneWidget);
-      expect(find.text('NHẬN RA 5'), findsOneWidget);
-      expect(find.text('QUYẾT ĐỊNH 2'), findsOneWidget);
+      // Tìm trong hàng chip: tiêu đề mẫu cũng là "Nhận ra 5".
+      Finder chip(String text) => find.descendant(
+        of: find.byKey(const Key('wr_career_memory_filter_bar')),
+        matching: find.text(text),
+      );
+      expect(chip('Tất cả 7'), findsOneWidget);
+      expect(chip('Nhận ra 5'), findsOneWidget);
+      expect(chip('Quyết định 2'), findsOneWidget);
       expect(find.textContaining('KỸ NĂNG'), findsNothing);
     });
 
@@ -410,7 +414,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('NHẬN RA 5'), findsOneWidget);
+      expect(find.text('Nhận ra 5'), findsOneWidget);
       expect(find.text('Tất cả 7'), findsOneWidget);
     });
 
@@ -458,12 +462,9 @@ void main() {
       );
 
       expect(find.byKey(const Key('wr_career_memory_lock')), findsOneWidget);
+      expect(find.byKey(const Key('wr_career_memory_unlock')), findsOneWidget);
       expect(
-        find.byKey(const Key('wr_career_memory_unlock')),
-        findsOneWidget,
-      );
-      expect(
-        find.textContaining('thuộc các tuần và tháng trước đó.'),
+        find.textContaining('ghi nhận trước đó trong hành trình của bạn.'),
         findsOneWidget,
       );
       expect(find.textContaining('Bản đầy đủ mở lại'), findsNothing);

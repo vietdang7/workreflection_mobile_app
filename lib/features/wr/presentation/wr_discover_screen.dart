@@ -133,12 +133,8 @@ class WrDiscoverScreen extends ConsumerWidget {
         ref.watch(wrEpisodeHistoryProvider).valueOrNull ?? const [];
     final selfChecks =
         ref.watch(wrSelfCheckHistoryProvider).valueOrNull ?? const [];
-    final recent = recentSituationIds(episodes);
     final latestCheck = selfChecks.isEmpty ? null : selfChecks.first;
-    final repeated = rankSituations(
-      recent,
-      minCount: kRepeatedSituationsMinCount,
-    );
+    final repeated = repeatedInWindow(episodes, now: DateTime.now());
     const pendingInsightsCount = 0;
     final topPad = MediaQuery.paddingOf(context).top;
 
@@ -507,10 +503,10 @@ class WrCareerSnapshotCard extends ConsumerWidget {
             _SnapshotInvite(
               key: const Key('wr_snapshot_invite_self_check'),
               text: tr(
-                'Cột "Bạn đánh giá" sẽ hiện sau khi bạn trả lời bộ '
+                'Cột “Bạn đánh giá” sẽ hiện sau khi bạn trả lời bộ '
                     'khảo sát ${kSelfCheckQuestions.length} câu, để so với '
                     'những gì đang thực sự lặp lại.',
-                'The "You rate" column appears once you answer the '
+                'The “You rate” column appears once you answer the '
                     '${kSelfCheckQuestions.length}-question survey, so it can '
                     'sit next to what actually keeps repeating.',
               ),
@@ -523,12 +519,12 @@ class WrCareerSnapshotCard extends ConsumerWidget {
             _SnapshotInvite(
               key: const Key('wr_snapshot_invite_reflection'),
               text: tr(
-                'Cột "Xuất hiện" sẽ mở sau '
+                'Cột “Xuất hiện” sẽ mở sau '
                     '${kCareerHealthThreshold - reflectionTotal} lần nhìn lại '
                     'nữa, khi đã đủ dữ liệu để thấy điều gì đang trở đi trở lại. '
                     'Một lần được tính khi bạn đã chọn một tình huống; chạm ô cảm '
                     'xúc rồi rời đi thì lần đó chưa vào đây.',
-                'The "Shows up" column opens after '
+                'The “Shows up” column opens after '
                     '${kCareerHealthThreshold - reflectionTotal} more look-backs, '
                     'once there is enough to see what keeps returning. One counts '
                     'when you have picked a situation; tapping a feeling and '
@@ -887,20 +883,20 @@ class _SnapshotGapLine extends ConsumerWidget {
     // giá trị cao nhất của cả tính năng.
     if (pillarStatusIsReassuring(ratingOf(pillar))) {
       return tr(
-        'Bạn tự đánh giá $name ở mức "$rating", nhưng đây lại là trụ xuất '
+        'Bạn tự đánh giá $name ở mức “$rating”, nhưng đây lại là trụ xuất '
             'hiện nhiều nhất trong các lần nhìn lại gần đây ($count trong '
             '$classifiedTotal lần).',
-        'You rate $name as "$rating", yet this is the pillar that shows up '
+        'You rate $name as “$rating”, yet this is the pillar that shows up '
             'most in your recent look-backs ($count out of '
             '$classifiedTotal).',
       );
     }
     return tr(
       '${pillar.displayName} là trụ bạn quay lại nhiều nhất ($count trong '
-          '$classifiedTotal lần), và cũng là trụ bạn tự đánh giá ở mức "$rating". '
+          '$classifiedTotal lần), và cũng là trụ bạn tự đánh giá ở mức “$rating”. '
           'Hai nguồn đang xác nhận lẫn nhau.',
       '${pillar.displayName} is the pillar you return to most ($count out of '
-          '$classifiedTotal), and also the one you rate as "$rating". '
+          '$classifiedTotal), and also the one you rate as “$rating”. '
           'Both sources are pointing the same way.',
     );
   }
@@ -954,14 +950,7 @@ class _SelfCheckInviteCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  wrKeepCompounds(tr('Bắt đầu từ đây', 'Start here')),
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: WrTokens.textSecondary,
-                  ),
-                ),
+                WrEyebrow(tr('Bắt đầu từ đây', 'Start here')),
                 const SizedBox(height: 4),
                 Padding(
                   padding: const EdgeInsets.only(right: 56),

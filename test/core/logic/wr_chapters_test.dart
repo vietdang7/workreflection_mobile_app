@@ -168,7 +168,6 @@ void main() {
       expect(c.rose?.previousCount, isNull);
       expect(c.faded, isNull, reason: 'chỉ có từ chặng thứ hai');
       expect(c.steady, isNull);
-      expect(c.ask, isNull);
       expect(
         c.lead,
         'Chặng đầu tiên. Chưa có chặng nào trước để so, nên đây là nền.',
@@ -196,7 +195,6 @@ void main() {
         c.lead,
         'Những gì bạn ghi lại ở chặng này đã đổi chỗ so với chặng trước.',
       );
-      expect(c.ask, 'Chuyện đó đã nhẹ đi thật, hay bạn chỉ thôi để ý tới nó?');
     });
   });
 

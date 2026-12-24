@@ -655,15 +655,15 @@ String deepGapText(DeepFacts f) {
   final concrete = standout.count < kDeepRepeatMinCount
       ? tr(
           'Trong nhóm này, mỗi lần bạn gặp một tình huống khác nhau, chưa cái '
-              'nào lặp lại, chẳng hạn "${standout.label}".',
+              'nào lặp lại, chẳng hạn “${standout.label}”.',
           'Within this group, each time was a different situation and none has '
-              'repeated yet, for example "${standout.label}".',
+              'repeated yet, for example “${standout.label}”.',
         )
       : tr(
           'Trong nhóm này, điều quay lại với bạn nhiều nhất là '
-              '"${standout.label}", ${standout.count} lần.',
+              '“${standout.label}”, ${standout.count} lần.',
           'Within this group, the one that returns most is '
-              '"${standout.label}", ${standout.count} times.',
+              '“${standout.label}”, ${standout.count} times.',
         );
   return '$concrete $body';
 }
@@ -1013,30 +1013,30 @@ String _deepR1Text(DeepFacts f) {
   return switch (f.variantSeed % 3) {
     0 => tr(
       'Có một tình huống quay lại với bạn nhiều hơn hẳn những tình huống '
-          'khác: "$name", $count lần trong $total lần nhìn lại gần đây. Khi một '
+          'khác: “$name”, $count lần trong $total lần nhìn lại gần đây. Khi một '
           'điều lặp lại với tần suất như vậy, nó thường không còn là chuyện ngẫu '
           'nhiên nữa. Bạn có nhận ra điều gì chung giữa những lần đó không?',
-      'One situation returns to you far more than the rest: "$name", '
+      'One situation returns to you far more than the rest: “$name”, '
           '$count times out of your last $total look-backs. When something '
           'repeats at that rate, it has usually stopped being a coincidence. Can '
           'you see what those times had in common?',
     ),
     1 => tr(
-      '"$name" là điều bạn quay lại nhiều nhất trong thời gian qua, $count '
+      '“$name” là điều bạn quay lại nhiều nhất trong thời gian qua, $count '
           'lần. Đây là tình huống đang chiếm nhiều tâm trí của bạn hơn cả. Nếu có '
           'một điều đáng để nhìn kỹ hơn lúc này, nhiều khả năng là nó.',
-      '"$name" is what you have returned to most lately, $count times. '
+      '“$name” is what you have returned to most lately, $count times. '
           'This is the situation taking up more of your mind than any other. If '
           'there is one thing worth a closer look right now, it is most likely '
           'this.',
     ),
     _ => tr(
       'Trong $total lần bạn dừng lại nhìn lại, có $count lần xoay quanh '
-          'cùng một chuyện: "$name". Những điều lặp lại thường khó nhận ra khi '
+          'cùng một chuyện: “$name”. Những điều lặp lại thường khó nhận ra khi '
           'đang ở trong đó, nhưng nhìn từ ngoài vào thì khá rõ. Bạn thấy sao về '
           'điều này?',
       'Of the $total times you stopped to look back, $count circled the '
-          'same thing: "$name". What repeats is hard to see from the inside, but '
+          'same thing: “$name”. What repeats is hard to see from the inside, but '
           'from the outside it stands out. How does that sit with you?',
     ),
   };
@@ -1047,7 +1047,7 @@ String _deepR1Text(DeepFacts f) {
 String _deepR2Text(DeepFacts f) {
   final c = deepCluster(f)!;
   final theme = _deepSubgroupLabel(c.subgroup, c.pillar);
-  final names = [for (final m in c.members) '"${m.label}"'];
+  final names = [for (final m in c.members) '“${m.label}”'];
   final variant = f.variantSeed % 2;
 
   if (c.members.length >= 3) {
@@ -1164,31 +1164,31 @@ String _deepR5Text(DeepFacts f) {
       0 => tr(
         'Những điều bạn nhìn lại gần đây trải khá đều, chưa nhóm nào nổi lên '
             'hẳn. Thực ra chưa tình huống nào lặp lại: mỗi lần bạn dừng lại là '
-            'một chuyện khác nhau, chẳng hạn "$name". Bạn thấy điều này có đúng '
+            'một chuyện khác nhau, chẳng hạn “$name”. Bạn thấy điều này có đúng '
             'với cảm nhận của mình không?',
         'What you have looked back on lately is spread fairly evenly, with no '
             'group standing out. In fact nothing has repeated yet: each time you '
-            'stopped it was a different thing, such as "$name". Does that match '
+            'stopped it was a different thing, such as “$name”. Does that match '
             'how it feels to you?',
       ),
       1 => tr(
         'Bức tranh của bạn khá cân bằng giữa ba nhóm, không có chỗ nào nổi '
             'trội rõ rệt. Sự cân bằng này tự nó cũng là một thông tin. Mỗi tình '
             'huống bạn ghi lại tới giờ đều mới xuất hiện một lần, trong đó có '
-            '"$name".',
+            '“$name”.',
         'Your picture is fairly balanced across the three groups, with nothing '
             'clearly dominant. That balance is information in itself. So far '
-            'every situation you have recorded has come up just once, "$name" '
+            'every situation you have recorded has come up just once, “$name” '
             'among them.',
       ),
       _ => tr(
         'Chưa có nhóm nào chiếm ưu thế trong thời gian qua, mọi thứ khá đều '
             'nhau. Cũng chưa tình huống nào quay lại lần thứ hai, nên tới giờ '
-            'vẫn là những lần riêng lẻ như "$name". Bạn cứ tiếp tục nhìn lại đều '
+            'vẫn là những lần riêng lẻ như “$name”. Bạn cứ tiếp tục nhìn lại đều '
             'đặn nhé, bức tranh sẽ dần rõ hơn theo thời gian.',
         'No group has taken the lead lately; things are fairly even. Nothing '
             'has come back a second time either, so for now these are separate '
-            'moments such as "$name". Keep looking back regularly and the '
+            'moments such as “$name”. Keep looking back regularly and the '
             'picture will sharpen.',
       ),
     };
@@ -1197,29 +1197,29 @@ String _deepR5Text(DeepFacts f) {
   return switch (f.variantSeed % 3) {
     0 => tr(
       'Những điều bạn nhìn lại gần đây trải khá đều, chưa nhóm nào nổi lên '
-          'hẳn. Nhưng nếu nhìn vào từng tình huống cụ thể, "$name" là điều quay '
+          'hẳn. Nhưng nếu nhìn vào từng tình huống cụ thể, “$name” là điều quay '
           'lại với bạn nhiều nhất, $count lần. Bạn thấy điều này có đúng với cảm '
           'nhận của mình không?',
       'What you have looked back on lately is spread fairly evenly, with no '
-          'group standing out. But look at the individual situations and "$name" '
+          'group standing out. But look at the individual situations and “$name” '
           'is the one that returns most, $count times. Does that match how it '
           'feels to you?',
     ),
     1 => tr(
       'Bức tranh của bạn khá cân bằng giữa ba nhóm, không có chỗ nào nổi '
           'trội rõ rệt. Sự cân bằng này tự nó cũng là một thông tin. Trong số các '
-          'tình huống cụ thể, "$name" xuất hiện nhiều hơn cả với $count lần.',
+          'tình huống cụ thể, “$name” xuất hiện nhiều hơn cả với $count lần.',
       'Your picture is fairly balanced across the three groups, with nothing '
           'clearly dominant. That balance is information in itself. Among the '
-          'individual situations, "$name" comes up most, $count times.',
+          'individual situations, “$name” comes up most, $count times.',
     ),
     _ => tr(
       'Chưa có nhóm nào chiếm ưu thế trong thời gian qua, mọi thứ khá đều '
-          'nhau. Điều gần nhất với một mẫu hình là "$name", đã quay lại $count '
+          'nhau. Điều gần nhất với một mẫu hình là “$name”, đã quay lại $count '
           'lần. Bạn cứ tiếp tục nhìn lại đều đặn nhé, bức tranh sẽ dần rõ hơn '
           'theo thời gian.',
       'No group has taken the lead lately; things are fairly even. The '
-          'closest thing to a pattern is "$name", which has come back $count '
+          'closest thing to a pattern is “$name”, which has come back $count '
           'times. Keep looking back regularly and the picture will sharpen.',
     ),
   };
@@ -1271,23 +1271,23 @@ String? deepReflectionTrendText(DeepFacts f) {
     if (up.delta > 0) {
       return v == 0
           ? tr(
-              'So với giai đoạn trước, "${up.label}" đang xuất hiện dày hơn '
+              'So với giai đoạn trước, “${up.label}” đang xuất hiện dày hơn '
                   'trong các lần bạn nhìn lại: ${up.previousCount} lần thành '
                   '${up.count} lần. Điều này có thể đến từ một thay đổi trong công '
                   'việc, hoặc đơn giản là bạn đang chú ý đến nó nhiều hơn trước. '
                   'Bạn có nhận ra điều gì đã khác đi không?',
-              'Compared with the previous stretch, "${up.label}" is showing up '
+              'Compared with the previous stretch, “${up.label}” is showing up '
                   'more densely in your look-backs: ${up.previousCount} times, now '
                   '${up.count}. That could come from a change at work, or simply '
                   'from you paying it more attention. Can you spot what has become '
                   'different?',
             )
           : tr(
-              '"${up.label}" đang quay lại dày hơn giai đoạn trước, '
+              '“${up.label}” đang quay lại dày hơn giai đoạn trước, '
                   '${up.count} lần so với ${up.previousCount}. Khi một chuyện dồn '
                   'lại như vậy, thường có điều gì đó trong công việc đang chuyển '
                   'động. Bạn thử nhớ lại xem giai đoạn này có gì khác không nhé.',
-              '"${up.label}" is coming back more often than in the stretch '
+              '“${up.label}” is coming back more often than in the stretch '
                   'before, ${up.count} times against ${up.previousCount}. When '
                   'something bunches up like that, usually something at work is '
                   'moving. Try to recall what has been different in this period.',
@@ -1297,22 +1297,22 @@ String? deepReflectionTrendText(DeepFacts f) {
     final down = f.situationTrend.last;
     return v == 0
         ? tr(
-            '"${down.label}" từng quay lại thường xuyên trong những lần bạn '
+            '“${down.label}” từng quay lại thường xuyên trong những lần bạn '
                 'nhìn lại, ${down.previousCount} lần ở giai đoạn trước, nay còn '
                 '${down.count}. Đây có thể là dấu hiệu tích cực, cho thấy điều đó '
                 'đã bớt chiếm tâm trí bạn. Bạn có thấy vậy không?',
-            '"${down.label}" used to come back often in your look-backs, '
+            '“${down.label}” used to come back often in your look-backs, '
                 '${down.previousCount} times in the previous stretch, now '
                 '${down.count}. That can be a good sign, showing it takes up less '
                 'of your mind now. Does that match?',
           )
         : tr(
-            'Có một điều đã lùi lại phía sau. "${down.label}" không còn quay '
+            'Có một điều đã lùi lại phía sau. “${down.label}” không còn quay '
                 'lại thường xuyên như giai đoạn trước, ${down.count} lần so với '
                 '${down.previousCount}. Những thay đổi kiểu này thường diễn ra âm '
                 'thầm và dễ bị bỏ qua, nên đây là một điều đáng để ghi nhận cho '
                 'chính mình.',
-            'Something has stepped back. "${down.label}" no longer returns as '
+            'Something has stepped back. “${down.label}” no longer returns as '
                 'often as before, ${down.count} times against '
                 '${down.previousCount}. Changes like this happen quietly and are '
                 'easy to miss, so it is worth marking for yourself.',
@@ -1328,18 +1328,18 @@ String? deepReflectionTrendText(DeepFacts f) {
     return v == 0
         ? tr(
             'Các tình huống bạn nhìn lại gần đây khá ổn định so với giai đoạn '
-                'trước. Trong đó, "${top.label}" vẫn là điều xuất hiện nhiều nhất, '
+                'trước. Trong đó, “${top.label}” vẫn là điều xuất hiện nhiều nhất, '
                 '${top.count} lần. Sự ổn định này tự nó cũng là một thông tin.',
             'The situations in your recent look-backs are fairly steady compared with '
-                'the previous stretch. "${top.label}" remains the most frequent, at '
+                'the previous stretch. “${top.label}” remains the most frequent, at '
                 '${top.count} times. That steadiness is information in itself.',
           )
         : tr(
             'Chưa có tình huống cụ thể nào đổi đủ rõ để gọi là một xu hướng. '
-                'Điều đang hiện ra lúc này là "${top.label}", với ${top.count} lần '
+                'Điều đang hiện ra lúc này là “${top.label}”, với ${top.count} lần '
                 'xuất hiện trong khoảng gần đây.',
             'No individual situation has changed enough to call a trend yet. What is '
-                'visible right now is "${top.label}", appearing ${top.count} times in '
+                'visible right now is “${top.label}”, appearing ${top.count} times in '
                 'this recent stretch.',
           );
   }

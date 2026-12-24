@@ -21,6 +21,7 @@
 // practiceCount đếm thẳng từ Career Memory — cùng những mảnh ký ức mà tab Hành
 // trình đang hiển thị.
 
+import 'package:workreflection_mobile/core/l10n/wr_tr.dart';
 import 'package:workreflection_mobile/core/models/wr_content.dart';
 import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
 
@@ -55,6 +56,43 @@ const String kPracticeStepBehavior = 'practice_step_done';
 
 /// Mỗi lần người dùng tự ghi nhận "tôi vừa thực hành điều này hôm nay".
 const String kPracticeMaintainedBehavior = 'practice_maintained';
+
+/// Ba kết quả của một lần thử (mockup v574 `logTry`), mỗi cặp là (Việt, Anh).
+const List<(String, String)> kPracticeTryResults = [
+  ('Có ích', 'Helpful'),
+  ('Chưa phù hợp', 'Not a fit'),
+  ('Chưa rõ', 'Not clear yet'),
+];
+
+/// Ghép kết quả và lời kể vào `reflection_text` của mảnh duy trì:
+/// "Duy trì: ‹chủ đề› · ‹kết quả›: ‹lời kể›". Bảng Career Memory không có cột
+/// kết quả riêng; đọc lại bằng [splitPracticeTry].
+String joinPracticeTry(String head, String result, String note) =>
+    '$head · $result: $note';
+
+/// Tách chuỗi của [joinPracticeTry]. Mảnh cũ không có ghi chú thì [result] và
+/// [note] là null. Kết quả trả về theo ngôn ngữ đang bật, lời kể giữ nguyên.
+({String head, String? result, String? note}) splitPracticeTry(String text) {
+  var at = -1;
+  (String, String)? pair;
+  var length = 0;
+  for (final r in kPracticeTryResults) {
+    for (final name in [r.$1, r.$2]) {
+      final mark = ' · $name: ';
+      final i = text.indexOf(mark);
+      if (i < 0 || (at >= 0 && i > at)) continue;
+      at = i;
+      pair = r;
+      length = mark.length;
+    }
+  }
+  if (pair == null) return (head: text, result: null, note: null);
+  return (
+    head: text.substring(0, at),
+    result: tr(pair.$1, pair.$2),
+    note: text.substring(at + length),
+  );
+}
 
 /// Dấu mốc kỹ năng đã hình thành.
 ///
@@ -221,14 +259,15 @@ List<CareerMemoryEvent> _countedPractice(
   PracticeTheme theme,
   List<CareerMemoryEvent> events,
 ) {
-  final sorted = [
-    for (final e in events)
-      if (_isPracticeOf(e, theme)) e,
-  ]..sort((a, b) {
-      final x = a.createdAt, y = b.createdAt;
-      if (x == null || y == null) return 0;
-      return x.compareTo(y);
-    });
+  final sorted =
+      [
+        for (final e in events)
+          if (_isPracticeOf(e, theme)) e,
+      ]..sort((a, b) {
+        final x = a.createdAt, y = b.createdAt;
+        if (x == null || y == null) return 0;
+        return x.compareTo(y);
+      });
   final maintainedDays = <String>{};
   return [
     for (final e in sorted)

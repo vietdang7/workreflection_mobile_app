@@ -18,14 +18,15 @@ import 'package:workreflection_mobile/core/logic/wr_career_memory_rules.dart';
 import 'package:workreflection_mobile/core/logic/wr_skill_formation.dart';
 import 'package:workreflection_mobile/core/models/workshop_models.dart';
 import 'package:workreflection_mobile/core/models/wr_content.dart';
+import 'package:workreflection_mobile/core/models/wr_episode.dart';
 import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
 import 'package:workreflection_mobile/core/models/wr_learning_resource.dart';
 import 'package:workreflection_mobile/core/models/wr_mood_content.dart';
 import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
+import 'package:workreflection_mobile/features/wr/presentation/wr_growth_journey_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_growth_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_learning_library_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_practice_theme_screen.dart';
-import 'package:workreflection_mobile/features/wr/presentation/wr_stance_keep_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_tra_chieu_screen.dart';
 import 'package:workreflection_mobile/features/wr/wr_providers.dart';
 import 'package:workreflection_mobile/l10n/app_localizations.dart';
@@ -35,6 +36,7 @@ import '../support/fake_workshop_repository.dart';
 import '../support/fake_wr_content_repository.dart';
 import '../support/fake_wr_episode_repository.dart';
 import '../support/fake_wr_intelligence_repository.dart';
+import '../support/practice_try.dart';
 
 class _FakeLearning implements WrLearningRepository {
   _FakeLearning(this.items);
@@ -50,6 +52,7 @@ Widget _wrap(
   required FakeWrIntelligenceRepository intel,
   FakeWrContentRepository? content,
   FakeWorkshopRepository? workshops,
+  FakeWrEpisodeRepository? episodes,
   List<LearningResource> videos = const [],
 }) {
   final router = GoRouter(
@@ -57,7 +60,7 @@ Widget _wrap(
     routes: [
       GoRoute(path: '/test', builder: (_, __) => home),
       for (final p in [
-        '/wr/growth/stance-keep',
+        '/wr/growth/journey',
         '/wr/growth/expand',
         '/wr/tra-chieu',
         '/wr/learning-library',
@@ -78,7 +81,9 @@ Widget _wrap(
       wrContentRepositoryProvider.overrideWithValue(
         content ?? FakeWrContentRepository(),
       ),
-      wrEpisodeRepositoryProvider.overrideWithValue(FakeWrEpisodeRepository()),
+      wrEpisodeRepositoryProvider.overrideWithValue(
+        episodes ?? FakeWrEpisodeRepository(),
+      ),
       workshopRepositoryProvider.overrideWithValue(
         workshops ?? FakeWorkshopRepository(),
       ),
@@ -183,7 +188,7 @@ void main() {
       await _pump(tester, _wrap(const WrGrowthScreen(), intel: intel));
 
       expect(find.byKey(const Key('wr_growth_active_pt-s3')), findsOneWidget);
-      expect(find.text('Đang thực hành · bước 4 trên 4'), findsOneWidget);
+      expect(find.text('ĐANG THỰC HÀNH · BƯỚC 4 TRÊN 4'), findsOneWidget);
       // Chưa bấm thì chưa nằm ở "Đang duy trì".
       expect(find.byKey(const Key('wr_keep_row_pt-s3')), findsNothing);
 
@@ -205,7 +210,7 @@ void main() {
     ) async {
       await _pump(
         tester,
-        _wrap(const WrStanceKeepScreen(), intel: _kept(keptAll: false)),
+        _wrap(const WrGrowthJourneyScreen(), intel: _kept(keptAll: false)),
       );
 
       expect(find.byKey(const Key('wr_stance_keep_list')), findsNothing);
@@ -218,7 +223,7 @@ void main() {
     testWidgets('chỉ chủ đề thật đã đưa vào duy trì, số lần và ngày thật', (
       tester,
     ) async {
-      await _pump(tester, _wrap(const WrStanceKeepScreen(), intel: _kept()));
+      await _pump(tester, _wrap(const WrGrowthJourneyScreen(), intel: _kept()));
 
       final row = find.byKey(const Key('wr_keep_row_pt-c2'));
       expect(row, findsOneWidget);
@@ -238,7 +243,7 @@ void main() {
       final content = FakeWrContentRepository();
       await _pump(
         tester,
-        _wrap(const WrStanceKeepScreen(), intel: _kept(), content: content),
+        _wrap(const WrGrowthJourneyScreen(), intel: _kept(), content: content),
       );
 
       final mark = find.byKey(const Key('wr_keep_mark_pt-c2'));
@@ -248,13 +253,18 @@ void main() {
       );
       await tester.tap(mark);
       await tester.pumpAndSettle();
+      await fillPracticeTry(tester);
+      await tester.pumpAndSettle();
 
       final logged = content.insertMemoryEventCalls
           .where((e) => e.behavior == kPracticeMaintainedBehavior)
           .toList();
       expect(logged, hasLength(1));
       expect(logged.single.themeId, 'pt-c2');
-      expect(logged.single.reflectionText, 'Duy trì: Dám lên tiếng');
+      expect(
+        logged.single.reflectionText,
+        'Duy trì: Dám lên tiếng · Có ích: Mình hỏi lại phạm vi',
+      );
       expect(
         find.descendant(of: mark, matching: find.text('✓ Đã ghi hôm nay')),
         findsOneWidget,
@@ -276,6 +286,32 @@ void main() {
       );
     });
 
+    testWidgets('chưa viết gì thì nhắc, đóng tấm thì không ghi', (
+      tester,
+    ) async {
+      final content = FakeWrContentRepository();
+      await _pump(
+        tester,
+        _wrap(const WrGrowthJourneyScreen(), intel: _kept(), content: content),
+      );
+      final mark = find.byKey(const Key('wr_keep_mark_pt-c2'));
+      await tester.tap(mark);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('wr_practice_try_1')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('wr_practice_try_need_note')),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Đóng'));
+      await tester.pumpAndSettle();
+      expect(content.insertMemoryEventCalls, isEmpty);
+      expect(
+        find.descendant(of: mark, matching: find.text('Ghi nhận')),
+        findsOneWidget,
+      );
+    });
+
     // Máy thật 16/10: bấm lần đầu không thấy gì (mạng chậm), bấm thêm vài lần
     // thì ghi nhiều dòng duy trì cùng lúc.
     testWidgets('mạng chậm: bấm liên tiếp chỉ ghi một lần, có vòng xoay ngay', (
@@ -285,13 +321,17 @@ void main() {
         ..insertDelay = const Duration(seconds: 2);
       await _pump(
         tester,
-        _wrap(const WrStanceKeepScreen(), intel: _kept(), content: content),
+        _wrap(const WrGrowthJourneyScreen(), intel: _kept(), content: content),
       );
 
       final mark = find.byKey(const Key('wr_keep_mark_pt-c2'));
       await tester.tap(mark);
       await tester.pump();
-      // Phản hồi ngay ở cú bấm đầu.
+      await tester.pump(const Duration(milliseconds: 600));
+      await fillPracticeTry(tester);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      // Đang gửi: có phản hồi ngay.
       expect(find.byKey(const Key('wr_keep_mark_busy_pt-c2')), findsOneWidget);
 
       await tester.tap(mark, warnIfMissed: false);
@@ -329,13 +369,10 @@ void main() {
             ),
         ]);
 
-      await _pump(
-        tester,
-        _wrap(const WrStanceKeepScreen(), intel: intel),
-      );
+      await _pump(tester, _wrap(const WrGrowthJourneyScreen(), intel: intel));
 
-      expect(find.text('Xem thêm 1 chủ đề'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('wr_stance_keep_more')));
+      expect(find.text('Xem thêm 1 chủ đề nữa'), findsOneWidget);
+      await tester.tap(find.text('Xem thêm 1 chủ đề nữa'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('wr_keep_row_pt-k6')), findsOneWidget);
     });
@@ -378,15 +415,15 @@ void main() {
     });
   });
 
-  group('Màn Tâm thế & duy trì', () {
+  group('Nhật ký thực hành: tâm thế và duy trì', () {
     testWidgets('còn ít dữ liệu thì không có câu mẫu, nói rõ là còn trống', (
       tester,
     ) async {
-      await _pump(tester, _wrap(const WrStanceKeepScreen(), intel: _kept()));
+      await _pump(tester, _wrap(const WrGrowthJourneyScreen(), intel: _kept()));
 
       expect(find.byKey(const Key('wr_stance_low_data')), findsOneWidget);
       expect(find.textContaining('chuyện chờ'), findsNothing);
-      expect(find.byKey(const Key('wr_stance_yes')), findsNothing);
+      expect(find.byKey(const Key('wr_stance_agree')), findsNothing);
     });
 
     FakeWrContentRepository enoughData() =>
@@ -422,13 +459,34 @@ void main() {
       return intel;
     }
 
-    testWidgets('Đúng với tôi ghi một Cột mốc vào Career Memory', (
+    // CT-2 (18/12/2026): khối này sinh bằng luật và mẫu câu, giữ ở bản miễn phí.
+    testWidgets('bản miễn phí đọc được câu tâm thế, không có thẻ khoá', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _wrap(
+          const WrGrowthJourneyScreen(),
+          intel: withNotes(),
+          content: enoughData(),
+        ),
+      );
+      expect(find.byKey(const Key('wr_stance_observation')), findsOneWidget);
+      expect(find.byKey(const Key('wr_stance_agree')), findsOneWidget);
+      expect(find.text('Mở khoá'), findsNothing);
+    });
+
+    testWidgets('Đúng với mình ghi một Cột mốc vào Career Memory', (
       tester,
     ) async {
       final content = enoughData();
       await _pump(
         tester,
-        _wrap(const WrStanceKeepScreen(), intel: withNotes(), content: content),
+        _wrap(
+          const WrGrowthJourneyScreen(),
+          intel: withNotes(),
+          content: content,
+        ),
       );
 
       expect(find.byKey(const Key('wr_stance_observation')), findsOneWidget);
@@ -436,7 +494,7 @@ void main() {
         find.textContaining('“Hôm nay mình hỏi lại một câu”'),
         findsOneWidget,
       );
-      await tester.tap(find.byKey(const Key('wr_stance_yes')));
+      await tester.tap(find.byKey(const Key('wr_stance_agree')));
       await tester.pumpAndSettle();
 
       final milestone = content.insertMemoryEventCalls.single;
@@ -445,7 +503,58 @@ void main() {
         milestone.reflectionText,
         'Bạn xác nhận một tâm thế đang hình thành',
       );
-      expect(find.text('✓ Bạn thấy điều này đúng'), findsOneWidget);
+      expect(
+        find.text('Đã ghi nhận. Những lần thử tới sẽ được đọc tiếp từ đây.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Chưa đúng lắm: giữ bản đọc, đủ 3 lần nhìn lại thì hỏi lại', (
+      tester,
+    ) async {
+      ReflectionEpisode ep(int i) => ReflectionEpisode(
+        id: 'ep$i',
+        userId: 'u1',
+        humanMoment: HumanMoment.arrival,
+        openedAt: DateTime(2026, 10, i),
+        situationCode: 'a1-01',
+      );
+      final content = enoughData();
+      await _pump(
+        tester,
+        _wrap(
+          const WrGrowthJourneyScreen(),
+          intel: withNotes(),
+          content: content,
+          episodes: FakeWrEpisodeRepository()..seed([ep(1)]),
+        ),
+      );
+      await tester.tap(find.byKey(const Key('wr_stance_not_quite')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('wr_stance_no')), findsOneWidget);
+      expect(find.byKey(const Key('wr_stance_text')), findsOneWidget);
+      expect(find.byKey(const Key('wr_stance_agree')), findsNothing);
+      expect(content.insertMemoryEventCalls, isEmpty);
+
+      Future<void> reopen(int episodes) async {
+        await tester.pumpWidget(const SizedBox());
+        await _pump(
+          tester,
+          _wrap(
+            const WrGrowthJourneyScreen(),
+            intel: withNotes(),
+            content: enoughData(),
+            episodes: FakeWrEpisodeRepository()
+              ..seed([for (var i = 1; i <= episodes; i++) ep(i)]),
+          ),
+        );
+      }
+
+      await reopen(3);
+      expect(find.byKey(const Key('wr_stance_no')), findsOneWidget);
+      await reopen(4);
+      expect(find.byKey(const Key('wr_stance_no')), findsNothing);
+      expect(find.byKey(const Key('wr_stance_agree')), findsOneWidget);
     });
 
     testWidgets('tự gọi tên: Ghi lại ghi Cột mốc; Chưa gọi tên được thì dừng', (
@@ -454,15 +563,15 @@ void main() {
       final content = FakeWrContentRepository();
       await _pump(
         tester,
-        _wrap(const WrStanceKeepScreen(), intel: _kept(), content: content),
+        _wrap(const WrGrowthJourneyScreen(), intel: _kept(), content: content),
       );
 
-      // Chưa gọi tên được → trạng thái "Đang đọc lại".
+      // Đóng ô viết mà không ghi: không để lại gì.
       await tester.tap(find.byKey(const Key('wr_stance_name_now')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('wr_stance_own_skip')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('wr_stance_paused')), findsOneWidget);
+      expect(find.byKey(const Key('wr_stance_low_data')), findsOneWidget);
       expect(content.insertMemoryEventCalls, isEmpty);
 
       await tester.tap(find.byKey(const Key('wr_stance_name_now')));
@@ -489,14 +598,14 @@ void main() {
       await _pump(
         tester,
         _wrap(
-          const WrStanceKeepScreen(),
+          const WrGrowthJourneyScreen(),
           intel: _kept(themeIds: const ['pt-c2', 'pt-c1']),
         ),
       );
 
       expect(find.byKey(const Key('wr_keep_row_pt-c2')), findsOneWidget);
       expect(find.byKey(const Key('wr_keep_row_pt-c1')), findsOneWidget);
-      expect(find.byKey(const Key('wr_stance_keep_more')), findsNothing);
+      expect(find.textContaining('Xem thêm'), findsNothing);
       expect(find.text('Ghi nhận'), findsNWidgets(2));
     });
   });
@@ -517,9 +626,7 @@ void main() {
       );
     }
 
-    testWidgets('dòng khuôn, Vì sao lại là Trà Chiều, địa điểm chưa có', (
-      tester,
-    ) async {
+    testWidgets('buổi sắp tới, nghi thức, địa điểm chưa có', (tester) async {
       await _pump(
         tester,
         _wrap(
@@ -529,36 +636,16 @@ void main() {
         ),
       );
 
+      expect(find.byKey(const Key('wr_tra_chieu_session_tc1')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('wr_tra_chieu_session_tc1')));
+      await tester.pumpAndSettle();
+      expect(find.text('“Bận cả tuần”'), findsWidgets);
+      expect(find.text('Nghi thức trà chiều'), findsOneWidget);
       expect(
-        find.text('10 đến 12 người · 2 tiếng · 1 câu hỏi.'),
+        find.text('Gồm trà và bánh · TP.HCM, địa điểm sẽ thông báo sau'),
         findsOneWidget,
       );
-      expect(find.text('Vì sao lại là Trà Chiều'), findsOneWidget);
-      expect(
-        find.textContaining('Không phải hội thảo, không có sân khấu.'),
-        findsOneWidget,
-      );
-      expect(find.text('Ba luật của mọi buổi'), findsOneWidget);
-      expect(find.text('TP.HCM, địa điểm sẽ thông báo sau'), findsOneWidget);
-    });
-
-    testWidgets('lịch: câu chân trang Có thể dày hơn nếu…', (tester) async {
-      await _pump(
-        tester,
-        _wrap(
-          const WrTraChieuCalendarScreen(),
-          intel: _kept(),
-          workshops: FakeWorkshopRepository()..seedWorkshops([session()]),
-        ),
-      );
-
-      expect(
-        find.text(
-          'Định kỳ 2 tuần một lần, chiều thứ Bảy. Có thể dày hơn nếu lượng '
-          'đăng ký trước đủ đông.',
-        ),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('wr_tra_chieu_zalo_button')), findsOneWidget);
     });
   });
 }

@@ -130,7 +130,7 @@ void main() {
       for (var i = 0; i < 3; i++) {
         expect(ai[i].content, plain[i].content);
       }
-      expect(ai[3].content, contains('Gợi ý: "Điều gì giúp bạn nói trọn ý?"'));
+      expect(ai[3].content, contains('Gợi ý: “Điều gì giúp bạn nói trọn ý?”'));
       expect(ai[3].isPremium, true);
     });
 

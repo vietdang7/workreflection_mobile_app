@@ -106,7 +106,7 @@ Widget _wrap({
         builder: (_, __) => const Scaffold(body: Text('ASK')),
       ),
       GoRoute(
-        path: '/wr/journey/narrative',
+        path: '/wr/chapters',
         builder: (_, __) => const Scaffold(body: Text('NARRATIVE')),
       ),
       GoRoute(
@@ -174,17 +174,14 @@ void main() {
       );
 
       final hero = _top(tester, find.byKey(const Key('wr_journey_hero')));
-      final grid = _top(
-        tester,
-        find.byKey(const Key('wr_journey_tile_story')),
-      );
+      final grid = _top(tester, find.byKey(const Key('wr_journey_tile_story')));
       final memory = _top(
         tester,
         find.byKey(const Key('wr_journey_tile_memory')),
       );
       final narrative = _top(
         tester,
-        find.byKey(const Key('wr_journey_narrative_card')),
+        find.byKey(const Key('wr_journey_chapters_card')),
       );
       final carry = _top(
         tester,
@@ -207,7 +204,7 @@ void main() {
       expect(find.text('Điều đã giữ lại'), findsOneWidget);
       expect(find.text('Ký ức nghề nghiệp'), findsOneWidget);
       expect(find.text('Nhìn lại dòng thời gian'), findsOneWidget);
-      expect(find.text('Tiếp nối'), findsOneWidget);
+      expect(find.text('TIẾP NỐI'), findsOneWidget);
     });
 
     for (final premium in const [false, true]) {
@@ -294,7 +291,11 @@ void main() {
 
       await _pumpTall(
         tester,
-        _wrap(home: const WrCareerMemoryScreen(), events: events, premium: true),
+        _wrap(
+          home: const WrCareerMemoryScreen(),
+          events: events,
+          premium: true,
+        ),
       );
       expect(
         find.text('Bạn đã để lại 6 ghi nhận trên hành trình sự nghiệp.'),
@@ -434,23 +435,24 @@ void main() {
       reflectionText: 'Câu insight bí mật',
     );
 
-    testWidgets('Free: INSIGHT khoá, có nhãn Premium, bấm mở paywall ai_insight', (
-      tester,
-    ) async {
-      await _pumpTall(
-        tester,
-        _wrap(home: const WrCareerMemoryScreen(), events: [insight()]),
-      );
+    testWidgets(
+      'Free: INSIGHT khoá, có nhãn Premium, bấm mở paywall ai_insight',
+      (tester) async {
+        await _pumpTall(
+          tester,
+          _wrap(home: const WrCareerMemoryScreen(), events: [insight()]),
+        );
 
-      expect(
-        find.byKey(const Key('wr_journey_insight_premium_tag')),
-        findsOneWidget,
-      );
-      expect(find.text('Nội dung đã khoá'), findsOneWidget);
-      await _tap(tester, find.text('Nội dung đã khoá'));
-      expect(find.text('PAYWALL ai_insight'), findsOneWidget);
-      expect(find.textContaining('Câu insight bí mật'), findsNothing);
-    });
+        expect(
+          find.byKey(const Key('wr_journey_insight_premium_tag')),
+          findsOneWidget,
+        );
+        expect(find.text('Nội dung đã khoá'), findsOneWidget);
+        await _tap(tester, find.text('Nội dung đã khoá'));
+        expect(find.text('PAYWALL ai_insight'), findsOneWidget);
+        expect(find.textContaining('Câu insight bí mật'), findsNothing);
+      },
+    );
 
     testWidgets('Premium: INSIGHT đọc được, vẫn mang nhãn Premium', (
       tester,
@@ -513,30 +515,33 @@ void main() {
           await _pumpTall(tester, _wrap(premium: premium));
 
           expect(find.text('Nhìn lại dòng thời gian'), findsOneWidget);
-          await _tap(
-            tester,
-            find.byKey(const Key('wr_journey_narrative_card')),
+          // Màn chặng là Premium: bản miễn phí thấy nhãn ngay trên thẻ.
+          expect(
+            find.byKey(const Key('wr_journey_chapters_premium')),
+            premium ? findsNothing : findsOneWidget,
           );
+          await _tap(tester, find.byKey(const Key('wr_journey_chapters_card')));
           expect(find.text('NARRATIVE'), findsOneWidget);
         },
       );
     }
 
-    testWidgets('thẻ Tiếp nối mở tấm trượt Mang về Hôm nay, chọn mục về /home', (
-      tester,
-    ) async {
-      await _pumpTall(
-        tester,
-        _wrap(events: [_learning('l1', 'Hỏi rõ trước khi nhận việc')]),
-      );
+    testWidgets(
+      'thẻ Tiếp nối mở tấm trượt Mang về Hôm nay, chọn mục về /home',
+      (tester) async {
+        await _pumpTall(
+          tester,
+          _wrap(events: [_learning('l1', 'Hỏi rõ trước khi nhận việc')]),
+        );
 
-      await _tap(tester, find.byKey(const Key('wr_journey_continue_card')));
-      expect(find.text('Mang về Hôm nay'), findsOneWidget);
-      expect(find.text('Bạn vừa học được điều hữu ích'), findsOneWidget);
+        await _tap(tester, find.byKey(const Key('wr_journey_continue_card')));
+        expect(find.text('Mang về Hôm nay'), findsOneWidget);
+        expect(find.text('Bạn vừa học được điều hữu ích'), findsOneWidget);
 
-      await _tap(tester, find.text('Bạn vừa học được điều hữu ích'));
-      expect(find.text('HOME'), findsOneWidget);
-    });
+        await _tap(tester, find.text('Bạn vừa học được điều hữu ích'));
+        expect(find.text('HOME'), findsOneWidget);
+      },
+    );
   });
 
   // ───────────────────────────────────────────────────────────────────────────

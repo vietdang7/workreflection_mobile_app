@@ -59,7 +59,7 @@ void main() {
   group('nhãn của một nhóm', () {
     test('một câu điểm 1 giữa bốn câu tốt: nhãn nói ra câu đó', () {
       final l = pillarCondLabel(_answers({1: 1}, base: 5), SelfCheckPillar.s);
-      expect(l.text, '1 điều đang cản trở');
+      expect(l.text, 'Một điều đang cản trở');
       expect(l.blocked, isTrue);
     });
 
@@ -95,30 +95,24 @@ void main() {
       );
       expect(
         pillarCondSubline(s),
-        'Đang cản trở: Chưa thấy việc mình gắn với mục tiêu chung · Mục tiêu '
+        'Chưa thấy việc mình gắn với mục tiêu chung · Mục tiêu '
         'đổi mà biết muộn · và 2 điều nữa',
       );
       final all3 = condSplit(_answers({}, base: 3), SelfCheckPillar.c);
-      expect(
-        pillarCondSubline(all3),
-        'Cả 5 điều ở nhóm này đều còn thất thường',
-      );
+      expect(pillarCondSubline(all3), 'Cả 5 điều ở nhóm này còn thất thường');
     });
   });
 
   group('câu nối chuỗi cản trở chỉ dùng khi nó đúng', () {
     test('A đúng ba điều 11·12·14: dùng câu viết sẵn', () {
       final s = condSplit(_answers({11: 2, 12: 2, 14: 2}), SelfCheckPillar.a);
-      expect(pillarCondLead(SelfCheckPillar.a, s), startsWith('Ba điều'));
+      expect(pillarCondShape(SelfCheckPillar.a, s), startsWith('Ba điều'));
     });
 
     test('A cản trở ở 13·15: KHÔNG dùng câu gọi tên 11·12·14', () {
       final s = condSplit(_answers({13: 2, 15: 1}), SelfCheckPillar.a);
-      expect(
-        pillarCondLead(SelfCheckPillar.a, s),
-        '2 điều ở nhóm này đang cản trở bạn: nhịp phối hợp chưa đều và điều '
-        'chỉnh nói rồi để đó.',
-      );
+      // Không kể lại nguyên văn từng mục: danh sách ngay dưới đã có (NT-6).
+      expect(pillarCondShape(SelfCheckPillar.a, s), isNull);
       expect(
         blockedChainFragment(SelfCheckPillar.a, s),
         'nhịp phối hợp chưa đều và điều chỉnh nói rồi để đó',
@@ -143,21 +137,15 @@ void main() {
       'S có thêm câu 5 (thay đổi bất ngờ): không còn "đều ở lúc bắt đầu"',
       () {
         final ok = condSplit(_answers({1: 2, 2: 2}), SelfCheckPillar.s);
-        expect(pillarCondLead(SelfCheckPillar.s, ok), contains('lúc bắt đầu'));
+        expect(pillarCondShape(SelfCheckPillar.s, ok), contains('lúc bắt đầu'));
         final off = condSplit(_answers({1: 2, 2: 2, 5: 2}), SelfCheckPillar.s);
-        expect(
-          pillarCondLead(SelfCheckPillar.s, off),
-          isNot(contains('lúc bắt đầu')),
-        );
+        expect(pillarCondShape(SelfCheckPillar.s, off), isNull);
       },
     );
 
-    test('một điều thì gọi đúng tên điều đó, không dựng chuỗi', () {
+    test('một điều thì không dựng chuỗi, để danh sách tự nói', () {
       final s = condSplit(_answers({8: 2}), SelfCheckPillar.c);
-      expect(
-        pillarCondLead(SelfCheckPillar.c, s),
-        'Một điều ở nhóm này đang cản trở bạn: nói khác số đông còn e dè.',
-      );
+      expect(pillarCondShape(SelfCheckPillar.c, s), isNull);
     });
   });
 
@@ -171,9 +159,12 @@ void main() {
     wrSetLocale('en');
     final s = condSplit(_answers({13: 2, 15: 1}), SelfCheckPillar.a);
     expect(
-      pillarCondLead(SelfCheckPillar.a, s),
-      '2 things in this group are holding you back: an uneven working rhythm '
-      'and adjustments get talked about, then dropped.',
+      pillarCondLabel(_answers({13: 2, 15: 1}), SelfCheckPillar.a).text,
+      '2 things holding you back',
+    );
+    expect(
+      pillarCondSubline(s),
+      isNot(matches(RegExp('[ạảấầẩậắằẳặẹẻẽếềểệđơư]'))),
     );
     expect(
       pillarCondLabel(_answers({}, base: 5), SelfCheckPillar.a).text,

@@ -107,11 +107,11 @@ List<PracticeStep> buildUserPracticeSteps({
       titleEn: 'A question for next time: What you want to ask next time',
       content: hasQ
           ? 'Sau khi thử, bạn muốn mang theo câu hỏi nào cho lần sau? '
-                'Gợi ý: "$q"'
+                'Gợi ý: “$q”'
           : 'Sau khi thử, bạn muốn mang theo câu hỏi nào cho lần sau?',
       contentEn: hasQ
           ? 'After trying, what question do you want to carry into next '
-                'time? A suggestion: "$q"'
+                'time? A suggestion: “$q”'
           : 'After trying, what question do you want to carry into next time?',
       isPremium: true,
     ),
@@ -139,10 +139,10 @@ List<PracticeMentorOption> buildUserThemeMentorOptions(
     title: 'Đổi cách tiếp cận',
     titleEn: 'Change the approach',
     fit:
-        'Bạn đã thử "$quote" mà chưa có kết quả. Cách này là để hướng đó lại '
+        'Bạn đã thử “$quote” mà chưa có kết quả. Cách này là để hướng đó lại '
         'và thử một hướng khác hẳn.',
     fitEn:
-        'You tried "$quote" and it did not work. This is about leaving that '
+        'You tried “$quote” and it did not work. This is about leaving that '
         'direction and trying a different one.',
     tradeoff: base[1].tradeoff,
     tradeoffEn: base[1].tradeoffEn,
@@ -631,6 +631,15 @@ PracticeMentorOption? findPracticeOption(
   return null;
 }
 
+/// Chủ đề còn đang thử: chưa đi hết bốn bước và chưa chuyển sang duy trì.
+bool isTryingTheme(PracticeEnrollment e) =>
+    e.completedAt == null && e.completedSteps.length < kPracticeStageCount;
+
+/// Số chủ đề đang thử, con số mà giới hạn của bản miễn phí dựa vào (GT-8,
+/// 18/12/2026): chủ đề đã đi hết bốn bước không tính.
+int tryingThemeCount(Iterable<PracticeEnrollment> enrollments) =>
+    enrollments.where(isTryingTheme).length;
+
 /// Một chủ đề trong phần "Đang duy trì".
 class KeepingTheme {
   const KeepingTheme({
@@ -759,6 +768,7 @@ bool stanceHasEnoughData(List<CareerMemoryEvent> events) {
 String? buildStanceObservation({
   required List<CareerMemoryEvent> events,
   required List<PracticeStepNote> notes,
+  Map<String, String> themeTitles = const {},
 }) {
   if (!stanceHasEnoughData(events)) return null;
   final written = [
@@ -777,15 +787,30 @@ String? buildStanceObservation({
   final first = _stanceQuote(written.first.note);
   final last = _stanceQuote(written.last.note);
   if (first.toLowerCase() == last.toLowerCase()) return null;
+  // Tên chủ đề thật của người dùng (CT-2, 18/12/2026). Không tra được tên thì
+  // câu vẫn đứng được, chỉ bớt phần "ở …".
+  String at(PracticeStepNote n) {
+    final t = _themeTitleOfStep(n.stepId, themeTitles);
+    return t == null ? '' : tr(' ở $t', ' in $t');
+  }
+
   return tr(
-    'Những ghi chú đầu tiên của bạn nói nhiều về “$first”. Mấy lần thử gần '
-        'đây có thêm một nhịp khác: “$last”. Nhịp này xuất hiện nhiều hơn '
-        'trước, không còn là một lần, chưa thành phản xạ nhưng đang dần hình '
-        'thành.',
-    'Your earliest notes talk a lot about “$first”. Your recent tries add a '
-        'different beat: “$last”. This beat shows up more than before, not '
-        'just once. It is not a reflex yet, but it is taking shape.',
+    'Những ghi chú đầu tiên của bạn${at(written.first)} nói nhiều về '
+        '“$first”. Mấy lần thử gần đây${at(written.last)} có thêm một nhịp '
+        'khác: “$last”. Nhịp này đang dần hình thành, chưa thành phản xạ.',
+    'Your earliest notes${at(written.first)} talk a lot about “$first”. Your '
+        'recent tries${at(written.last)} add a different beat: “$last”. This '
+        'beat is taking shape. It is not a reflex yet.',
   );
+}
+
+/// Tên chủ đề của một bước: mã bước là mã chủ đề cộng hậu tố (`pt-voice-1`).
+String? _themeTitleOfStep(String stepId, Map<String, String> titles) {
+  String? best;
+  for (final id in titles.keys) {
+    if (stepId.startsWith('$id-') && id.length > (best?.length ?? 0)) best = id;
+  }
+  return best == null ? null : titles[best];
 }
 
 String _stanceQuote(String note) {

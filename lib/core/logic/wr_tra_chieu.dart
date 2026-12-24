@@ -15,6 +15,7 @@
 
 import '../l10n/wr_tr.dart';
 import '../models/workshop_models.dart';
+import 'wr_vn_time.dart';
 
 /// Địa chỉ web app dùng cho nút "Xem chi tiết".
 ///
@@ -57,64 +58,36 @@ const String kTraChieuZaloUrl = String.fromEnvironment(
 );
 
 /// Nhãn hiển thị của chương trình — dùng chung ở mọi nơi nhắc tới nó.
-String get kTraChieuLabel => tr('Trà Chiều Nghề Nghiệp', 'Career Tea Time');
+String get kTraChieuLabel => tr('Trà chiều nghề nghiệp', 'Career Tea Time');
 
-/// Khuôn buổi — ba con số nói hết định dạng, dùng ở cả thẻ mời và màn chi tiết.
-///
-/// Đây là quy ước của chương trình, không phải dữ liệu từng buổi: mọi buổi đều
-/// cùng số người, cùng thời lượng.
-/// Dòng khuôn dưới tên chương trình (script `screenTraChieu`).
-String get kTraChieuFormatLabel => tr(
-  '10 đến 12 người · 2 tiếng · 1 câu hỏi.',
-  '10 to 12 people · 2 hours · 1 question.',
-);
+/// Khuôn buổi dưới tên chương trình (script `screenTraChieu`): số người, thời
+/// lượng, một câu hỏi. Số chỗ và giờ lấy từ buổi web đã tạo; buổi chưa có số
+/// chỗ thì giữ câu chung của chương trình.
+String traChieuFormatLabel(WorkshopDetail workshop) {
+  final seats = workshop.maxParticipants;
+  final people = seats == null || seats <= 0
+      ? tr('10 đến 12 người', '10 to 12 people')
+      : tr('Tối đa $seats người', 'Up to $seats people');
+  final start = workshop.startsAt;
+  final end = workshop.endsAt;
+  final minutes = start == null || end == null
+      ? 0
+      : end.difference(start).inMinutes;
+  // 90 phút ghi "1,5 tiếng"; tròn giờ thì bỏ phần lẻ.
+  final hours = minutes <= 0
+      ? '2'
+      : (minutes / 60).toStringAsFixed(1).replaceFirst(RegExp(r'\.0$'), '');
+  return tr(
+    '$people · ${hours.replaceFirst('.', ',')} tiếng · một câu hỏi duy nhất',
+    '$people · $hours hours · a single question',
+  );
+}
 
 /// Mô tả trên thẻ ở tab Phát triển (script Sprint 2).
 String get kTraChieuCardDescription => tr(
   'Một buổi gặp ngoài đời thật. Không hội thảo, không sân khấu, chỉ ngồi quanh một bàn trà.',
   'A real-life gathering. No seminar, no stage, just sitting around a tea table.',
 );
-
-/// Dòng dưới tên chương trình ở thẻ tab Phát triển (mặc định nếu không có buổi từ DB).
-String get kTraChieuCardLine => tr(
-  'T7 22/08 · 10 đến 12 người · 2 giờ',
-  'Sat 22/08 · 10 to 12 people · 2 hours',
-);
-
-/// Danh sách các buổi Trà Chiều mẫu từ script Sprint 2 (`TRA_CHIEU_SESSIONS`).
-class TraChieuSessionItem {
-  final String id;
-  final String date;
-  final String label;
-  final String topic;
-  final String? dim;
-  final String? note;
-  final bool publicSession;
-
-  const TraChieuSessionItem({
-    required this.id,
-    required this.date,
-    required this.label,
-    required this.topic,
-    this.dim,
-    this.note,
-    this.publicSession = true,
-  });
-}
-
-const List<TraChieuSessionItem> kDefaultTraChieuSessions = [
-  TraChieuSessionItem(id: 'TC1', date: '22/08/2026', label: 'T7 22/08', topic: 'Bận cả tuần, nhưng mình đang đi về đâu?'),
-  TraChieuSessionItem(id: 'TC2', date: '05/09/2026', label: 'T7 05/09', topic: 'Nói không với sếp mà không thấy có lỗi', dim: 'C2'),
-  TraChieuSessionItem(id: 'TC3', date: '19/09/2026', label: 'T7 19/09', topic: 'Khi nào nên ở lại, khi nào nên đi?', dim: 'A1'),
-  TraChieuSessionItem(id: 'TC4', date: '03/10/2026', label: 'T7 03/10', topic: 'Mình làm tốt việc này, nhưng có thích nó không?', dim: 'S1'),
-  TraChieuSessionItem(id: 'TC5', date: '17/10/2026', label: 'T7 17/10', topic: 'Cảm giác bị bỏ lại sau lưng', dim: 'A2'),
-  TraChieuSessionItem(id: 'TC6', date: '24/10/2026', label: 'T7 24/10', topic: 'Thứ khiến bạn cạn năng lượng nhất tuần qua'),
-  TraChieuSessionItem(id: 'TC7', date: '31/10/2026', label: 'T7 31/10', topic: 'Một điều bạn học được từ người ngồi cạnh', note: 'Mời lại người dự cũ'),
-  TraChieuSessionItem(id: 'TC8', date: '14/11/2026', label: 'T7 14/11', topic: 'Nói thật trong team, vì sao khó đến vậy?', dim: 'C2'),
-  TraChieuSessionItem(id: 'TC9', date: '21/11/2026', label: 'T7 21/11', topic: 'Nhìn lại 10 tháng: mình đã thay đổi gì?', dim: 'A3'),
-  TraChieuSessionItem(id: 'TC10', date: '05/12/2026', label: 'T7 05/12', topic: 'Điều mình muốn giữ, điều muốn để lại', dim: 'A1'),
-  TraChieuSessionItem(id: 'TC11', date: '19/12/2026', label: 'T7 19/12', topic: 'Trà Chiều Retrospective: nhìn lại 2026', note: 'Buổi lớn hơn, 12 đến 14 người'),
-];
 
 /// Địa điểm khi buổi chưa có địa chỉ (script `screenTraChieu`).
 String get kTraChieuNoVenue => tr(
@@ -236,39 +209,49 @@ String traChieuSeatLabel(WorkshopDetail workshop) => workshop.price == 0
         'Reserve a spot ${traChieuPriceLabel(workshop)}',
       );
 
-/// Ngày giờ hiển thị: "T7 22/08, 15:30 – 17:30" — bỏ phần nào không có dữ liệu.
-String traChieuWhenLabel(WorkshopDetail workshop) {
+/// "T7 22/08" theo giờ Việt Nam. Có `starts_at` thì lấy ngày từ đó; không thì
+/// dùng cột `date`, vốn là chữ đã sẵn giờ Việt Nam nên không đổi múi giờ.
+String _dayLabel(WorkshopDetail workshop) {
   const weekdays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-  final d = workshop.date;
-  final day =
-      '${weekdays[d.weekday - 1]} '
+  final start = workshop.startsAt;
+  final d = start == null ? workshop.date : toVietnamTime(start);
+  return '${weekdays[d.weekday - 1]} '
       '${d.day.toString().padLeft(2, '0')}/'
       '${d.month.toString().padLeft(2, '0')}';
+}
 
-  String hhmm(DateTime t) =>
-      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+String _hhmm(DateTime instant) {
+  final t = toVietnamTime(instant);
+  return '${t.hour.toString().padLeft(2, '0')}:'
+      '${t.minute.toString().padLeft(2, '0')}';
+}
 
+/// Ngày giờ hiển thị: "T7 22/08, 15:30 – 17:30" — bỏ phần nào không có dữ liệu.
+String traChieuWhenLabel(WorkshopDetail workshop) {
+  final day = _dayLabel(workshop);
   final start = workshop.startsAt;
   if (start == null) return day;
   final end = workshop.endsAt;
   return end == null
-      ? '$day, ${hhmm(start)}'
-      : '$day, ${hhmm(start)} – ${hhmm(end)}';
+      ? '$day, ${_hhmm(start)}'
+      : '$day, ${_hhmm(start)} – ${_hhmm(end)}';
+}
+
+/// Tên buổi trong ngoặc cong. Web nhập tên bằng chữ in hoa toàn bộ thì hạ về
+/// viết hoa chữ đầu câu, và bỏ ngoặc sẵn có để không chồng hai lớp (L-52).
+String traChieuQuotedTitle(WorkshopDetail workshop) {
+  var t = workshop.title.trim().replaceAll(RegExp(r'^["“”]+|["“”]+$'), '');
+  if (t.isNotEmpty && t == t.toUpperCase() && t != t.toLowerCase()) {
+    t = t[0] + t.substring(1).toLowerCase();
+  }
+  return '“$t”';
 }
 
 /// Tiêu đề thẻ Trà Chiều ở tab Phát triển (script: `${ev.label} · 15:00`):
 /// "T7 08/08 · 15:00" theo giờ bắt đầu thật của buổi; buổi chưa có giờ thì chỉ
 /// ghi ngày.
 String traChieuCardLabel(WorkshopDetail workshop) {
-  const weekdays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-  final d = workshop.date;
-  final day =
-      '${weekdays[d.weekday - 1]} '
-      '${d.day.toString().padLeft(2, '0')}/'
-      '${d.month.toString().padLeft(2, '0')}';
+  final day = _dayLabel(workshop);
   final start = workshop.startsAt;
-  if (start == null) return day;
-  final t = start.toLocal();
-  return '$day · ${t.hour.toString().padLeft(2, '0')}:'
-      '${t.minute.toString().padLeft(2, '0')}';
+  return start == null ? day : '$day · ${_hhmm(start)}';
 }

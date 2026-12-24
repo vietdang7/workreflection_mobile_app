@@ -10,7 +10,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/wr_tr.dart';
+import '../../../core/logic/wr_skill_formation.dart' show kPracticeTryResults;
 import '../../../core/theme/wr_tokens.dart';
+import '../../../core/widgets/wr_option_row.dart';
 import '../../../core/widgets/wr_paragraph.dart';
 import '../../../core/widgets/wr_sheet.dart';
 import '../../../core/widgets/wr_voice_field.dart';
@@ -149,9 +151,9 @@ class _PracticeNoteSheetState extends State<_PracticeNoteSheet> {
           child: GestureDetector(
             key: const Key('wr_practice_note_skip'),
             behavior: HitTestBehavior.opaque,
-            onTap: () => Navigator.of(context).pop(
-              const PracticeNoteResult(action: PracticeNoteAction.skip),
-            ),
+            onTap: () => Navigator.of(
+              context,
+            ).pop(const PracticeNoteResult(action: PracticeNoteAction.skip)),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(
@@ -167,6 +169,89 @@ class _PracticeNoteSheetState extends State<_PracticeNoteSheet> {
             ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Một lần thử người dùng vừa kể: lời kể và một trong [kPracticeTryResults].
+typedef PracticeTry = ({String note, String result});
+
+/// "Ghi nhận lần thử" (mockup v574 `logTry`): kể một dòng rồi chọn kết quả,
+/// chọn là lưu luôn. Đóng tấm thì trả null và không ghi gì.
+Future<PracticeTry?> showPracticeTrySheet(BuildContext context) =>
+    showWrSheet<PracticeTry>(
+      context: context,
+      label: tr('Ghi nhận lần thử', 'Record a try'),
+      closeLabel: tr('Đóng', 'Close'),
+      builder: (_) => const _PracticeTrySheet(),
+    );
+
+class _PracticeTrySheet extends StatefulWidget {
+  const _PracticeTrySheet();
+
+  @override
+  State<_PracticeTrySheet> createState() => _PracticeTrySheetState();
+}
+
+class _PracticeTrySheetState extends State<_PracticeTrySheet> {
+  final _controller = TextEditingController();
+  bool _needNote = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _pick(String result) {
+    final note = _controller.text.trim();
+    if (note.isEmpty) {
+      setState(() => _needNote = true);
+      return;
+    }
+    Navigator.of(context).pop((note: note, result: result));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 8),
+        WrVoiceField(
+          fieldKey: const Key('wr_practice_try_field'),
+          controller: _controller,
+          hintText: tr(
+            'Bạn đã thử gì, điều gì xảy ra?',
+            'What did you try, and what happened?',
+          ),
+          minLines: 3,
+          maxLines: 5,
+          onChanged: () {
+            if (_needNote) setState(() => _needNote = false);
+          },
+        ),
+        if (_needNote) ...[
+          const SizedBox(height: 8),
+          Text(
+            wrKeepCompounds(
+              tr('Ghi một dòng trước nhé', 'Write one line first'),
+            ),
+            key: const Key('wr_practice_try_need_note'),
+            style: TextStyle(fontSize: 13, color: WrTokens.accentCoral),
+          ),
+        ],
+        const SizedBox(height: 16),
+        for (final (i, (vi, en)) in kPracticeTryResults.indexed) ...[
+          if (i > 0) const SizedBox(height: 10),
+          WrOptionRow(
+            key: Key('wr_practice_try_$i'),
+            title: tr(vi, en),
+            onTap: () => _pick(tr(vi, en)),
+          ),
+        ],
       ],
     );
   }

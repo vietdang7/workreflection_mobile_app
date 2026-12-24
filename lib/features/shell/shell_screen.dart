@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/l10n/wr_tr.dart';
 import '../../core/theme/wr_tokens.dart';
 import '../../core/widgets/wr_app_background.dart';
+import '../../core/widgets/wr_sprout_icon.dart';
 import '../../l10n/app_localizations.dart';
 import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
 
@@ -95,25 +96,22 @@ class WrAskBubble extends StatelessWidget {
 
 class _TabDef {
   const _TabDef({required this.icon, required this.semanticsLabel});
-  final IconData icon;
+  final Widget icon;
   final String semanticsLabel;
 }
 
 List<_TabDef> _buildTabs(AppLocalizations l10n) => [
   _TabDef(
-    icon: Icons.home_outlined,
+    icon: const Icon(Icons.home_outlined),
     semanticsLabel: tr('Hôm nay', 'Today'),
   ),
   _TabDef(
-    icon: Icons.explore_outlined,
+    icon: const Icon(Icons.explore_outlined),
     semanticsLabel: tr('Hiểu mình', 'Understand'),
   ),
+  _TabDef(icon: const WrSproutIcon(), semanticsLabel: l10n.tabDevelop),
   _TabDef(
-    icon: Icons.eco_outlined,
-    semanticsLabel: l10n.tabDevelop,
-  ),
-  _TabDef(
-    icon: Icons.book_outlined,
+    icon: const Icon(Icons.book_outlined),
     semanticsLabel: l10n.tabJourney,
   ),
 ];
@@ -186,7 +184,7 @@ class WrTabItem extends StatelessWidget {
     required this.onTap,
   });
 
-  final IconData icon;
+  final Widget icon;
   final String semanticsLabel;
   final bool isActive;
   final VoidCallback onTap;
@@ -210,7 +208,10 @@ class WrTabItem extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, color: color, size: 23),
+                IconTheme(
+                  data: IconThemeData(color: color, size: 23),
+                  child: icon,
+                ),
                 const SizedBox(height: 3),
                 FittedBox(
                   fit: BoxFit.scaleDown,

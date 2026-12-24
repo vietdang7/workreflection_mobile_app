@@ -17,7 +17,7 @@ void main() {
       expect(p.brightness, Brightness.light);
       expect(p.bgApp, const Color(0xFFFBF3EA));
       expect(p.bgCard, const Color(0xFFFFFDF9));
-      expect(p.bgSubtle, const Color(0xFFF4EAE0));
+      expect(p.bgSubtle, const Color(0xFFDCE5EF));
       expect(p.bgNav, const Color(0xFFFFFDF9));
       expect(p.textTitle, const Color(0xFF1B3563));
       expect(p.textPrimary, const Color(0xFF22305A));
@@ -166,55 +166,63 @@ void main() {
   });
 
   group('WrThemeModeNotifier & luu/doc SharedPreferences', () {
-    test('mac dinh ThemeMode.system va resolveEffectiveBrightness dung', () async {
-      SharedPreferences.setMockInitialValues({});
-      expect(await readPersistedThemeMode(), ThemeMode.system);
-      expect(parseWrThemeMode(null), ThemeMode.system);
-      expect(parseWrThemeMode('khong-hop-le'), ThemeMode.system);
-      expect(parseWrThemeMode('light'), ThemeMode.light);
-      expect(parseWrThemeMode('dark'), ThemeMode.dark);
+    test(
+      'mac dinh ThemeMode.system va resolveEffectiveBrightness dung',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        expect(await readPersistedThemeMode(), ThemeMode.system);
+        expect(parseWrThemeMode(null), ThemeMode.system);
+        expect(parseWrThemeMode('khong-hop-le'), ThemeMode.system);
+        expect(parseWrThemeMode('light'), ThemeMode.light);
+        expect(parseWrThemeMode('dark'), ThemeMode.dark);
 
-      expect(
-        resolveEffectiveBrightness(ThemeMode.light, Brightness.dark),
-        Brightness.light,
-      );
-      expect(
-        resolveEffectiveBrightness(ThemeMode.dark, Brightness.light),
-        Brightness.dark,
-      );
-      expect(
-        resolveEffectiveBrightness(ThemeMode.system, Brightness.light),
-        Brightness.light,
-      );
-      expect(
-        resolveEffectiveBrightness(ThemeMode.system, Brightness.dark),
-        Brightness.dark,
-      );
-    });
+        expect(
+          resolveEffectiveBrightness(ThemeMode.light, Brightness.dark),
+          Brightness.light,
+        );
+        expect(
+          resolveEffectiveBrightness(ThemeMode.dark, Brightness.light),
+          Brightness.dark,
+        );
+        expect(
+          resolveEffectiveBrightness(ThemeMode.system, Brightness.light),
+          Brightness.light,
+        );
+        expect(
+          resolveEffectiveBrightness(ThemeMode.system, Brightness.dark),
+          Brightness.dark,
+        );
+      },
+    );
 
-    test('setMode cap nhat state ngay, luu va doc lai qua SharedPreferences', () async {
-      SharedPreferences.setMockInitialValues({});
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
+    test(
+      'setMode cap nhat state ngay, luu va doc lai qua SharedPreferences',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
 
-      expect(container.read(appThemeModeProvider), ThemeMode.system);
+        expect(container.read(appThemeModeProvider), ThemeMode.system);
 
-      await container.read(appThemeModeProvider.notifier).setMode(ThemeMode.dark);
-      expect(container.read(appThemeModeProvider), ThemeMode.dark);
-      expect(await readPersistedThemeMode(), ThemeMode.dark);
+        await container
+            .read(appThemeModeProvider.notifier)
+            .setMode(ThemeMode.dark);
+        expect(container.read(appThemeModeProvider), ThemeMode.dark);
+        expect(await readPersistedThemeMode(), ThemeMode.dark);
 
-      // Khoi tao container moi de xac minh doc lai tu SharedPreferences.
-      final container2 = ProviderContainer();
-      addTearDown(container2.dispose);
-      container2.read(appThemeModeProvider);
-      await Future<void>.delayed(Duration.zero);
-      expect(container2.read(appThemeModeProvider), ThemeMode.dark);
+        // Khoi tao container moi de xac minh doc lai tu SharedPreferences.
+        final container2 = ProviderContainer();
+        addTearDown(container2.dispose);
+        container2.read(appThemeModeProvider);
+        await Future<void>.delayed(Duration.zero);
+        expect(container2.read(appThemeModeProvider), ThemeMode.dark);
 
-      await container2
-          .read(appThemeModeProvider.notifier)
-          .setMode(ThemeMode.light);
-      expect(container2.read(appThemeModeProvider), ThemeMode.light);
-      expect(await readPersistedThemeMode(), ThemeMode.light);
-    });
+        await container2
+            .read(appThemeModeProvider.notifier)
+            .setMode(ThemeMode.light);
+        expect(container2.read(appThemeModeProvider), ThemeMode.light);
+        expect(await readPersistedThemeMode(), ThemeMode.light);
+      },
+    );
   });
 }

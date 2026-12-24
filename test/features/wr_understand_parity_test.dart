@@ -16,7 +16,6 @@ import 'package:workreflection_mobile/core/data/wr_intelligence_repository.dart'
 import 'package:workreflection_mobile/core/data/wr_reading_feedback_repository.dart';
 import 'package:workreflection_mobile/core/logic/wr_experience_reading.dart';
 import 'package:workreflection_mobile/core/logic/wr_self_check_questions.dart';
-import 'package:workreflection_mobile/core/logic/wr_career_memory_rules.dart';
 import 'package:workreflection_mobile/core/logic/wr_gap_matrix.dart';
 import 'package:workreflection_mobile/core/logic/wr_overview_reading.dart';
 import 'package:workreflection_mobile/core/models/wr_content.dart';
@@ -24,7 +23,7 @@ import 'package:workreflection_mobile/core/models/wr_episode.dart';
 import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
 import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
 import 'package:workreflection_mobile/core/theme/wr_tokens.dart';
-import 'package:workreflection_mobile/features/wr/presentation/wr_chapter_read_screen.dart';
+import 'package:workreflection_mobile/features/wr/presentation/wr_chapters_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_experience_interpret_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_pattern_detail_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_patterns_screen.dart';
@@ -207,9 +206,8 @@ class _Harness {
           ),
         ),
         GoRoute(
-          path: '/wr/chapter/:id',
-          builder: (_, s) =>
-              WrChapterReadScreen(chapterId: s.pathParameters['id']!),
+          path: '/wr/chapters',
+          builder: (_, __) => const WrChaptersScreen(),
         ),
         GoRoute(
           path: '/wr/patterns',
@@ -332,15 +330,30 @@ void main() {
       },
     );
 
-    testWidgets('màn con có đầu màn riêng "Trải nghiệm của bạn" + tiêu đề', (
+    testWidgets('màn con không lặp tên ở nút quay lại và nhãn (NT-3)', (
       tester,
     ) async {
       final h = _Harness(premium: false);
       await tester.pumpWidget(h.app('/wr/experience-interpret?tab=1'));
       await tester.pumpAndSettle();
 
-      expect(find.text('TRẢI NGHIỆM CỦA BẠN'), findsOneWidget);
+      expect(find.text('TRẢI NGHIỆM CỦA BẠN'), findsNothing);
+      expect(find.text('Trải nghiệm của bạn'), findsOneWidget);
       expect(find.text('Từ những lần bạn nhìn lại'), findsOneWidget);
+    });
+
+    // CT-1, 18/12/2026: vào một nhóm phải thấy cả hai phía.
+    testWidgets('chi tiết một nhóm có Phía 1 và Phía 2', (tester) async {
+      final h = _Harness(
+        premium: false,
+        history: [_check(DateTime(2026, 9, 20, 10), answers: _demoAnswers)],
+      );
+      await tester.pumpWidget(h.app('/wr/experience-interpret?tab=2&pillar=c'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('wr_exp_pillar_side1')), findsOneWidget);
+      expect(find.byKey(const Key('wr_exp_pillar_side2')), findsOneWidget);
+      expect(find.byKey(const Key('wr_exp_pillar_source')), findsOneWidget);
     });
 
     testWidgets('dòng khảo sát đếm số điều cản trở / nâng đỡ', (tester) async {
@@ -546,9 +559,12 @@ void main() {
     testWidgets('đọc từng câu: nhãn đếm số điều, dòng phụ gọi tên', (
       tester,
     ) async {
+      // Ngày tương đối: khảo sát quá ba tháng thì app hiện dòng nhắc cũ.
+      final taken = DateTime.now().subtract(const Duration(days: 30));
+      String two(int n) => n.toString().padLeft(2, '0');
       final h = _Harness(
         premium: false,
-        history: [_check(DateTime(2026, 9, 20, 10), answers: _demoAnswers)],
+        history: [_check(taken, answers: _demoAnswers)],
       );
       await tester.pumpWidget(h.app('/wr/experience-interpret?tab=2'));
       await tester.pumpAndSettle();
@@ -562,7 +578,7 @@ void main() {
         _textOf(tester, 'wr_exp_survey_date'),
         contains(
           'Nguồn là 15 câu bạn đã trả lời, lần gần nhất ngày '
-          '20/09/2026.',
+          '${two(taken.day)}/${two(taken.month)}/${taken.year}.',
         ),
       );
       expect(
@@ -576,15 +592,15 @@ void main() {
             ?.color,
         WrTokens.amber,
       );
-      expect(_textOf(tester, 'wr_exp_survey_label_a'), '3 điều đang cản trở');
+      expect(_textOf(tester, 'wr_exp_survey_label_a'), 'Ba điều đang cản trở');
       expect(
         _textOf(tester, 'wr_exp_survey_sub_a'),
-        'Đang cản trở: Chưa thấy việc mình gắn với mục tiêu chung · Mục tiêu '
+        'Chưa thấy việc mình gắn với mục tiêu chung · Mục tiêu '
         'đổi mà biết muộn · và 1 điều nữa',
       );
       expect(
         _textOf(tester, 'wr_exp_survey_sub_s'),
-        'Đang nâng đỡ: Trách nhiệm được làm rõ từ đầu · Thông tin đi đúng kênh '
+        'Trách nhiệm được làm rõ từ đầu · Thông tin đi đúng kênh '
         '· còn 3 điều chưa đều',
       );
       expect(find.textContaining('dư địa'), findsNothing);
@@ -655,10 +671,7 @@ void main() {
         // Ghi từ hơn 30 ngày trước: chưa tiểu cấu phần nào đạt ngưỡng nhu cầu.
         episodes: _cHeavy(now.subtract(const Duration(days: 60))),
         history: [
-          _check(
-            now,
-            answers: {for (final q in kSelfCheckQuestions) q.id: 4},
-          ),
+          _check(now, answers: {for (final q in kSelfCheckQuestions) q.id: 4}),
         ],
       );
       await tester.pumpWidget(h.app('/wr/experience-interpret?tab=3'));
@@ -711,7 +724,7 @@ void main() {
       );
       expect(
         _textOf(tester, 'wr_exp_overview_start_pillar'),
-        'Tôi có được là chính mình ở đây không?',
+        'Bạn có được là chính mình ở đây không?',
       );
       expect(
         _textOf(tester, 'wr_exp_overview_start_reason'),
@@ -844,61 +857,72 @@ void main() {
       await tester.pumpWidget(h.app('/wr/experience-interpret?tab=3'));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('wr_exp_synthesis_need_survey')), findsNothing);
+      expect(
+        find.byKey(const Key('wr_exp_synthesis_need_survey')),
+        findsNothing,
+      );
       expect(
         _textOf(tester, 'wr_exp_overview_start_pillar'),
-        'Tôi có được là chính mình ở đây không?',
+        'Bạn có được là chính mình ở đây không?',
       );
     });
   });
 
   group('Chặng', () {
-    testWidgets('trả lời câu hỏi cuối chặng ghi một Cột mốc vào Hành trình', (
-      tester,
-    ) async {
-      final h = _Harness(premium: true, episodes: _twoChapters(DateTime.now()));
-      await tester.pumpWidget(h.app('/wr/chapter/ch2'));
+    // Khách chốt 22/12/2026: "Nhìn lại dòng thời gian" là Premium.
+    testWidgets('bản miễn phí gặp thẻ khoá, không thấy chỗ đổi', (tester) async {
+      final h = _Harness(premium: false, episodes: _twoChapters(DateTime.now()));
+      await tester.pumpWidget(h.app('/wr/chapters'));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('wr_chapter_faded')), findsOneWidget);
-      await tester.ensureVisible(
-        find.byKey(const Key('wr_chapter_answer_real')),
-      );
-      await tester.tap(find.byKey(const Key('wr_chapter_answer_real')));
-      await tester.pumpAndSettle();
-
-      final ev = h.content.insertMemoryEventCalls.single;
-      expect(ev.behavior, kMilestoneBehavior);
-      expect(ev.reflectionText, contains('Chặng 2'));
-      expect(ev.reflectionText, contains('Chuyện đó đã nhẹ đi thật.'));
-      expect(find.text('ĐÃ GHI VÀO HÀNH TRÌNH'), findsOneWidget);
+      expect(find.byKey(const Key('wr_chapters_locked')), findsOneWidget);
+      expect(find.byKey(const Key('wr_chapters_faded_ch2')), findsNothing);
+      expect(find.text('Thôi quay lại'), findsNothing);
     });
 
-    testWidgets('ghi hỏng thì KHÔNG nói "đã ghi vào hành trình"', (
-      tester,
-    ) async {
-      final h = _Harness(premium: true, episodes: _twoChapters(DateTime.now()));
-      await tester.pumpWidget(h.app('/wr/chapter/ch2'));
+    testWidgets('Premium đọc được chỗ đổi giữa hai chặng', (tester) async {
+      final now = DateTime.now();
+      final h = _Harness(premium: true, episodes: _twoChapters(now));
+      await tester.pumpWidget(h.app('/wr/chapters'));
       await tester.pumpAndSettle();
 
-      h.content.nextError = Exception('offline');
-      await tester.ensureVisible(
-        find.byKey(const Key('wr_chapter_answer_unnoticed')),
-      );
-      await tester.tap(find.byKey(const Key('wr_chapter_answer_unnoticed')));
-      await tester.pumpAndSettle();
-
-      expect(find.text('ĐÃ GHI VÀO HÀNH TRÌNH'), findsNothing);
-      expect(find.byKey(const Key('wr_chapter_answer_error')), findsOneWidget);
+      expect(find.byKey(const Key('wr_chapters_faded_ch2')), findsOneWidget);
+      expect(find.text('Thôi quay lại'), findsOneWidget);
+      expect(find.text('Premium'), findsNothing);
     });
 
-    testWidgets('chưa đủ dữ liệu thì không bày chặng mẫu', (tester) async {
-      final h = _Harness(premium: true);
-      await tester.pumpWidget(h.app('/wr/chapter/ch3'));
+    testWidgets('Chưa đúng lắm: giữ bản đọc, đủ 3 lần nhìn lại thì hỏi lại', (
+      tester,
+    ) async {
+      final now = DateTime.now();
+      final eps = _twoChapters(now);
+      await tester.pumpWidget(
+        _Harness(premium: true, episodes: eps).app('/wr/chapters'),
+      );
       await tester.pumpAndSettle();
+      final no = find.byKey(const Key('wr_chapters_not_quite'));
+      await tester.ensureVisible(no);
+      await tester.tap(no);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('wr_chapters_feedback_no')), findsOneWidget);
 
-      expect(find.byKey(const Key('wr_chapter_read_empty')), findsOneWidget);
-      expect(find.text('Tháng 8 đến tháng 10'), findsNothing);
+      // Cùng tình huống với ghi nhận mới nhất nên không mở thêm chặng.
+      final last = eps.reduce(
+        (a, b) => a.openedAt!.isAfter(b.openedAt!) ? a : b,
+      );
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _Harness(
+          premium: true,
+          episodes: [
+            ...eps,
+            for (var i = 0; i < 3; i++) _ep(last.situationCode!, now),
+          ],
+        ).app('/wr/chapters'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('wr_chapters_feedback_no')), findsNothing);
+      expect(no, findsOneWidget);
     });
   });
 

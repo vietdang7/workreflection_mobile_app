@@ -208,10 +208,10 @@ List<WrJdDay> get kJdDays => [
           'Write the purpose of your role...',
         ),
         guide: tr(
-          'Cách viết: Tóm tắt 1-2 câu. Trả lời: "Nếu vị trí này không tồn '
-              'tại, công ty sẽ thiếu điều gì?"',
-          'How to write it: One or two sentences. Answer: "If this role did '
-              'not exist, what would the company be missing?"',
+          'Cách viết: Tóm tắt 1-2 câu. Trả lời: “Nếu vị trí này không tồn '
+              'tại, công ty sẽ thiếu điều gì?”',
+          'How to write it: One or two sentences. Answer: “If this role did '
+              'not exist, what would the company be missing?”',
         ),
         example: tr(
           'Đảm bảo đơn hàng của khách được xử lý chính xác, đúng hạn.',

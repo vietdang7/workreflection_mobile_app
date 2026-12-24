@@ -104,11 +104,10 @@ class WrEntitlement {
   /// Max active (non-completed) practice theme enrollments.
   /// Free: [kWrFreeActiveThemes] (thresholds.json → `free_active_themes`, chốt
   /// 13/12/2026; trước đó khách yêu cầu 2026-07-27). Premium: null (unlimited).
-  int? get maxActivePracticeThemes =>
-      isPremium ? null : kWrFreeActiveThemes;
+  int? get maxActivePracticeThemes => isPremium ? null : kWrFreeActiveThemes;
 
   /// Returns true if user can enroll in another practice theme.
-  /// [activeCount] = count of enrollments where completedAt == null.
+  /// [activeCount] = số chủ đề đang thử, xem `tryingThemeCount`.
   bool canEnrollPracticeTheme(int activeCount) {
     final max = maxActivePracticeThemes;
     if (max == null) return true;

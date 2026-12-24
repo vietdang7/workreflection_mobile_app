@@ -18,6 +18,7 @@ import '../../../core/models/wr_intelligence.dart';
 import '../../../core/models/wr_jd_flag.dart';
 import '../../../core/theme/wr_text_scale.dart';
 import '../../../core/theme/wr_tokens.dart';
+import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/tab_back_link.dart';
 import '../../../core/widgets/wr_card.dart';
@@ -89,7 +90,7 @@ class _WrGrowthScreenState extends ConsumerState<WrGrowthScreen> {
         .length;
     if (libraryEnrolled >= earned) return;
 
-    final activeCount = enrollments.where((e) => e.completedAt == null).length;
+    final activeCount = tryingThemeCount(enrollments);
     if (!entitlement.canEnrollPracticeTheme(activeCount)) return;
 
     final suggestion = ref.read(wrPracticeSuggestionProvider);
@@ -237,7 +238,11 @@ class _WrGrowthScreenState extends ConsumerState<WrGrowthScreen> {
                     icon: Icons.eco_outlined,
                     title: tr('Chủ đề thực hành', 'Practice themes'),
                     description: tr('Điều bạn đang thử', 'What you are trying'),
-                    badgeCount: allEnrolledCount,
+                    // Chủ đề đã xong bốn bước vẫn hiện để bấm "Đưa vào phần duy
+                    // trì", nhưng không tính là đang thử (GT-8).
+                    badgeCount: activeCards
+                        .where((c) => isTryingTheme(c.$2))
+                        .length,
                     onTap: () => context.push('/wr/growth/themes'),
                   ),
                   WrTile(
@@ -248,6 +253,7 @@ class _WrGrowthScreenState extends ConsumerState<WrGrowthScreen> {
                       'Hợp khi nào, đánh đổi gì',
                       'When it fits, trade-offs',
                     ),
+                    badgeCount: allEnrolledCount,
                     onTap: () => context.push('/wr/practice-options'),
                   ),
                   WrTile(
@@ -262,7 +268,10 @@ class _WrGrowthScreenState extends ConsumerState<WrGrowthScreen> {
                     key: const Key('wr_growth_tile_expand'),
                     icon: Icons.smart_display_outlined,
                     title: tr('Mở rộng', 'Expand'),
-                    description: 'Training / Workshop',
+                    description: tr(
+                      'Khoá học và Trà chiều',
+                      'Courses and Tea Time',
+                    ),
                     badgeCount: 2,
                     onTap: () => context.push('/wr/growth/expand'),
                   ),
@@ -314,14 +323,11 @@ class _ActivePracticeCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            wrKeepCompounds(
-              tr(
-                'Đang thực hành · bước $stepNum trên $total',
-                'Practising · step $stepNum of $total',
-              ),
+          WrEyebrow(
+            tr(
+              'Đang thực hành · bước $stepNum trên $total',
+              'Practising · step $stepNum of $total',
             ),
-            style: TextStyle(fontSize: 12.5, color: WrTokens.textMuted),
           ),
           const SizedBox(height: 6),
           Text(
@@ -473,7 +479,9 @@ class _GapPremiumCardState extends ConsumerState<_GapPremiumCard> {
         if (mounted) context.push('/wr/growth/theme/${existing.themeId}');
         return;
       }
-      if (!widget.entitlement.canEnrollPracticeTheme(open.length)) {
+      if (!widget.entitlement.canEnrollPracticeTheme(
+        tryingThemeCount(enrollments),
+      )) {
         if (mounted) context.push('/wr/paywall?trigger=practice_limit');
         return;
       }
@@ -537,37 +545,7 @@ class _GapPremiumCardState extends ConsumerState<_GapPremiumCard> {
     );
 
     List<Widget> premiumBody() {
-      if (top == null || options == null) {
-        return [
-          Text(
-            wrKeepCompounds(
-              hasSurvey
-                  ? tr(
-                      'Chưa đủ dữ liệu từ những lần bạn nhìn lại để chỉ ra một '
-                          'chỗ cụ thể. Ghi thêm vài lần nữa rồi đọc lại.',
-                      'Not enough look-backs yet to point to one place. Write '
-                          'a few more, then read again.',
-                    )
-                  : tr(
-                      'Phần này đặt những lần bạn nhìn lại cạnh kết quả khảo '
-                          'sát điều kiện làm việc. Làm khảo sát để mở phần đọc.',
-                      'This part sets your look-backs next to the conditions '
-                          'survey. Take the survey to open the reading.',
-                    ),
-            ),
-            key: const Key('wr_growth_gap_empty'),
-            style: body,
-          ),
-          if (!hasSurvey) ...[
-            const SizedBox(height: 14),
-            _SubtleActionButton(
-              key: const Key('wr_growth_gap_survey'),
-              label: tr('Làm khảo sát', 'Take the survey'),
-              onPressed: () => context.push('/wr/self-check'),
-            ),
-          ],
-        ];
-      }
+      if (top == null || options == null) return const [];
       final question = kWrDimensionQuestion[top.dimension] ?? '';
       final out = <Widget>[
         Text(
@@ -668,6 +646,49 @@ class _GapPremiumCardState extends ConsumerState<_GapPremiumCard> {
       return out;
     }
 
+    // Chưa đủ dữ liệu thì chỉ còn một dòng nhắc, không chiếm một thẻ lớn (L-35).
+    if (isPremium && (top == null || options == null)) {
+      return WrCard(
+        key: const Key('wr_growth_gap_card'),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        onTap: hasSurvey ? null : () => context.push('/wr/self-check'),
+        child: Row(
+          key: hasSurvey ? null : const Key('wr_growth_gap_survey'),
+          children: [
+            Expanded(
+              child: Text(
+                wrKeepCompounds(
+                  hasSurvey
+                      ? tr(
+                          'Từ khoảng trống: ghi thêm vài lần nhìn lại để mở phần đọc.',
+                          'From gaps: a few more look-backs open this reading.',
+                        )
+                      : tr(
+                          'Từ khoảng trống: làm khảo sát điều kiện làm việc để mở phần đọc.',
+                          'From gaps: take the conditions survey to open this reading.',
+                        ),
+                ),
+                key: const Key('wr_growth_gap_empty'),
+                style: TextStyle(
+                  fontSize: 13.5,
+                  color: WrTokens.textSecondary,
+                  height: 1.5,
+                ),
+              ),
+            ),
+            if (!hasSurvey) ...[
+              const SizedBox(width: 8),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: WrTokens.textMuted,
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+
     return WrCard(
       key: const Key('wr_growth_gap_card'),
       child: Column(
@@ -676,18 +697,11 @@ class _GapPremiumCardState extends ConsumerState<_GapPremiumCard> {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  wrKeepCompounds(
-                    top != null && isPremium
-                        ? '${tr('Từ khoảng trống', 'From gaps')} · '
-                              '${top.cell!.label}'
-                        : tr('Từ khoảng trống', 'From gaps'),
-                  ),
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: WrTokens.textSecondary,
-                  ),
+                child: WrEyebrow(
+                  top != null && isPremium
+                      ? '${tr('Từ khoảng trống', 'From gaps')} · '
+                            '${top.cell!.label}'
+                      : tr('Từ khoảng trống', 'From gaps'),
                 ),
               ),
               Container(

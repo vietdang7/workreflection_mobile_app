@@ -88,7 +88,7 @@ class _WrAddPracticeThemeScreenState
     try {
       final entitlement = await ref.read(wrEntitlementProvider.future);
       final enrollments = await ref.read(practiceEnrollmentsProvider.future);
-      final active = enrollments.where((e) => e.completedAt == null).length;
+      final active = tryingThemeCount(enrollments);
       if (!entitlement.canEnrollPracticeTheme(active)) {
         if (!mounted) return;
         setState(() => _busy = false);
@@ -233,10 +233,7 @@ class _WrAddPracticeThemeScreenState
             const SizedBox(height: 16),
             _Question(
               eyebrow: tr('01 · CHỦ ĐỀ', '01 · THEME'),
-              label: tr(
-                'Bạn gọi chuyện này là gì?',
-                'What do you call this?',
-              ),
+              label: tr('Bạn gọi chuyện này là gì?', 'What do you call this?'),
               field: WrVoiceField(
                 fieldKey: const Key('wr_add_theme_name'),
                 controller: _name,
@@ -326,10 +323,7 @@ class _WrAddPracticeThemeScreenState
               Text(
                 wrKeepCompounds(_error!),
                 key: const Key('wr_add_theme_error'),
-                style: TextStyle(
-                  fontSize: 14.5,
-                  color: WrTokens.destructive,
-                ),
+                style: TextStyle(fontSize: 14.5, color: WrTokens.destructive),
               ),
             ],
             const SizedBox(height: 18),

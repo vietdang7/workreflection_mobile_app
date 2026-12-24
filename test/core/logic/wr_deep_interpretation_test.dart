@@ -411,7 +411,7 @@ void main() {
       final text = deepReflectionTrendText(f);
       expect(text, isNotNull);
       // Nhãn của C2-01 trong bộ giả là chữ "C".
-      expect(text, contains('"C"'));
+      expect(text, contains('“C”'));
       expect(text, contains('18'));
       expect(text, contains('2'));
       // Và KHÔNG rơi về câu nói tên nhóm của bản cũ.
@@ -432,7 +432,7 @@ void main() {
         ],
       );
       expect(f.situationTrend, isEmpty);
-      expect(deepReflectionTrendText(f), contains('"C"'));
+      expect(deepReflectionTrendText(f), contains('“C”'));
     });
 
     test('không gì đổi rõ thì nói là ổn định, không im lặng', () {
@@ -660,7 +660,7 @@ void main() {
       // được gọi là mã đứng đầu bảng chữ cái — cố định giữa hai lần mở app, đó
       // mới là điều cần khoá.
       expect(f.topSituation!.code, 'A-0');
-      expect(deepLeadText(f), contains('"A-0"'));
+      expect(deepLeadText(f), contains('“A-0”'));
       // Ở đây mọi mã mới xuất hiện đúng một lần, nên câu KHÔNG được nói tình
       // huống ấy "quay lại nhiều nhất, 1 lần" — một lần không phải là lặp lại.
       expect(f.topSituation!.count, 1);
@@ -820,7 +820,7 @@ void main() {
       );
       expect(f.dominant, SelfCheckPillar.c);
       expect(deepRung(f), DeepRung.awarenessGap);
-      expect(deepLeadText(f), contains('"C-0", 2 lần'));
+      expect(deepLeadText(f), contains('“C-0”, 2 lần'));
     });
 
     test('R5 — nhánh chưa lặp lại chạy đúng ở cả ba biến thể', () {

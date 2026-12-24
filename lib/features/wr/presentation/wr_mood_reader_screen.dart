@@ -225,10 +225,12 @@ class _ReaderBodyState extends State<_ReaderBody> {
                     const SizedBox(height: 18),
                     Center(
                       child: Text(
-                        wrKeepCompounds(tr(
-                          'Bản nháp, chưa biên tập chính thức',
-                          'Draft, not yet properly edited',
-                        )),
+                        wrKeepCompounds(
+                          tr(
+                            'Bản nháp, chưa biên tập chính thức',
+                            'Draft, not yet properly edited',
+                          ),
+                        ),
                         key: const Key('wr_mood_draft_notice'),
                         style: TextStyle(
                           fontSize: 13,
@@ -654,15 +656,16 @@ class _WrMoodAudioPlayerState extends ConsumerState<WrMoodAudioPlayer> {
     );
   }
 
+  /// Thẻ "Điểm dừng" ở Hôm nay, theo ảnh "Chỉnh" mục D6 của khách (18/12/2026):
+  /// thời lượng ở góc phải, "Nghe ngay" và "Đọc góc nhìn" cùng một hàng.
   Widget _buildCompact(bool playing) {
     final mood = widget.mood ?? widget.item.mood;
     final total = _duration;
-    final progress = (total != null && total.inMilliseconds > 0)
-        ? (_position.inMilliseconds / total.inMilliseconds).clamp(0.0, 1.0)
-        : 0.0;
-    final timeText = total != null
+    // Chưa nghe thì ghi thời lượng; đang nghe dở thì ghi đang ở đâu trong bài.
+    final started = playing || _position > Duration.zero;
+    final timeText = started && total != null
         ? '${_formatMmSs(_position)} / ${_formatMmSs(total)}'
-        : '${_formatMmSs(_position)} / ${widget.item.durationLabel}';
+        : widget.item.durationLabel;
 
     final buttonLabel = _busy
         ? tr('Đang tải…', 'Loading…')
@@ -684,23 +687,33 @@ class _WrMoodAudioPlayerState extends ConsumerState<WrMoodAudioPlayer> {
               Icon(
                 Icons.headphones_outlined,
                 size: 20,
-                color: WrTokens.accentNavy,
+                color: WrTokens.textSecondary,
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  wrKeepCompounds(
-                    tr(
-                      'Nghe cho lúc ${moodLabel(mood)}',
-                      'Listen for ${moodLabel(mood)}',
+                // Máy rộng 360: thu chữ một chút để giữ một dòng.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    wrKeepCompounds(
+                      tr(
+                        'Dành cho lúc ${moodLabel(mood)}',
+                        'For when you feel ${moodLabel(mood)}',
+                      ),
+                    ),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: WrTokens.textSecondary,
                     ),
                   ),
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: WrTokens.textSecondary,
-                  ),
                 ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                wrKeepCompounds(timeText),
+                key: const Key('wr_home_mood_content_meta'),
+                style: TextStyle(fontSize: 13, color: WrTokens.textMuted),
               ),
             ],
           ),
@@ -708,110 +721,76 @@ class _WrMoodAudioPlayerState extends ConsumerState<WrMoodAudioPlayer> {
           Text(
             wrKeepCompounds(widget.item.title),
             style: TextStyle(
-              fontFamily: WrText.serifFamily,
-              fontSize: 17,
+              fontSize: 16.5,
               fontWeight: FontWeight.w600,
               color: WrTokens.textTitle,
               height: 1.4,
             ),
           ),
-          const SizedBox(height: 10),
-          Container(
-            height: 7,
-            decoration: BoxDecoration(
-              color: WrTokens.bgSubtle,
-              borderRadius: BorderRadius.circular(6),
+          if (_error != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              wrKeepCompounds(_error!),
+              key: const Key('wr_home_mood_content_error'),
+              style: TextStyle(fontSize: 13, color: WrTokens.accentCoral),
             ),
-            clipBehavior: Clip.antiAlias,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: FractionallySizedBox(
-                widthFactor: progress,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: WrTokens.ctaBg,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
+          ],
+          const SizedBox(height: 12),
+          // Wrap để cỡ chữ máy phóng to thì link xuống dòng thay vì tràn thẻ.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
             children: [
-              Expanded(
-                child: Text(
-                  wrKeepCompounds(
-                    _error ?? timeText,
+              FilledButton.icon(
+                key: const Key('wr_home_mood_listen'),
+                onPressed: _toggle,
+                style: FilledButton.styleFrom(
+                  backgroundColor: WrTokens.ctaBg,
+                  foregroundColor: WrTokens.ctaFg,
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
                   ),
-                  key: const Key('wr_home_mood_content_meta'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  shape: const StadiumBorder(),
+                  elevation: 0,
+                ),
+                icon: Icon(
+                  playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                  size: 20,
+                  color: WrTokens.ctaFg,
+                ),
+                label: Text(
+                  wrKeepCompounds(buttonLabel),
                   style: TextStyle(
-                    fontSize: 13,
-                    color: _error != null
-                        ? WrTokens.accentCoral
-                        : WrTokens.textMuted,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: WrTokens.ctaFg,
                   ),
                 ),
               ),
-              if (widget.onReadMore != null) ...[
-                const SizedBox(width: 12),
+              if (widget.onReadMore != null)
                 GestureDetector(
                   key: const Key('wr_home_mood_library_link'),
                   behavior: HitTestBehavior.opaque,
                   onTap: widget.onReadMore,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Text(
                       wrKeepCompounds(
                         tr('Đọc góc nhìn ›', 'Read perspective ›'),
                       ),
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: WrTokens.accentNavy,
+                        color: WrTokens.accentCoral,
                       ),
                     ),
                   ),
                 ),
-              ],
             ],
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              key: const Key('wr_home_mood_listen'),
-              onPressed: _toggle,
-              style: FilledButton.styleFrom(
-                backgroundColor: WrTokens.ctaBg,
-                foregroundColor: WrTokens.ctaFg,
-                minimumSize: const Size(double.infinity, 48),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                side: BorderSide(color: WrTokens.accentCoralMotif),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                elevation: 0,
-              ),
-              icon: Icon(
-                playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                size: 20,
-                color: WrTokens.ctaFg,
-              ),
-              label: Text(
-                wrKeepCompounds(buttonLabel),
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: WrTokens.ctaFg,
-                ),
-              ),
-            ),
           ),
         ],
       ),

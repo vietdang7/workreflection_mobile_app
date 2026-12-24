@@ -134,7 +134,7 @@ void main() {
     final intel = _intel();
     await _pump(tester, _wrap(intel, _cell1));
 
-    expect(find.text('Từ khoảng trống · Khoảng trống thực sự'), findsOneWidget);
+    expect(find.text('TỪ KHOẢNG TRỐNG · KHOẢNG TRỐNG THỰC SỰ'), findsOneWidget);
     expect(find.text('Ai làm gì, đến đâu thì xong?'), findsOneWidget);
     expect(find.textContaining('S1'), findsNothing);
     expect(find.text('Hỏi ai là người chốt'), findsOneWidget);
@@ -158,7 +158,7 @@ void main() {
     await _pump(tester, _wrap(intel, _cell2));
 
     expect(
-      find.text('Từ khoảng trống · Khoảng trống khai thác'),
+      find.text('TỪ KHOẢNG TRỐNG · KHOẢNG TRỐNG KHAI THÁC'),
       findsOneWidget,
     );
     expect(find.text('Tôi chưa biết là có'), findsOneWidget);
@@ -187,7 +187,7 @@ void main() {
         ),
       ]),
     );
-    expect(find.text('Từ khoảng trống · Khoảng trống thực sự'), findsOneWidget);
+    expect(find.text('TỪ KHOẢNG TRỐNG · KHOẢNG TRỐNG THỰC SỰ'), findsOneWidget);
     expect(find.text('JD của bạn chưa nói tới điều này.'), findsOneWidget);
     expect(find.text('Hỏi ai là người chốt'), findsOneWidget);
   });

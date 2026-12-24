@@ -32,15 +32,15 @@
   ],
   "labels": {
     "S1": "Ai làm gì, đến đâu thì xong?",
-    "S2": "Chúng ta phối hợp với nhau theo cách nào?",
+    "S2": "Việc phối hợp diễn ra theo cách nào?",
     "S3": "Thông tin đến đúng người, đúng lúc không?",
-    "C1": "Tôi có thể tin người làm cùng không?",
-    "C2": "Tôi có được là chính mình ở đây không?",
-    "C3": "Chúng ta có thực sự nói chuyện được không?",
-    "A1": "Tôi có đang đi đúng hướng không?",
-    "A2": "Nhịp làm việc của tôi có ổn định không?",
-    "A3": "Tôi có đang học từ những gì mình trải qua không?",
-    "A4": "Tôi có đang ngày càng làm tốt hơn không?"
+    "C1": "Bạn có thể tin người làm cùng không?",
+    "C2": "Bạn có được là chính mình ở đây không?",
+    "C3": "Mọi người có thực sự nói chuyện được với nhau không?",
+    "A1": "Bạn có đang đi đúng hướng không?",
+    "A2": "Nhịp làm việc của bạn có ổn định không?",
+    "A3": "Bạn có đang học từ những gì đã trải qua không?",
+    "A4": "Bạn có đang làm tốt hơn theo thời gian không?"
   },
   "pillar_names_vi": {
     "S": "Cấu trúc",

@@ -114,9 +114,9 @@ GrowthOpportunity? deriveGrowthOpportunity({
   var text = (role == null || role.isEmpty)
       ? suggestion
       : tr(
-          '$suggestion Đặt cạnh công việc bạn mô tả, "$role", đây có thể là '
+          '$suggestion Đặt cạnh công việc bạn mô tả, “$role”, đây có thể là '
               'chỗ đáng thử trước.',
-          '$suggestion Set beside the job you describe, "$role", this may be '
+          '$suggestion Set beside the job you describe, “$role”, this may be '
               'the place to try first.',
         );
 
@@ -128,7 +128,7 @@ GrowthOpportunity? deriveGrowthOpportunity({
       .take(2)
       .toList();
   if (gaps.isNotEmpty) {
-    final list = gaps.map((t) => '"$t"').join(tr(' và ', ' and '));
+    final list = gaps.map((t) => '“$t”').join(tr(' và ', ' and '));
     final tail = gaps.length == 1
         ? tr(
             'điều bạn chưa thực hành đủ để thành kỹ năng',

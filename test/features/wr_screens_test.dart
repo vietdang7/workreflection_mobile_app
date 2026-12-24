@@ -393,7 +393,7 @@ void main() {
       Finder inCard(String text) =>
           find.descendant(of: card, matching: find.text(text));
       expect(inCard('Dám lên tiếng'), findsOneWidget);
-      expect(inCard('Đang thực hành · bước 1 trên 2'), findsOneWidget);
+      expect(inCard('ĐANG THỰC HÀNH · BƯỚC 1 TRÊN 2'), findsOneWidget);
       expect(find.byKey(const Key('wr_growth_continue_step')), findsOneWidget);
       expect(find.textContaining('bước hoàn thành'), findsNothing);
       expect(find.text('CHỦ ĐỀ CỦA BẠN'), findsNothing);
@@ -1049,7 +1049,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.byKey(const Key('wr_journey_narrative_row'), skipOffstage: false),
+        find.byKey(const Key('wr_journey_chapters_card'), skipOffstage: false),
         findsOneWidget,
       );
       // Nội dung diễn giải không còn nằm ngay trên tab.

@@ -74,13 +74,13 @@ final wrChoicePoolProvider = FutureProvider<List<ChoicePoolLine>>((ref) async {
 /// Nhãn hiển thị của từng cảm xúc trên màn Thư viện.
 ///
 /// Nguyên văn `MOOD_LABELS` của mockup v16 — hai nhãn thêm 24/08/2026 cố ý ngắn
-/// ("Mơ hồ", "Lệch nhau") vì chúng còn được ghép vào câu ở thẻ "Hệ thống nhận
+/// ("Mơ hồ", "Lệch nhịp") vì chúng còn được ghép vào câu ở thẻ "Hệ thống nhận
 /// ra".
 String moodLabel(Mood mood) => switch (mood) {
   Mood.stressed => tr('Căng thẳng', 'Tense'),
   Mood.tired => tr('Mệt mỏi', 'Drained'),
   Mood.foggy => tr('Mơ hồ', 'Unclear'),
-  Mood.outofsync => tr('Lệch nhau', 'Out of sync'),
+  Mood.outofsync => tr('Lệch nhịp', 'Out of sync'),
   Mood.okay => tr('Khá ổn', 'Doing okay'),
   Mood.happy => tr('Đang vui', 'Feeling good'),
 };

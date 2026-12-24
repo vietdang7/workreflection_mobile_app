@@ -188,10 +188,16 @@ class _WrStoryFlowScreenState extends ConsumerState<WrStoryFlowScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(wrKeepCompounds(tr('Không có câu chuyện nào.', 'No stories here.'))),
+              Text(
+                wrKeepCompounds(
+                  tr('Không có câu chuyện nào.', 'No stories here.'),
+                ),
+              ),
               TextButton(
                 onPressed: () => context.go('/home'),
-                child: Text(wrKeepCompounds(tr('Về trang chủ', 'Back to home'))),
+                child: Text(
+                  wrKeepCompounds(tr('Về trang chủ', 'Back to home')),
+                ),
               ),
             ],
           ),
@@ -317,7 +323,7 @@ class _PhaseStory extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
       children: [
         Text(
-          wrKeepCompounds('"${story.storyContent}"'),
+          wrKeepCompounds('“${story.storyContent}”'),
           style: TextStyle(
             fontSize: 16,
             fontStyle: FontStyle.italic,
@@ -335,10 +341,12 @@ class _PhaseStory extends StatelessWidget {
         TextButton(
           onPressed: onNotResonates,
           child: Text(
-            wrKeepCompounds(tr(
-              'Câu chuyện này không quen với tôi',
-              'This story is not familiar to me',
-            )),
+            wrKeepCompounds(
+              tr(
+                'Câu chuyện này không quen với tôi',
+                'This story is not familiar to me',
+              ),
+            ),
             style: TextStyle(color: WrTokens.textSecondary),
           ),
         ),
@@ -409,10 +417,12 @@ class _PhaseConfidence extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
       children: [
         Text(
-          wrKeepCompounds(tr(
-            'Điều này có liên quan đến bạn không?',
-            'Does this relate to you?',
-          )),
+          wrKeepCompounds(
+            tr(
+              'Điều này có liên quan đến bạn không?',
+              'Does this relate to you?',
+            ),
+          ),
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w700,
@@ -625,10 +635,12 @@ class _PhaseMemory extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
       children: [
         Text(
-          wrKeepCompounds(tr(
-            'Trải nghiệm này thuộc loại nào?',
-            'What kind of experience was this?',
-          )),
+          wrKeepCompounds(
+            tr(
+              'Trải nghiệm này thuộc loại nào?',
+              'What kind of experience was this?',
+            ),
+          ),
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w700,

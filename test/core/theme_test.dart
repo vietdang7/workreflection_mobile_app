@@ -13,7 +13,7 @@ void main() {
     test('light palette uses v568 tokens', () {
       expect(WrPalette.light.bgApp, const Color(0xFFFBF3EA));
       expect(WrPalette.light.bgCard, const Color(0xFFFFFDF9));
-      expect(WrPalette.light.bgSubtle, const Color(0xFFF4EAE0));
+      expect(WrPalette.light.bgSubtle, const Color(0xFFDCE5EF));
       expect(WrPalette.light.textTitle, const Color(0xFF1B3563));
       expect(WrPalette.light.textPrimary, const Color(0xFF22305A));
       expect(WrPalette.light.textSecondary, const Color(0xFF4D5778));
@@ -65,7 +65,10 @@ void main() {
         wrTheme(brightness: Brightness.dark).scaffoldBackgroundColor,
         WrPalette.dark.bgApp,
       );
-      expect(wrTheme(isWatercolor: true).scaffoldBackgroundColor, Colors.transparent);
+      expect(
+        wrTheme(isWatercolor: true).scaffoldBackgroundColor,
+        Colors.transparent,
+      );
     });
   });
 
