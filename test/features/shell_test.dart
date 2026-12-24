@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
 import 'package:workreflection_mobile/core/theme/wr_tokens.dart';
+import 'package:workreflection_mobile/core/widgets/wr_sprout_icon.dart';
 import 'package:workreflection_mobile/features/shell/shell_screen.dart';
 import 'package:workreflection_mobile/l10n/app_localizations.dart';
 
@@ -155,20 +156,19 @@ void main() {
       expect(icon.color, isNot(WrTokens.onDark));
     });
 
-    testWidgets(
-      'nút tròn giữa 50×50 nằm ở cột giữa thanh dưới, nhô lên 13px',
-      (tester) async {
-        await tester.pumpWidget(_wrapWithRouter());
-        await tester.pumpAndSettle();
+    testWidgets('nút tròn giữa 50×50 nằm ở cột giữa thanh dưới, nhô lên 13px', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_wrapWithRouter());
+      await tester.pumpAndSettle();
 
-        final bubble = tester.getRect(find.byKey(const Key('wr_ask_bubble')));
-        final tabBar = tester.getRect(find.byType(WrTabBar));
-        expect(bubble.width, closeTo(50, 0.5));
-        expect(bubble.height, closeTo(50, 0.5));
-        expect(bubble.center.dx, closeTo(tabBar.center.dx, 0.5));
-        expect(bubble.top, closeTo(tabBar.top, 0.5));
-      },
-    );
+      final bubble = tester.getRect(find.byKey(const Key('wr_ask_bubble')));
+      final tabBar = tester.getRect(find.byType(WrTabBar));
+      expect(bubble.width, closeTo(50, 0.5));
+      expect(bubble.height, closeTo(50, 0.5));
+      expect(bubble.center.dx, closeTo(tabBar.center.dx, 0.5));
+      expect(bubble.top, closeTo(tabBar.top, 0.5));
+    });
 
     testWidgets('WrTabItem widgets count is 4', (tester) async {
       await tester.pumpWidget(_wrapWithRouter());
@@ -176,6 +176,22 @@ void main() {
 
       // v1.6 §9.1 rút còn bốn tab; "Tôi" thành avatar ở góc trên mỗi màn.
       expect(find.byType(WrTabItem), findsNWidgets(4));
+    });
+
+    testWidgets('tab Phát triển dùng icon cây hai lá trong vòng tròn', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_wrapWithRouter());
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byType(WrTabItem).at(2),
+          matching: find.byType(WrSproutIcon),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(WrSproutIcon), findsOneWidget);
     });
 
     testWidgets('initial tab shows home content', (tester) async {
@@ -192,7 +208,12 @@ void main() {
       final tabBarFinder = find.byType(WrTabBar);
       expect(tabBarFinder, findsOneWidget);
 
-      for (final label in ['Hôm nay', 'Hiểu mình', 'Phát triển', 'Hành trình']) {
+      for (final label in [
+        'Hôm nay',
+        'Hiểu mình',
+        'Phát triển',
+        'Hành trình',
+      ]) {
         expect(
           find.descendant(of: tabBarFinder, matching: find.text(label)),
           findsOneWidget,
