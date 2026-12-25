@@ -148,7 +148,7 @@ void main() {
     expect(created.scaDimension, ScaDimension.s1);
     expect(created.mentorOptions.first.title, 'Hỏi ai là người chốt');
     expect(created.toUserInsert()['sca_dimension'], 'S1');
-    expect(find.textContaining('ROUTE /wr/growth/theme/g-'), findsOneWidget);
+    expect(find.textContaining('ROUTE /wr/growth/theme/u-'), findsOneWidget);
   });
 
   testWidgets('ô 2: hỏi ba nhánh rồi mới gợi ý, đưa vào thực hành', (

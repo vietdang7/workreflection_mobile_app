@@ -113,6 +113,7 @@ class _WrStanceCardState extends ConsumerState<WrStanceCard> {
             ),
           );
       ref.invalidate(practiceMemoryEventsProvider);
+      ref.invalidate(wrMemoryEventsProvider);
       return true;
     } catch (_) {
       if (mounted) {

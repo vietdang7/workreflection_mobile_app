@@ -22,6 +22,7 @@ import '../../../core/logic/wr_reflect_flow.dart';
 import '../../../core/logic/wr_entitlement.dart';
 import '../../../core/logic/wr_practice_v47.dart';
 import '../../../core/logic/wr_reflect_v47.dart' show rebuildEpisodeInsight;
+import '../../../core/logic/wr_quick_capture.dart';
 import '../../../core/logic/wr_skill_formation.dart'
     show kPracticeMaintainedBehavior, splitPracticeTry;
 import '../../../core/models/wr_content.dart';
@@ -43,6 +44,7 @@ import '../../../core/widgets/wr_profile_avatar.dart';
 import '../../../core/widgets/wr_sheet.dart';
 import '../../../core/widgets/wr_tile.dart';
 import '../growth_providers.dart';
+import '../carry_provider.dart';
 import '../wr_providers.dart';
 
 /// Số dòng mặc định khi thu gọn bản kể
@@ -119,6 +121,15 @@ class JourneyEntry {
 
 /// Mã behavior mà Episode ghi vào Career Memory khi khép lại.
 const String kEpisodeBehavior = 'reflection_episode';
+
+/// Câu người dùng viết ở một ghi nhanh chưa đào sâu, null với ghi nhận khác.
+String? _quickText(ReflectionEpisode e) {
+  if (!isQuickCapture(e) || (e.draftMeaning?.trim().isNotEmpty ?? false)) {
+    return null;
+  }
+  final text = quickCaptureText(e);
+  return text.isEmpty ? null : text;
+}
 
 /// Câu trích của một Episode trên dòng thời gian, dựng lại theo ngôn ngữ đang
 /// bật. Null khi Episode không có gì để trích.
@@ -281,7 +292,12 @@ List<JourneyEntry> buildJourneyEntries({
 }) {
   final entries = <JourneyEntry>[];
 
-  final closed = closedStories(episodes);
+  // Ghi nhanh đang đào sâu dở vẫn là một câu chuyện đã lưu: bấm "Đào sâu thêm
+  // một chút" rồi bỏ dở thì nó không được biến khỏi Hành trình.
+  final closed = closedStories([
+    for (final e in episodes)
+      isQuickCapture(e) ? e.copyWith(state: ExperienceState.integrated) : e,
+  ]);
 
   // Cột mốc là CỜ trên STORY, không phải một mảnh ký ức riêng (changelog 24/08
   // §8.2). Tính ở đây thay vì ghi thêm một hàng: ghi thêm hàng thì mỗi lượt
@@ -323,6 +339,9 @@ List<JourneyEntry> buildJourneyEntries({
         // story (đọc lại theo ngôn ngữ đang bật). Rơi về `draft_meaning` khi
         // Episode không có ghi chú lẫn story — dữ liệu cũ trước lúc tách notes.
         subtitle:
+            // Ghi nhanh chưa đào sâu: chỉ có đúng câu người dùng viết, nên hiện
+            // câu đó chứ không hiện câu mẫu của tình huống.
+            _quickText(e) ??
             // Câu Insight v47 do app dựng trọn: dựng lại đúng câu người dùng
             // đã giữ, theo ngôn ngữ đang bật.
             (e.draftMeaning == null
@@ -1216,17 +1235,17 @@ class _ChapterJourneyCard extends ConsumerWidget {
 // Tiếp nối (ảnh 28)
 // ---------------------------------------------------------------------------
 
-class _ContinueCard extends StatelessWidget {
+class _ContinueCard extends ConsumerWidget {
   const _ContinueCard({required this.entries});
 
   final List<JourneyEntry> entries;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return WrCard(
       key: const Key('wr_journey_continue_card'),
       padding: EdgeInsets.zero,
-      onTap: () => _openPickCarrySheet(context, entries),
+      onTap: () => _openPickCarrySheet(context, ref, entries),
       child: Stack(
         children: [
           Padding(
@@ -1275,7 +1294,24 @@ class _ContinueCard extends StatelessWidget {
   }
 }
 
-void _openPickCarrySheet(BuildContext context, List<JourneyEntry> entries) {
+/// Mang [text] về Hôm nay: thành thẻ ở "Dành cho hôm nay", rồi về tab đó.
+void carryToToday(BuildContext context, WidgetRef ref, String text) {
+  ref.read(wrCarryProvider.notifier).carry(text);
+  ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+    SnackBar(
+      content: Text(
+        wrKeepCompounds(tr('Đã mang về Hôm nay', 'Brought back to Today')),
+      ),
+    ),
+  );
+  context.go('/home');
+}
+
+void _openPickCarrySheet(
+  BuildContext context,
+  WidgetRef ref,
+  List<JourneyEntry> entries,
+) {
   final candidates = entries
       .where(
         (e) =>
@@ -1329,7 +1365,7 @@ void _openPickCarrySheet(BuildContext context, List<JourneyEntry> entries) {
                 onTap: () {
                   Navigator.of(sheetCtx).pop();
                   if (!context.mounted) return;
-                  context.go('/home');
+                  carryToToday(context, ref, items[i].title);
                 },
               ),
             ],

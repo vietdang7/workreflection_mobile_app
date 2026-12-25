@@ -348,6 +348,21 @@ final wrOverviewFeedbackProvider = FutureProvider<ReadingFeedback?>((
   }
 });
 
+/// Câu trả lời gần nhất cho "Điều này có đúng với bạn không?" ở một điểm lặp
+/// lại. Lưu cùng nhật ký với bản đọc Tổng quan, mỗi tình huống một loại riêng.
+final wrPatternFeedbackProvider =
+    FutureProvider.family<ReadingFeedback?, String>((ref, code) async {
+      final userId = ref.watch(currentUserIdProvider);
+      if (userId == null) return null;
+      try {
+        return await ref
+            .watch(wrReadingFeedbackRepositoryProvider)
+            .fetchLatest(userId, patternReadingKind(code));
+      } catch (_) {
+        return null;
+      }
+    });
+
 /// Khối "Bạn đang khó ở chỗ nào" của mọi nhóm đủ ngưỡng (tài liệu §2).
 ///
 /// Miễn phí: đây là phần đọc từ chính dữ liệu của người dùng (tài liệu §1).

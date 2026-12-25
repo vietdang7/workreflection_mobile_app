@@ -146,6 +146,7 @@ Future<PracticeStepCompletion?> completePracticeStep({
 
   ref.invalidate(practiceEnrollmentsProvider);
   ref.invalidate(practiceMemoryEventsProvider);
+  ref.invalidate(wrMemoryEventsProvider);
   ref.invalidate(practiceStepNotesProvider);
 
   // Xong ba bước KHÔNG còn nghĩa là đã thành kỹ năng — đó mới là giai đoạn làm
@@ -240,5 +241,6 @@ Future<bool> movePracticeThemeToKeep({
   }
   ref.invalidate(practiceEnrollmentsProvider);
   ref.invalidate(practiceMemoryEventsProvider);
+  ref.invalidate(wrMemoryEventsProvider);
   return true;
 }

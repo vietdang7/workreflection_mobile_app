@@ -591,15 +591,15 @@ void main() {
       expect(find.text('THEME t1'), findsOneWidget);
     });
 
-    testWidgets('chưa xong bước nào thì không phải "tiếp tục": khối ẩn', (
-      tester,
-    ) async {
+    // Bản mẫu v574: chủ đề vừa thêm hiện ngay ở Hôm nay với bước 1.
+    testWidgets('chủ đề mới chưa xong bước nào: hiện bước 1', (tester) async {
       await _pump(
         tester,
         _wrap(const WrHomeScreen(), intel: withPractice(completed: const [])),
       );
 
-      expect(find.byKey(const Key('wr_home_continue_today')), findsNothing);
+      expect(find.byKey(const Key('wr_home_continue_today')), findsOneWidget);
+      expect(find.text('Bước 1 / 4'), findsOneWidget);
     });
 
     testWidgets('xong hết bước thì khối ẩn', (tester) async {

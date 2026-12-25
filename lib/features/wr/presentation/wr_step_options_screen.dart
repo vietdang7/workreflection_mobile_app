@@ -58,7 +58,19 @@ class _WrStepOptionsScreenState extends ConsumerState<WrStepOptionsScreen> {
           );
       ref.invalidate(practiceEnrollmentsProvider);
     } catch (_) {
-      // Lưu hỏng thì vẫn quay lại màn chủ đề; người dùng chọn lại được.
+      // Lưu hỏng thì ở lại và nói rõ, không quay về như thể đã chọn xong.
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(
+            content: Text(
+              wrKeepCompounds(
+                tr('Chưa lưu được. Thử lại.', 'Could not save. Try again.'),
+              ),
+            ),
+          ),
+        );
+      }
+      return;
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -134,9 +146,11 @@ class _WrStepOptionsScreenState extends ConsumerState<WrStepOptionsScreen> {
 
     // Sắp mới nhất trước; chủ đề đủ 4 bước xuống cuối danh sách.
     mine.sort((a, b) {
-      final aDone = a.$2.completedSteps.length >= kPracticeStageCount ||
+      final aDone =
+          a.$2.completedSteps.length >= kPracticeStageCount ||
           a.$2.completedAt != null;
-      final bDone = b.$2.completedSteps.length >= kPracticeStageCount ||
+      final bDone =
+          b.$2.completedSteps.length >= kPracticeStageCount ||
           b.$2.completedAt != null;
       if (aDone != bDone) return aDone ? 1 : -1;
       final sa = a.$2.startedAt;
@@ -362,9 +376,7 @@ class _WrStepOptionsScreenState extends ConsumerState<WrStepOptionsScreen> {
                   elevation: 0,
                 ),
                 child: Text(
-                  wrKeepCompounds(
-                    tr('Đưa vào thực hành', 'Put into practice'),
-                  ),
+                  wrKeepCompounds(tr('Đưa vào thực hành', 'Put into practice')),
                   style: const TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w600,
@@ -481,10 +493,7 @@ class _AccordionThemeRow extends StatelessWidget {
     final header = InkWell(
       onTap: onToggle,
       child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: open ? 0 : 4,
-          vertical: 14,
-        ),
+        padding: EdgeInsets.symmetric(horizontal: open ? 0 : 4, vertical: 14),
         child: Row(
           children: [
             Expanded(

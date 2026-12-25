@@ -79,6 +79,7 @@ class QuickCaptureService {
 
   void _refresh() {
     _ref.invalidate(wrEpisodeHistoryProvider);
+    _ref.invalidate(wrEpisodeByIdProvider);
     _ref.invalidate(wrPatternCountsProvider);
     _ref.invalidate(wrMemoryEventsProvider);
   }

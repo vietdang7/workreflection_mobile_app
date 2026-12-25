@@ -69,14 +69,18 @@ String get kAskPendingMessage => tr(
 List<String> get kChatStarters => kDefaultChatStarters;
 
 class WrAskScreen extends ConsumerStatefulWidget {
-  const WrAskScreen({super.key});
+  const WrAskScreen({super.key, this.draft});
+
+  /// Câu điền sẵn vào ô viết khi mở từ một chủ đề hay một ghi nhận. Chưa gửi
+  /// gì đi: người dùng đọc, sửa, rồi tự bấm gửi.
+  final String? draft;
 
   @override
   ConsumerState<WrAskScreen> createState() => _WrAskScreenState();
 }
 
 class _WrAskScreenState extends ConsumerState<WrAskScreen> {
-  final _controller = TextEditingController();
+  late final _controller = TextEditingController(text: widget.draft);
   final _scrollController = ScrollController();
 
   @override
@@ -195,8 +199,14 @@ class _WrAskScreenState extends ConsumerState<WrAskScreen> {
                         // hành động thường xuyên thứ hai ở màn này, sau việc gõ và gửi.
                         IconButton(
                           key: const Key('wr_chat_new'),
-                          tooltip: tr('Cuộc trò chuyện mới', 'New conversation'),
-                          icon: const Icon(Icons.add_comment_outlined, size: 20),
+                          tooltip: tr(
+                            'Cuộc trò chuyện mới',
+                            'New conversation',
+                          ),
+                          icon: const Icon(
+                            Icons.add_comment_outlined,
+                            size: 20,
+                          ),
                           color: WrTokens.textTitle,
                           onPressed: state.sending
                               ? null
@@ -275,7 +285,9 @@ class _WrAskScreenState extends ConsumerState<WrAskScreen> {
                             child: SizedBox(
                               width: 20,
                               height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 1.8),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 1.8,
+                              ),
                             ),
                           )
                         : state.isEmpty && !state.sending
@@ -313,7 +325,9 @@ class _WrAskScreenState extends ConsumerState<WrAskScreen> {
                     sending: state.sending,
                     remaining: state.isPremium ? null : state.remaining,
                     onChanged: () {
-                      ref.read(wrChatControllerProvider.notifier).dismissError();
+                      ref
+                          .read(wrChatControllerProvider.notifier)
+                          .dismissError();
                       setState(() {});
                     },
                     onSend: _send,
@@ -467,9 +481,7 @@ class _Bubble extends StatelessWidget {
                   bottomRight: Radius.circular(isUser ? 6 : 18),
                 ),
                 border: Border.all(
-                  color: isUser
-                      ? WrTokens.accentNavy
-                      : WrTokens.borderControl,
+                  color: isUser ? WrTokens.accentNavy : WrTokens.borderControl,
                 ),
               ),
               child: WrParagraph(
@@ -596,9 +608,7 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          wrKeepCompounds(
-            tr('Báo cáo câu trả lời này', 'Report this answer'),
-          ),
+          wrKeepCompounds(tr('Báo cáo câu trả lời này', 'Report this answer')),
           style: TextStyle(
             fontFamily: 'Lora',
             fontSize: 19,
@@ -636,10 +646,7 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
                   activeColor: WrTokens.accentNavy,
                   title: Text(
                     wrKeepCompounds(r.label),
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: WrTokens.textPrimary,
-                    ),
+                    style: TextStyle(fontSize: 16, color: WrTokens.textPrimary),
                   ),
                 ),
             ],
@@ -653,10 +660,7 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
           minLines: 2,
           maxLines: 4,
           decoration: InputDecoration(
-            hintText: tr(
-              'Ghi thêm (không bắt buộc)',
-              'Add details (optional)',
-            ),
+            hintText: tr('Ghi thêm (không bắt buộc)', 'Add details (optional)'),
             filled: true,
             fillColor: WrTokens.bgSubtle,
             border: OutlineInputBorder(
@@ -668,10 +672,7 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
         if (_error != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              _error!,
-              style: TextStyle(color: WrTokens.destructive),
-            ),
+            child: Text(_error!, style: TextStyle(color: WrTokens.destructive)),
           ),
         FilledButton(
           key: const Key('wr_chat_report_submit'),
@@ -878,11 +879,7 @@ class _EmptyState extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Icon(
-                      Icons.north_west,
-                      size: 15,
-                      color: WrTokens.textMuted,
-                    ),
+                    Icon(Icons.north_west, size: 15, color: WrTokens.textMuted),
                   ],
                 ),
               ),
@@ -1073,9 +1070,7 @@ class _SendButton extends StatelessWidget {
         width: 46,
         height: 46,
         child: Material(
-          color: enabled
-              ? WrTokens.ctaBg
-              : WrTokens.bgSubtle,
+          color: enabled ? WrTokens.ctaBg : WrTokens.bgSubtle,
           shape: const CircleBorder(),
           child: InkWell(
             key: const Key('wr_ask_send'),
@@ -1234,10 +1229,7 @@ class _ConversationRow extends StatelessWidget {
                             '${isCurrent ? '  ·  open' : ''}',
                       ),
                     ),
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      color: WrTokens.textMuted,
-                    ),
+                    style: TextStyle(fontSize: 13.5, color: WrTokens.textMuted),
                   ),
                 ],
               ),

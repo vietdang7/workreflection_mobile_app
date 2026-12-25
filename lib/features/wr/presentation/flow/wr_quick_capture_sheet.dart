@@ -14,13 +14,16 @@ import '../../../../core/models/wr_content.dart';
 import '../../../../core/models/wr_episode.dart';
 import '../../../../core/widgets/wr_option_row.dart';
 import '../../../../core/widgets/wr_voice_field.dart';
+import '../../carry_provider.dart';
 import '../../quick_capture_service.dart';
 import '../../wr_providers.dart';
+import '../widgets/wr_after_save.dart';
 
 /// Mở tấm trượt Lưu lại khoảnh khắc (`04`) hoặc Ghi nhanh (`05`).
 Future<void> openQuickCaptureSheet(
   BuildContext context, {
   bool voiceFirst = false,
+  bool fromCarry = false,
 }) {
   return showWrSheet<void>(
     context: context,
@@ -28,7 +31,8 @@ Future<void> openQuickCaptureSheet(
         ? tr('Ghi nhanh', 'Quick note')
         : tr('Lưu lại khoảnh khắc', 'Save a moment'),
     closeLabel: tr('Để sau', 'Later'),
-    builder: (_) => _QuickCaptureSheetBody(voiceFirst: voiceFirst),
+    builder: (_) =>
+        _QuickCaptureSheetBody(voiceFirst: voiceFirst, fromCarry: fromCarry),
   );
 }
 
@@ -47,10 +51,76 @@ Future<void> openQuickLabelSheet(
   );
 }
 
+/// Tấm trượt sau khi lưu (bản mẫu v574 `done`): ghi nhận này đi đâu, và đi
+/// tiếp từ đó.
+void _showSaved(NavigatorState navigator, ReflectionEpisode saved) {
+  showWrSheet<void>(
+    context: navigator.context,
+    closeLabel: tr('Đóng', 'Close'),
+    builder: (sheetContext) => Column(
+      key: const Key('wr_quick_capture_saved'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          wrKeepCompounds(tr('Đã mang về Hôm nay', 'Brought back to Today')),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: WrText.serifFamily,
+            fontSize: 21,
+            fontWeight: FontWeight.w600,
+            color: WrTokens.textTitle,
+            height: 1.35,
+          ),
+        ),
+        const SizedBox(height: 8),
+        WrParagraph(
+          tr(
+            'Chỉ cần dừng lại và gọi tên được như vậy cũng đã đủ cho hôm nay rồi.',
+            'Pausing and naming it like this is already enough for today.',
+          ),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 15,
+            color: WrTokens.textSecondary,
+            height: 1.55,
+          ),
+        ),
+        const SizedBox(height: 14),
+        WrAfterSave(
+          episode: saved,
+          quick: true,
+          onLeave: () => Navigator.of(sheetContext).pop(),
+        ),
+        const SizedBox(height: 4),
+        TextButton(
+          key: const Key('wr_quick_capture_finish'),
+          onPressed: () => Navigator.of(sheetContext).pop(),
+          child: Text(
+            wrKeepCompounds(tr('Xong cho hôm nay', 'Done for today')),
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: WrTokens.accentNavy,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 class _QuickCaptureSheetBody extends ConsumerStatefulWidget {
-  const _QuickCaptureSheetBody({required this.voiceFirst, this.existing});
+  const _QuickCaptureSheetBody({
+    required this.voiceFirst,
+    this.existing,
+    this.fromCarry = false,
+  });
 
   final bool voiceFirst;
+
+  /// Mở từ thẻ "Bạn mang theo từ Hành trình": lưu xong thì cất thẻ đó đi.
+  final bool fromCarry;
 
   /// Ghi nhanh đã lưu, chưa gắn tình huống: mở thẳng bước chọn tình huống.
   final ReflectionEpisode? existing;
@@ -146,32 +216,34 @@ class _QuickCaptureSheetBodyState
       _error = null;
     });
     final messenger = ScaffoldMessenger.maybeOf(context);
+    final navigator = Navigator.of(context);
     try {
       final service = ref.read(quickCaptureServiceProvider);
+      final ReflectionEpisode saved;
       if (existing != null) {
-        await service.label(existing, s!);
+        saved = await service.label(existing, s!);
       } else {
-        await service.save(
+        saved = await service.save(
           text: _controller.text,
           tags: _selectedTags,
           situation: s,
         );
       }
+      if (widget.fromCarry) await ref.read(wrCarryProvider.notifier).clear();
       if (!mounted) return;
-      Navigator.of(context).pop();
+      navigator.pop();
+      if (s != null) {
+        _showSaved(navigator, saved);
+        return;
+      }
       messenger?.showSnackBar(
         SnackBar(
           key: const Key('wr_quick_capture_saved'),
           content: Text(
-            s == null
-                ? tr(
-                    'Đã lưu. Bạn gắn tình huống sau ở Hôm nay.',
-                    'Saved. You can pick a situation later on Today.',
-                  )
-                : tr(
-                    'Đã lưu vào hành trình của bạn.',
-                    'Saved to your journey.',
-                  ),
+            tr(
+              'Đã lưu. Bạn gắn tình huống sau ở Hôm nay.',
+              'Saved. You can pick a situation later on Today.',
+            ),
           ),
         ),
       );
@@ -359,10 +431,12 @@ class _QuickCaptureSheetBodyState
       children: [
         Text(
           wrKeepCompounds(
-            tr(
-              'Điều gì chiếm tâm trí bạn nhất hôm nay?',
-              'What is on your mind most today?',
-            ),
+            widget.fromCarry
+                ? tr('Chuyện đó diễn ra thế nào?', 'How did it go?')
+                : tr(
+                    'Điều gì chiếm tâm trí bạn nhất hôm nay?',
+                    'What is on your mind most today?',
+                  ),
           ),
           style: TextStyle(
             fontFamily: WrText.serifFamily,
