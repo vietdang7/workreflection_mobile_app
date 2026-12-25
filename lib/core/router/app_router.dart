@@ -639,7 +639,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       wrRoute(
         path: '/wr/ask',
         sheet: true,
-        builder: (context, state) => WrAskScreen(),
+        builder: (context, state) => WrAskScreen(
+          draft: state.extra is String ? state.extra as String : null,
+        ),
       ),
 
       // Trà Chiều Nghề Nghiệp — chương trình offline riêng (họp khách

@@ -8,12 +8,11 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_practice_v47.dart';
 import '../../../core/logic/wr_skill_formation.dart'
-    show kPracticeMaintainedBehavior, splitPracticeTry;
+    show kPracticeMaintainedBehavior, maintainedToday, splitPracticeTry;
 import '../../../core/models/wr_content.dart';
 import '../../../core/models/wr_intelligence.dart';
 import '../../../core/theme/wr_tokens.dart';
@@ -268,6 +267,33 @@ class _LogThemeCard extends ConsumerWidget {
         enrollment.completedAt != null;
     final options = step3OptionsFor(theme);
     final chosen = findPracticeOption(options, enrollment.pendingChoice);
+    final notes = ref.watch(practiceStepNotesProvider).valueOrNull ?? const {};
+    final steps = (ref.watch(allPracticeStepsProvider).valueOrNull ?? const [])
+        .where((s) => s.themeId == theme.themeId)
+        .toList();
+
+    // Mảnh `practice_step_done` chỉ mang "‹chủ đề› · ‹bước›"; chữ người dùng
+    // viết nằm ở ghi chú của bước đó.
+    String? stepNote(CareerMemoryEvent ev) {
+      if (ev.behavior != 'practice_step_done') return null;
+      final text = ev.reflectionText?.trim() ?? '';
+      for (final s in steps) {
+        if (!text.endsWith('· ${s.titleVi}') &&
+            !(s.titleEn != null && text.endsWith('· ${s.titleEn}'))) {
+          continue;
+        }
+        final note = notes[s.stepId]?.note.trim();
+        return note == null || note.isEmpty ? null : note;
+      }
+      return null;
+    }
+
+    // Mỗi chủ đề ghi một lần một ngày: ghi rồi thì nút nói rõ, không im lặng.
+    final now = DateTime.now();
+    final loggedToday =
+        maintainedThisSessionToday(theme.themeId, now) ||
+        maintainedToday(theme, tries, now);
+
     final subtitleParts = <String>[
       tr(
         '${tries.length} lần thử trong công việc thật',
@@ -368,23 +394,22 @@ class _LogThemeCard extends ConsumerWidget {
                 noun: 'lần thử',
                 nounEn: 'tries',
                 gap: 10,
-                itemBuilder: (context, ev, _) => _TryTimelineItem(event: ev),
+                itemBuilder: (context, ev, _) =>
+                    _TryTimelineItem(event: ev, stepNote: stepNote(ev)),
               ),
             const SizedBox(height: 12),
             WrSmallButton(
               kind: WrSmallButtonKind.ghost,
-              label: tr('Ghi nhận một lần thử', 'Log a try'),
-              onTap: () {
-                if (enrollment.completedAt != null || done4) {
-                  logPracticeMaintained(
-                    context: context,
-                    ref: ref,
-                    theme: theme,
-                  );
-                } else {
-                  context.push('/wr/growth/theme/${theme.themeId}');
-                }
-              },
+              label: loggedToday
+                  ? tr('✓ Đã ghi hôm nay', '✓ Recorded today')
+                  : tr('Ghi nhận một lần thử', 'Log a try'),
+              onTap: loggedToday
+                  ? null
+                  : () => logPracticeMaintained(
+                      context: context,
+                      ref: ref,
+                      theme: theme,
+                    ),
             ),
           ],
         ],
@@ -394,9 +419,12 @@ class _LogThemeCard extends ConsumerWidget {
 }
 
 class _TryTimelineItem extends StatelessWidget {
-  const _TryTimelineItem({required this.event});
+  const _TryTimelineItem({required this.event, this.stepNote});
 
   final CareerMemoryEvent event;
+
+  /// Chữ người dùng đã viết ở bước này, null khi chỉ đánh dấu đã thử.
+  final String? stepNote;
 
   @override
   Widget build(BuildContext context) {
@@ -440,6 +468,7 @@ class _TryTimelineItem extends StatelessWidget {
                 Text(
                   wrKeepCompounds(
                     note ??
+                        stepNote ??
                         (text.isNotEmpty
                             ? text
                             : tr(

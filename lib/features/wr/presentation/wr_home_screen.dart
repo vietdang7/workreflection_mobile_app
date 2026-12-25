@@ -26,6 +26,7 @@ import '../../../core/widgets/wr_small_button.dart';
 import '../../../core/widgets/wr_step_bars.dart';
 import '../../../core/widgets/wr_title_text.dart';
 import '../../profile/profile_providers.dart';
+import '../carry_provider.dart';
 import '../episode_flow_controller.dart';
 import '../growth_providers.dart';
 import '../mood_content_providers.dart';
@@ -532,7 +533,15 @@ class _ForTodaySection extends ConsumerWidget {
     final checkins =
         ref.watch(wrRecentCheckinsProvider).valueOrNull ?? const [];
 
+    final carry = ref.watch(wrCarryProvider).valueOrNull;
+    final now = DateTime.now();
+    final draft = _resumableDraft(ref.watch(wrOpenEpisodeProvider).valueOrNull);
+
+    // Thứ tự theo bản mẫu v574 `todayMain`.
     final notices = <Widget>[];
+
+    if (carry != null) notices.add(_CarryCard(text: carry));
+    if (draft != null) notices.add(WrUnfinishedReflectionCard(open: draft));
 
     if (pending != null) {
       notices.add(_ContinueTodayCard(pending: pending));
@@ -547,6 +556,16 @@ class _ForTodaySection extends ConsumerWidget {
     if (_shouldShowProfileNudge(ref)) {
       notices.add(const WrProfileNudgeCard());
     }
+
+    final notice = todayMood == null
+        ? null
+        : systemNotice(
+            recent: recentSituationIds(
+              episodesInRepeatWindow(episodes, now: now),
+            ),
+            situations: ref.watch(wrSituationsProvider).valueOrNull ?? const [],
+          );
+    if (notice != null) notices.add(WrSystemNoticeCard(notice: notice));
 
     if (todayMood != null &&
         lastWrittenForMood(
@@ -633,6 +652,12 @@ class _ForTodaySection extends ConsumerWidget {
   }
 }
 
+/// Thẻ nằm trong tấm "Xem thêm" thì đóng tấm đó trước khi đi tiếp. Nội dung tấm
+/// dựng một lần lúc mở: để nguyên thì làm xong quay về vẫn thấy thẻ cũ.
+void _closeMoreSheet(BuildContext context) {
+  if (ModalRoute.of(context) is PopupRoute) Navigator.of(context).pop();
+}
+
 /// Hàng chờ ghi nhanh chưa gắn tình huống (rules/ai-layers.json: "dưới ngưỡng
 /// thì lưu không nhãn và vào hàng chờ"). Bấm là mở bước chọn tình huống cho
 /// ghi nhanh mới nhất.
@@ -682,7 +707,11 @@ class _QuickLabelQueueCard extends StatelessWidget {
             key: const Key('wr_home_quick_queue_open'),
             label: tr('Gắn tình huống', 'Pick a situation'),
             variant: WrPillVariant.coral,
-            onPressed: () => openQuickLabelSheet(context, first),
+            onPressed: () {
+              final navigator = Navigator.of(context);
+              _closeMoreSheet(context);
+              openQuickLabelSheet(navigator.context, first);
+            },
           ),
         ],
       ),
@@ -847,67 +876,102 @@ class _DashedRRectPainter extends CustomPainter {
       oldDelegate.color != color;
 }
 
-const int kUnfinishedReflectionMaxDaysAgo = 1;
+/// Bản nháp để quá số ngày này thì thôi nhắc trên Hôm nay.
+const int kUnfinishedReflectionMaxDaysAgo = 7;
 
-class WrUnfinishedReflectionCard extends ConsumerWidget {
-  const WrUnfinishedReflectionCard({super.key});
+/// Lần chiêm nghiệm đang dở còn đáng nhắc: người dùng đã chọn hoặc viết gì đó,
+/// và mới dừng lại gần đây.
+ReflectionEpisode? _resumableDraft(ReflectionEpisode? open) {
+  if (open == null) return null;
+  if (open.situationCode == null && open.notes.isEmpty) return null;
+  final at = open.updatedAt ?? open.openedAt;
+  if (at != null && daysAgoVn(at) > kUnfinishedReflectionMaxDaysAgo) {
+    return null;
+  }
+  return open;
+}
+
+/// "Bạn mang theo từ Hành trình" (bản mẫu v574, `S.carry`).
+class _CarryCard extends ConsumerWidget {
+  const _CarryCard({required this.text});
+
+  final String text;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final checkedIn = ref.watch(todayCheckinProvider).valueOrNull != null;
-    if (!checkedIn) return const SizedBox.shrink();
+    return WrCard(
+      key: const Key('wr_home_carry'),
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            wrKeepCompounds(
+              tr('Bạn mang theo từ Hành trình', 'You carried from Journey'),
+            ),
+            style: TextStyle(fontSize: 13, color: WrTokens.textMuted),
+          ),
+          const SizedBox(height: 6),
+          WrParagraph(
+            text,
+            style: TextStyle(
+              fontFamily: WrText.serifFamily,
+              fontSize: 16.5,
+              color: WrTokens.textTitle,
+              height: 1.45,
+            ),
+            textAlign: TextAlign.start,
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              WrSmallButton(
+                key: const Key('wr_home_carry_write'),
+                label: tr('Ghi lại điều vừa gặp', 'Write down what happened'),
+                onTap: () => openQuickCaptureSheet(context, fromCarry: true),
+              ),
+              WrSmallButton(
+                key: const Key('wr_home_carry_clear'),
+                kind: WrSmallButtonKind.ghost,
+                label: tr('Cất đi', 'Put away'),
+                onTap: () => ref.read(wrCarryProvider.notifier).clear(),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
 
-    final openRaw = ref.watch(wrOpenEpisodeProvider).valueOrNull;
-    final touchedAt = openRaw?.updatedAt ?? openRaw?.openedAt;
-    final open =
-        openRaw == null ||
-            (touchedAt != null &&
-                daysAgoVn(touchedAt) > kUnfinishedReflectionMaxDaysAgo)
-        ? null
-        : openRaw;
+/// "Chiêm nghiệm đang dở": lối quay lại bản nháp đã bấm "Lưu nháp".
+class WrUnfinishedReflectionCard extends ConsumerWidget {
+  const WrUnfinishedReflectionCard({super.key, required this.open});
 
-    final episodes =
-        ref.watch(wrEpisodeHistoryProvider).valueOrNull ?? const [];
+  final ReflectionEpisode open;
 
-    final today = todayVn();
-    bool isToday(DateTime? at) {
-      if (at == null) return false;
-      final vn = at.toUtc().add(const Duration(hours: 7));
-      return vn.year == today.year &&
-          vn.month == today.month &&
-          vn.day == today.day;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final situation = (ref.watch(wrSituationsProvider).valueOrNull ?? const [])
+        .where((s) => s.code == open.situationCode)
+        .firstOrNull;
+    final eyebrow = tr('Chiêm nghiệm đang dở', 'Reflection in progress');
+    final line = situation?.text ?? tr('Bản nháp của bạn', 'Your draft');
+
+    Future<void> resume() async {
+      final router = GoRouter.of(context);
+      await ref.read(episodeFlowProvider.notifier).resume(open);
+      if (!context.mounted) return;
+      _closeMoreSheet(context);
+      router.push('/wr/flow/step');
     }
-
-    final startedToday = episodes.any((e) => isToday(e.openedAt));
-    if (open == null && startedToday) return const SizedBox.shrink();
-
-    final (eyebrow, line) = open != null
-        ? (
-            tr('Chiêm nghiệm đang dở', 'Reflection in progress'),
-            tr(
-              'Bạn đang có một câu chuyện chưa hoàn thành. Tiếp tục viết tiếp '
-                  'từ chỗ dừng lại nhé!',
-              'You have a story you never finished. Pick it up from where you '
-                  'left off.',
-            ),
-          )
-        : (
-            tr('Còn một bước nữa', 'One step left'),
-            tr(
-              'Bạn đã ghi cảm xúc hôm nay, nhưng chưa chọn điều muốn nhìn lại.',
-              'You logged how you feel today, but have not chosen what to look back on.',
-            ),
-          );
 
     return GestureDetector(
       key: const Key('wr_home_unfinished_reflection'),
       behavior: HitTestBehavior.opaque,
-      onTap: () async {
-        if (open != null) {
-          await ref.read(episodeFlowProvider.notifier).resume(open);
-        }
-        if (context.mounted) context.push('/wr/flow/step');
-      },
+      onTap: resume,
       child: WrCard(
         key: const Key('wr_home_unfinished_link'),
         padding: EdgeInsets.zero,
@@ -939,14 +1003,7 @@ class WrUnfinishedReflectionCard extends ConsumerWidget {
                     const SizedBox(height: 12),
                     WrSmallButton(
                       label: tr('Làm tiếp', 'Continue'),
-                      onTap: () async {
-                        if (open != null) {
-                          await ref
-                              .read(episodeFlowProvider.notifier)
-                              .resume(open);
-                        }
-                        if (context.mounted) context.push('/wr/flow/step');
-                      },
+                      onTap: resume,
                     ),
                   ],
                 ),
@@ -959,24 +1016,14 @@ class WrUnfinishedReflectionCard extends ConsumerWidget {
   }
 }
 
-class WrSystemNoticeCard extends ConsumerWidget {
-  const WrSystemNoticeCard({super.key});
+/// "Thử để ý hôm nay": tình huống đang quay lại trong 30 ngày.
+class WrSystemNoticeCard extends StatelessWidget {
+  const WrSystemNoticeCard({super.key, required this.notice});
+
+  final SystemNotice notice;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final checkin = ref.watch(todayCheckinProvider).valueOrNull;
-    if (checkin == null) return const SizedBox.shrink();
-
-    final episodes =
-        ref.watch(wrEpisodeHistoryProvider).valueOrNull ?? const [];
-    final situations = ref.watch(wrSituationsProvider).valueOrNull ?? const [];
-    final notice = systemNotice(
-      recent: recentSituationIds(episodes),
-      situations: situations,
-    );
-
-    if (notice == null) return const SizedBox.shrink();
-
+  Widget build(BuildContext context) {
     return GestureDetector(
       key: const Key('wr_home_system_notice'),
       behavior: HitTestBehavior.opaque,

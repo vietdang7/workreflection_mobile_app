@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -30,6 +28,7 @@ import '../../../core/widgets/wr_profile_avatar.dart';
 import '../../../core/widgets/wr_step_bars.dart';
 import '../../../core/widgets/wr_tile.dart';
 import '../growth_providers.dart';
+import '../story_practice_service.dart' show newUserThemeId;
 import '../owned_skill_providers.dart';
 import '../wr_providers.dart';
 import 'wr_skill_moment.dart';
@@ -438,15 +437,6 @@ class _GapPremiumCardState extends ConsumerState<_GapPremiumCard> {
   bool _busy = false;
   String? _error;
 
-  static String _newThemeId() {
-    final r = Random();
-    final tail = List.generate(
-      6,
-      (_) => r.nextInt(36).toRadixString(36),
-    ).join();
-    return 'g-${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}$tail';
-  }
-
   Future<void> _start(
     GapReading reading,
     PracticeOption chosen,
@@ -486,7 +476,7 @@ class _GapPremiumCardState extends ConsumerState<_GapPremiumCard> {
         return;
       }
       final built = buildGapPracticeTheme(
-        themeId: _newThemeId(),
+        themeId: newUserThemeId(),
         userId: userId,
         reading: reading,
         chosen: chosen,

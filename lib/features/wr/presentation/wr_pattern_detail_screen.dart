@@ -9,8 +9,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/data/wr_reading_feedback_repository.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_entitlement.dart';
+import '../../../core/logic/wr_flow_error.dart';
 import '../../../core/logic/wr_repeated_situations.dart';
 import '../../../core/logic/wr_thresholds.dart';
 import '../../../core/models/wr_episode.dart';
@@ -26,6 +28,7 @@ import '../../../core/widgets/wr_paragraph.dart';
 import '../../../core/widgets/wr_pill_back.dart';
 import '../../../core/widgets/wr_premium_lock.dart';
 import '../../../core/widgets/wr_profile_avatar.dart';
+import '../story_practice_service.dart';
 import '../wr_providers.dart';
 import 'wr_discover_screen.dart' show kInsightThreshold, situationLabel;
 
@@ -204,7 +207,12 @@ class WrPatternDetailScreen extends ConsumerWidget {
                   const SizedBox(height: 22),
 
                   // ── Xác nhận phù hợp (ảnh 09) ────────────────────────────
-                  if (count > 1) const _PatternConfirmBlock(),
+                  if (count > 1)
+                    _PatternConfirmBlock(
+                      key: ValueKey('confirm_$situationCode'),
+                      situationCode: situationCode,
+                      episodes: related,
+                    ),
 
                   const SizedBox(height: 22),
 
@@ -349,60 +357,171 @@ class _EpisodeNoteRow extends StatelessWidget {
   }
 }
 
-class _PatternConfirmBlock extends StatefulWidget {
-  const _PatternConfirmBlock();
+/// "Điều này có đúng với bạn không?" (bản mẫu v574 `repDetail`). Câu trả lời
+/// được lưu lại. "Đúng với mình" mở lối đưa thành chủ đề thực hành; "Chưa hẳn
+/// vậy" thì hỏi lại sau [kWrRereadAfterDisagree] lần ghi chép nữa.
+class _PatternConfirmBlock extends ConsumerStatefulWidget {
+  const _PatternConfirmBlock({
+    super.key,
+    required this.situationCode,
+    required this.episodes,
+  });
+
+  final String situationCode;
+
+  /// Các ghi nhận của điểm lặp lại này, mới nhất trước.
+  final List<ReflectionEpisode> episodes;
 
   @override
-  State<_PatternConfirmBlock> createState() => _PatternConfirmBlockState();
+  ConsumerState<_PatternConfirmBlock> createState() =>
+      _PatternConfirmBlockState();
 }
 
-class _PatternConfirmBlockState extends State<_PatternConfirmBlock> {
-  bool? _agreed;
+class _PatternConfirmBlockState extends ConsumerState<_PatternConfirmBlock> {
+  /// Câu vừa bấm ở lượt này, hiện ngay không chờ máy chủ.
+  bool? _answered;
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _answer(bool match) async {
+    setState(() {
+      _answered = match;
+      _error = null;
+    });
+    final userId = ref.read(currentUserIdProvider);
+    if (userId == null) return;
+    try {
+      await ref
+          .read(wrReadingFeedbackRepositoryProvider)
+          .insert(
+            userId: userId,
+            kind: patternReadingKind(widget.situationCode),
+            readingKey: widget.situationCode,
+            reading: {'count': widget.episodes.length},
+            match: match,
+          );
+      ref.invalidate(wrPatternFeedbackProvider(widget.situationCode));
+    } catch (e, s) {
+      logFlowError('patternFeedback', e, s);
+      if (mounted) {
+        setState(() {
+          _answered = null;
+          _error = tr('Chưa lưu được. Thử lại.', 'Could not save. Try again.');
+        });
+      }
+    }
+  }
+
+  Future<void> _toPractice() async {
+    if (_busy) return;
+    final router = GoRouter.of(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      // Lần gần nhất có chọn phép thử thì mang theo phép thử đó.
+      final from =
+          widget.episodes
+              .where((e) => e.tinyAction?.trim().isNotEmpty ?? false)
+              .firstOrNull ??
+          widget.episodes.first;
+      final themeId = await startPracticeFromStory(ref, from);
+      if (!mounted) return;
+      if (themeId == null) {
+        router.push('/wr/paywall?trigger=practice_limit');
+      } else {
+        openPracticeThemeInGrowth(router, themeId);
+      }
+    } catch (e, s) {
+      logFlowError('patternToPractice', e, s);
+      if (mounted) {
+        setState(
+          () => _error = tr(
+            'Chưa đưa được vào thực hành. Bạn thử lại nhé.',
+            'Could not add it to practice. Please try again.',
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  bool? _verdict() {
+    if (_answered != null) return _answered;
+    final fb = ref
+        .watch(wrPatternFeedbackProvider(widget.situationCode))
+        .valueOrNull;
+    if (fb == null || fb.match) return fb?.match;
+    final since = (ref.watch(wrEpisodeHistoryProvider).valueOrNull ?? const [])
+        .where((e) => e.openedAt?.isAfter(fb.createdAt) ?? false)
+        .length;
+    return since < kWrRereadAfterDisagree ? false : null;
+  }
 
   @override
   Widget build(BuildContext context) {
-    if (_agreed == true) {
+    final verdict = _verdict();
+    final body = TextStyle(
+      fontSize: 15,
+      color: WrTokens.textSecondary,
+      height: 1.55,
+    );
+    final error = _error == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              wrKeepCompounds(_error!),
+              style: TextStyle(fontSize: 13, color: WrTokens.accentCoral),
+            ),
+          );
+
+    if (verdict == true) {
       return WrCard(
+        key: const Key('wr_pattern_agreed'),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             WrParagraph(
               tr(
-                'Đây có thể là chỗ đáng để bạn dành thêm chú ý trong thời gian tới.',
-                'This may be worth a bit more of your attention in the coming weeks.',
+                'Đây có thể là chỗ đáng thử một cách khác.',
+                'This may be a place worth trying a different way.',
               ),
               textAlign: TextAlign.start,
-              style: TextStyle(
-                fontSize: 15,
-                color: WrTokens.textSecondary,
-                height: 1.55,
-              ),
+              style: body,
             ),
             const SizedBox(height: 12),
             WrPillButton(
+              key: const Key('wr_pattern_to_practice'),
               variant: WrPillVariant.coral,
-              label: tr('Xem trong Phát triển', 'See in Develop'),
-              onPressed: () => context.go('/wr/growth'),
+              label: tr(
+                'Đưa phép thử vào Phát triển',
+                'Take the experiment to Develop',
+              ),
+              isLoading: _busy,
+              onPressed: _toPractice,
             ),
+            ?error,
           ],
         ),
       );
     }
 
-    if (_agreed == false) {
+    if (verdict == false) {
       return WrCard(
+        key: const Key('wr_pattern_disagreed'),
         color: WrTokens.bgSubtle,
         child: WrParagraph(
           tr(
-            'Đã ghi nhận góc nhìn của bạn. Quan sát này sẽ được đọc lại sau vài lần nhìn lại nữa.',
-            'Your view has been noted. This observation will be revisited after a few more look-backs.',
+            'Đã ghi nhận góc nhìn của bạn. Quan sát này sẽ được đọc lại sau '
+                '$kWrRereadAfterDisagree lần nhìn lại nữa.',
+            'Your view has been noted. This observation will be revisited '
+                'after $kWrRereadAfterDisagree more look-backs.',
           ),
           textAlign: TextAlign.start,
-          style: TextStyle(
-            fontSize: 15,
-            color: WrTokens.textSecondary,
-            height: 1.55,
-          ),
+          style: body,
         ),
       );
     }
@@ -426,14 +545,16 @@ class _PatternConfirmBlockState extends State<_PatternConfirmBlock> {
         ),
         const SizedBox(height: 12),
         WrPillButton(
+          key: const Key('wr_pattern_agree'),
           variant: WrPillVariant.coral,
           label: tr('Đúng với mình', 'That is me'),
-          onPressed: () => setState(() => _agreed = true),
+          onPressed: () => _answer(true),
         ),
         const SizedBox(height: 6),
         Center(
           child: TextButton(
-            onPressed: () => setState(() => _agreed = false),
+            key: const Key('wr_pattern_disagree'),
+            onPressed: () => _answer(false),
             child: Text(
               wrKeepCompounds(tr('Chưa hẳn vậy', 'Not quite')),
               style: TextStyle(
@@ -444,6 +565,7 @@ class _PatternConfirmBlockState extends State<_PatternConfirmBlock> {
             ),
           ),
         ),
+        ?error,
       ],
     );
   }

@@ -433,10 +433,10 @@ void main() {
     });
 
     // Mockup Sprint 2 §screenHome chỉ còn: cảm xúc hôm nay → Thư viện cảm xúc
-    // → "Lần gần nhất bạn thấy như vậy" → "Tiếp tục hôm nay". Thẻ "Đang bỏ
-    // ngỏ"/"Còn một bước nữa" và thẻ navy "Hệ thống nhận ra" không còn trên
-    // Home (từ PR #48), kể cả khi có đủ dữ liệu để dựng chúng.
-    testWidgets('Home không còn thẻ Đang bỏ ngỏ và Hệ thống nhận ra', (
+    // → "Lần gần nhất bạn thấy như vậy" → "Tiếp tục hôm nay". Bản mẫu v574 đưa
+    // bản nháp về lại Hôm nay ("Chiêm nghiệm đang dở"); chuyện của mấy tháng
+    // trước thì không còn được nhắc ở đây.
+    testWidgets('Bản nháp dở hiện lại, tình huống cũ quá 30 ngày thì không', (
       tester,
     ) async {
       final content = FakeWrContentRepository()
@@ -466,8 +466,9 @@ void main() {
 
       expect(
         find.byKey(const Key('wr_home_unfinished_reflection')),
-        findsNothing,
+        findsOneWidget,
       );
+      expect(find.text('Chiêm nghiệm đang dở'), findsOneWidget);
       expect(find.text('ĐANG BỎ NGỎ'), findsNothing);
       expect(find.text('CÒN DỞ'), findsNothing);
       expect(find.byKey(const Key('wr_home_system_notice')), findsNothing);
@@ -628,7 +629,9 @@ void main() {
             userId: 'u1',
             humanMoment: HumanMoment.confusion,
             state: ExperienceState.integrated,
-            situationCode: 's1',
+            // Mỗi lần một tình huống: lặp lại thì thẻ "Thử để ý hôm nay" đứng
+            // trước và khối này lùi vào "Xem thêm".
+            situationCode: id,
             notes: {if (text != null) 'explore': text},
             openedAt: utcOn(day),
           );

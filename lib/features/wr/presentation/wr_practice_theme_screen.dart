@@ -23,12 +23,15 @@ import 'package:go_router/go_router.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_entitlement.dart';
 import '../../../core/logic/wr_practice_v47.dart';
+import '../../../core/logic/wr_story_practice.dart';
+import '../../../core/models/wr_episode.dart';
 import '../../../core/models/wr_intelligence.dart';
 import '../../../core/models/wr_mood_content.dart' show PracticeStepNote;
 import '../../../core/theme/wr_tokens.dart';
 import '../../../core/theme/wr_text.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/wr_card.dart';
+import '../../../core/widgets/wr_list_more.dart';
 import '../../../core/widgets/wr_paragraph.dart';
 import '../../../core/widgets/wr_sheet.dart';
 import '../../../core/widgets/wr_small_button.dart';
@@ -196,6 +199,12 @@ class _WrPracticeThemeScreenState extends ConsumerState<WrPracticeThemeScreen> {
           entitlement: entitlement,
         );
 
+    final evidence = themeEvidence(
+      theme: theme,
+      episodes: ref.watch(wrEpisodeHistoryProvider).valueOrNull ?? const [],
+      situations: ref.watch(wrSituationsProvider).valueOrNull ?? const [],
+    );
+
     bool locked(PracticeStep s) =>
         s.isPremium && !entitlement.canAccessPracticeStep(isPremiumStep: true);
 
@@ -211,7 +220,11 @@ class _WrPracticeThemeScreenState extends ConsumerState<WrPracticeThemeScreen> {
         const SizedBox(height: 12),
 
         // ── Điều bạn từng viết ──────────────────────────────────────────
-        _WrittenBlock(theme: theme),
+        _WrittenBlock(theme: theme, latest: evidence.firstOrNull),
+        if (evidence.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          _EvidenceBlock(episodes: evidence),
+        ],
         const SizedBox(height: 16),
 
         // ── Bốn bước làm quen ───────────────────────────────────────────
@@ -294,7 +307,14 @@ class _WrPracticeThemeScreenState extends ConsumerState<WrPracticeThemeScreen> {
         const SizedBox(height: 16),
         GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () => context.push('/wr/ask'),
+          key: const Key('wr_practice_theme_ask'),
+          onTap: () => context.push(
+            '/wr/ask',
+            extra: tr(
+              'Mình muốn bàn về chủ đề “${theme.title}”.',
+              'I want to talk about the theme “${theme.title}”.',
+            ),
+          ),
           child: Row(
             children: [
               Flexible(
@@ -544,15 +564,22 @@ class _Shell extends StatelessWidget {
 /// nên dùng mô tả thật của chủ đề, KHÔNG đặt trong ngoặc kép vì đó không phải
 /// lời người dùng.
 class _WrittenBlock extends StatelessWidget {
-  const _WrittenBlock({required this.theme});
+  const _WrittenBlock({required this.theme, this.latest});
 
   final PracticeTheme theme;
+
+  /// Ghi nhận gần nhất đứng sau chủ đề này. Có thì trích đúng chữ của người
+  /// dùng ở đó.
+  final ReflectionEpisode? latest;
 
   @override
   Widget build(BuildContext context) {
     final situation = theme.isUserAdded ? theme.intake?.situation.trim() : null;
     final description = theme.description?.trim();
-    final text = (situation != null && situation.isNotEmpty)
+    final own = latest == null ? '' : storyText(latest!);
+    final text = own.isNotEmpty
+        ? '“$own”'
+        : (situation != null && situation.isNotEmpty)
         ? '“$situation”'
         : (description != null && description.isNotEmpty)
         ? description
@@ -597,6 +624,96 @@ class _WrittenBlock extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// "Dựa trên N ghi chép ▾" (bản mẫu v574 `openTheme`): mở ra là những ghi nhận
+/// của người dùng đứng sau chủ đề, bấm vào để đọc lại.
+class _EvidenceBlock extends StatefulWidget {
+  const _EvidenceBlock({required this.episodes});
+
+  final List<ReflectionEpisode> episodes;
+
+  @override
+  State<_EvidenceBlock> createState() => _EvidenceBlockState();
+}
+
+class _EvidenceBlockState extends State<_EvidenceBlock> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final n = widget.episodes.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextButton(
+          key: const Key('wr_practice_evidence'),
+          onPressed: () => setState(() => _open = !_open),
+          style: TextButton.styleFrom(
+            padding: EdgeInsets.zero,
+            minimumSize: const Size(0, 44),
+            foregroundColor: WrTokens.accentNavy,
+          ),
+          child: Text(
+            wrKeepCompounds(
+              '${tr('Dựa trên $n ghi chép', 'Based on $n entries')} '
+              '${_open ? '▴' : '▾'}',
+            ),
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          ),
+        ),
+        if (_open)
+          WrCappedList<ReflectionEpisode>(
+            items: widget.episodes,
+            noun: 'ghi chép',
+            nounEn: 'entries',
+            gap: 4,
+            itemBuilder: (context, e, _) {
+              final text = storyText(e);
+              final at = (e.closedAt ?? e.updatedAt ?? e.openedAt)?.toLocal();
+              return InkWell(
+                onTap: e.id == null
+                    ? null
+                    : () => context.push('/wr/episode/${e.id}'),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (at != null)
+                              Text(
+                                '${at.day.toString().padLeft(2, '0')}/'
+                                '${at.month.toString().padLeft(2, '0')}',
+                                style: _tinyStyle(),
+                              ),
+                            Text(
+                              wrKeepCompounds(
+                                text.isEmpty ? e.humanMoment.label : '“$text”',
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: _mutedStyle(),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: WrTokens.textMuted,
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+      ],
     );
   }
 }

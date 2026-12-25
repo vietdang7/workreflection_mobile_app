@@ -23,6 +23,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workreflection_mobile/core/data/wr_content_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_episode_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_intelligence_repository.dart';
+import 'package:workreflection_mobile/core/data/wr_reading_feedback_repository.dart';
+import 'package:workreflection_mobile/core/logic/wr_thresholds.dart';
 import 'package:workreflection_mobile/core/logic/wr_sca_deep_dive.dart';
 import 'package:workreflection_mobile/core/models/wr_content.dart';
 import 'package:workreflection_mobile/core/models/wr_episode.dart';
@@ -35,6 +37,7 @@ import 'package:workreflection_mobile/features/wr/presentation/wr_pattern_detail
 import 'package:workreflection_mobile/features/wr/presentation/wr_patterns_screen.dart';
 import 'package:workreflection_mobile/features/wr/wr_providers.dart';
 
+import '../support/fake_reading_feedback_repository.dart';
 import '../support/fake_wr_content_repository.dart';
 import '../support/fake_wr_episode_repository.dart';
 import '../support/fake_wr_intelligence_repository.dart';
@@ -120,6 +123,7 @@ Widget _wrap(
   required FakeWrIntelligenceRepository intel,
   required FakeWrContentRepository content,
   FakeWrEpisodeRepository? episodes,
+  FakeReadingFeedbackRepository? feedback,
 }) {
   final router = GoRouter(
     initialLocation: '/test',
@@ -169,6 +173,9 @@ Widget _wrap(
     overrides: [
       wrIntelligenceRepositoryProvider.overrideWithValue(intel),
       wrContentRepositoryProvider.overrideWithValue(content),
+      wrReadingFeedbackRepositoryProvider.overrideWithValue(
+        feedback ?? FakeReadingFeedbackRepository(),
+      ),
       wrEpisodeRepositoryProvider.overrideWithValue(
         episodes ?? FakeWrEpisodeRepository(),
       ),
@@ -685,23 +692,18 @@ void main() {
       expect(find.text('Chưa hẳn vậy'), findsOneWidget);
     });
 
-    testWidgets('trả lời Đúng: mời xem trong Phát triển', (tester) async {
+    testWidgets('trả lời Đúng: mời đưa thành chủ đề thực hành', (tester) async {
       await _pump(tester, detailApp(threeAndTwo()));
 
       await _tapText(tester, 'Đúng với mình');
 
       expect(
-        find.text(
-          'Đây có thể là chỗ đáng để bạn dành thêm chú ý trong thời gian tới.',
-        ),
+        find.text('Đây có thể là chỗ đáng thử một cách khác.'),
         findsOneWidget,
       );
       expect(find.text('Đúng với mình'), findsNothing);
       expect(find.text('Chưa hẳn vậy'), findsNothing);
-      expect(find.text('Xem trong Phát triển'), findsOneWidget);
-
-      await _tapText(tester, 'Xem trong Phát triển');
-      expect(find.text('GROWTH'), findsOneWidget);
+      expect(find.text('Đưa phép thử vào Phát triển'), findsOneWidget);
     });
 
     testWidgets('trả lời Chưa hẳn vậy: cảm ơn, không mời thực hành', (
@@ -713,28 +715,12 @@ void main() {
 
       expect(
         find.text(
-          'Đã ghi nhận góc nhìn của bạn. Quan sát này sẽ được đọc lại sau vài lần nhìn lại nữa.',
+          'Đã ghi nhận góc nhìn của bạn. Quan sát này sẽ được đọc lại sau $kWrRereadAfterDisagree lần nhìn lại nữa.',
         ),
         findsOneWidget,
       );
       expect(find.text('Đúng với mình'), findsNothing);
-      expect(find.text('Xem trong Phát triển'), findsNothing);
-    });
-
-    testWidgets('câu trả lời chỉ sống trong phiên: mở lại màn thì hỏi lại', (
-      tester,
-    ) async {
-      final episodes = threeAndTwo();
-      await _pump(tester, detailApp(episodes));
-      await _tapText(tester, 'Chưa hẳn vậy');
-
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpAndSettle();
-      await tester.pumpWidget(detailApp(episodes));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Điều này có đúng với bạn không?'), findsOneWidget);
-      expect(find.textContaining('Đã ghi nhận góc nhìn của bạn'), findsNothing);
+      expect(find.text('Đưa phép thử vào Phát triển'), findsNothing);
     });
 
     testWidgets('câu trả lời cũ còn lưu trong máy không còn được đọc', (
@@ -746,7 +732,7 @@ void main() {
       await _pump(tester, detailApp(threeAndTwo()));
 
       expect(find.text('Điều này có đúng với bạn không?'), findsOneWidget);
-      expect(find.text('Xem trong Phát triển'), findsNothing);
+      expect(find.text('Đưa phép thử vào Phát triển'), findsNothing);
     });
   });
 

@@ -96,6 +96,7 @@ class EpisodeFlowController extends StateNotifier<ReflectionEpisode?> {
     }
     final reopened = await _repo.reactivate(episode);
     state = reopened;
+    _ref.invalidate(wrEpisodeByIdProvider);
     _ref.invalidate(wrOpenEpisodeProvider);
     _ref.invalidate(wrEpisodeHistoryProvider);
     return reopened;
@@ -462,6 +463,7 @@ class EpisodeFlowController extends StateNotifier<ReflectionEpisode?> {
     await _writeDerivedMemory(state ?? ep);
 
     _ref.invalidate(wrPatternCountsProvider);
+    _ref.invalidate(wrEpisodeByIdProvider);
     _ref.invalidate(wrOpenEpisodeProvider);
     _ref.invalidate(wrEpisodeHistoryProvider);
     _ref.invalidate(wrMemoryEventsProvider);
