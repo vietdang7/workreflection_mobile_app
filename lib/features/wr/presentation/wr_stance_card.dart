@@ -33,7 +33,10 @@ import '../growth_providers.dart';
 import '../wr_providers.dart';
 
 class WrStanceCard extends ConsumerStatefulWidget {
-  const WrStanceCard({super.key});
+  const WrStanceCard({super.key, this.onFixRequested});
+
+  /// Mở tấm sửa đầu vào ("Chưa đúng lắm", `task-06` gắn `showWrFixReadingSheet`).
+  final VoidCallback? onFixRequested;
 
   @override
   ConsumerState<WrStanceCard> createState() => _WrStanceCardState();
@@ -195,6 +198,7 @@ class _WrStanceCardState extends ConsumerState<WrStanceCard> {
       await sp.setString(_prefStanceKeptKey, stance);
       if (seen != null) await sp.setInt(_prefStanceKeptAtKey, seen);
     } catch (_) {}
+    widget.onFixRequested?.call();
   }
 
   /// Đủ số lần nhìn lại sau "Chưa đúng lắm" thì bỏ bản cũ, đọc lại từ đầu. Bản

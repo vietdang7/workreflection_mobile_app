@@ -4,6 +4,9 @@
 //
 // Run: flutter test test/features/wr_growth_v47_test.dart
 
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,9 +18,12 @@ import 'package:workreflection_mobile/core/data/wr_intelligence_repository.dart'
 import 'package:workreflection_mobile/core/data/wr_practice_suggest_repository.dart';
 import 'package:workreflection_mobile/core/logic/wr_ai_disclosure.dart';
 import 'package:workreflection_mobile/core/logic/wr_career_memory_rules.dart';
+import 'package:workreflection_mobile/core/logic/wr_gap_matrix.dart';
 import 'package:workreflection_mobile/core/logic/wr_practice_v47.dart';
+import 'package:workreflection_mobile/core/models/wr_content.dart';
 import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
 import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
+import 'package:workreflection_mobile/features/wr/growth_providers.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_add_practice_theme_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_growth_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_growth_themes_screen.dart';
@@ -129,6 +135,15 @@ final _granted = WrAiConsent(
   grantedAt: DateTime(2026, 10, 1),
 );
 
+final _practiceOptions = WrPracticeOptions.fromJson(
+  cell1Json:
+      jsonDecode(File('assets/spec/options-cell1.json').readAsStringSync())
+          as Map<String, dynamic>,
+  cell2Json:
+      jsonDecode(File('assets/spec/options-cell2.json').readAsStringSync())
+          as Map<String, dynamic>,
+);
+
 Widget _wrap(
   GoRouter router, {
   FakeWrIntelligenceRepository? intel,
@@ -143,6 +158,7 @@ Widget _wrap(
       wrPracticeSuggestRepositoryProvider.overrideWithValue(
         suggest ?? _FakeSuggest(),
       ),
+      wrPracticeOptionsProvider.overrideWith((ref) async => _practiceOptions),
       wrIntelligenceRepositoryProvider.overrideWithValue(
         intel ?? FakeWrIntelligenceRepository(),
       ),
@@ -489,8 +505,9 @@ void main() {
       'Tạo chủ đề ghi chủ đề + 4 bước + 3 cách rồi mở màn chủ đề vừa tạo',
       (tester) async {
         final intel = FakeWrIntelligenceRepository();
+        final content = FakeWrContentRepository();
         final router = _router('/base');
-        await _pumpTall(tester, _wrap(router, intel: intel));
+        await _pumpTall(tester, _wrap(router, intel: intel, content: content));
         router.push('/wr/growth/add-theme');
         await tester.pumpAndSettle();
 
@@ -513,7 +530,11 @@ void main() {
         final call = intel.createUserThemeCalls.single;
         final theme = call.theme;
         final id = theme.themeId;
+        expect(id, startsWith('u-'));
         expect(theme.title, 'Phản hồi hiệu quả');
+        expect(theme.title, isNot(startsWith('Thử khác đi: ')));
+        expect(theme.title, isNot(startsWith('Bắt đầu thực hành: ')));
+        expect(theme.scaDimension, isNull);
         expect(theme.source, PracticeThemeSource.user);
         expect(theme.isUserAdded, isTrue);
         expect(theme.ownerId, 'u1');
@@ -526,6 +547,12 @@ void main() {
           'reframe',
           'observe',
         ]);
+        final themeEv = content.insertMemoryEventCalls
+            .where((e) => e.behavior == kThemeBehavior)
+            .single;
+        expect(themeEv.themeId, id);
+        expect(themeEv.scaDimension, isNull);
+        expect(themeEv.reflectionText, 'Bắt đầu thực hành · Chủ đề bạn tự thêm');
 
         expect(call.steps.map((s) => s.stepId), [
           '$id-1',
@@ -759,6 +786,7 @@ void main() {
         PracticeTheme(
           themeId: 'pt-c2',
           title: 'Dám lên tiếng',
+          scaDimension: ScaDimension.c2,
           description: 'Bạn từng im lặng trong cuộc họp.',
         ),
       ])
@@ -896,11 +924,11 @@ void main() {
 
       await _tap(tester, find.byKey(const Key('wr_practice_open_options')));
       expect(find.byType(WrStepOptionsScreen), findsOneWidget);
-      // STEP3_OPTIONS.t1 — không có dòng "Đánh đổi".
+      // Bộ lựa chọn C2 đã duyệt trong options-cell1.json.
       for (final t in [
-        'Đặt một câu hỏi nhỏ trước',
-        'Quan sát thêm một lần',
-        'Nói trước với một người',
+        'Nêu một ý đã chuẩn bị',
+        'Gửi ý qua kênh riêng',
+        'Chưa nói lần này',
       ]) {
         expect(find.text(t), findsOneWidget, reason: t);
       }
@@ -909,15 +937,15 @@ void main() {
       // Chân trang là mô tả bước 3.
       expect(find.byKey(const Key('wr_step_options_footer')), findsOneWidget);
 
-      await _tap(tester, find.byKey(const Key('wr_step_option_watch')));
+      await _tap(tester, find.byKey(const Key('wr_step_option_c2-2')));
 
-      expect((await _enrollmentOf(intel, 'pt-c2')).pendingChoice, 'watch');
+      expect((await _enrollmentOf(intel, 'pt-c2')).pendingChoice, 'c2-2');
       expect(find.byType(WrPracticeThemeScreen), findsOneWidget);
       final choice = find.byKey(const Key('wr_practice_choice'));
       expect(
         find.descendant(
           of: choice,
-          matching: find.text('Quan sát thêm một lần'),
+          matching: find.text('Gửi ý qua kênh riêng'),
         ),
         findsOneWidget,
       );
@@ -937,7 +965,7 @@ void main() {
           _router('/wr/growth/theme/pt-c2'),
           intel: library(
             done: ['pt-c2-1', 'pt-c2-2'],
-            pendingChoice: 'Nói trước với một người',
+            pendingChoice: 'Chưa nói lần này',
           ),
         ),
       );
@@ -945,7 +973,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(const Key('wr_practice_choice')),
-          matching: find.text('Nói trước với một người'),
+          matching: find.text('Chưa nói lần này'),
         ),
         findsOneWidget,
       );

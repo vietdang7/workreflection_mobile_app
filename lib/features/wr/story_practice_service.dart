@@ -7,7 +7,9 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/data/wr_content_repository.dart';
 import '../../core/data/wr_intelligence_repository.dart';
+import '../../core/logic/wr_gap_matrix.dart' show WrPracticeOptions;
 import '../../core/logic/wr_practice_v47.dart';
 import '../../core/logic/wr_situation_picker.dart' show resolveStoryFor;
 import '../../core/logic/wr_reflect_v47.dart' show reflectionNextOptions;
@@ -49,6 +51,13 @@ Future<String?> startPracticeFromStory(
       if (e.completedAt == null) e.themeId: e,
   };
 
+  WrPracticeOptions? practiceOptions;
+  try {
+    practiceOptions = await ref.read(wrPracticeOptionsProvider.future);
+  } catch (_) {
+    // Chưa nạp được asset thì chỉ dựa trên lựa chọn đã lưu của chủ đề.
+  }
+
   final existing = themes
       .where(
         (t) =>
@@ -61,7 +70,10 @@ Future<String?> startPracticeFromStory(
       )
       .firstOrNull;
   if (existing != null) {
-    final way = findPracticeOption(step3OptionsFor(existing), action);
+    final way = findPracticeOption(
+      step3OptionsFor(existing, practiceOptions: practiceOptions),
+      action,
+    );
     // Bước 3 đã thử rồi thì giữ nguyên cách đã dùng ở đó.
     final tried = open[existing.themeId]!.completedSteps.contains(
       '${existing.themeId}-3',
@@ -101,6 +113,20 @@ Future<String?> startPracticeFromStory(
     theme: built.theme,
     steps: built.steps,
   );
+  try {
+    await ref
+        .read(wrContentRepositoryProvider)
+        .insertMemoryEvent(
+          buildStoryThemeMemoryEvent(
+            userId: userId,
+            theme: built.theme,
+            episode: episode,
+            situation: situation,
+          ),
+        );
+  } catch (_) {
+    // Chủ đề đã tạo; ghi Hành trình hỏng không được nuốt chủ đề vừa tạo.
+  }
   if (action.isNotEmpty) {
     try {
       await repo.setPendingChoice(
@@ -115,6 +141,8 @@ Future<String?> startPracticeFromStory(
   ref.invalidate(practiceThemesProvider);
   ref.invalidate(practiceEnrollmentsProvider);
   ref.invalidate(allPracticeStepsProvider);
+  ref.invalidate(practiceMemoryEventsProvider);
+  ref.invalidate(wrMemoryEventsProvider);
   return themeId;
 }
 

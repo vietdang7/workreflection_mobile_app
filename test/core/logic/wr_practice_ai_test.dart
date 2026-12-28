@@ -144,4 +144,14 @@ void main() {
       expect(blank[3].content, plain[3].content);
     });
   });
+
+  group('không còn bộ ba lựa chọn chung viết cứng', () {
+    test('fallbackMentorOptions rỗng khi chưa nạp options-cell1.json', () {
+      expect(fallbackMentorOptions(), isEmpty);
+      expect(
+        step3OptionsFor(const PracticeTheme(themeId: 'pt-x', title: 'X')),
+        isEmpty,
+      );
+    });
+  });
 }

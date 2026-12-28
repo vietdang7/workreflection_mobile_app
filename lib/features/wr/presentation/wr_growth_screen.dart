@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/data/wr_content_repository.dart';
 import '../../../core/data/wr_intelligence_repository.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_entitlement.dart';
@@ -489,6 +490,19 @@ class _GapPremiumCardState extends ConsumerState<_GapPremiumCard> {
         steps: built.steps,
       );
       try {
+        await ref
+            .read(wrContentRepositoryProvider)
+            .insertMemoryEvent(
+              buildGapThemeMemoryEvent(
+                userId: userId,
+                theme: built.theme,
+                reading: reading,
+              ),
+            );
+      } catch (_) {
+        // Chủ đề đã tạo; ghi Hành trình hỏng không được nuốt chủ đề vừa tạo.
+      }
+      try {
         await repo.setPendingChoice(
           userId: userId,
           themeId: built.theme.themeId,
@@ -501,6 +515,8 @@ class _GapPremiumCardState extends ConsumerState<_GapPremiumCard> {
       ref.invalidate(practiceThemesProvider);
       ref.invalidate(practiceEnrollmentsProvider);
       ref.invalidate(allPracticeStepsProvider);
+      ref.invalidate(practiceMemoryEventsProvider);
+      ref.invalidate(wrMemoryEventsProvider);
       if (mounted) context.push('/wr/growth/theme/${built.theme.themeId}');
     } catch (_) {
       if (mounted) {
