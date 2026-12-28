@@ -51,3 +51,25 @@ const int kWrFreeActiveThemes = 2;
 
 /// `maintain_log_per_day`.
 const int kWrMaintainLogPerDay = 1;
+
+/// `theme_name_min`: số ghi nhận hợp lệ cùng một tình huống trong cửa sổ 30
+/// ngày để hệ thống gọi tên một chuyện đang quay lại (mục THEME trong Hành
+/// trình). Chốt 24/12/2026: cao hơn [kWrNeedMin] vì gọi tên là lời khẳng định.
+const int kWrThemeNameMin = 3;
+
+/// `insight_refresh_min`: số ghi nhận hợp lệ kể từ nhận định trước trước khi
+/// sinh lại "Điều nhận ra" khi ô ma trận và tiểu cấu phần đứng đầu chưa đổi.
+const int kWrInsightRefreshMin = 3;
+
+/// `label_confidence.auto_suggest_from`: ngưỡng tự gợi ý nhãn tình huống cho
+/// Ghi nhanh (giả thuyết khởi đầu, đo lại trên dữ liệu thật trước khi chốt).
+const double kWrLabelAutoSuggest = 0.85;
+
+/// `label_confidence.queue_from`: ngưỡng đưa nhãn tình huống vào hàng chờ xác
+/// nhận (`no_label_below` cũng bằng mức này — dưới 0.60 thì lưu không nhãn).
+const double kWrLabelQueueFrom = 0.60;
+
+/// `PILLAR_SHAPE_MIN` (spec 25/12/2026, `content/ui-copy.json` >
+/// `PILLAR_DIFFICULTY`): số câu chuyện tối thiểu thuộc một trụ để hiện câu mô
+/// tả hình dạng khó khăn ở Góc nhìn tổng thể > Phía 1.
+const int kWrPillarShapeMin = 2;

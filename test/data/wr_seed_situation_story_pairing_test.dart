@@ -1,7 +1,7 @@
 // Contract tests for the generated seed assets.
 //
 // The importer (scripts/import_situations_spec_13_12.js) is the only place that
-// maps the client's 81 situations (docs/spec-13-12-2026/content/situations.json)
+// maps the client's 90 situations (docs/spec-13-12-2026/content/situations.json)
 // into the two checked-in assets. These tests ensure the generated situation/story pair is
 // still one exact editorial entity at the repository boundary.
 
@@ -47,18 +47,18 @@ Map<String, dynamic> _retirementAudit() {
   return Map<String, dynamic>.from(jsonDecode(result.stdout as String) as Map);
 }
 
-// Số tình huống theo từng `dim` trong file của khách (13/12/2026).
+// Số tình huống theo từng `dim` trong file của khách (25/12/2026: 90 mục).
 const _specDimCounts = {
   'S1': 5,
-  'S2': 4,
+  'S2': 7,
   'S3': 7,
   'C1': 7,
   'C2': 9,
-  'C3': 4,
+  'C3': 7,
   'A1': 5,
   'A2': 5,
   'A3': 10,
-  'A4': 4,
+  'A4': 7,
   'P': 13,
   'N': 7,
 };
@@ -75,9 +75,9 @@ void main() {
   });
 
   group('v2 seed shape', () {
-    test('contains 80 real rows plus the client custom option', () {
-      expect(situationRows, hasLength(81));
-      expect(realSituations, hasLength(80));
+    test('contains 89 real rows plus the client custom option', () {
+      expect(situationRows, hasLength(90));
+      expect(realSituations, hasLength(89));
       expect(situationRows.where((row) => row['custom'] == true), hasLength(1));
       expect(
         situationRows.singleWhere((row) => row['custom'] == true)['id'],
@@ -108,7 +108,21 @@ void main() {
 
     test('codes reused for a different meaning are renamed', () {
       final ids = realSituations.map((row) => row['id']).toSet();
-      expect(ids, containsAll(const ['S1-N1', 'S1-N2', 'S2-N1']));
+      expect(ids, containsAll(const ['S1-N1', 'S1-N2', 'S2-N4']));
+      expect(
+        ids,
+        containsAll(const [
+          'S2-N1',
+          'S2-N2',
+          'S2-N3',
+          'C3-N3',
+          'C3-N4',
+          'C3-N5',
+          'A4-N1',
+          'A4-N2',
+          'A4-N4',
+        ]),
+      );
       expect(ids.intersection(const {'S1-06', 'S1-09', 'S2-09'}), isEmpty);
     });
 
@@ -141,7 +155,7 @@ void main() {
       final situationIds = _codes(realSituations, 'id');
       final storyIds = _codes(storyRows, 'story_id');
 
-      expect(storyRows, hasLength(80));
+      expect(storyRows, hasLength(89));
       expect(storyIds, hasLength(storyRows.length));
       expect(storyIds, situationIds);
     });
@@ -175,7 +189,7 @@ void main() {
         situationsJson: situationRows,
         storiesJson: storyRows,
       );
-      expect(catalog.realSituations, hasLength(80));
+      expect(catalog.realSituations, hasLength(89));
       expect(catalog.situationFor('other')!.isCustom, isTrue);
       expect(catalog.situationFor('other')!.hasV2Classification, isFalse);
       expect(catalog.situationFor('other')!.explicitValence, isNull);
@@ -188,7 +202,7 @@ void main() {
       expect(audit['pass'], isTrue);
       expect(audit['retiredCount'], 15);
       expect(audit['activeRetiredCodes'], isEmpty);
-      expect(audit['activeRealCount'], 80);
+      expect(audit['activeRealCount'], 89);
       expect(audit['customCount'], 1);
     });
   });

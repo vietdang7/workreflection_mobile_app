@@ -1,0 +1,88 @@
+{
+  "_doc": "Cau chu he thong SINH RA luc chay, khong phai nhan giao dien tinh. Truoc 25/12/2026 nam bo nay chi song trong file mockup, khong tep dac ta nao do. Do la ly do ban dev phai doc nguoc tu HTML, va la nguyen nhan chung cua ba cho lech trong ngay. Tu nay day la nguon.",
+  "_voice": {
+    "PILLAR_DIFFICULTY": "system",
+    "COND_SHAPE": "system",
+    "DIMNOUN": "system",
+    "GRP_LEAD": "system",
+    "FIXWHAT": "system",
+    "PILLARS": "system"
+  },
+  "PILLAR_DIFFICULTY": {
+    "_dung_o": "Goc nhin tong the > Phia 1, khi co tu 2 cau chuyen tro len thuoc tru do",
+    "_y": "Tra loi cau 'ho dang kho nhu the nao', nen khong duoc chung chung",
+    "items": {
+      "S": {
+        "shape": "Phần lớn chuyện quay lại ở nhóm này rơi vào cùng một lúc: khi bạn nhận một việc mới.",
+        "detail": "Phần khó không nằm ở việc làm, mà nằm trước đó. Ranh giới trách nhiệm và cách làm chưa được nói ra, nên bạn vừa làm vừa đoán."
+      },
+      "C": {
+        "shape": "Phần lớn chuyện quay lại ở nhóm này rơi vào cùng một chỗ: lúc cần lên tiếng.",
+        "detail": "Điều bạn ghi lại không phải việc thiếu ý. Bạn có ý và đã chuẩn bị. Phần khó là ý nói ra mà không đến nơi, hoặc chưa kịp nói ra."
+      },
+      "A": {
+        "shape": "Chuyện quay lại trong nhóm này không phải khối lượng việc, mà là năng lượng.",
+        "detail": "Bạn thường ghi lại cảm giác cạn sức vào những ngày không có việc gì gấp. Khi mệt không đến từ việc nhiều, nó thường đến từ việc kéo dài mà chưa thấy dẫn tới đâu."
+      }
+    }
+  },
+  "COND_SHAPE": {
+    "_dung_o": "Goc nhin tong the > Phia 2, khi tru do co phan dang can tro",
+    "_y": "He thong noi ra chuoi lien he, khong de nguoi dung tu noi ba gach dau dong lai",
+    "items": {
+      "S": "Phần đang cản trở ở nhóm này nghiêng về lúc bắt đầu một việc: ranh giới và cách làm chưa được nói ra trước khi bạn bắt tay vào.",
+      "C": "Phần đang cản trở ở nhóm này nghiêng về lúc cần nói ra một điều khác với số đông.",
+      "A": "Phần đang cản trở ở nhóm này nối thành một chuỗi: việc của bạn chưa được nối với mục tiêu chung, mục tiêu đổi thì bạn biết muộn, và sau đó không có lúc nào để nhìn lại."
+    }
+  },
+  "DIMNOUN": {
+    "_dung_o": "Nhet vao GIUA mot cau tran thuat, o Goc nhin tong the va Dieu nhan ra",
+    "_khac_DIMLABEL": "DIMLABEL (rules/sca.json) la CAU HOI, dung lam tieu de man hinh. Hai bo noi ve cung 10 tieu cau phan va KHONG duoc lech nhau.",
+    "items": {
+      "S1": "sự rõ ràng của vai trò và phạm vi",
+      "S2": "cách công việc được phối hợp",
+      "S3": "đường đi của thông tin",
+      "C1": "mức tin cậy với người làm cùng",
+      "C2": "chỗ để bạn là chính mình",
+      "C3": "cách mọi người nói chuyện với nhau",
+      "A1": "hướng đi trong công việc của bạn",
+      "A2": "nhịp làm việc của bạn",
+      "A3": "việc học từ những gì đã trải qua",
+      "A4": "sự tiến bộ theo thời gian"
+    }
+  },
+  "GRP_LEAD": {
+    "_dung_o": "Cau dan truoc moi nhom nhan dieu kien o Phia 2",
+    "_y": "Nhan dieu kien la cum danh tu theo quy tac NT-7; doc tran khong khung dan thi tung cai nhu manh cau roi",
+    "items": {
+      "Đang nâng đỡ": "Những điều dưới đây đang đỡ cho bạn:",
+      "Thất thường": "Những điều dưới đây lúc có lúc không:",
+      "Đang cản trở": "Những điều dưới đây đang cản bạn:"
+    }
+  },
+  "FIXWHAT": {
+    "_dung_o": "Tam 'Chua dung lam': ba duong sua dau vao",
+    "items": {
+      "label": [
+        "Chuyện được gọi tên chưa đúng",
+        "Bản đọc dựa trên những chuyện đã được gọi tên. Sửa tên chuyện thì bản đọc chạy lại theo."
+      ],
+      "level": [
+        "Mức độ điều kiện chưa đúng",
+        "Trục điều kiện lấy từ khảo sát. Cập nhật khảo sát thì bản đọc chạy lại theo."
+      ],
+      "missing": [
+        "Thiếu một điều gì đó",
+        "Viết ra điều bản đọc chưa nhắc tới. Điều này được giữ lại cho lần đọc tới."
+      ]
+    }
+  },
+  "PILLARS": {
+    "_dung_o": "Ten ba tru hien cho nguoi dung",
+    "items": {
+      "S": "Sự rõ ràng",
+      "C": "Mối quan hệ",
+      "A": "Cách làm việc"
+    }
+  }
+}

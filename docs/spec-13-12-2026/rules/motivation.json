@@ -1,0 +1,21 @@
+{
+  "_doc": "Nguyen tac ve co che khuyen khich. Chot 25/12/2026 sau khi de xuat cap chung nhan doi qua bi bo.",
+  "cau_hoi_truoc_khi_them_bat_ky_co_che_nao": "Nguoi dung co the lam gi de duoc no nhanh hon, va viec do co lam ban DU LIEU CHAN DOAN khong? Neu co, doi sang thuong cho thu khac.",
+  "vi_sao": "Ghi nhan va cot moc do chinh nguoi dung tao ra, khong ai kiem chung duoc, va truc nhu cau cua ma tran doc thang tu do. Thuong theo so luong la moi nguoi ta bom du lieu. Luc do Dieu nhan ra sinh ra tu du lieu bi thoi phong, va chan doan to chuc ban cho doanh nghiep mat do tin cay.",
+  "phan_biet_chinh": {
+    "kiem_soat": "Gan vao ket qua, cam nhan nhu ap luc. Bao mon dong luc noi sinh. Vi du: ghi du 10 cot moc de doi qua.",
+    "thong_tin": "Noi cho nguoi ta biet ho dang o dau, khong ra lenh. Nuoi dong luc noi sinh. Vi du: con 2 lan nhin lai nua trai qua 6 tuan thi mo duoc chang dau tien."
+  },
+  "duoc_phep": [
+    "Noi dung keo nguoi ta ve: bai doc 2 phut theo cam xuc, Tra chieu, khoa hoc. Khong dung toi du lieu.",
+    "Mo khoa theo du lieu da co, va noi that ly do. Nguong phai doi THOI GIAN TRAI RA, khong phai so luong.",
+    "Ghi nhan theo chat, do he thong doc ra: mot chuyen tung quay lai nhieu lan nay da thoi quay lai. Nguoi dung khong lam gia duoc, vi ghi them ve no thi no KHONG xay ra.",
+    "Qua vat chat dat NGOAI app: workshop, khoa hoc, Tra chieu, la nhung thu co nguoi xac nhan o ngoai."
+  ],
+  "CAM": [
+    "Chuoi ngay lien tuc. No thuong cho viec mo app moi ngay bat ke hom do co gi de nhin lai hay khong, nen lap du lieu bang nhung ghi nhan rong. Va no phat nguoi co mot tuan yen on, dung nhung nguoi dang on nhat.",
+    "Huy hieu hay chung nhan dem so ghi nhan, so cot moc, hay so chu de.",
+    "Bat ky phan thuong nao lay du lieu dua vao ma tran lam can cu."
+  ],
+  "da_bo": "Cap chung nhan hoan thanh theo so cot moc de cuoi nam doi qua. De xuat 25/12/2026, da bo cung ngay."
+}

@@ -125,6 +125,21 @@ const double kScaLevelHigh = kWrBandNangDo;
 /// Gói đặc tả 13/12/2026: dưới [kWrConditionWeak] là điều kiện yếu.
 const double kScaLevelMid = kWrConditionWeak;
 
+/// Nhãn 10 tiểu cấu phần, chép đúng từ `docs/spec-13-12-2026/rules/sca.json`
+/// (`labels`, viết lại 18/12/2026: không xưng "tôi", không "chúng ta" gộp nhóm).
+const Map<String, String> kWrScaDimLabels = {
+  'S1': 'Ai làm gì, đến đâu thì xong?',
+  'S2': 'Việc phối hợp diễn ra theo cách nào?',
+  'S3': 'Thông tin đến đúng người, đúng lúc không?',
+  'C1': 'Bạn có thể tin người làm cùng không?',
+  'C2': 'Bạn có được là chính mình ở đây không?',
+  'C3': 'Mọi người có thực sự nói chuyện được với nhau không?',
+  'A1': 'Bạn có đang đi đúng hướng không?',
+  'A2': 'Nhịp làm việc của bạn có ổn định không?',
+  'A3': 'Bạn có đang học từ những gì đã trải qua không?',
+  'A4': 'Bạn có đang làm tốt hơn theo thời gian không?',
+};
+
 /// Tên ĐẦY ĐỦ của ba trụ, đúng màn Kết quả khảo sát và màn Xu hướng theo thời
 /// gian của script. Các màn khác dùng tên ngắn [SelfCheckPillar.displayName].
 String scaPillarFullName(SelfCheckPillar pillar) => switch (pillar) {

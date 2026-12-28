@@ -264,6 +264,8 @@ class WrSituation {
     this.createdAt,
     this.retiredAt,
     this.groupCode,
+    this.ptitle,
+    this.boundary,
   }) : textVi = text,
        _explicitValence = valence;
 
@@ -346,6 +348,14 @@ class WrSituation {
   /// `N`: tình huống nhóm N vẫn mang [scaDimension] tương thích (A1) để lưu được.
   final String? groupCode;
 
+  /// Tên thực hành ngắn của tình huống (`ptitle` trong `content/situations.json`),
+  /// dùng làm tên chủ đề khi sinh từ tình huống lặp lại.
+  final String? ptitle;
+
+  /// Ranh giới phân biệt với tiểu cấu phần gần nhất (`boundary` trong
+  /// `content/situations.json`, trường nội bộ — không hiển thị cho người dùng).
+  final String? boundary;
+
   /// Nhóm N: ngoài khung SCA, không đếm nhu cầu, không vào ma trận, không
   /// thuộc trụ nào (rules/sca.json → outside_framework).
   bool get isCareerOrientation => groupCode == 'N';
@@ -426,6 +436,8 @@ class WrSituation {
       valence: WrValence.tryFromDb(json['valence'] as String?),
       custom: isCustom,
       groupCode: json['dim'] as String?,
+      ptitle: json['ptitle'] as String?,
+      boundary: json['boundary'] as String?,
       wave: (json['wave'] as num?)?.toInt() ?? 1,
       createdAt: json['created_at'] != null
           ? DateTime.parse(json['created_at'] as String)

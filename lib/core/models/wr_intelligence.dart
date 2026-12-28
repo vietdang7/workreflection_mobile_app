@@ -479,6 +479,7 @@ class PracticeTheme {
     required this.themeId,
     required String title,
     this.scaDimension,
+    this.pillar,
     String? description,
     String? formedLine,
     this.titleEn,
@@ -496,6 +497,12 @@ class PracticeTheme {
 
   final String themeId;
   final ScaDimension? scaDimension;
+
+  /// Trụ tuỳ chọn (`S` / `C` / `A`) khi chủ đề không có tiểu cấu phần cụ thể
+  /// (ví dụ chủ đề người dùng tự thêm, `dim: null` theo spec 25/12/2026).
+  /// Hiện chưa có cột `pillar` trên bảng `wr_practice_themes`, nên chỉ đọc từ
+  /// JSON / truyền trong bộ nhớ, không ghi vào [toUserInsert].
+  final String? pillar;
 
   final String titleVi;
   final String? titleEn;
@@ -564,6 +571,7 @@ class PracticeTheme {
       title: json['title'] as String,
       titleEn: json['title_en'] as String?,
       scaDimension: rawDim != null ? ScaDimension.fromDb(rawDim) : null,
+      pillar: json['pillar'] as String?,
       description: json['description'] as String?,
       descriptionEn: json['description_en'] as String?,
       formedLine: json['formed_line'] as String?,

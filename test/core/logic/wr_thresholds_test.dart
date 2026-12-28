@@ -45,6 +45,11 @@ void main() {
     );
     expect(kWrFreeActiveThemes, v('free_active_themes'));
     expect(kWrMaintainLogPerDay, v('maintain_log_per_day'));
+    expect(kWrThemeNameMin, v('theme_name_min'));
+    expect(kWrInsightRefreshMin, v('insight_refresh_min'));
+    expect(kWrLabelAutoSuggest, v('label_confidence', 'auto_suggest_from'));
+    expect(kWrLabelQueueFrom, v('label_confidence', 'queue_from'));
+    expect(kWrPillarShapeMin, 2);
   });
 
   test('D2: mọi ngưỡng lặp lại là một số', () {
