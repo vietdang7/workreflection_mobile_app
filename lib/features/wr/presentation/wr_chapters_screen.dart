@@ -15,6 +15,8 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/l10n/wr_tr.dart';
+import '../../../core/logic/wr_career_memory_rules.dart'
+    show isRejectedLabelEpisode;
 import '../../../core/logic/wr_chapters.dart';
 import '../../../core/logic/wr_entitlement.dart';
 import '../../../core/logic/wr_gap_matrix.dart' show kWrDimensionQuestion;
@@ -29,15 +31,24 @@ import '../../../core/widgets/wr_list_more.dart';
 import '../../../core/widgets/wr_paragraph.dart';
 import '../../../core/widgets/wr_premium_lock.dart';
 import '../../../core/widgets/wr_small_button.dart';
+import '../label_providers.dart';
 import '../wr_providers.dart';
 
 class WrChaptersScreen extends ConsumerWidget {
-  const WrChaptersScreen({super.key});
+  const WrChaptersScreen({super.key, this.onFixRequested});
+
+  /// Gọi khi người dùng bấm "Chưa đúng lắm" để mở tấm sửa đầu vào dùng chung.
+  final VoidCallback? onFixRequested;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final episodes =
+    final rawEpisodes =
         ref.watch(wrEpisodeHistoryProvider).valueOrNull ?? const [];
+    final rejectedIds = ref.watch(wrLabelStateProvider).rejectedIds;
+    final episodes = [
+      for (final e in rawEpisodes)
+        if (!isRejectedLabelEpisode(e, rejectedIds: rejectedIds)) e,
+    ];
     final situations = ref.watch(wrSituationsProvider).valueOrNull ?? const [];
     final labels = {for (final s in situations) s.code: s.text};
     final chapters = buildChapters(
@@ -73,7 +84,21 @@ class WrChaptersScreen extends ConsumerWidget {
           style: _para,
         ),
         const SizedBox(height: 18),
-        if (chapters.isNotEmpty && premium) ...[
+        if (locked) ...[
+          WrPremiumLock(
+            key: const Key('wr_chapters_locked'),
+            title: tr(
+              'Mở khoá bản đọc theo chặng',
+              'Unlock the chapter reading',
+            ),
+            description: tr(
+              'Phần này chia hành trình của bạn thành từng chặng, chỉ ra điều mới nổi lên và điều đã thôi quay lại giữa các chặng, rồi đọc cả chặng thành một đoạn liền mạch.',
+              'This splits your journey into chapters, points out what has surfaced and what has stopped coming back between chapters, and reads each chapter as a single thread.',
+            ),
+            ctaLabel: tr('Mở khoá', 'Unlock'),
+            paywallTrigger: 'sca_deep',
+          ),
+        ] else if (premium && chapters.isNotEmpty) ...[
           Text(
             wrKeepCompounds(
               chapters.length > 1
@@ -101,8 +126,12 @@ class WrChaptersScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 18),
-          _TimelineFeedback(chapters: chapters.length, looked: episodes.length),
-        ] else if (chapters.isEmpty && progress.entries == 0) ...[
+          _TimelineFeedback(
+            chapters: chapters.length,
+            looked: episodes.length,
+            onFixRequested: onFixRequested,
+          ),
+        ] else if (premium && chapters.isEmpty && progress.entries == 0) ...[
           WrEmptyCard(
             key: const Key('wr_chapters_empty'),
             eyebrow: tr('Chưa có chặng nào', 'No chapter yet'),
@@ -118,24 +147,8 @@ class WrChaptersScreen extends ConsumerWidget {
             label: tr('Ghi lại một điều hôm nay', 'Record something today'),
             onTap: () => context.go('/home'),
           ),
-        ] else if (chapters.isEmpty)
+        ] else if (premium && chapters.isEmpty)
           _AccumulatingCard(entries: progress.entries, weeks: progress.weeks),
-        if (locked) ...[
-          if (chapters.isEmpty) const SizedBox(height: 16),
-          WrPremiumLock(
-            key: const Key('wr_chapters_locked'),
-            title: tr(
-              'Mở khoá bản đọc theo chặng',
-              'Unlock the chapter reading',
-            ),
-            description: tr(
-              'Bản đọc theo chặng so chặng này với chặng liền trước: điều gì mới nổi lên, điều gì đã thôi quay lại, điều gì vẫn vậy.',
-              'The chapter reading compares this chapter with the one just before: what has surfaced, what has stopped coming back, what has stayed the same.',
-            ),
-            ctaLabel: tr('Mở khoá', 'Unlock'),
-            paywallTrigger: 'sca_deep',
-          ),
-        ],
         if (chapters.isNotEmpty && premium) ...[
           const SizedBox(height: 16),
           Text(
@@ -442,10 +455,15 @@ class _ShiftLine extends StatelessWidget {
 /// Câu hỏi cuối màn. Trả lời nhớ theo số chặng: có chặng mới thì hỏi lại.
 /// "Chưa đúng lắm" thì hỏi lại sau [kWrRereadAfterDisagree] lần nhìn lại.
 class _TimelineFeedback extends ConsumerStatefulWidget {
-  const _TimelineFeedback({required this.chapters, required this.looked});
+  const _TimelineFeedback({
+    required this.chapters,
+    required this.looked,
+    this.onFixRequested,
+  });
 
   final int chapters;
   final int looked;
+  final VoidCallback? onFixRequested;
 
   @override
   ConsumerState<_TimelineFeedback> createState() => _TimelineFeedbackState();
@@ -540,7 +558,10 @@ class _TimelineFeedbackState extends ConsumerState<_TimelineFeedback> {
                   key: const Key('wr_chapters_not_quite'),
                   kind: WrSmallButtonKind.ghost,
                   label: tr('Chưa đúng lắm', 'Not quite'),
-                  onTap: () => _save('no'),
+                  onTap: () {
+                    _save('no');
+                    widget.onFixRequested?.call();
+                  },
                 ),
               ),
             ],

@@ -1,0 +1,55 @@
+{
+  "_doc": "Luong Chiem nghiem sau: 4 buoc. TRUOC 25/12/2026 goi dac ta KHONG he mo ta luong nay, ban dev chi co file mockup de nhin, nen da tu them mot buoc check-in nang luong khong co trong thiet ke. Tep nay la nguon duy nhat ve luong do.",
+  "_vi_sao_truoc_day_lech": "Hai nguyen nhan, ca hai deu thuoc ve phia chung ta chu khong phai phia dev. 1. Dac ta khong co muc nao ve luong nay. 2. Mockup viet cung mot danh sach 5 ma tinh huong o buoc 1, nen nhin vao khong doc ra duoc quy tac gi dieu khien danh sach do; ban dev phai doan, va da doan la tam trang. Da sua o mockup v582: danh sach sinh tu quy tac, xem muc buoc_1.",
+  "so_buoc": 4,
+  "buoc_1": {
+    "tieu_de": "Điều gì giống ngày hôm nay của bạn nhất?",
+    "hien": "5 tinh huong + mot muc tu mo ta + duong dan 'Xem tình huống khác'",
+    "quy_tac_chon_5": [
+      "Xem rules/mood-situations.json. Chot 25/12/2026."
+    ],
+    "CAM": [
+      "KHONG viet cung danh sach 5 ma. Danh sach giong nhau cho moi nguoi dung la loi, cung loai voi D10.",
+      "KHONG them mot buoc check-in nang luong truoc buoc 1. Cam xuc DA duoc hoi o man Hom nay; doc lai gia tri do, dung hoi lan hai. Day la cho ban app bi lech: hoi lai lan hai roi lai hien gia tri cu cua man ngoai, thanh ra hai noi noi hai dang.",
+      "KHONG hien gia tri cam xuc khac voi cai nguoi dung vua chon."
+    ],
+    "_sua_25_12": "Ban 24/12 cua tep nay ghi 'KHONG loc theo tam trang'. Dieu do SAI va da duoc chu san pham dao lai: buoc 1 PHAI uu tien tinh huong hop voi cam xuc vua check-in. Neu ban dev da doc ban cu thi day la cho can doc lai."
+  },
+  "buoc_2": {
+    "tieu_de": "lay truong reflection cua chinh tinh huong da chon",
+    "hien": "cau hoi cua tinh huong + the nho nhac lai ten tinh huong + o viet + duong dan toi Nguoi dong hanh",
+    "CAM": [
+      "KHONG dung mot cau hoi chung cho moi tinh huong."
+    ]
+  },
+  "buoc_3": {
+    "tieu_de": "Một góc nhìn để bạn thử soi lại",
+    "hien": "cau aha cua tinh huong, dong khung trich dan, kem hai nut 'Gần với tôi' va 'Chưa đúng lắm'",
+    "neu_chua_dung": "mo o viet de nguoi dung tu dien lai cach hieu cua ho; cach hieu do duoc luu thay cho aha goc",
+    "CAM": [
+      "KHONG cho di tiep khi chua chon mot trong hai nut."
+    ]
+  },
+  "buoc_4": {
+    "tieu_de": "Nếu chỉ chọn một phép thử cho lần sau?",
+    "bien_the": {
+      "dim P": "Điều đáng giữ lại từ lần này?",
+      "dim N": "Bạn muốn làm gì với câu hỏi này?"
+    },
+    "hien": "huong thuc hanh cua chinh tinh huong, cong toi da 2 lua chon cua tieu cau phan, cong mot duong 'chi ghi nhan'",
+    "CAM": [
+      "Nhom ghi nhan (P) va nhom nghe nghiep (N) KHONG nhan lua chon hanh dong cua tieu cau phan."
+    ]
+  },
+  "trang_thai_chung": {
+    "thanh_tien_do": "4 cham, hien 'Chiêm nghiệm sâu · n/4'",
+    "luu_nhap": "luu toan bo trang thai vao S.draft, mo lai tu muc 'Tiếp tục' o man Hom nay",
+    "nut_trai": "buoc 1 la 'Đóng', tu buoc 2 tro di la 'Quay lại'"
+  },
+  "khi_hoan_tat": [
+    "Tao mot ghi nhan STORY, mang situationId (tru khi nguoi dung tu mo ta), aha, va checkinId.",
+    "Neu chon mot phep thu thi tao them mot experiment, co ghi lai dai dieu kien tai thoi diem do.",
+    "Neu tinh huong co completionMilestone thi tao them mot muc MILESTONE.",
+    "Neu tinh huong nay da quay lai du theme_name_min lan trong cua so 30 ngay thi tao muc THEME."
+  ]
+}

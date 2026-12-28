@@ -1,15 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workreflection_mobile/core/data/wr_content_repository.dart';
+import 'package:workreflection_mobile/core/data/wr_episode_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_intelligence_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_mood_content_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_repository.dart';
+import 'package:workreflection_mobile/core/data/wr_user_action_repository.dart';
+import 'package:workreflection_mobile/core/logic/wr_label_guess.dart';
+import 'package:workreflection_mobile/core/logic/wr_quick_capture.dart';
 import 'package:workreflection_mobile/core/models/wr_content.dart';
 import 'package:workreflection_mobile/core/models/wr_episode.dart';
-import 'package:workreflection_mobile/core/data/wr_episode_repository.dart';
+import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
+import 'package:workreflection_mobile/features/wr/presentation/widgets/wr_label_card.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_home_screen.dart';
 import 'package:workreflection_mobile/features/wr/wr_providers.dart';
 import 'package:workreflection_mobile/l10n/app_localizations.dart';
@@ -20,11 +25,8 @@ import '../support/fake_wr_episode_repository.dart';
 import '../support/fake_wr_intelligence_repository.dart';
 import '../support/fake_wr_mood_content_repository.dart';
 import '../support/fake_wr_user_action_repository.dart';
-import 'package:workreflection_mobile/core/data/wr_user_action_repository.dart';
 
-import 'package:workreflection_mobile/core/logic/wr_quick_capture.dart';
-
-// Ghi nhanh / Lưu lại khoảnh khắc: lưu thật, gắn tình huống (lỗi D1).
+// Ghi nhanh / Lưu lại khoảnh khắc + Tầng 1 TF-IDF+margin (3 nhánh ngưỡng).
 
 WrSituation _sit(
   String code,
@@ -65,7 +67,7 @@ Widget _wrap({
   final router = GoRouter(
     initialLocation: '/home',
     routes: [
-      GoRoute(path: '/home', builder: (_, __) => const WrHomeScreen()),
+      GoRoute(path: '/home', builder: (_, _) => const WrHomeScreen()),
       GoRoute(
         path: '/wr/pattern/:code',
         builder: (_, s) =>
@@ -73,7 +75,7 @@ Widget _wrap({
       ),
       GoRoute(
         path: '/wr/mood-library',
-        builder: (_, __) => const Scaffold(body: Text('THƯ VIỆN')),
+        builder: (_, _) => const Scaffold(body: Text('THƯ VIỆN')),
       ),
       GoRoute(
         path: '/wr/mood-content/:id',
@@ -82,13 +84,13 @@ Widget _wrap({
       ),
       GoRoute(
         path: '/wr/flow/moment',
-        builder: (_, __) => const Scaffold(body: Text('MOMENT')),
+        builder: (_, _) => const Scaffold(body: Text('MOMENT')),
       ),
       GoRoute(
         path: '/wr/growth',
-        builder: (_, __) => const Scaffold(body: Text('PHÁT TRIỂN')),
+        builder: (_, _) => const Scaffold(body: Text('PHÁT TRIỂN')),
       ),
-      GoRoute(path: '/profile', builder: (_, __) => const Scaffold()),
+      GoRoute(path: '/profile', builder: (_, _) => const Scaffold()),
     ],
   );
   return ProviderScope(
@@ -138,6 +140,10 @@ Future<void> _openAndWrite(WidgetTester tester, String text) async {
 }
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
   group('rankQuickSituations', () {
     test('từ chung với câu người dùng viết đứng đầu', () {
       final r = rankQuickSituations(
@@ -203,7 +209,7 @@ void main() {
     );
   });
 
-  testWidgets('chưa viết gì thì chưa sang bước chọn', (tester) async {
+  testWidgets('chưa viết gì thì chưa sang bước xác nhận', (tester) async {
     final content = FakeWrContentRepository()..seedSituations(_situations);
     await _pump(tester, _wrap(content: content));
     await _openAndWrite(tester, '   ');
@@ -211,7 +217,7 @@ void main() {
     expect(find.byKey(const Key('wr_quick_capture_pick')), findsNothing);
   });
 
-  testWidgets('viết, chọn tình huống: lưu ghi nhận đã khép có mã tình huống', (
+  testWidgets('nhánh >= 0.85: xác nhận Đúng rồi lưu có mã tình huống', (
     tester,
   ) async {
     final content = FakeWrContentRepository()..seedSituations(_situations);
@@ -222,11 +228,11 @@ void main() {
       _wrap(content: content, episodes: episodes, intel: intel),
     );
 
-    await _openAndWrite(tester, 'Sếp ngắt lời mình giữa chừng trong cuộc họp');
-    expect(find.byKey(const Key('wr_quick_capture_pick')), findsOneWidget);
-    expect(find.byKey(const Key('wr_quick_pick_C2-01')), findsOneWidget);
+    await _openAndWrite(tester, 'Tôi bị ngắt lời giữa chừng');
+    expect(find.byKey(const Key('wr_label_card_ask')), findsOneWidget);
+    expect(find.byKey(const Key('wr_label_suggested_C2-01')), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('wr_quick_pick_C2-01')));
+    await tester.tap(find.byKey(const Key('wr_label_confirm_yes')));
     await tester.pumpAndSettle();
 
     expect(episodes.quickCaptureCalls, hasLength(1));
@@ -235,16 +241,44 @@ void main() {
     expect(saved.scaDimension, ScaDimension.c1);
     expect(saved.state, ExperienceState.integrated);
     expect(saved.closedAt, isNotNull);
-    expect(
-      quickCaptureText(saved),
-      'Sếp ngắt lời mình giữa chừng trong cuộc họp',
-    );
     expect(intel.recordSituationOccurrenceCalls, hasLength(1));
     expect(find.byKey(const Key('wr_quick_capture_saved')), findsOneWidget);
     expect(find.byKey(const Key('wr_home_quick_queue')), findsNothing);
   });
 
-  testWidgets('Để sau: lưu chưa gắn, Hôm nay hiện hàng chờ, gắn được sau', (
+  testWidgets(
+    'nhánh >= 0.85: bấm Không phải mở 2 ứng viên + Không phải điều nào ở trên',
+    (tester) async {
+      final content = FakeWrContentRepository()..seedSituations(_situations);
+      final episodes = FakeWrEpisodeRepository();
+      final intel = FakeWrIntelligenceRepository();
+      await _pump(
+        tester,
+        _wrap(content: content, episodes: episodes, intel: intel),
+      );
+
+      await _openAndWrite(tester, 'Tôi bị ngắt lời giữa chừng');
+      await tester.tap(find.byKey(const Key('wr_label_confirm_no')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('wr_label_card_alternatives')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('wr_label_none')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('wr_label_none')));
+      await tester.pumpAndSettle();
+
+      final saved = episodes.episodes.single;
+      expect(saved.situationCode, isNull);
+      expect(isLabelRejected(saved), isTrue);
+      expect(intel.recordSituationOccurrenceCalls, isEmpty);
+      expect(find.byKey(const Key('wr_home_quick_queue')), findsNothing);
+    },
+  );
+
+  testWidgets('nhánh < 0.60: lưu không nhãn, không làm phiền người dùng', (
     tester,
   ) async {
     final content = FakeWrContentRepository()..seedSituations(_situations);
@@ -255,23 +289,42 @@ void main() {
       _wrap(content: content, episodes: episodes, intel: intel),
     );
 
-    await _openAndWrite(tester, 'Một chuyện nhỏ ở chỗ làm');
-    await tester.tap(find.byKey(const Key('wr_quick_capture_later')));
-    await tester.pumpAndSettle();
-
+    await _openAndWrite(tester, 'Hôm nay trời mưa khá lớn trên đường về');
+    expect(find.byKey(const Key('wr_label_card_ask')), findsNothing);
+    expect(find.byKey(const Key('wr_label_card_pending')), findsNothing);
     expect(episodes.episodes.single.situationCode, isNull);
+    expect(
+      quickLabelStatusOf(episodes.episodes.single),
+      QuickLabelStatus.unlabeled,
+    );
     expect(intel.recordSituationOccurrenceCalls, isEmpty);
-    expect(find.byKey(const Key('wr_home_quick_queue')), findsOneWidget);
+  });
 
-    await tester.tap(find.byKey(const Key('wr_home_quick_queue_open')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('wr_quick_capture_pick')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('wr_quick_pick_S1-04')));
-    await tester.pumpAndSettle();
-
-    expect(episodes.episodes.single.situationCode, 'S1-04');
-    expect(episodes.quickCaptureCalls, hasLength(1));
-    expect(intel.recordSituationOccurrenceCalls, hasLength(1));
-    expect(find.byKey(const Key('wr_home_quick_queue')), findsNothing);
+  testWidgets('WrLabelCard nhánh 0.60..0.85 hiện dòng chưa đủ chắc', (
+    tester,
+  ) async {
+    final byCode = {for (final s in _situations) s.code: s};
+    await _pump(
+      tester,
+      MaterialApp(
+        builder: wrTextScaleBuilder,
+        home: Scaffold(
+          body: WrLabelCard(
+            candidates: const [
+              WrLabelCandidate(
+                situationId: 'S1-04',
+                cosine: 0.42,
+                confidence: 0.72,
+              ),
+            ],
+            situationsByCode: byCode,
+            onConfirm: (_) {},
+            onRejectAll: () {},
+          ),
+        ),
+      ),
+    );
+    expect(find.byKey(const Key('wr_label_card_pending')), findsOneWidget);
+    expect(find.textContaining('Chưa đủ chắc'), findsOneWidget);
   });
 }

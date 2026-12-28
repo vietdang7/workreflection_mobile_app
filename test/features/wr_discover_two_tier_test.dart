@@ -15,6 +15,9 @@
 //
 // Run: flutter test test/features/wr_discover_two_tier_test.dart
 
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,6 +26,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workreflection_mobile/core/data/wr_content_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_episode_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_intelligence_repository.dart';
+import 'package:workreflection_mobile/core/data/wr_reading_feedback_repository.dart';
+import 'package:workreflection_mobile/core/logic/wr_insight_rules.dart';
+import 'package:workreflection_mobile/core/logic/wr_thresholds.dart';
 import 'package:workreflection_mobile/core/logic/wr_sca_deep_dive.dart';
 import 'package:workreflection_mobile/core/models/wr_content.dart';
 import 'package:workreflection_mobile/core/models/wr_episode.dart';
@@ -30,11 +36,14 @@ import 'package:workreflection_mobile/core/logic/wr_self_check_questions.dart';
 import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
 import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
 import 'package:workreflection_mobile/core/theme/wr_tokens.dart';
+import 'package:workreflection_mobile/features/wr/insight_providers.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_discover_screen.dart';
+import 'package:workreflection_mobile/features/wr/presentation/wr_insights_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_pattern_detail_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_patterns_screen.dart';
 import 'package:workreflection_mobile/features/wr/wr_providers.dart';
 
+import '../support/fake_reading_feedback_repository.dart';
 import '../support/fake_wr_content_repository.dart';
 import '../support/fake_wr_episode_repository.dart';
 import '../support/fake_wr_intelligence_repository.dart';
@@ -120,6 +129,7 @@ Widget _wrap(
   required FakeWrIntelligenceRepository intel,
   required FakeWrContentRepository content,
   FakeWrEpisodeRepository? episodes,
+  FakeReadingFeedbackRepository? feedback,
 }) {
   final router = GoRouter(
     initialLocation: '/test',
@@ -134,6 +144,10 @@ Widget _wrap(
       GoRoute(
         path: '/wr/patterns',
         builder: (_, __) => const WrPatternsScreen(),
+      ),
+      GoRoute(
+        path: '/wr/insights',
+        builder: (_, __) => const WrInsightsScreen(),
       ),
       GoRoute(
         path: '/wr/self-check',
@@ -169,8 +183,19 @@ Widget _wrap(
     overrides: [
       wrIntelligenceRepositoryProvider.overrideWithValue(intel),
       wrContentRepositoryProvider.overrideWithValue(content),
+      wrReadingFeedbackRepositoryProvider.overrideWithValue(
+        feedback ?? FakeReadingFeedbackRepository(),
+      ),
       wrEpisodeRepositoryProvider.overrideWithValue(
         episodes ?? FakeWrEpisodeRepository(),
+      ),
+      wrInsightTemplatesProvider.overrideWith(
+        (_) async => WrInsightTemplateSet.fromJson(
+          jsonDecode(
+                File('assets/spec/insight-templates.json').readAsStringSync(),
+              )
+              as Map<String, dynamic>,
+        ),
       ),
       currentUserIdProvider.overrideWithValue('u1'),
     ],
@@ -685,23 +710,18 @@ void main() {
       expect(find.text('Chưa hẳn vậy'), findsOneWidget);
     });
 
-    testWidgets('trả lời Đúng: mời xem trong Phát triển', (tester) async {
+    testWidgets('trả lời Đúng: mời đưa thành chủ đề thực hành', (tester) async {
       await _pump(tester, detailApp(threeAndTwo()));
 
       await _tapText(tester, 'Đúng với mình');
 
       expect(
-        find.text(
-          'Đây có thể là chỗ đáng để bạn dành thêm chú ý trong thời gian tới.',
-        ),
+        find.text('Đây có thể là chỗ đáng thử một cách khác.'),
         findsOneWidget,
       );
       expect(find.text('Đúng với mình'), findsNothing);
       expect(find.text('Chưa hẳn vậy'), findsNothing);
-      expect(find.text('Xem trong Phát triển'), findsOneWidget);
-
-      await _tapText(tester, 'Xem trong Phát triển');
-      expect(find.text('GROWTH'), findsOneWidget);
+      expect(find.text('Đưa phép thử vào Phát triển'), findsOneWidget);
     });
 
     testWidgets('trả lời Chưa hẳn vậy: cảm ơn, không mời thực hành', (
@@ -713,28 +733,12 @@ void main() {
 
       expect(
         find.text(
-          'Đã ghi nhận góc nhìn của bạn. Quan sát này sẽ được đọc lại sau vài lần nhìn lại nữa.',
+          'Đã ghi nhận góc nhìn của bạn. Quan sát này sẽ được đọc lại sau $kWrRereadAfterDisagree lần nhìn lại nữa.',
         ),
         findsOneWidget,
       );
       expect(find.text('Đúng với mình'), findsNothing);
-      expect(find.text('Xem trong Phát triển'), findsNothing);
-    });
-
-    testWidgets('câu trả lời chỉ sống trong phiên: mở lại màn thì hỏi lại', (
-      tester,
-    ) async {
-      final episodes = threeAndTwo();
-      await _pump(tester, detailApp(episodes));
-      await _tapText(tester, 'Chưa hẳn vậy');
-
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpAndSettle();
-      await tester.pumpWidget(detailApp(episodes));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Điều này có đúng với bạn không?'), findsOneWidget);
-      expect(find.textContaining('Đã ghi nhận góc nhìn của bạn'), findsNothing);
+      expect(find.text('Đưa phép thử vào Phát triển'), findsNothing);
     });
 
     testWidgets('câu trả lời cũ còn lưu trong máy không còn được đọc', (
@@ -746,7 +750,7 @@ void main() {
       await _pump(tester, detailApp(threeAndTwo()));
 
       expect(find.text('Điều này có đúng với bạn không?'), findsOneWidget);
-      expect(find.text('Xem trong Phát triển'), findsNothing);
+      expect(find.text('Đưa phép thử vào Phát triển'), findsNothing);
     });
   });
 
@@ -1037,7 +1041,7 @@ void main() {
     });
 
     for (final premium in [false, true]) {
-      testWidgets('ô Điều nhận ra luôn dẫn sang màn Diễn giải '
+      testWidgets('ô Điều nhận ra luôn dẫn sang màn Điều nhận ra miễn phí '
           '(${premium ? 'premium' : 'free'})', (tester) async {
         final intel = FakeWrIntelligenceRepository();
         if (premium) {
@@ -1063,7 +1067,7 @@ void main() {
         );
 
         await _tapText(tester, '2 · Điều nhận ra');
-        expect(find.text('EXPERIENCE'), findsOneWidget);
+        expect(find.byType(WrInsightsScreen), findsOneWidget);
         expect(find.textContaining('PAYWALL'), findsNothing);
       });
     }

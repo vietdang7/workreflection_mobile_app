@@ -46,6 +46,7 @@
 
 import '../l10n/wr_tr.dart';
 import 'wr_career_health.dart' show pillarOfDimension;
+import 'wr_career_memory_rules.dart' show isRejectedLabelEpisode;
 import 'wr_thresholds.dart';
 import '../models/wr_content.dart';
 import '../models/wr_episode.dart';
@@ -205,7 +206,10 @@ List<ReflectionEpisode> _validEntries(
   Map<String, String> labels,
 ) => [
   for (final e in episodes)
-    if (chapterEpisodeTime(e) != null && labels.containsKey(e.situationCode)) e,
+    if (chapterEpisodeTime(e) != null &&
+        labels.containsKey(e.situationCode) &&
+        !isRejectedLabelEpisode(e))
+      e,
 ]..sort((a, b) => chapterEpisodeTime(a)!.compareTo(chapterEpisodeTime(b)!));
 
 /// Vị trí ghi nhận làm chặng đầu hình thành, hoặc null khi chưa đủ.

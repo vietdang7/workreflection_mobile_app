@@ -1,88 +1,136 @@
 {
- "_doc": "Loi trong ban cu, tim bang kich ban chay that ngay 13/12/2026. Day la hanh vi KHONG duoc mang sang he thong chinh thuc. Tru D10, cac loi duoi day VAN CON trong reference/mockup-v568.html: ban mau dung de nhin giao dien, khong phai nguon dung ve logic.",
- "blocking": [
-  {
-   "id": "D1",
-   "where": "saveQuick()",
-   "what": "Khong dat situationId, trong khi phep dem lap lai loc bat buoc theo truong do.",
-   "effect": "Duong ghi nhanh nhat cua app khong vao duoc diem lap lai, khong vao khoang trong, khong vao de xuat thuc hanh.",
-   "verified": "Them mot ghi nhanh, so diem lap lai khong doi.",
-   "fix": "Day la cho tang 1 gan vao. Xem rules/ai-layers.json."
-  },
-  {
-   "id": "D2",
-   "where": "repeats() va cho tu tao chu de",
-   "what": "Hai nguong lap lai khac nhau cho cung mot khai niem. Phep dem nhan ca tinh huong xuat hien mot lan; man xac nhan noi 'lan thu 2' nhung chu de chi tu tao khi lap 3 lan.",
-   "fix": "Thong nhat ve need_min = 2 o moi cho. Xem rules/thresholds.json."
-  }
- ],
- "other": [
-  {
-   "id": "D3",
-   "where": "S.insights",
-   "what": "Khong co ham sinh, chi co 2 muc du lieu mau.",
-   "fix": "Sinh bang luat va mau cau. Xem content/insight-templates.json."
-  },
-  {
-   "id": "D4",
-   "where": "uSca()",
-   "what": "Cau mo chay o muc 3 tru, con o ben duoi chay o muc tieu cau phan, nen hai cau co the da nhau.",
-   "fix": "Bo cau mo o muc 3 tru."
-  },
-  {
-   "id": "D5",
-   "where": "bien 'blocked'",
-   "what": "Lech theo so cau khao sat: Hoat dong co 8 cau, hai tru kia moi tru 7.",
-   "fix": "Chuan hoa theo so cau cua moi tru truoc khi so."
-  },
-  {
-   "id": "D6",
-   "where": "bien 'dom'",
-   "what": "Lech theo so tinh huong trong thu vien: Hoat dong 24, Cau truc 16.",
-   "fix": "Chuan hoa theo so muc cua moi tru truoc khi so."
-  },
-  {
-   "id": "D7",
-   "where": "TIMELINE va CHAPTERS",
-   "what": "Du lieu viet cung, moi nguoi dung thay giong nhau.",
-   "fix": "Xem rules/chapters.json."
-  },
-  {
-   "id": "D8",
-   "where": "S.tlFb",
-   "what": "Nut 'Chua dung lam' chi dat mot bien va doi dong chu. Nguong doc lai chua noi vao logic nao.",
-   "fix": "Noi vao reread_after_disagree trong rules/thresholds.json."
-  },
-  {
-   "id": "D9",
-   "where": "the Ky uc nghe nghiep",
-   "what": "Phu de noi 'qua tung giai doan' nhung phan theo giai doan nam o man khac."
-  },
-  {
-   "id": "D10",
-   "where": "TOPICS va topicList() o man Lua chon",
-   "what": "Man Lua chon ghep chu de that cua nguoi dung voi mot danh muc 21 chu de viet cung, giong nhau cho moi nguoi dung. Chu de da du 4 buoc thi khong duoc phan biet.",
-   "effect": "App moi nguoi dung thuc hanh nhung chu de he thong chua he doc ra tu du lieu cua ho, trai voi nguyen tac khong goi y ngoai can cu. Gioi han 2 chu de cua ban mien phi cung bi pha o tang cam nhan.",
-   "verified": "Nguoi dung co 2 chu de, man Lua chon hien 21 dong.",
-   "fix": "Da sua trong ban mau v568: topicList() chi doc chu de that. Xem rules/display.json muc choices_screen.",
-   "status": "da sua trong ban mau v568"
-  }
- ],
- "content_gap": [
-  {
-   "id": "G1",
-   "what": "22 mau cau Dieu nhan ra chua viet",
-   "blocks": "cap do 2 cua rules/premium.json"
-  },
-  {
-   "id": "G2",
-   "what": "Bo 300 mau kiem chung gan nhan chua co",
-   "blocks": "tang 1 ra khoi che do chay ngam"
-  },
-  {
-   "id": "G3",
-   "what": "Phan ma hoa trong Chinh sach bao mat chua viet",
-   "owner": "dev"
-  }
- ]
+  "_doc": "Loi trong ban cu, tim bang kich ban chay that ngay 13/12/2026, cap nhat 24/12/2026. Moi muc co truong status: fixed / not_a_defect / open. Chi doc cac muc con 'open' nhu la viec phai lam. Ban mau trong reference/ dung de nhin giao dien VA de xem luong da sua; nguon dung ve logic van la rules/ va content/.",
+  "blocking": [
+    {
+      "id": "D1",
+      "where": "saveQuick()",
+      "what": "Khong dat situationId, trong khi phep dem lap lai loc bat buoc theo truong do.",
+      "effect": "Duong ghi nhanh nhat cua app khong vao duoc diem lap lai, khong vao khoang trong, khong vao de xuat thuc hanh.",
+      "verified": "Them mot ghi nhanh, so diem lap lai khong doi.",
+      "fix": "Day la cho tang 1 gan vao. Xem rules/ai-layers.json.",
+      "status": "fixed",
+      "resolution": "Da sua 24/12/2026 (mockup v579). saveQuick() goi guessSit() roi hoi xac nhan truoc khi gan situationId. Do kiem: them mot Ghi nhanh, cham \"Dung roi\", needCount cua tieu cau phan tang 1 va muc do vao danh sach diem lap lai."
+    },
+    {
+      "id": "D2",
+      "where": "repeats() va cho tu tao chu de",
+      "what": "Hai nguong lap lai khac nhau cho cung mot khai niem. Phep dem nhan ca tinh huong xuat hien mot lan; man xac nhan noi 'lan thu 2' nhung chu de chi tu tao khi lap 3 lan.",
+      "fix": "Thong nhat ve need_min = 2 o moi cho. Xem rules/thresholds.json.",
+      "status": "fixed",
+      "resolution": "Da sua 24/12/2026. Tach lam hai nguong co ten rieng trong thresholds.json: need_min=2 cho o ma tran va danh sach dang quay lai, theme_name_min=3 cho viec he thong goi ten mot chuyen dang quay lai. Khong con so nao viet cung trong ma."
+    }
+  ],
+  "other": [
+    {
+      "id": "D3",
+      "where": "S.insights",
+      "what": "Khong co ham sinh, chi co 2 muc du lieu mau.",
+      "fix": "Sinh bang luat va mau cau. Xem content/insight-templates.json.",
+      "status": "fixed",
+      "resolution": "Da sua 25/12/2026 (mockup v581). 22 mau cau da soan va duyet, nap vao content/insight-templates.json. Bo sinh dung trong mockup: condBand, insBlock, insFill, genInsights, saveInsights, refreshInsights. Sinh bang luat, khong goi AI. Da chay toan tuyen va bay nhanh gay: khao sat thieu, khao sat qua han, con tinh huong trong hang cho, du lieu khong doi, du lieu doi that, nhan bi tu choi, va o ma tran lat 3 sang 1 khi nhu cau cham nguong."
+    },
+    {
+      "id": "D4",
+      "where": "uSca()",
+      "what": "Cau mo chay o muc 3 tru, con o ben duoi chay o muc tieu cau phan, nen hai cau co the da nhau.",
+      "fix": "Bo cau mo o muc 3 tru.",
+      "status": "fixed",
+      "resolution": "Da sua 24/12/2026. Cau ket luan o Goc nhin tong the chay o muc tieu cau phan (domDim, blockDim) thay vi muc ba tru, dung nhu rules/matrix.json. Them bo DIMNOUN de nhet duoc vao giua cau."
+    },
+    {
+      "id": "D5",
+      "where": "bien 'blocked'",
+      "what": "Lech theo so cau khao sat: Hoat dong co 8 cau, hai tru kia moi tru 7.",
+      "fix": "Chuan hoa theo so cau cua moi tru truoc khi so.",
+      "status": "not_a_defect",
+      "resolution": "KHONG phai loi. Do lai 24/12/2026: dung 2 cau cho MOI tieu cau phan, ca 10 cai. So S6/C6/A8 chi trong lech vi A co 4 tieu cau phan con S va C moi tru 3. Truc dieu kien lay trung binh 2 cau cua tieu cau phan nen da chuan hoa san. Khong can chinh gi."
+    },
+    {
+      "id": "D6",
+      "where": "bien 'dom'",
+      "what": "Lech theo so tinh huong trong thu vien: Hoat dong 24, Cau truc 16.",
+      "fix": "Chuan hoa theo so muc cua moi tru truoc khi so.",
+      "status": "partly_fixed",
+      "remeasured": "Do lai 24/12/2026 o muc tieu cau phan: A4=4, C3=4, S2=4 tinh huong, trong khi A3=10, C2=9. Chenh 2,5 lan. Khong lam sai phep tinh, nhung lam lech KHA NANG BAT: tieu cau phan it tinh huong thi it duong de cau chu nguoi dung roi vao, nen thu duoc it nhu cau hon. Cach chua la soan them tinh huong cho ba cai mong, khong phai doi cong thuc.",
+      "resolution": "Them 9 tinh huong cho S2, C3, A4: moi cai tu 4 len 7. Chenh lech o muc tieu cau phan tu 2,5 lan xuong 2,0 lan. Ba cai mong nhat bay gio la S1, A1, A2 moi cai 5. Chot 24/12/2026 voi co van: KHONG bo sung tiep theo so hoc, cho du lieu dung that de biet nhom nao that su bi bo sot."
+    },
+    {
+      "id": "D7",
+      "where": "TIMELINE va CHAPTERS",
+      "what": "Du lieu viet cung, moi nguoi dung thay giong nhau.",
+      "fix": "Da sua trong ban mau v572: gop thanh mot man, doan dien giai sinh tu ghi nhan that, go het du lieu viet cung.",
+      "status": "da sua trong ban mau v572"
+    },
+    {
+      "id": "D8",
+      "where": "S.tlFb",
+      "what": "Nut 'Chua dung lam' chi dat mot bien va doi dong chu. Nguong doc lai chua noi vao logic nao.",
+      "fix": "Noi vao reread_after_disagree trong rules/thresholds.json.",
+      "status": "fixed",
+      "resolution": "Da sua 24/12/2026. Nut \"Chua dung lam\" mo tam hoi cho nao chua dung: sai nhan tinh huong, sai muc dieu kien, hoac thieu dieu gi do. Nguoi dung sua DAU VAO, luat chay lai. reread_after_disagree=3 giu lam duong lui khi nguoi dung bam ma khong noi gi."
+    },
+    {
+      "id": "D9",
+      "where": "the Ky uc nghe nghiep",
+      "what": "Phu de noi 'qua tung giai doan' nhung phan theo giai doan nam o man khac.",
+      "fix": "Da sua trong ban mau v569: phu de doi thanh 'Toan bo ghi nhan noi theo thoi gian'.",
+      "status": "da sua trong ban mau v569"
+    },
+    {
+      "id": "D10",
+      "where": "TOPICS va topicList() o man Lua chon",
+      "what": "Man Lua chon ghep chu de that cua nguoi dung voi mot danh muc 21 chu de viet cung, giong nhau cho moi nguoi dung. Chu de da du 4 buoc thi khong duoc phan biet.",
+      "effect": "App moi nguoi dung thuc hanh nhung chu de he thong chua he doc ra tu du lieu cua ho, trai voi nguyen tac khong goi y ngoai can cu. Gioi han 2 chu de cua ban mien phi cung bi pha o tang cam nhan.",
+      "verified": "Nguoi dung co 2 chu de, man Lua chon hien 21 dong.",
+      "fix": "Da sua trong ban mau v568: topicList() chi doc chu de that. Xem rules/display.json muc choices_screen.",
+      "status": "da sua trong ban mau v568"
+    },
+    {
+      "id": "D11",
+      "where": "DIMLABEL trong ma nguon",
+      "what": "Sau tren muoi nhan tieu cau phan de he thong xung 'toi', hai nhan dung 'chung ta' gop nhom. Nhan nay hien ra o nam cho trong giao dien.",
+      "effect": "Trai quy tac giong he thong chot ngay 11/12/2026.",
+      "fix": "Da viet lai ca muoi nhan trong ban mau v569. Nhan van nam trong ma nguon nen bo kiem chua soi duoc, can dua vao content/ theo NT-8.",
+      "status": "da sua trong ban mau v569, chua duoc bo kiem bao ve"
+    },
+    {
+      "id": "D12",
+      "where": "rules/sca.json labels",
+      "what": "Bo nhan tieu cau phan trong dac ta van la ban cu, lech voi ban mau da sua tu 18/12.",
+      "effect": "Dev doc dac ta se dung nhan co 'toi' va 'chung ta', trai quy tac giong he thong.",
+      "fix": "Da dong bo 22/12/2026 trong ban mau v575 va rules/sca.json.",
+      "status": "da sua"
+    },
+    {
+      "id": "D13",
+      "where": "answerSca trong ma nguon",
+      "what": "Khao sat dung o cau 15 roi tu dong, do so 14 viet cung tu hoi bo cau con 15.",
+      "effect": "Nguoi dung khong bao gio tra loi het 20 cau, nen ket qua dieu kien luon thieu 5 cau.",
+      "fix": "Doi thanh SCA_N-1 trong ban mau v576. Dev kiem lai phia app.",
+      "status": "da sua trong ban mau v576, can dev xac nhan phia app"
+    }
+  ],
+  "content_gap": [
+    {
+      "id": "G1",
+      "what": "22 mau cau Dieu nhan ra chua viet",
+      "blocks": "cap do 2 cua rules/premium.json",
+      "status": "fixed",
+      "resolution": "Da viet 22 mau cau, duyet qua ba vong co van, nap vao content/insight-templates.json ngay 25/12/2026."
+    },
+    {
+      "id": "G2",
+      "what": "Bo 300 mau kiem chung gan nhan chua co",
+      "blocks": "tang 1 ra khoi che do chay ngam",
+      "status": "partly_fixed",
+      "resolution": "Chua co bo 300 mau. Da co checks/label-test-pairs.json voi 9 cap kiem thu phan loai, rut tu truong boundary cua 9 tinh huong moi, kem nguyen tac phan biet theo chu the. Day la buoc dau, khong thay the bo 300 mau."
+    },
+    {
+      "id": "G3",
+      "what": "Phan ma hoa trong Chinh sach bao mat chua viet",
+      "owner": "dev",
+      "status": "open",
+      "resolution": "Khong lien quan toi D3 hay D6. Van cho viet phan ma hoa trong Chinh sach bao mat."
+    }
+  ]
 }

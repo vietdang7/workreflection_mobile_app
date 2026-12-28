@@ -2,12 +2,13 @@
   "_doc": "Moi nguong cua he thong. KHONG duoc viet so truc tiep trong code o bat ky cho nao khac. Ban cu co hai nguong lap lai khac nhau o hai cho chinh vi ly do nay.",
   "need_min": {
     "value": 2,
-    "unit": "ghi nhan hop le",
+    "unit": "ghi nhan hop le trong cua so 30 ngay",
     "applies_to": [
       "xep o ma tran",
       "danh sach dang quay lai"
     ],
-    "settled": "2026-10-15"
+    "settled": "2026-10-15",
+    "why_not_3": "Do bang mo phong 24/12/2026: voi nguong 3, nguoi dung can 6 den 10 ghi nhan trong cung mot cua so 30 ngay moi co MOT tieu cau phan cham o 1 hay o 2, tuy muc tap trung. Nguoi ghi deu dan chi khoang 4 den 6 moi 30 ngay (suy tu chapter_create: 8 ghi nhan trai >=6 tuan). Nang len 3 thi ma tran rong trong hai thang dau va khong goi y duoc phep thu nao. Nguoi rai deu thi gan nhu khong bao gio toi."
   },
   "repeat_window_days": {
     "value": 30,
@@ -77,5 +78,23 @@
     "overall_min": 0.95,
     "per_dimension_min": 0.9,
     "measured_at": "tieu cau phan, khong phai tinh huong"
+  },
+  "theme_name_min": {
+    "value": 3,
+    "unit": "ghi nhan hop le cung mot tinh huong trong cua so 30 ngay",
+    "applies_to": [
+      "he thong goi ten mot chuyen dang quay lai (muc THEME trong Hanh trinh)"
+    ],
+    "settled": "2026-12-24",
+    "why": "Goi ten la mot loi khang dinh voi nguoi dung, nen can bang chung day hon viec xep o ma tran. Day KHONG phai nguong thu hai cho cung mot viec: hai nguong nay phuc vu hai viec khac nhau va deu co ten rieng o day. Cam viet truc tiep ca hai so nay o bat ky cho nao khac trong ma."
+  },
+  "insight_refresh_min": {
+    "value": 3,
+    "unit": "ghi nhan hop le ke tu nhan dinh truoc",
+    "applies_to": [
+      "khong sinh lai Dieu nhan ra khi o ma tran va tieu cau phan dung dau chua doi"
+    ],
+    "settled": "2026-12-24",
+    "why": "Truoc day so 3 nay nam trong chuoi chu cua content/insight-templates.json, khong co ten. Dat ten de khong thanh nguong lac thu tu."
   }
 }

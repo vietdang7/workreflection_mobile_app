@@ -194,12 +194,9 @@ final wrPendingPracticeStepProvider = FutureProvider<PendingPracticeStep?>((
   ref,
 ) async {
   final enrollments = await ref.watch(practiceEnrollmentsProvider.future);
-  // Mockup Sprint 2 `resumeTheme()`: chỉ chủ đề ĐANG DỞ — đã xong ít nhất một
-  // bước và còn bước chưa xong. Chủ đề mới ghi danh, chưa làm bước nào, không
-  // phải "tiếp tục".
-  final active = enrollments
-      .where((e) => e.completedAt == null && e.completedSteps.isNotEmpty)
-      .toList();
+  // Bản mẫu v574 `activeTheme()`: mọi chủ đề còn bước chưa xong, kể cả chủ đề
+  // vừa thêm chưa làm bước nào ("Bước 1 / 4").
+  final active = enrollments.where((e) => e.completedAt == null).toList();
   if (active.isEmpty) return null;
 
   final themes = await ref.watch(practiceThemesProvider.future);

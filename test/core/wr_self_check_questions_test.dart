@@ -373,9 +373,22 @@ void main() {
   group('scoreToPercent', () {
     test('score=1 → 0%', () => expect(scoreToPercent(1), closeTo(0, 0.001)));
     test('score=3 → 50%', () => expect(scoreToPercent(3), closeTo(50, 0.001)));
-    test(
-      'score=5 → 100%',
-      () => expect(scoreToPercent(5), closeTo(100, 0.001)),
-    );
+    test('score=5 → 100%', () {
+      expect(scoreToPercent(5), closeTo(100, 0.001));
+    });
+  });
+
+  group('D13 — không viết cứng 14/15 trong màn khảo sát', () {
+    test('wr_self_check_screen.dart dùng kSelfCheckQuestions.length', () {
+      final src = File(
+        'lib/features/wr/presentation/wr_self_check_screen.dart',
+      ).readAsStringSync();
+      expect(src, contains('kSelfCheckQuestions.length'));
+      expect(RegExp(r'\b_step\s*[<>=]+\s*(14|15)\b').hasMatch(src), isFalse);
+      expect(
+        RegExp(r'\b_questionIndex\s*[<>=]+\s*(14|15)\b').hasMatch(src),
+        isFalse,
+      );
+    });
   });
 }

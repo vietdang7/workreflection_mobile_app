@@ -121,9 +121,28 @@ for d in culture:
         fail("OPT-6", f"{d} thuoc Van hoa, khong duoc co bo o 2")
 
 # ---------------------------------------------------------------- mau cau
-if tpl.get("_status") == "not_written":
+# Doc thang tu cac o mau, khong tin co _status dat tay: co luc slots da day
+# ma _status van con "not_written", the la canh bao sai.
+_written = [t for t in tpl["slots"] if t.get("template")]
+if not _written:
     warn("TPL-1", f"chua viet {tpl['count_required']} mau cau Dieu nhan ra, cap do 2 chua chay duoc")
+elif tpl.get("_status") == "not_written":
+    fail("TPL-1", f"_status con 'not_written' nhung da co {len(_written)} mau trong slots: sua _status cho khop")
 else:
+    # Kiem tren CAU DA DIEN, khong chi tren khuon mau: tu cam co the nam trong chinh
+    # cum tu thay vao bien, luc do khuon mau sach ma cau nguoi dung doc thi khong.
+    _bands = (tpl.get("_bien_trang_thai_dieu_kien") or {}).get("cum_tu") or {}
+    _absw = sty["blocked_in_system_voice"]["absolute_words"]["words"]
+    _absx = sty["blocked_in_system_voice"]["absolute_words"]["exempt_phrases"]
+    for _t in tpl["slots"]:
+        _tx = _t.get("template") or ""
+        for _bk, _bv in _bands.items():
+            _full = unicodedata.normalize("NFC", _tx.replace("{trang_thai_dieu_kien}", _bv)).lower()
+            for _e in _absx:
+                _full = _full.replace(_e, "")
+            for _w in _absw:
+                if re.search(r"(?<![\w])" + re.escape(_w) + r"(?![\w])", _full):
+                    fail("TPL-3", f"mau o{_t['cell']}/{_t['dim']}: tu tuyet doi '{_w}' hien ra khi dien dai '{_bk}'")
     miss = [t for t in tpl["slots"] if not t.get("template")]
     if miss:
         fail("TPL-2", f"con {len(miss)} mau cau chua viet")
@@ -170,6 +189,96 @@ else:
     for _n, _lbl in ((f"'{dsp['items'][3]['doneBadge']}'", "nhan da du 4 buoc"),):
         if _n.strip("'") not in _src:
             fail("DSP-7", f"{_mk[0].name} thieu {_lbl}")
+
+    # chot ngay 24/12/2026: bon viec duoi day da dung, khong duoc lui lai
+    if not re.search(r"\bconst THEME_MIN\b", _src) or not re.search(r"\bconst NEED_MIN\b", _src):
+        fail("DSP-8", f"{_mk[0].name} phai co ca hai nguong co ten: NEED_MIN va THEME_MIN")
+    if re.search(r"same\.list\.length\s*>=\s*\d", _src):
+        fail("DSP-8", f"{_mk[0].name} con viet cung so cho nguong goi ten chu de")
+    if "function labelRow(" not in _src or "function guessSit(" not in _src:
+        fail("DSP-9", f"{_mk[0].name} thieu buoc xac nhan nhan tinh huong cho Ghi nhanh")
+    if not re.search(r"\bconst DIMNOUN\b", _src) or "DIMNOUN[domDim]" not in _src:
+        fail("DSP-10", f"{_mk[0].name} con ket luan Goc nhin tong the o muc ba tru")
+    if "function openFix(" not in _src or "function fbRow(" not in _src:
+        fail("DSP-11", f"{_mk[0].name} nut 'Chua dung lam' chua mo duong sua dau vao")
+    if "function themeName(" not in _src:
+        fail("DSP-12", f"{_mk[0].name} chua gop cac duong sinh ten chu de ve mot quy tac")
+    for _bad in ("Bắt đầu thực hành: ", "Thử khác đi: "):
+        if _bad in _src:
+            fail("DSP-12", f"{_mk[0].name} con tien to '{_bad.strip()}' trong ten chu de")
+
+# luong Chiem nghiem sau: khong duoc viet cung danh sach tinh huong o buoc 1,
+# va khong duoc loc theo tam trang. Day la hai loi da xay ra that.
+if _mk:
+    if "function deepPool(" not in _src:
+        fail("DEEP-1", f"{_mk[0].name} thieu quy tac chon tinh huong o buoc 1, danh sach dang viet cung")
+    if re.search(r"pool\s*=\s*\[\s*'[A-Z]\d-", _src):
+        fail("DEEP-1", f"{_mk[0].name} con viet cung danh sach ma tinh huong cho buoc 1")
+    # DAO LAI 25/12/2026: truoc day cong nay cam deepPool dinh toi tam trang. Sai.
+    # Buoc 1 PHAI uu tien tinh huong hop voi cam xuc vua check-in.
+    if "MOOD_DIMS" not in _src or not re.search(r"deepPool[\s\S]{0,900}?MOOD_DIMS", _src):
+        fail("DEEP-2", f"{_mk[0].name} buoc 1 chua uu tien tinh huong theo cam xuc vua check-in")
+    _mdoc = json.loads((ROOT / "rules" / "mood-situations.json").read_text("utf-8"))
+    for _mid, _mv in _mdoc["moods"].items():
+        if not _mv.get("negative", False) and _mid in ("on_ap", "hao_hung") and _mv["dims"] != ["P"]:
+            fail("DEEP-3", f"cam xuc khong tieu cuc '{_mid}' phai chi lay nhom P, dang lay {_mv['dims']}")
+
+# moi cau trong content/ui-copy.json phai co that trong mockup: bat truong hop hai ben troi khoi nhau
+_uc = json.loads((ROOT / "content" / "ui-copy.json").read_text("utf-8"))
+if _mk:
+    for _grp in ("PILLAR_DIFFICULTY", "COND_SHAPE", "DIMNOUN", "GRP_LEAD", "FIXWHAT", "PILLARS"):
+        for _k, _v in _uc[_grp]["items"].items():
+            _vals = _v.values() if isinstance(_v, dict) else (_v if isinstance(_v, list) else [_v])
+            for _t in _vals:
+                if _t not in _src:
+                    fail("COPY-1", f"ui-copy.json {_grp}.{_k} co cau khong thay trong {_mk[0].name}: {_t[:46]}")
+# DIMNOUN va DIMLABEL phai noi ve cung 10 tieu cau phan
+_dn = set(_uc["DIMNOUN"]["items"].keys())
+if _dn != set(sca["sub_components"].keys() if "sub_components" in sca else _dn):
+    fail("COPY-2", f"DIMNOUN lech danh sach tieu cau phan so voi rules/sca.json: {sorted(_dn)}")
+
+# danh sach da loc khong duoc nhac lai ten loai tren tung the
+if _mk and not re.search(r"const card\s*=\s*\(e\s*,\s*anLoai\)", _src):
+    fail("JRN-1", f"{_mk[0].name} the trong danh sach da loc van nhac lai ten loai")
+# tien to bi cam trong tieu de muc Hanh trinh
+if _mk:
+    for _p in ("Lần nhìn lại: ", "Lần đầu thử một cách khác: "):
+        if _p in _src:
+            fail("JRN-2", f"{_mk[0].name} con tien to '{_p.strip()}' trong tieu de muc Hanh trinh")
+
+# man Lua chon phai khoa lua chon theo tieu cau phan, khong duoc mot bo chung cho moi chu de.
+if _mk:
+    if not re.search(r"const optsFor\s*=\s*k\s*=>\s*OPTIONS\[k\]", _src):
+        fail("OPT-1", f"{_mk[0].name} man Lua chon khong khoa lua chon theo tieu cau phan")
+_o1 = json.loads((ROOT / "content" / "options-cell1.json").read_text("utf-8"))
+_need = set(DIMS) if "DIMS" in dir() else {"S1","S2","S3","C1","C2","C3","A1","A2","A3","A4"}
+_missing = _need - set(_o1["sets"].keys())
+if _missing:
+    fail("OPT-2", f"options-cell1.json thieu bo lua chon cho: {sorted(_missing)}")
+for _k, _v in _o1["sets"].items():
+    for _o in _v:
+        if _o.get("f", "").lower().startswith("hợp khi"):
+            fail("OPT-3", f"options-cell1.json set {_k}: truong f da mo bang 'Hop khi', se bi lap khi app ghep them tien to")
+
+# moi tinh huong co truong boundary phai tro toi mot MA TINH HUONG co that.
+# Sai ma thi bo kiem thu phan loai hong lang le.
+_sids = {x["id"] for x in sits["items"]}
+for _x in sits["items"]:
+    _b = _x.get("boundary")
+    if not _b:
+        continue
+    _refs = re.findall(r"\(([A-Z]\d-[A-Z]?\d+)\)", _b)
+    if not _refs:
+        fail("BND-1", f"{_x['id']}: boundary khong tro toi ma tinh huong nao, bo kiem thu phan loai khong lay duoc cap")
+    for _r in _refs:
+        if _r not in _sids:
+            fail("BND-1", f"{_x['id']}: boundary tro toi '{_r}' nhung khong co tinh huong nao mang ma do")
+
+# hai nguong phai co ten rieng trong thresholds.json, khong duoc gop lai lam mot
+if "theme_name_min" not in thr:
+    fail("THR-1", "thresholds.json thieu theme_name_min (chot 24/12/2026)")
+elif thr["theme_name_min"]["value"] <= thr["need_min"]["value"]:
+    fail("THR-1", "theme_name_min phai lon hon need_min: goi ten can bang chung day hon xep o")
 
 # ---------------------------------------------------------------- may trang thai
 sids = [s["id"] for s in cha["states"]]
@@ -229,6 +338,8 @@ corpus = [
 
 for fname, blob, vmap in corpus:
     for s, voice, path in strings(blob, vmap):
+        if voice == "internal":
+            continue  # truong noi bo (vi du situations.boundary): dev doc, nguoi dung khong.
         low = norm(s)
         if SCA_RE.search(s):
             fail("VOI-1", f"{fname}{path}: lo ma tieu cau phan trong chuoi hien ra: {s[:60]}")
@@ -252,6 +363,17 @@ for fname, blob, vmap in corpus:
         for ph in sty["blocked_in_system_voice"]["minh_chi_nguoi_dung"]["phrases"]:
             if norm(ph) in low:
                 fail("VOI-6", f"{fname}{path}: '{ph}' dung 'minh' de chi nguoi dung")
+        # Ngoai danh sach cum co san: bat truong hop mot cau he thong vua goi
+        # nguoi doc la "ban" vua dung "minh" cho chinh ho. Day la loi tron ngoi.
+        # Tha cho cac thanh ngu, nơi "minh" khong phai dai tu chi nguoi doc.
+        _low = s.lower()
+        if re.search(r"(?<![\w])bạn(?![\w])", _low):
+            for m in re.finditer(r"(?<![\w])mình(?![\w])", _low):
+                lead = _low[max(0, m.start() - 14): m.end()]
+                if any(e in lead for e in ("một mình", "chính mình", "bản thân mình", "thu mình")):
+                    continue
+                fail("VOI-6", f"{fname}{path}: cau vua goi 'ban' vua dung 'minh' cho ho: {s[:60]}")
+                break
         for ph in sty["blocked_in_system_voice"]["chung_ta_gop_nhom"]["phrases"]:
             if norm(ph) in low:
                 fail("VOI-7", f"{fname}{path}: 'chung ta' gop nhom: {s[:60]}")

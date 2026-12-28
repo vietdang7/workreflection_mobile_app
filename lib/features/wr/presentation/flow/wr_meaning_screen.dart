@@ -1,31 +1,21 @@
-// Bước 3/4 — Nhìn lại cùng nhau (mockup v47, `screenReflectFlow` i===2).
+// Bước 3/4 — Một góc nhìn để bạn thử soi lại (`deep-reflection.json` buoc_3).
 //
-// WXS §4.3 State 4→5 và WIA Invariant 2: hệ thống chỉ đề xuất (Propose), người
-// dùng là người duy nhất xác nhận (Confirm).
-//
-// Khách 06/10: bấm "Tôi đã kể xong" là thấy Insight NGAY. Bản 24/08 chen một lớp
-// ô trống "Với tôi, điều này…" trước câu aha; v47 bỏ lớp đó. Màn giờ có hai
-// trạng thái:
-//
-//   Insight   thẻ "Có một điều hiện lên trong câu chuyện của bạn" với câu dựng
-//             từ tình huống + câu kể (`reflectionAhaFor`).
-//             · "Ừ, tôi cũng thấy vậy"     → lưu câu đó làm Insight.
-//   Nói lại   "Vậy điều gì gần với bạn hơn?" + ô "Thật ra, điều chạm vào tôi
-//             là..." → "Giữ lại cách hiểu của tôi" → lưu CÂU NGƯỜI DÙNG làm
-//             Insight.
-//
-// Khác bản trước ở nhánh không đồng ý: trước đây bấm "Không đồng ý" thì KHÔNG
-// có Insight nào được ghi. Khách muốn cách hiểu người dùng tự viết lại mới là
-// thứ được giữ, nên giờ nó đi vào `wr_reflection_insights` như mọi Insight.
-// Phản hồi đồng ý / không đồng ý vẫn ghi riêng vào `wr_insight_feedback`.
+// - Tiêu đề: "Một góc nhìn để bạn thử soi lại"
+// - Câu aha của tình huống, đóng khung trích dẫn.
+// - Hai nút chọn: "Gần với tôi" và "Chưa đúng lắm".
+// - CHẶN đi tiếp cho tới khi người dùng chọn một trong hai nút (và nếu chọn
+//   "Chưa đúng lắm" thì phải nhập cách hiểu riêng của mình — lưu thay cho aha
+//   gốc).
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/data/wr_commit_draft_store.dart';
 import '../../../../core/l10n/wr_tr.dart';
 import '../../../../core/logic/wr_flow_error.dart';
 import '../../../../core/logic/wr_reflect_v47.dart';
+import '../../../../core/logic/wr_situation_picker.dart' show specMoodCodeFor;
 import '../../../../core/models/wr_episode.dart';
 import '../../../../core/theme/wr_text.dart';
 import '../../../../core/theme/wr_tokens.dart';
@@ -47,8 +37,8 @@ class _WrMeaningScreenState extends ConsumerState<WrMeaningScreen> {
   bool _busy = false;
   String? _error;
 
-  /// Đang ở trạng thái "Chưa đúng, để tôi nói lại".
-  bool _retelling = false;
+  /// `'yes'` ("Gần với tôi"), `'no'` ("Chưa đúng lắm"), hoặc null (chưa chọn).
+  String? _fb;
 
   /// Đã đọc lại câu nói lại còn dở (`notes['reframe']`) chưa.
   bool _prefilled = false;
@@ -78,7 +68,7 @@ class _WrMeaningScreenState extends ConsumerState<WrMeaningScreen> {
     );
   }
 
-  /// Ghi phản hồi + Insight rồi sang bước 4.
+  /// Ghi phản hồi + Insight (hoặc cách hiểu tự viết) rồi sang bước 4.
   Future<void> _keep(String insight, {required bool agreed}) async {
     if (_busy) return;
     final text = insight.trim();
@@ -118,33 +108,30 @@ class _WrMeaningScreenState extends ConsumerState<WrMeaningScreen> {
     }
     if (!_prefilled) {
       _prefilled = true;
-      // Rời màn giữa lúc nói lại thì câu đó nằm ở `notes['reframe']`; mở lại
-      // phiên chưa giữ ý nghĩa nào thì đưa người dùng về đúng chỗ đang viết.
       final reframe = episode.notes[ReflectionPattern.reframe.dbValue]?.trim();
       final saved = episode.draftMeaning?.trim();
       if (reframe != null &&
           reframe.isNotEmpty &&
           (saved == null || saved.isEmpty)) {
         _controller.text = reframe;
-        _retelling = true;
+        _fb = 'no';
       }
     }
-    return _retelling ? _retellView() : _insightView(episode);
-  }
 
-  Widget _insightView(ReflectionEpisode episode) {
-    // Phiên mở lại sau khi đã xác lập ý nghĩa: hiện đúng câu đã giữ.
     final saved = episode.draftMeaning?.trim();
     final hasSaved = saved != null && saved.isNotEmpty;
-    // Câu Insight dựa trên câu chuyện của tình huống. Thư viện còn đang tải
-    // thì CHỜ: tính sớm là rơi vào câu chung của nhánh "Điều khác", và người
-    // dùng bấm "Ừ, tôi cũng thấy vậy" ngay lúc đó là giữ nhầm câu chung.
     final loading =
         !hasSaved &&
         episode.situationCode != null &&
         (ref.watch(wrSituationsProvider).isLoading ||
             ref.watch(wrStoriesProvider).isLoading);
     final insight = hasSaved ? saved : _insight(episode);
+
+    final canAdvance =
+        !loading &&
+        (_fb == 'yes' ||
+            (_fb == 'no' && _controller.text.trim().isNotEmpty));
+
     return WrFlowScaffold(
       eyebrow: reflectStepEyebrow(2),
       title: kInsightTitle,
@@ -152,16 +139,13 @@ class _WrMeaningScreenState extends ConsumerState<WrMeaningScreen> {
       centerContent: true,
       onBack: () => context.pop(),
       onClose: _leave,
-      primaryLabel: kInsightAgree,
+      primaryLabel: tr('Tiếp tục', 'Continue'),
       busy: _busy,
-      onPrimary: loading ? null : () => _keep(insight, agreed: true),
-      secondaryLabel: kInsightRetell,
-      onSecondary: loading
-          ? null
-          : () => setState(() {
-              _retelling = true;
-              _error = null;
-            }),
+      onPrimary: canAdvance
+          ? () => _fb == 'no'
+                ? _keep(_controller.text, agreed: false)
+                : _keep(insight, agreed: true)
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -196,50 +180,73 @@ class _WrMeaningScreenState extends ConsumerState<WrMeaningScreen> {
                 textAlign: TextAlign.start,
               ),
             ),
-          const SizedBox(height: 16),
-          WrParagraph(
-            kInsightNote,
-            key: const Key('wr_meaning_note'),
-            style: TextStyle(
-              fontSize: 14.5,
-              color: WrTokens.textSecondary,
-              height: 1.55,
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: WrRadioOption(
+                  key: const Key('wr_meaning_agree'),
+                  label: kInsightAgree,
+                  selected: _fb == 'yes',
+                  onTap: loading || _busy
+                      ? null
+                      : () => setState(() {
+                          _fb = 'yes';
+                          _error = null;
+                        }),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: WrRadioOption(
+                  key: const Key('wr_meaning_disagree'),
+                  label: kInsightRetell,
+                  selected: _fb == 'no',
+                  onTap: loading || _busy
+                      ? null
+                      : () => setState(() {
+                          _fb = 'no';
+                          _error = null;
+                        }),
+                ),
+              ),
+            ],
+          ),
+          if (_fb == 'no') ...[
+            const SizedBox(height: 12),
+            WrParagraph(
+              kCorrectionNote,
+              key: const Key('wr_meaning_correction_note'),
+              style: TextStyle(
+                fontSize: 14,
+                color: WrTokens.textSecondary,
+                height: 1.5,
+              ),
+              textAlign: TextAlign.start,
             ),
-            textAlign: TextAlign.center,
-          ),
-          ..._errorText(),
-        ],
-      ),
-    );
-  }
-
-  Widget _retellView() {
-    final hasText = _controller.text.trim().isNotEmpty;
-    return WrFlowScaffold(
-      eyebrow: kCorrectionEyebrow,
-      title: kCorrectionTitle,
-      subtitle: kCorrectionNote,
-      step: 2,
-      centerContent: true,
-      // Script Sprint 2: màn "Một góc nhìn khác" vẫn là bước 3, nên lùi là về
-      // bước 2 (Khoảnh khắc cụ thể), không về câu Insight.
-      onBack: () => context.pop(),
-      onClose: _leave,
-      primaryLabel: kCorrectionKeep,
-      busy: _busy,
-      onPrimary: hasText ? () => _keep(_controller.text, agreed: false) : null,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          WrVoiceField(
-            fieldKey: const Key('wr_meaning_field'),
-            controller: _controller,
-            hintText: kCorrectionHint,
-            italic: true,
-            minLines: 5,
-            maxLines: 8,
-            onChanged: () => setState(() {}),
-          ),
+            const SizedBox(height: 8),
+            WrVoiceField(
+              fieldKey: const Key('wr_meaning_field'),
+              controller: _controller,
+              hintText: kCorrectionHint,
+              italic: true,
+              minLines: 4,
+              maxLines: 6,
+              onChanged: () => setState(() {}),
+            ),
+          ] else ...[
+            const SizedBox(height: 14),
+            WrParagraph(
+              kInsightNote,
+              key: const Key('wr_meaning_note'),
+              style: TextStyle(
+                fontSize: 14.5,
+                color: WrTokens.textSecondary,
+                height: 1.55,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
           ..._errorText(),
         ],
       ),
@@ -257,11 +264,25 @@ class _WrMeaningScreenState extends ConsumerState<WrMeaningScreen> {
   ];
 
   Future<void> _leave() async {
-    // Câu đang viết lại thì giữ ở `notes['reframe']` để quay lại còn nguyên.
-    // KHÔNG ghi vào `draft_meaning`: rời giữa chừng chưa phải đã xác lập ý
-    // nghĩa, và Home sẽ hiện "Insight gần nhất" cho một phiên chưa xong.
     final text = _controller.text.trim();
-    if (_retelling && text.isNotEmpty) {
+    final ep = ref.read(episodeFlowProvider);
+    final userId = ref.read(currentUserIdProvider);
+    await WrFlowDraftStore.save(
+      WrFlowDraft(
+        step: 2,
+        episodeId: ep?.id,
+        situationCode: ep?.situationCode,
+        detailText: ep?.notes[ReflectionPattern.explore.dbValue],
+        ahaFeedback: _fb,
+        customAha: _fb == 'no' && text.isNotEmpty ? text : null,
+        moodCode: specMoodCodeFor(
+          ref.read(pendingMoodProvider) ??
+              ref.read(todayCheckinProvider).valueOrNull?.mood,
+        ),
+      ),
+      userId,
+    );
+    if (_fb == 'no' && text.isNotEmpty) {
       try {
         await ref
             .read(episodeFlowProvider.notifier)

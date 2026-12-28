@@ -1,0 +1,75 @@
+{
+  "_doc": "Nhom tieu cau phan nao duoc uu tien khi nguoi dung da check-in mot cam xuc. Dung cho buoc 1 cua Chiem nghiem sau. Chot 25/12/2026.",
+  "_vi_sao": "Ban truoc toi da viet rang KHONG duoc loc theo tam trang. Do la quyet dinh sai va da duoc chu san pham dao lai ngay trong ngay. Ly do: nguoi dung dang vui ma mo ra thay toan chuyen kho (bi ngat loi, vai tro thay doi, y tuong bien mat) thi lac hoan toan khoi trang thai cua ho, va ho se dong lai. Cam xuc check-in la boi canh gan nhat ma he thong co.",
+  "_cach_dung": "Khong gan nhan cam xuc cho tung tinh huong. Moi cam xuc tro toi mot danh sach NHOM (tieu cau phan, hoac nhom P va N), theo thu tu uu tien. Tinh huong moi them vao se tu thua huong theo dim cua no, khong phai gan nhan lai.",
+  "_nhom": {
+    "P": "ghi nhan tich cuc",
+    "N": "cau hoi nghe nghiep",
+    "S1..A4": "muoi tieu cau phan SCA"
+  },
+  "moods": {
+    "cang_thang": {
+      "label": "Căng thẳng",
+      "dims": [
+        "C2",
+        "C3",
+        "C1",
+        "S1"
+      ],
+      "_y": "Cang thang thuong den tu luc can len tieng, luc bat dong, va luc khong ro minh duoc phep toi dau."
+    },
+    "can_pin": {
+      "label": "Mệt mỏi",
+      "dims": [
+        "A2",
+        "A4",
+        "A3",
+        "S2"
+      ],
+      "_y": "Met thuong den tu nhip viec, tu cam giac ban ma khong khac hon, va tu viec phai tu nghi ra cach lam."
+    },
+    "chenh_venh": {
+      "label": "Mơ hồ",
+      "dims": [
+        "S1",
+        "A1",
+        "S3",
+        "N"
+      ],
+      "_y": "Mo ho thuong den tu vai tro chua ro, huong di chua ro, va thong tin den khong du."
+    },
+    "lech_nhip": {
+      "label": "Lệch nhịp",
+      "dims": [
+        "A2",
+        "S2",
+        "S3",
+        "C1"
+      ],
+      "_y": "Lech nhip thuong den tu nhip phoi hop, cach lam chung, va thong tin den muon."
+    },
+    "on_ap": {
+      "label": "Khá ổn",
+      "dims": [
+        "P"
+      ],
+      "_y": "Chi nhom ghi nhan. Da thu xen nhom N vao va hong: 'Toi muon nghi viec, nhung khong biet muon dieu gi khac' va 'Toi khong con thay minh thuoc ve noi nay' hien ra cho nguoi vua noi ho thay on. Nhom N la cau hoi nghe nghiep nang, khong hop lam cua mo cho mot ngay binh thuong."
+    },
+    "hao_hung": {
+      "label": "Đang vui",
+      "dims": [
+        "P"
+      ],
+      "_y": "Dang vui thi CHI lay nhom ghi nhan. Nhom P co 13 tinh huong, du cho 4 o. Da thu dem them C1, A4, A3 vao va hong: ba trong nam goi y hoa ra la chuyen kho ('Toi luon phai kiem tra lai', 'Toi luon ban nhung khong thay tien bo'), vi cac tieu cau phan do chua chu yeu tinh huong van de. Dim mot minh khong mang dau hieu tich cuc hay tieu cuc; chi nhom P mang."
+    }
+  },
+  "quy_tac_chon_5": [
+    "4 o dau: lay tu cac nhom cua cam xuc vua check-in, LUAN PHIEN giua cac nhom do theo thu tu uu tien.",
+    "1 o cuoi: tinh huong nguoi dung hay chon gan day nhat (trong cua so 30 ngay, nhieu lan nhat truoc).",
+    "Chua co tinh huong hay chon nao thi lay du ca 5 tu cac nhom cua cam xuc.",
+    "Chua check-in cam xuc nao hom nay thi quay ve quy tac cu: 3 cai gan voi nhung gi nguoi dung dang ghi, 2 cai mo rong.",
+    "Van con thieu thi lay ngau nhien cho du 5.",
+    "'Xem tình huống khác' chay lai dung quy tac nay, van uu tien nhom cua cam xuc len truoc."
+  ],
+  "_canh_bao_quan_trong": "Dim KHONG mang dau hieu tich cuc hay tieu cuc; chi nhom P la nhom ghi nhan tich cuc. Voi hai cam xuc khong tieu cuc (on_ap, hao_hung) thi CHI dung nhom P. Da thu dem them tieu cau phan khac va them nhom N, ca hai lan deu lam hien ra chuyen kho cho nguoi dang on. Nhom N chi nen hien khi nguoi dung tu tim toi, hoac o cam xuc 'Mơ hồ'."
+}

@@ -133,6 +133,7 @@ Future<bool> logPracticeMaintained({
   }
 
   ref.invalidate(practiceMemoryEventsProvider);
+  ref.invalidate(wrMemoryEventsProvider);
   if (context.mounted) {
     await recordSkillMilestones(context: context, ref: ref, theme: theme);
   }
@@ -190,6 +191,7 @@ Future<void> recordSkillMilestones({
 
   if (justFormed.isEmpty) return;
   ref.invalidate(practiceMemoryEventsProvider);
+  ref.invalidate(wrMemoryEventsProvider);
 
   if (!context.mounted) return;
   for (final skill in justFormed) {

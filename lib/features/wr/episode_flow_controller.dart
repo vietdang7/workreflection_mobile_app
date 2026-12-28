@@ -9,6 +9,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/data/wr_commit_draft_store.dart';
 import '../../core/data/wr_content_repository.dart';
 import '../../core/data/wr_episode_repository.dart';
 import '../../core/data/wr_intelligence_repository.dart';
@@ -17,12 +18,106 @@ import '../../core/logic/wr_career_memory_rules.dart';
 import '../../core/logic/wr_experience_state.dart';
 import '../../core/logic/wr_flow_error.dart';
 import '../../core/logic/wr_reflect_flow.dart';
+import '../../core/logic/wr_reflect_v47.dart' show conditionBandLabel;
 import '../../core/logic/wr_sca_deep_dive.dart';
+import '../../core/logic/wr_self_check_questions.dart' show conditionScoreOf;
+import '../../core/logic/wr_thresholds.dart';
 import '../../core/models/checkin.dart';
 import '../../core/models/wr_content.dart';
 import '../../core/models/wr_episode.dart';
 import '../../core/models/wr_intelligence.dart';
 import 'wr_providers.dart';
+
+/// Kiểm tra một lựa chọn ở bước 4 có phải lựa chọn "chỉ ghi nhận" (không tạo
+/// experiment) hay không.
+bool isNoActionOption(String? title) {
+  final t = title?.trim();
+  if (t == null || t.isEmpty) return true;
+  return switch (t) {
+    'Chỉ ghi nhận hôm nay' ||
+    'Chỉ cần vậy là đủ' ||
+    'Chưa trả lời lúc này' ||
+    'Just note it today' ||
+    'That is enough' ||
+    'Not answering yet' => true,
+    _ => false,
+  };
+}
+
+/// Dữ liệu tóm tắt lần hoàn tất gần nhất (`khi_hoan_tat` trong
+/// `deep-reflection.json`).
+class WrCompletionRecord {
+  const WrCompletionRecord({
+    required this.situationId,
+    required this.aha,
+    required this.checkinId,
+    this.experimentAction,
+    this.conditionBand,
+    this.createdMilestone = false,
+    this.createdTheme = false,
+  });
+
+  final String? situationId;
+  final String? aha;
+  final String? checkinId;
+  final String? experimentAction;
+  final String? conditionBand;
+  final bool createdMilestone;
+  final bool createdTheme;
+}
+
+/// Sinh bản nháp `THEME` khi cùng một `situationCode` (khác null/custom) xuất
+/// hiện đủ [kWrThemeNameMin] (3) lần trong cửa sổ [kWrRepeatWindowDays] (30)
+/// ngày gần nhất (`rules/thresholds.json`, `deep-reflection.json`).
+CareerMemoryDraft? situationThemeDraftForStory({
+  required ReflectionEpisode story,
+  required List<ReflectionEpisode> closedStories,
+  required List<CareerMemoryEvent> pastEvents,
+  required List<WrSituation> situations,
+  required DateTime now,
+}) {
+  final code = story.situationCode;
+  if (code == null || code.isEmpty || code == 'other') return null;
+
+  final alreadyHasTheme = pastEvents.any(
+    (e) => e.behavior == kThemeBehavior && e.situationCode == code,
+  );
+  if (alreadyHasTheme) return null;
+
+  final cutoff = DateTime(
+    now.year,
+    now.month,
+    now.day,
+  ).subtract(const Duration(days: kWrRepeatWindowDays - 1));
+
+  var count = 0;
+  for (final ep in closedStories) {
+    if (ep.state != ExperienceState.integrated) continue;
+    if (ep.situationCode != code) continue;
+    final at = ep.closedAt ?? ep.updatedAt ?? ep.openedAt;
+    if (at == null || at.isBefore(cutoff)) continue;
+    count++;
+  }
+  if (count < kWrThemeNameMin) return null;
+
+  String label = code;
+  for (final s in situations) {
+    if (s.code == code) {
+      final p = s.ptitle?.trim();
+      label = (p != null && p.isNotEmpty) ? p : s.text;
+      break;
+    }
+  }
+  return CareerMemoryDraft(
+    behavior: kThemeBehavior,
+    text:
+        '$label: Chuyện này đã quay lại ít nhất $kWrThemeNameMin lần trong '
+        '$kWrRepeatWindowDays ngày.',
+    need: story.humanNeed,
+    scaDimension: story.scaDimension,
+    situationCode: code,
+  );
+}
 
 /// Episode đang được thao tác trong luồng check-in. Null = không có luồng nào.
 final episodeFlowProvider =
@@ -62,6 +157,12 @@ class EpisodeFlowController extends StateNotifier<ReflectionEpisode?> {
 
   final Ref _ref;
 
+  /// Mã check-in của lượt đang chạy (gắn vào STORY khi hoàn tất).
+  String? activeCheckinId;
+
+  /// Bản ghi tóm tắt lần hoàn tất gần nhất.
+  WrCompletionRecord? lastCompletion;
+
   WrEpisodeRepository get _repo => _ref.read(wrEpisodeRepositoryProvider);
   WrIntelligenceRepository get _intel =>
       _ref.read(wrIntelligenceRepositoryProvider);
@@ -96,6 +197,7 @@ class EpisodeFlowController extends StateNotifier<ReflectionEpisode?> {
     }
     final reopened = await _repo.reactivate(episode);
     state = reopened;
+    _ref.invalidate(wrEpisodeByIdProvider);
     _ref.invalidate(wrOpenEpisodeProvider);
     _ref.invalidate(wrEpisodeHistoryProvider);
     return reopened;
@@ -139,8 +241,12 @@ class EpisodeFlowController extends StateNotifier<ReflectionEpisode?> {
     required CheckinEnergy energy,
     required HumanMoment moment,
     Mood? mood,
+    String? checkinId,
   }) async {
     final userId = _ref.read(currentUserIdProvider) ?? '';
+    activeCheckinId =
+        checkinId ?? _ref.read(todayCheckinProvider).valueOrNull?.id;
+    lastCompletion = null;
     final episode = await _repo.openEpisode(
       ReflectionEpisode(
         userId: userId,
@@ -454,25 +560,45 @@ class EpisodeFlowController extends StateNotifier<ReflectionEpisode?> {
 
     state = await _repo.integrate(episode: ep);
 
-    // (4) Cột mốc · Chủ đề · Insight — §8.2 của changelog 24/08.
+    // (4) Cột mốc · Chủ đề · Insight — `khi_hoan_tat` trong deep-reflection.json.
     //
-    // Chạy SAU integrate: hai câu hỏi của §8.2 hỏi về STORY vừa tạo, mà STORY
-    // chỉ tồn tại khi Episode đã khép. Chạy trước thì lượt này không nằm trong
-    // danh sách và ngưỡng 3-lần-trong-14-ngày luôn thiếu đúng một.
-    await _writeDerivedMemory(state ?? ep);
+    // Chạy SAU integrate: STORY chỉ tồn tại khi Episode đã khép.
+    // Ngưỡng tạo THEME dùng `kWrThemeNameMin` (3) trong `kWrRepeatWindowDays` (30)
+    // ngày theo tình huống — KHÔNG dùng `kWrNeedMin` (2).
+    final derived = await _writeDerivedMemory(state ?? ep);
+    final resolvedCheckinId =
+        activeCheckinId ?? _ref.read(todayCheckinProvider).valueOrNull?.id;
+    final hasExperiment = !isNoActionOption(ep.tinyAction);
+    lastCompletion = WrCompletionRecord(
+      situationId: ep.situationCode == 'other' ? null : ep.situationCode,
+      aha: ep.draftMeaning,
+      checkinId: resolvedCheckinId,
+      experimentAction: hasExperiment ? ep.tinyAction?.trim() : null,
+      conditionBand: hasExperiment ? derived.conditionBand : null,
+      createdMilestone: situationMilestoneKind(ep.situationCode) != null,
+      createdTheme: derived.createdTheme,
+    );
+    await WrFlowDraftStore.clear(userId);
 
     _ref.invalidate(wrPatternCountsProvider);
+    _ref.invalidate(wrEpisodeByIdProvider);
     _ref.invalidate(wrOpenEpisodeProvider);
     _ref.invalidate(wrEpisodeHistoryProvider);
     _ref.invalidate(wrMemoryEventsProvider);
   }
 
-  /// Ghi các mảnh ký ức được SINH THÊM từ lượt vừa khép (§8.2).
+  /// Ghi các mảnh ký ức được SINH THÊM từ lượt vừa khép.
   ///
-  /// Cả khối nằm trong try: đây là lớp diễn giải, hỏng thì mất một dòng trên
-  /// dòng thời gian. Để nó ném ra ngoài là làm hỏng cả việc khép Episode — thứ
-  /// người dùng vừa bỏ công làm xong.
-  Future<void> _writeDerivedMemory(ReflectionEpisode story) async {
+  /// - Loại bỏ bản nháp `THEME` cũ từ `memoryFragmentsAfterStory` (vốn dùng
+  ///   ngưỡng `kWrNeedMin` = 2 trong 14 ngày).
+  /// - Thay bằng kiểm tra `THEME` theo tình huống với `kWrThemeNameMin` = 3
+  ///   trong `kWrRepeatWindowDays` = 30 ngày (`situationThemeDraftForStory`).
+  /// - Tính dải điều kiện hiện tại cho phép thử đã chọn (nếu có khảo sát).
+  Future<({String? conditionBand, bool createdTheme})> _writeDerivedMemory(
+    ReflectionEpisode story,
+  ) async {
+    String? conditionBand;
+    var createdTheme = false;
     try {
       final userId = story.userId;
       final episodes = await _repo.fetchEpisodes(userId, limit: 200);
@@ -482,16 +608,6 @@ class EpisodeFlowController extends StateNotifier<ReflectionEpisode?> {
       final now = DateTime.now();
       final closed = closedStories(episodes);
 
-      // Khung "Lệch pha tự nhận thức" — §9, khung thứ ba.
-      //
-      // Trước bản này tham số `selfAwarenessGapText` có mặt trong chữ ký nhưng
-      // KHÔNG ai truyền, nên một trong bốn khung của §9 chưa bao giờ chạy. Câu
-      // được dựng bên `wr_sca_deep_dive.dart` chứ không tính lại ở đây: §9 nói
-      // thẳng là "tái dùng logic đã có ở Diễn giải sâu", và tính lại là dựng
-      // nguồn sự thật thứ hai cho cùng một chênh lệch.
-      //
-      // Tự nó im lặng khi chưa có Self-Check nào — không phải lỗi, chỉ là chưa
-      // đủ hai nguồn để so.
       List<ScaSelfCheckResponse> selfChecks = const [];
       try {
         selfChecks = await _intelligence.fetchSelfCheckHistory(userId);
@@ -499,7 +615,15 @@ class EpisodeFlowController extends StateNotifier<ReflectionEpisode?> {
         logFlowError('selfCheckHistoryForInsight', e, s);
       }
 
-      final drafts = memoryFragmentsAfterStory(
+      final dim = story.scaDimension;
+      if (dim != null && dim.isSca && selfChecks.isNotEmpty) {
+        final latest = selfChecks.first;
+        conditionBand = conditionBandLabel(
+          conditionScoreOf(latest.answers, dim),
+        );
+      }
+
+      final legacyDrafts = memoryFragmentsAfterStory(
         stories: closed,
         pastEvents: events,
         situationLabels: {for (final s in situations) s.code: s.text},
@@ -511,6 +635,24 @@ class EpisodeFlowController extends StateNotifier<ReflectionEpisode?> {
           now: now,
         ),
       );
+
+      final drafts = <CareerMemoryDraft>[
+        // Chặn THEME theo ngưỡng cũ (need_min = 2); chỉ giữ Insight ở đây.
+        for (final d in legacyDrafts)
+          if (d.behavior != kThemeBehavior) d,
+      ];
+
+      final themeDraft = situationThemeDraftForStory(
+        story: story,
+        closedStories: closed,
+        pastEvents: events,
+        situations: situations,
+        now: now,
+      );
+      if (themeDraft != null) {
+        drafts.add(themeDraft);
+        createdTheme = true;
+      }
 
       for (final d in drafts) {
         await _content.insertMemoryEvent(
@@ -528,6 +670,7 @@ class EpisodeFlowController extends StateNotifier<ReflectionEpisode?> {
     } catch (e, s) {
       logFlowError('writeDerivedMemory', e, s);
     }
+    return (conditionBand: conditionBand, createdTheme: createdTheme);
   }
 
   /// Tạm dừng Episode — giữ nguyên tiến trình (WXS §4.5).

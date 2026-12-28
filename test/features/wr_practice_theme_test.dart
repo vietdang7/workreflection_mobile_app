@@ -3,19 +3,26 @@
 //
 // Run: flutter test test/features/wr_practice_theme_test.dart
 
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:workreflection_mobile/core/logic/wr_gap_matrix.dart';
+import 'package:workreflection_mobile/core/models/wr_content.dart';
 import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
 import 'package:go_router/go_router.dart';
 import 'package:workreflection_mobile/core/data/wr_content_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_intelligence_repository.dart';
 import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
 import 'package:workreflection_mobile/core/widgets/wr_list_more.dart';
+import 'package:workreflection_mobile/features/wr/growth_providers.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_growth_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_growth_themes_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_practice_theme_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_growth_journey_screen.dart';
+import 'package:workreflection_mobile/features/wr/presentation/wr_step_options_screen.dart';
 import 'package:workreflection_mobile/features/wr/wr_providers.dart';
 import 'package:workreflection_mobile/l10n/app_localizations.dart';
 
@@ -25,6 +32,15 @@ import '../support/fake_wr_intelligence_repository.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
 // ─────────────────────────────────────────────────────────────────────────────
+
+final _practiceOptions = WrPracticeOptions.fromJson(
+  cell1Json:
+      jsonDecode(File('assets/spec/options-cell1.json').readAsStringSync())
+          as Map<String, dynamic>,
+  cell2Json:
+      jsonDecode(File('assets/spec/options-cell2.json').readAsStringSync())
+          as Map<String, dynamic>,
+);
 
 /// Router thật cho hai màn: bấm thẻ chủ đề phải mở đúng màn chủ đề, nên không
 /// thay `/wr/growth/theme/:id` bằng màn giả.
@@ -94,6 +110,7 @@ Widget _wrap(
     overrides: [
       wrIntelligenceRepositoryProvider.overrideWithValue(intelRepo),
       wrContentRepositoryProvider.overrideWithValue(contentRepo),
+      wrPracticeOptionsProvider.overrideWith((ref) async => _practiceOptions),
       currentUserIdProvider.overrideWithValue('u1'),
     ],
     child: MaterialApp.router(
@@ -122,8 +139,17 @@ final Finder _stepDoneButtons = find.byWidgetPredicate(
       (w.key! as ValueKey<String>).value.startsWith('wr_practice_step_done_'),
 );
 
-PracticeTheme _theme(String id, String title) =>
-    PracticeTheme(themeId: id, title: title);
+PracticeTheme _theme(
+  String id,
+  String title, {
+  ScaDimension? dim,
+  String? pillar,
+}) => PracticeTheme(
+  themeId: id,
+  title: title,
+  scaDimension: dim,
+  pillar: pillar,
+);
 
 PracticeStep _step(
   String id,
@@ -161,8 +187,8 @@ PracticeEnrollment _enroll(
 FakeWrIntelligenceRepository _twoThemes() {
   final intel = FakeWrIntelligenceRepository();
   intel.seedPracticeThemes([
-    _theme('pt-voice', 'Dám lên tiếng'),
-    _theme('pt-rhythm', 'Nhịp làm việc ổn định'),
+    _theme('pt-voice', 'Dám lên tiếng', dim: ScaDimension.c2),
+    _theme('pt-rhythm', 'Nhịp làm việc ổn định', dim: ScaDimension.a2),
   ]);
   for (final t in ['pt-voice', 'pt-rhythm']) {
     intel.seedPracticeSteps(t, [
@@ -664,7 +690,7 @@ void main() {
           _enroll(
             'pt-voice',
             done: ['pt-voice-1', 'pt-voice-2'],
-            pendingChoice: 'small',
+            pendingChoice: 'c2-1',
           ),
         ]);
         await openTheme(tester, intel, content: content);
@@ -673,7 +699,7 @@ void main() {
         expect(
           find.descendant(
             of: choice,
-            matching: find.text('Đặt một câu hỏi nhỏ trước'),
+            matching: find.text('Nêu một ý đã chuẩn bị'),
           ),
           findsOneWidget,
         );
@@ -701,7 +727,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          inStep('pt-voice-3', find.text('Thử: Đặt một câu hỏi nhỏ trước')),
+          inStep('pt-voice-3', find.text('Thử: Nêu một ý đã chuẩn bị')),
           findsOneWidget,
         );
         expect(
@@ -710,7 +736,7 @@ void main() {
         );
         expect(
           intel.upsertPracticeStepNoteCalls.single.choice,
-          'Đặt một câu hỏi nhỏ trước',
+          'Nêu một ý đã chuẩn bị',
         );
       },
     );
@@ -927,6 +953,135 @@ void main() {
           isNot(contains('practice_theme_done')),
         );
         expect(find.byKey(const Key('wr_practice_keeping')), findsOneWidget);
+      },
+    );
+  });
+
+  group('Màn Lựa chọn (OPT-1, OPT-2, OPT-3, D10)', () {
+    testWidgets('chưa có chủ đề: trạng thái rỗng, không danh mục mẫu', (
+      tester,
+    ) async {
+      await _pumpLarge(
+        tester,
+        _wrap(const WrStepOptionsScreen(), intel: FakeWrIntelligenceRepository()),
+      );
+      expect(find.byKey(const Key('wr_choices_empty')), findsOneWidget);
+      expect(find.byKey(const Key('wr_choices_search')), findsNothing);
+    });
+
+    testWidgets(
+      'chủ đề đã đủ 4 bước xuống cuối kèm nhãn; option.fit không lặp "Hợp khi"',
+      (tester) async {
+        final intel = FakeWrIntelligenceRepository()
+          ..seedPracticeThemes([
+            _theme('u-done', 'Chủ đề xong', dim: ScaDimension.s1),
+            _theme('u-active', 'Chủ đề đang thử', dim: ScaDimension.c2),
+            _theme('u-pillar', 'Chủ đề theo trụ', pillar: 'A'),
+          ])
+          ..seedEnrollments([
+            _enroll(
+              'u-done',
+              done: ['1', '2', '3', '4'],
+              startedAt: DateTime(2026, 12, 20),
+            ),
+            _enroll('u-active', startedAt: DateTime(2026, 12, 10)),
+            _enroll('u-pillar', startedAt: DateTime(2026, 12, 5)),
+          ]);
+
+        await _pumpLarge(tester, _wrap(const WrStepOptionsScreen(), intel: intel));
+
+        expect(find.byKey(const Key('wr_choices_search')), findsNothing);
+        expect(find.text('Đã đủ 4 bước'), findsOneWidget);
+        expect(
+          tester.getTopLeft(find.text('Chủ đề đang thử')).dy,
+          lessThan(tester.getTopLeft(find.text('Chủ đề xong')).dy),
+        );
+
+        await tester.tap(find.text('Chủ đề đang thử'));
+        await tester.pumpAndSettle();
+        expect(find.text('Nêu một ý đã chuẩn bị'), findsOneWidget);
+        expect(find.text('Bạn có quan sát và muốn góp tiếng.'), findsOneWidget);
+        expect(find.textContaining('Hợp khi '), findsNothing);
+        expect(find.textContaining('hợp khi hợp khi'), findsNothing);
+        expect(find.text('Thử một thay đổi nhỏ nhất'), findsNothing);
+
+        await tester.tap(find.text('Chủ đề theo trụ'));
+        await tester.pumpAndSettle();
+        expect(find.text('Hỏi phần việc nối vào đâu'), findsOneWidget);
+      },
+    );
+
+    testWidgets('ô tìm kiếm chỉ hiện khi > 5 chủ đề', (tester) async {
+      final intel5 = FakeWrIntelligenceRepository()
+        ..seedPracticeThemes([
+          for (var i = 1; i <= 5; i++) _theme('t-$i', 'Chủ đề $i'),
+        ])
+        ..seedEnrollments([
+          for (var i = 1; i <= 5; i++) _enroll('t-$i'),
+        ]);
+      await _pumpLarge(tester, _wrap(const WrStepOptionsScreen(), intel: intel5));
+      expect(find.byKey(const Key('wr_choices_search')), findsNothing);
+
+      final intel6 = FakeWrIntelligenceRepository()
+        ..seedPracticeThemes([
+          for (var i = 1; i <= 6; i++) _theme('t-$i', 'Chủ đề $i'),
+        ])
+        ..seedEnrollments([
+          for (var i = 1; i <= 6; i++) _enroll('t-$i'),
+        ]);
+      await _pumpLarge(tester, _wrap(const WrStepOptionsScreen(), intel: intel6));
+      expect(find.byKey(const Key('wr_choices_search')), findsOneWidget);
+    });
+
+    testWidgets(
+      'bước 3 của chủ đề cũ có bộ chung đời cũ hiện options-cell1.json',
+      (tester) async {
+        final intel = FakeWrIntelligenceRepository()
+          ..seedPracticeThemes([
+            const PracticeTheme(
+              themeId: 'u-legacy',
+              title: 'Chủ đề cũ',
+              scaDimension: ScaDimension.c2,
+              source: PracticeThemeSource.user,
+              ownerId: 'u1',
+              mentorOptions: [
+                PracticeMentorOption(
+                  id: 'small',
+                  title: 'Thử một thay đổi nhỏ nhất',
+                  fit: 'f',
+                  tradeoff: 't',
+                ),
+                PracticeMentorOption(
+                  id: 'observe',
+                  title: 'Quan sát thêm một lần',
+                  fit: 'f',
+                  tradeoff: 't',
+                ),
+                PracticeMentorOption(
+                  id: 'talk',
+                  title: 'Đưa người khác vào cuộc',
+                  fit: 'f',
+                  tradeoff: 't',
+                ),
+              ],
+            ),
+          ])
+          ..seedEnrollments([_enroll('u-legacy')]);
+
+        await _pumpLarge(
+          tester,
+          _wrap(
+            const WrStepOptionsScreen(themeId: 'u-legacy'),
+            intel: intel,
+          ),
+        );
+
+        expect(find.text('Nêu một ý đã chuẩn bị'), findsOneWidget);
+        expect(find.text('Gửi ý qua kênh riêng'), findsOneWidget);
+        expect(find.text('Chưa nói lần này'), findsOneWidget);
+        expect(find.text('Thử một thay đổi nhỏ nhất'), findsNothing);
+        expect(find.text('Quan sát thêm một lần'), findsNothing);
+        expect(find.text('Đưa người khác vào cuộc'), findsNothing);
       },
     );
   });

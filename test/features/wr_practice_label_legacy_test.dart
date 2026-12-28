@@ -83,8 +83,8 @@ void main() {
       ],
     );
     final titles = [for (final e in entries) e.title];
-    expect(titles, contains('Practice: Ask why the change happened'));
-    expect(titles, contains('Practice: Record a change that caught you out'));
+    expect(titles, contains('Ask why the change happened'));
+    expect(titles, contains('Record a change that caught you out'));
     expect(titles, contains('Steady when things change · Upkeep'));
     for (final t in titles) {
       expect(
@@ -117,7 +117,7 @@ void main() {
         ],
       );
       final titles = [for (final e in entries) e.title];
-      expect(titles, contains('Thực hành: Chủ động hỏi lý do thay đổi'));
+      expect(titles, contains('Chủ động hỏi lý do thay đổi'));
       expect(titles, contains('Vững vàng khi mọi thứ thay đổi · Duy trì'));
     },
   );

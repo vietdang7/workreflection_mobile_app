@@ -38,6 +38,9 @@ class ReadingFeedback {
       );
 }
 
+/// Loại bản đọc của điểm lặp lại [situationCode].
+String patternReadingKind(String situationCode) => 'pattern:$situationCode';
+
 abstract class WrReadingFeedbackRepository {
   /// Lần phản hồi gần nhất cho loại bản đọc [kind], null khi chưa có.
   Future<ReadingFeedback?> fetchLatest(String userId, String kind);

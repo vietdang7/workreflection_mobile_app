@@ -10,7 +10,7 @@
       /* 1. Nen va be mat */
       --bg-app: #FBF3EA;
       --bg-card: #FFFDF9;
-      --bg-subtle: #F4EAE0;
+      --bg-subtle: #DCE5EF;   /* Soft Blue, thay nen dao 18/12. Nen dao lam app giong trang giay. */
       --bg-nav: #FFFDF9;
       /* 2. Chu, bon cap */
       --text-title: #1B3563;
@@ -131,6 +131,26 @@
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
+    }
+    /* Khong de he dieu hanh tu phong chu len. Thang chu cua app la 11.5, 13, 15, 17, 20, 24px.
+       Nut khong dat co chu se roi ve mac dinh trinh duyet 13.333px, lech khoi thang. */
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    button, input, select, textarea { font-family: inherit; font-size: 15px; }
+
+    /* Can dong cho moi khoi chu. Tieng Viet nhieu tu ghep nen de rot mot tu
+       xuong dong cuoi, doc thanh hai manh roi rac. balance chia deu cac dong
+       cho tieu de va nhan nut, pretty tranh dong cuoi tro trui cho doan van. */
+    h1, h2, h3, .title, .gb-h, .eyebrow, .plab,
+    button, b, strong, summary {
+      text-wrap: balance;
+    }
+    p, .sub, .tiny, .punit, li, blockquote {
+      text-wrap: pretty;
+    }
+
+    /* Phu de hero chi hai ba dong nen can deu dep hon la chi chong dong cuoi tro. */
+    .hero2-content .sub, .geoband .gb-h, .pickbar .tiny, .tl-lead, .tl-close {
+      text-wrap: balance;
     }
 
     body {
@@ -641,12 +661,16 @@ main{flex:1;overflow-y:auto;position:relative;z-index:2;padding-bottom:90px}
  background:var(--bg-subtle);border:0;border-radius:14px;padding:11px 14px;margin-top:8px;
  font:inherit;font-size:13px;font-weight:600;color:var(--text-secondary);cursor:pointer}
 .list-more:active{opacity:.7}
-.lchev{font-size:12px;color:var(--text-muted)}
+.lchev{font-size:13px;color:var(--text-muted)}
 /* The Nhat ky thuc hanh: gon mac dinh, mo rong khi can. */
 .lghead{display:flex;align-items:flex-start;gap:10px;width:100%;background:none;border:0;
  padding:0;text-align:left;font:inherit;cursor:pointer}
 .lghead>div{flex:1;min-width:0}
 .lgchev{flex:none;color:var(--text-muted);font-size:13px;margin-top:2px}
+.keep-btn{flex:none;background:var(--accent-aqua-soft);color:var(--accent-aqua-text);border:0;
+ border-radius:9999px;padding:7px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.keep-btn:active{opacity:.7}
+.open-ch{box-shadow:0 0 0 1.5px var(--accent-coral-motif) inset,var(--shadow-card)}
 .lgdone{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9999px;
  background:var(--accent-aqua-soft);color:var(--accent-aqua-text);font-size:11.5px;font-weight:600}
 .tbody{padding:0 14px 14px}
@@ -766,6 +790,9 @@ ul.dots li::before{content:'';position:absolute;left:2px;top:8px;width:6px;heigh
 .quote{font-family:'Lora',Georgia,serif;font-style:italic;font-size:13px;line-height:1.65}
 .row{display:flex;align-items:center;gap:9px}.between{justify-content:space-between}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+/* Hang co mot nhan dai hon han: co theo noi dung de nhan dai khong bi gay doi. */
+.two.tight{grid-template-columns:auto 1fr}
+.two.tight .btn-secondary{padding-left:12px;padding-right:12px;text-wrap:nowrap}
 .stack{display:flex;flex-direction:column;gap:9px}
 .wrap{display:flex;flex-wrap:wrap;gap:7px}
 .full{width:100%}
@@ -846,7 +873,7 @@ main{padding-bottom:28px}
 .sm{font-size:15px;min-height:44px;padding:10px 14px}
 .opt{font-size:15px;padding:13px 16px;border-radius:14px}.opt span{font-size:13px}
 .bubble{font-size:15px}.field-input{font-size:15px}
-.mood-grid{gap:10px}.mood-tile{min-height:96px}.mood-tile-label{font-size:15px}
+.mood-grid{gap:10px}.mood-tile{min-height:96px;font-size:13px}.mood-tile-label{font-size:15px}
 .hero2 h1{font-size:24px}.hero2 .sub{font-size:15px}
 .stepline{padding:0 20px 2px;margin:-4px 0 0}
 /* thanh trên */
@@ -856,7 +883,7 @@ main{padding-bottom:28px}
 .tb-title{font-family:'Lora',Georgia,serif;font-size:24px;font-weight:600;margin:0;color:var(--text-title);white-space:nowrap}
 .back{pointer-events:auto;background:none;border:0;padding:0 6px 0 0;min-height:44px;display:flex;align-items:center;gap:2px;font-size:17px;font-weight:600;color:var(--accent-navy);cursor:pointer}
 .topbar-group{gap:8px}.topbar-group>*{pointer-events:auto}
-.icon-btn{width:42px;height:42px}
+.icon-btn{width:42px;height:42px;font-size:15px}
 .pill-ai{display:flex;align-items:center;gap:6px;height:42px;padding:0 14px;border-radius:9999px;border:0;background:var(--accent-navy);color:var(--bg-app);font-size:15px;font-weight:600;cursor:pointer;box-shadow:0 4px 12px -4px rgba(9,55,116,.45)}
 .phead{padding:6px 20px 16px}.phead h1{font-family:'Lora',Georgia,serif;font-size:24px;line-height:1.25;margin:0 0 6px;color:var(--text-title)}
 .phead p{font-size:15px;color:var(--text-secondary);line-height:1.55;margin:0}
@@ -872,6 +899,7 @@ main{padding-bottom:28px}
 .tile.wide{grid-column:1/-1;min-height:0;flex-direction:row;align-items:center;gap:14px}
 .tile.wide .ic{margin:0}.tile.wide .t{display:flex;flex-direction:column;gap:2px;padding-right:40px}
 /* thẻ danh sách gọn */
+.row.end{justify-content:flex-end}
 .lcard .title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:6px 0 4px}
 .lcard .sub{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 /* thanh dưới */
@@ -917,7 +945,14 @@ main{padding-bottom:28px}
 .thumb .tg{position:absolute;left:6px;top:6px;background:rgba(255,253,249,.92);color:var(--text-title);font-size:11.5px;font-weight:600;padding:2px 7px;border-radius:6px}
 .thumb .play{position:absolute;right:6px;bottom:6px;width:28px;height:28px;border-radius:9999px;background:var(--cta-bg);color:var(--cta-fg);display:grid;place-items:center}
 .back,.pill-ai{white-space:nowrap;flex:none}
-.rels{display:flex;flex-direction:column;margin-top:28px}.rels .grp{font-size:13px;color:var(--text-muted);padding-bottom:8px;border-bottom:1px solid var(--border-soft)}.rels .grp:not(:first-child){margin-top:20px}.dots{background:none;border:0;color:var(--accent-navy);font-size:20px;line-height:1;letter-spacing:1px;padding:6px 8px;cursor:pointer}.emenu{display:none;position:absolute;right:20px;top:54px;background:var(--bg-surface-solid);border:1px solid var(--border-soft);border-radius:14px;box-shadow:var(--shadow-card);padding:4px;z-index:5}.emenu.open{display:block}.emenu button{background:none;border:0;font:inherit;font-size:15px;color:var(--accent-coral);padding:10px 14px;cursor:pointer;white-space:nowrap}.sheet-panel{position:relative}.evs{display:flex;flex-direction:column;margin-top:8px}.ev{display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:center;text-align:left;background:none;border:0;border-bottom:1px solid var(--border-soft);padding:14px 0;cursor:pointer;color:var(--text-secondary);font:inherit}.ev:last-child{border-bottom:0}.ev .tiny{grid-column:1}.ev .evt{grid-column:1;font-size:15px;line-height:1.5;font-weight:400;font-style:normal;color:var(--text-primary);margin-top:2px}.ev .chev{grid-column:2;grid-row:1/3;color:var(--text-muted);font-size:20px}.hero2 h1:empty{display:none}.pad>.card.box+.actbar{margin-top:24px}.actbar .link{margin-top:6px;padding:12px 0}.perks{list-style:none;margin:16px 0 0;padding:0}.perks li{position:relative;padding:7px 0 7px 22px;font-size:15px;line-height:1.45;color:var(--text-primary)}.perks li::before{content:'';position:absolute;left:4px;top:15px;width:7px;height:7px;border-radius:9999px;background:var(--cta-bg)}.pricebox{margin-top:22px;overflow:hidden;background:#F8F5F1;border-radius:18px;padding:18px 16px;text-align:center;display:flex;flex-direction:column;gap:2px}.pricebox b{font-size:20px;color:var(--text-title)}.pricebox span{font-size:13px;color:var(--text-muted)}.rel.solo{background:#F8F5F1;border:0;border-radius:18px;padding:16px 18px;margin-top:10px}.rels .grp.solo{border-bottom:0;padding-bottom:0}.eyebrow.soft{font-weight:400;color:var(--text-muted)}.topbar.over::before{content:'';position:absolute;left:0;right:0;top:0;bottom:-14px;background:linear-gradient(var(--bg-app) 72%,rgba(251,243,234,0));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent);opacity:0;transition:opacity .2s;pointer-events:none;z-index:-1}.topbar.over.scrolled::before{opacity:1}.mo{position:absolute;pointer-events:none;z-index:0}.has-mo{position:relative;overflow:hidden}.has-mo>*:not(.mo){position:relative;z-index:1}.mo .n{stroke:var(--accent-navy);fill:none}.mo .c{stroke:var(--cta-bg);fill:none}.mo .cf{fill:var(--cta-bg)}.mo .nf{fill:var(--accent-navy)}.mo .sf{fill:#4A6B82}.mo .df{fill:#D9C9A8}.mo-hills{left:0;right:0;bottom:0;height:96px}.mo-hills svg{width:100%;height:100%;display:block}.tile{overflow:hidden}.tile>*:not(.mo):not(.n){position:relative;z-index:1}.tile .n{z-index:1}.tile .mo-ring{width:36px;height:36px;opacity:.4}.tile .d{padding-right:30px}.pgend{position:relative;height:88px;overflow:hidden;margin-top:4px}.pgend .mo-ring{width:88px;height:88px}.mo-arcs{top:0;right:0;width:120px;height:120px}.mo-sm{width:84px;height:84px;opacity:.7}.mo-ring{right:0;bottom:0;width:84px;height:84px}.sig{font-size:13px;color:var(--text-muted);margin:0 0 6px}
+.rels{display:flex;flex-direction:column;margin-top:28px}.rels .grp{font-size:13px;color:var(--text-muted);padding-bottom:8px;border-bottom:1px solid var(--border-soft)}.rels .grp:not(:first-child){margin-top:20px}.dots{background:none;border:0;color:var(--accent-navy);font-size:20px;line-height:1;letter-spacing:1px;padding:6px 8px;cursor:pointer}.emenu{display:none;position:absolute;right:20px;top:54px;background:var(--bg-surface-solid);border:1px solid var(--border-soft);border-radius:14px;box-shadow:var(--shadow-card);padding:4px;z-index:5}.emenu.open{display:block}.emenu button{background:none;border:0;font:inherit;font-size:15px;color:var(--accent-coral);padding:10px 14px;cursor:pointer;white-space:nowrap}.sheet-panel{position:relative}.evs{display:flex;flex-direction:column;margin-top:8px}.ev{display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:center;text-align:left;background:none;border:0;border-bottom:1px solid var(--border-soft);padding:14px 0;cursor:pointer;color:var(--text-secondary);font:inherit}.ev:last-child{border-bottom:0}.ev .tiny{grid-column:1}.ev .evt{grid-column:1;font-size:15px;line-height:1.5;font-weight:400;font-style:normal;color:var(--text-primary);margin-top:2px}.ev .chev{grid-column:2;grid-row:1/3;color:var(--text-muted);font-size:20px}.hero2 h1:empty{display:none}.pad>.card.box+.actbar{margin-top:24px}.actbar .link{margin-top:6px;padding:12px 0}.perks{list-style:none;margin:16px 0 0;padding:0}.perks li{position:relative;padding:7px 0 7px 22px;font-size:15px;line-height:1.45;color:var(--text-primary)}.perks li::before{content:'';position:absolute;left:4px;top:15px;width:7px;height:7px;border-radius:9999px;background:var(--cta-bg)}.pricebox{margin-top:22px;overflow:hidden;background:var(--bg-subtle);border-radius:18px;padding:18px 16px;text-align:center;display:flex;flex-direction:column;gap:2px}.pricebox b{font-size:20px;color:var(--text-title)}.pricebox span{font-size:13px;color:var(--text-muted)}
+/* Hai goi Premium. Ten lop rieng: .prow da duoc dung cho dong ho so. */
+.payopt{display:flex;flex-direction:column;gap:1px;width:100%;text-align:left;font:inherit;cursor:pointer;background:var(--bg-card);border:1.5px solid var(--border-control);border-radius:14px;padding:12px 14px}
+.payopt+.payopt{margin-top:8px}
+.payopt.on{border-color:var(--accent-coral-motif);box-shadow:0 0 0 1.5px var(--accent-coral-motif) inset}
+.payopt .plab{font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-secondary)}
+.payopt .punit{font-size:13px;color:var(--text-secondary)}
+.payopt .psave{font-size:13px;font-weight:600;color:var(--accent-aqua-text);margin-top:4px}.rel.solo{background:#F8F5F1;border:0;border-radius:18px;padding:16px 18px;margin-top:10px}.rels .grp.solo{border-bottom:0;padding-bottom:0}.eyebrow.soft{font-weight:400;color:var(--text-muted)}.topbar.over::before{content:'';position:absolute;left:0;right:0;top:0;bottom:-14px;background:linear-gradient(var(--bg-app) 72%,rgba(251,243,234,0));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent);opacity:0;transition:opacity .2s;pointer-events:none;z-index:-1}.topbar.over.scrolled::before{opacity:1}.mo{position:absolute;pointer-events:none;z-index:0}.has-mo{position:relative;overflow:hidden}.has-mo>*:not(.mo){position:relative;z-index:1}.mo .n{stroke:var(--accent-navy);fill:none}.mo .c{stroke:var(--cta-bg);fill:none}.mo .cf{fill:var(--cta-bg)}.mo .nf{fill:var(--accent-navy)}.mo .sf{fill:#4A6B82}.mo .df{fill:#D9C9A8}.mo-hills{left:0;right:0;bottom:0;height:96px}.mo-hills svg{width:100%;height:100%;display:block}.tile{overflow:hidden}.tile>*:not(.mo):not(.n){position:relative;z-index:1}.tile .n{z-index:1}.tile .mo-ring{width:36px;height:36px;opacity:.4}.tile .d{padding-right:30px}.pgend{position:relative;height:88px;overflow:hidden;margin-top:4px}.pgend .mo-ring{width:88px;height:88px}.mo-arcs{top:0;right:0;width:120px;height:120px}.mo-sm{width:84px;height:84px;opacity:.7}.mo-ring{right:0;bottom:0;width:84px;height:84px}.sig{font-size:13px;color:var(--text-muted);margin:0 0 6px}
 .rel{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px;text-align:left;background:none;border:0;border-bottom:1px solid var(--border-soft);padding:18px 0;cursor:pointer;color:var(--text-primary)}
 .rel .tiny{grid-column:1}.rel .rn{grid-column:1;font-size:15px;color:var(--accent-navy);line-height:1.4}.rel .chev{grid-column:2;grid-row:1/3;color:var(--text-muted);font-size:20px}
 .acts{display:flex;flex-direction:column;gap:4px;margin-top:18px;text-align:center}
@@ -1118,9 +1153,18 @@ const SCA_QUESTIONS = [
   {id:19, pillar:'A', dim:'A4', src:37, text:'Những điều cần điều chỉnh sau khi nhìn lại, được chuyển thành hành động cụ thể ở các công việc tiếp theo.'},
   {id:20, pillar:'A', dim:'A4', src:39, text:'Các đề xuất cải tiến thường có người phụ trách theo dõi, cập nhật và đánh giá tiến độ thực hiện.'},
 ];
-const DIMLABEL={'S1':'Ai làm gì, đến đâu thì xong?','S2':'Chúng ta phối hợp với nhau theo cách nào?','S3':'Thông tin đến đúng người, đúng lúc không?','C1':'Tôi có thể tin người làm cùng không?','C2':'Tôi có được là chính mình ở đây không?','C3':'Chúng ta có thực sự nói chuyện được không?','A1':'Tôi có đang đi đúng hướng không?','A2':'Nhịp làm việc của tôi có ổn định không?','A3':'Tôi có đang học từ những gì mình trải qua không?','A4':'Tôi có đang ngày càng làm tốt hơn không?'};
+const DIMLABEL={'S1':'Ai làm gì, đến đâu thì xong?','S2':'Việc phối hợp diễn ra theo cách nào?','S3':'Thông tin đến đúng người, đúng lúc không?','C1':'Bạn có thể tin người làm cùng không?','C2':'Bạn có được là chính mình ở đây không?','C3':'Mọi người có thực sự nói chuyện được với nhau không?','A1':'Bạn có đang đi đúng hướng không?','A2':'Nhịp làm việc của bạn có ổn định không?','A3':'Bạn có đang học từ những gì đã trải qua không?','A4':'Bạn có đang làm tốt hơn theo thời gian không?'};
 const SCA_N=SCA_QUESTIONS.length;
 const SITUATIONS = [
+ {"id": "S2-N1", "boundary": "Mô tả điểm bàn giao giữa hai người không được nói rõ, không phải phạm vi trách nhiệm của riêng người dùng khi nhận việc mới (S1-01).", "dim": "S2", "need": "Structure", "ptitle": "Hỏi điểm bàn giao", "title": "Việc bàn giao xong tới đâu thì không ai nói rõ", "story": "Tôi làm xong phần của mình rồi chuyển sang cho người kế tiếp. Vài hôm sau việc quay lại vì thiếu một thứ mà tôi tưởng bên kia lo.", "reflection": "Ở lần bàn giao gần nhất, có phần việc nào bạn chưa biết rõ ai sẽ tiếp tục thực hiện?", "selfReflection": "Khi chưa rõ điểm dừng, bạn thường làm thêm hay dừng sớm?", "aha": "Khi điểm bàn giao chưa được nói ra, hai người cùng tưởng bên kia lo phần giữa. Việc quay lại nhiều khi không phải vì ai làm thiếu, mà vì phần giữa chưa thuộc về ai.", "practice": "Trước lần bàn giao tới, tôi sẽ hỏi người nhận việc phần của tôi cần xong tới đâu thì họ bắt đầu được."},
+ {"id": "S2-N2", "boundary": "Mô tả việc thiếu cách làm được ghi lại để tái sử dụng, không phải thiếu quy trình chính thức cho một việc quan trọng (S1-02).", "dim": "S2", "need": "Structure", "ptitle": "Ghi lại cách đã làm", "title": "Cùng một việc, mỗi lần tôi lại làm một kiểu", "story": "Việc này tôi làm vài lần rồi, nhưng lần nào cũng phải nhớ lại từ đầu. Mỗi lần ra một kết quả hơi khác nhau.", "reflection": "Lần gần nhất bạn làm việc này, bước nào khiến bạn phải dừng lại nhớ lâu nhất?", "selfReflection": "Bạn đang giữ cách làm đó ở đâu, trong đầu hay trên giấy?", "aha": "Một việc lặp lại mà chưa có cách làm viết ra thì mỗi lần là một lần dựng lại. Sự khác nhau giữa các lần nhiều khi đến từ chỗ đó, chưa hẳn từ độ khó của việc.", "practice": "Ngay sau lần làm tới, tôi sẽ ghi lại ba bước chính và một chỗ dễ sai để lần sau dùng lại."},
+ {"id": "S2-N3", "boundary": "Mô tả hai hệ thống theo dõi cùng một đầu việc, không phải hai nhóm có lịch làm việc khác nhau (A2-N2).", "dim": "S2", "need": "Structure", "ptitle": "Thống nhất một nơi theo việc", "title": "Việc chạy ở hai nơi vì mỗi nhóm dùng một công cụ", "story": "Nhóm tôi theo dõi việc ở một chỗ, nhóm phối hợp lại theo dõi ở chỗ khác. Tôi phải cập nhật hai lần và vẫn có lúc lệch.", "reflection": "Thông tin nào hay bị lệch nhất giữa hai nơi đó?", "selfReflection": "Khi hai nơi ghi khác nhau, bạn tin vào nơi nào?", "aha": "Theo dõi một việc ở hai nơi có thể khiến công sức cập nhật tăng lên, trong khi thông tin vẫn dễ lệch giữa hai bên. Chỗ lệch nhiều khi xuất hiện ở phần chưa có ai nhận trách nhiệm cập nhật.", "practice": "Với đầu việc phối hợp tới, tôi sẽ hỏi nhóm có thể thống nhất một nơi làm nguồn thông tin chính để mọi người cùng theo dõi không."},
+ {"id": "C3-N3", "boundary": "Mô tả phản hồi chỉ đi một chiều từ trên xuống, không phải người dùng ngại góp ý vì sợ mất lòng (C2-05).", "dim": "C3", "need": "Connection", "ptitle": "Hỏi lại một điều cụ thể", "title": "Góp ý ở chỗ tôi chỉ đi một chiều", "story": "Cấp trên góp ý cho tôi khá thường xuyên. Nhưng khi tôi muốn nói lại một điều về cách làm việc chung thì không có dịp nào để nói.", "reflection": "Điều bạn muốn nói lại gần đây nhất là về việc gì?", "selfReflection": "Nếu có một dịp an toàn để nói, bạn sẽ bắt đầu từ câu nào?", "aha": "Khi phản hồi chỉ đi một chiều, người nhận nhiều khi dần ít chia sẻ lại. Việc bạn chưa nói ra có thể liên quan tới khoảng trống trong cách trao đổi, chứ không hẳn vì bạn không có điều gì muốn nói.", "practice": "Trong buổi trao đổi tới, tôi sẽ hỏi một câu về cách phối hợp giữa hai bên, dựa trên một việc vừa xảy ra."},
+ {"id": "C3-N4", "boundary": "Mô tả bất đồng ở cấp độ giao tiếp tập thể, không phải lựa chọn im lặng của một cá nhân (C2-03).", "dim": "C3", "need": "Connection", "ptitle": "Nói rõ một điểm còn băn khoăn", "title": "Mọi người tránh nói ra chỗ không đồng ý", "story": "Trong họp ai cũng gật, ra khỏi phòng thì mỗi người nói một kiểu khác. Việc vẫn chạy nhưng hay vướng ở đoạn sau.", "reflection": "Lần gần nhất bạn thấy điều này, chỗ không đồng ý là chỗ nào?", "selfReflection": "Bạn thường nói ra chỗ chưa đồng ý ở đâu, trong phòng họp hay sau đó?", "aha": "Một cuộc họp không có bất đồng nhiều khi là cuộc họp bất đồng chưa được nói. Chỗ vướng ở đoạn sau có thể chính là chỗ chưa ai nêu lúc đầu.", "practice": "Nếu thấy phù hợp, tôi sẽ nêu một điểm mình còn băn khoăn trong cuộc họp, kèm lý do cụ thể."},
+ {"id": "C3-N5", "boundary": "Mô tả nhận xét đi qua trung gian, không phải nhận được góp ý trực tiếp mà không biết sửa gì (C3-N2).", "dim": "C3", "need": "Connection", "ptitle": "Xin ví dụ cụ thể từ người liên quan", "title": "Tôi biết nhận xét về mình qua người thứ ba", "story": "Một đồng nghiệp kể lại rằng có người không hài lòng về phần việc của tôi. Người đó chưa từng nói gì với tôi.", "reflection": "Bạn muốn nghe điều đó trực tiếp từ ai?", "selfReflection": "Khi nghe nhận xét qua người khác, bạn thường cần thêm thông tin gì trước khi tin vào điều đó?", "aha": "Nhận xét đi vòng thường mất phần quan trọng nhất là ví dụ cụ thể. Điều bạn nghe được nhiều khi đã khác với điều người kia muốn nói.", "practice": "Nếu thấy phù hợp, tôi sẽ tìm một cách an toàn để hỏi người liên quan về phần việc đó và xin một ví dụ cụ thể thay vì chỉ nghe nhận xét chung."},
+ {"id": "A4-N1", "boundary": "Mô tả kinh nghiệm xử lý chưa được lưu lại nên phải làm lại từ đầu, không phải việc cần điều chỉnh sau buổi nhìn lại không ai theo tiếp (S2-09).", "dim": "A4", "need": "Adaptability", "ptitle": "Ghi lại cách đã xử lý", "title": "Cùng một lỗi, sửa rồi lại gặp", "story": "Lỗi này tôi đã xử lý vài tháng trước. Lần này gặp lại, tôi phải mò lại từ đầu vì không nhớ lần trước đã làm gì.", "reflection": "Lần trước bạn xử lý xong rồi ghi lại ở đâu?", "selfReflection": "Điều gì khiến bạn chưa ghi lại lúc đó?", "aha": "Khi cách xử lý chưa được ghi lại, lần gặp lại có thể khiến bạn phải tìm lại từ đầu. Việc này nhiều khi liên quan tới chỗ lưu kinh nghiệm, chứ không hẳn vì bạn không nhớ hay chưa rút ra điều gì.", "practice": "Ngay sau khi xử lý xong lần này, tôi sẽ ghi lại nguyên nhân và cách xử lý vào nơi nhóm tra cứu được."},
+ {"id": "A4-N2", "boundary": "Mô tả thiếu mốc để đối chiếu tiến bộ, không phải nghi ngờ bản thân có đang phát triển hay không (A1-06).", "dim": "A4", "need": "Adaptability", "ptitle": "Chọn một mốc để đo", "title": "Tôi không biết lấy gì để đo là mình đã khá hơn", "story": "Tôi làm việc này một thời gian rồi và cảm giác quen tay hơn. Nhưng nếu phải nói rõ mình khá hơn ở chỗ nào thì tôi không biết lấy gì ra nói.", "reflection": "Nếu chọn một việc để so, bạn sẽ so điều gì giữa lần đầu và bây giờ?", "selfReflection": "Bạn đang dựa vào điều gì để biết là có tiến bộ?", "aha": "Khi chưa có mốc để đối chiếu, bạn có thể cảm nhận là có tiến bộ nhưng khó chỉ ra thay đổi nằm ở đâu. Một dấu hiệu nhỏ trong công việc có thể giúp bạn nhìn lại rõ hơn.", "practice": "Tôi sẽ chọn một việc hay lặp lại và ghi lại một dấu hiệu đơn giản về nó, chẳng hạn thời gian làm xong hay số lần phải nhờ hỗ trợ, để tháng sau so lại."},
+ {"id": "A4-N4", "boundary": "Mô tả năng lực đã tiến bộ nhưng phạm vi công việc chưa thay đổi, không phải nhiệm vụ mới chưa rõ trách nhiệm (S1-01).", "dim": "A4", "need": "Adaptability", "ptitle": "Đề xuất thử một phần việc mới", "title": "Tôi làm tốt hơn nhưng công việc vẫn không thay đổi", "story": "Tôi đã quen hơn với công việc, xử lý nhanh hơn và ít cần hỏi lại. Nhưng phần việc tôi được giao vẫn như cũ, chưa có thêm cơ hội thử sức ở một phạm vi mới.", "reflection": "Gần đây bạn đã làm tốt hơn ở việc nào nhưng chưa có cơ hội nhận phần việc mới?", "selfReflection": "Bạn muốn phát triển thêm ở kỹ năng nào, hay muốn thử một phạm vi công việc khác?", "aha": "Làm tốt hơn trong phạm vi hiện tại không phải lúc nào cũng đi kèm thêm cơ hội phát triển. Có thể năng lực của bạn đã đổi, trong khi phạm vi công việc chưa kịp đổi theo.", "practice": "Nếu thấy phù hợp, tôi sẽ chọn một việc mình đã làm tốt hơn và trao đổi với người quản lý về cơ hội thử sức ở phạm vi công việc mới."},
   // S1 – Rõ ràng vai trò & trách nhiệm (need: Structure)
   {id:'S1-01', dim:'S1', need:'Structure', ptitle:'Chuẩn bị câu hỏi làm rõ', title:'Tôi được giao việc mới nhưng không rõ phạm vi', story:'Tôi được giao một dự án mới, vậy mà không ai nói rõ tôi chịu trách nhiệm đến đâu, hay ai sẽ là người quyết định phần còn lại.', reflection:'Điều gì khiến bạn khó biết ranh giới trách nhiệm của bạn ở đây?', selfReflection:'Khi không chắc phạm vi công việc của bạn, bạn thường làm gì?', aha:'Khi vai trò chưa rõ, bạn rất dễ rơi vào cảnh làm dè chừng vì sợ lấn sân, hoặc ôm đồm vì sợ bỏ sót, mà vẫn chưa chạm đúng việc cần làm.', practice:'Tuần này, tôi sẽ viết ra 3 câu hỏi cần hỏi để làm rõ phạm vi công việc cho lần tới.'},
   {id:'S1-02', dim:'S2', need:'Structure', ptitle:'Tìm hiểu cách việc đang làm', title:'Không có quy trình rõ ràng cho việc quan trọng', story:'Việc này rất quan trọng mà lại chẳng có hướng dẫn cụ thể nào. Tôi đành tự đoán cách làm rồi hy vọng mình làm đúng.', reflection:'Bạn thường làm gì khi phải tự đoán quy trình cho một việc quan trọng?', selfReflection:'Có công việc nào tương tự từng có sẵn hướng dẫn mà bạn có thể tham khảo không?', aha:'Sự thiếu vắng quy trình có thể chỉ bắt nguồn từ việc chưa ai từng hệ thống hóa những gì mọi người vẫn đang làm.', practice:'Tuần này, tôi sẽ hỏi một người từng thực hiện công việc này xem có bước hoặc nguyên tắc nào cần lưu ý, rồi thử áp dụng vào lần làm tiếp theo.'},
@@ -1136,7 +1180,7 @@ const SITUATIONS = [
   {id:'S2-01', dim:'S3', need:'Structure', ptitle:'Kiểm tra nguồn tin chính thức', title:'Tin quan trọng tôi biết được qua tin đồn, không phải qua thông báo chính thức', story:'Tôi nghe về một thay đổi lớn từ một đồng nghiệp chứ không phải từ quản lý, và đến giờ vẫn chưa có thông báo chính thức nào.', reflection:'Chuyện này ảnh hưởng thế nào đến cảm giác an tâm của bạn trong công việc?', selfReflection:'Khi nghe tin qua kênh không chính thức, bạn thường làm gì?', aha:'Khi tin quan trọng đến từ lời đồn thay vì kênh chính thức, niềm tin vào tổ chức thường bị lung lay nhiều hơn cả bản thân tin đó.', practice:'Lần tới, tôi sẽ xác nhận lại thông tin qua một kênh chính thức trước khi hành động theo nó.'},
   {id:'S2-02', dim:'S3', need:'Structure', ptitle:'Chọn một kênh theo dõi chính', title:'Tôi bị lạc giữa quá nhiều nhóm chat', story:'Việc này bàn ở nhóm chat A, việc khác lại bàn ở nhóm B. Có lúc tôi bỏ lỡ thông tin quan trọng, chỉ vì nó nằm ở nhóm tôi ít để ý.', reflection:'Điều gì khiến bạn dễ bỏ lỡ thông tin nhất trong môi trường nhiều kênh như vậy?', selfReflection:'Bạn có cách nào để ưu tiên kênh nào cần theo dõi sát hơn không?', aha:'Nhiều kênh thông tin có thể tạo cảm giác kết nối liên tục, nhưng lại khiến bạn khó nắm bắt điều thực sự quan trọng.', practice:'Tuần này, tôi sẽ thử chọn ra một kênh để theo dõi sát hơn.'},
   {id:'S2-03', dim:'S3', need:'Structure', ptitle:'Gửi lại nội dung đã thống nhất', title:'Cuộc họp không có ghi chú lại, mỗi người nhớ một kiểu', story:'Sau cuộc họp, tôi và đồng nghiệp nhớ khác nhau về điều đã thống nhất, mà lại không ai ghi biên bản.', reflection:'Sự khác biệt này ảnh hưởng thế nào đến cách bạn làm việc sau đó?', selfReflection:'Bạn có thói quen ghi lại những quyết định quan trọng trong cuộc họp không?', aha:'Trí nhớ của mỗi người nhiều khi không đáng tin bằng một dòng ghi chú cả nhóm cùng đồng ý ngay lúc đó.', practice:'Tuần này, tôi sẽ thử gửi một tin nhắn tóm tắt lại điều tôi hiểu là đã thống nhất, để mọi người cùng xác nhận.'},
-  {id:'S2-04', dim:'S3', need:'Structure', ptitle:'Hỏi nên tham gia kênh nào', title:'Tôi phát hiện thay đổi khi việc đã xảy ra rồi', story:'Một quyết định đã được đưa ra và thực hiện xong. Tôi chỉ biết khi mọi thứ đã hoàn tất, nên chẳng kịp góp ý hay chuẩn bị gì.', reflection:'Bạn cảm thấy thế nào khi biết về một thay đổi sau khi nó đã xảy ra?', selfReflection:'Bạn nghĩ ai nên là người chủ động báo tin sớm hơn?', aha:'Việc biết thông tin quá muộn thường gây hụt hẫng hơn cả chính sự thay đổi, vì nó khiến bạn cảm thấy mình bị gạt ra ngoài cuộc.', practice:'Tuần này, tôi sẽ hỏi xem có kênh nào mình nên tham gia để được cập nhật sớm hơn.'},
+  {id:'S2-04', dim:'S3', need:'Structure', ptitle:'Hỏi nên tham gia kênh nào', title:'Tôi phát hiện thay đổi khi việc đã xảy ra rồi', story:'Một quyết định đã được đưa ra và thực hiện xong. Tôi chỉ biết khi mọi thứ đã hoàn tất, nên chẳng kịp góp ý hay chuẩn bị gì.', reflection:'Bạn cảm thấy thế nào khi biết về một thay đổi sau khi nó đã xảy ra?', selfReflection:'Bạn nghĩ ai nên là người chủ động báo tin sớm hơn?', aha:'Việc biết thông tin quá muộn thường gây hụt hẫng hơn cả chính sự thay đổi, vì nó khiến bạn cảm thấy bị gạt ra ngoài cuộc.', practice:'Tuần này, tôi sẽ hỏi xem có kênh nào mình nên tham gia để được cập nhật sớm hơn.'},
   {id:'S2-05', dim:'S3', need:'Structure', ptitle:'Xác nhận người nhận đã thấy tin', title:'Tôi không chắc thông tin mình đưa có đến đúng người cần biết không', story:'Tôi đã báo cáo một vấn đề, vậy mà không có phản hồi nào. Tôi không chắc thông tin đó đã đến đúng người hay bị lạc mất ở đâu đó.', reflection:'Sự im lặng này khiến bạn nghĩ gì về việc báo cáo lần sau?', selfReflection:'Bạn có cách nào để xác nhận thông tin của bạn đã đến đúng nơi không?', aha:'Im lặng sau khi báo cáo không phải lúc nào cũng có nghĩa là bị bỏ qua, nhưng cảm giác không chắc chắn đó vẫn rất thật.', practice:'Tuần này, tôi sẽ thử nhắn hỏi lại để biết thông tin mình gửi đã được tiếp nhận chưa.'},
   {id:'S2-06', dim:'A2', need:'Adaptability', ptitle:'Trao đổi về nhịp công việc', title:'Nhịp làm việc của nhóm không đều, lúc dồn dập lúc im ắng', story:'Có tuần cả nhóm bận đến không kịp thở, có tuần lại gần như chẳng ai liên lạc với ai, nên tôi khó đoán được nhịp làm việc chung.', reflection:'Sự thất thường này ảnh hưởng thế nào đến cách bạn lên kế hoạch cho công việc của bạn?', selfReflection:'Bạn có nhận ra một quy luật nào trong sự thất thường này không?', aha:'Nhịp làm việc thất thường hiếm khi là ngẫu nhiên, nó thường phản ánh cách công việc đã được lên kế hoạch từ trước.', practice:'Tuần này, tôi sẽ trao đổi với một người liên quan về thời điểm công việc thường dồn lại, rồi thử thống nhất trước một mốc cập nhật hoặc phân bổ phù hợp hơn.'},
   {id:'S2-07', dim:'A2', need:'Adaptability', ptitle:'Đề xuất buổi trao đổi định kỳ', title:'Tôi không có check-in định kỳ với người quản lý', story:'Tôi và quản lý hiếm khi có cuộc trò chuyện riêng, hầu như chỉ nói với nhau khi có việc gấp.', reflection:'Chuyện này ảnh hưởng thế nào đến cảm giác được hỗ trợ của bạn trong công việc?', selfReflection:'Bạn có muốn chủ động đề xuất một nhịp trao đổi đều đặn hơn không?', aha:'Những cuộc trò chuyện định kỳ, dù ngắn, thường mang lại sự yên tâm nhiều hơn những cuộc trò chuyện dài nhưng chỉ có khi xảy ra vấn đề.', practice:'Tuần này, tôi sẽ đề xuất với quản lý một buổi check-in ngắn định kỳ.'},
@@ -1198,63 +1242,37 @@ const SITUATIONS = [
  {id:'A2-N1', dim:'A2', need:'Adaptability', ptitle:'Ghi lại lượng việc mỗi ngày', title:'Việc được giao dồn vào một lúc, rồi lại trống', story:'Có hôm tôi nhận ba việc cùng một buổi, có hôm lại chẳng có gì rõ ràng để làm. Tôi không đoán được tuần tới sẽ như thế nào.', reflection:'Nhịp giao việc thất thường ảnh hưởng tới cách bạn sắp xếp công việc ra sao?', selfReflection:'Bạn thường dựa vào điều gì để đoán khối lượng việc sắp tới?', aha:'Khi việc dồn rồi trống, phần khó nhất thường không phải khối lượng, mà là việc bạn không thể dự trù trước nên lúc nào cũng phải ở trạng thái chờ.', practice:'Tuần này, tôi sẽ ghi lại lượng việc nhận mỗi ngày, để có cơ sở trao đổi về nhịp giao việc.'},
  {id:'A2-N2', dim:'A2', need:'Adaptability', ptitle:'So khớp hai mốc phối hợp', title:'Nhóm tôi chạy một nhịp, bên kia chạy nhịp khác', story:'Nhóm tôi chốt theo tuần, phòng ban phối hợp lại chốt theo tháng. Việc của tôi phải chờ, rồi đến lúc họ xong thì tôi lại phải làm gấp.', reflection:'Khoảng chênh nhịp giữa hai bên khiến bạn phải xoay xở thế nào?', selfReflection:'Bạn có biết vì sao bên kia đang chạy theo nhịp đó không?', aha:'Hai nhịp lệch nhau thường không phải vì bên nào chậm, mà vì chưa có ai đặt hai lịch cạnh nhau để tìm điểm gặp.', practice:'Tuần này, tôi sẽ hỏi mốc chốt của bên phối hợp, rồi đặt cạnh mốc của nhóm mình.'},
  {id:'A2-N3', dim:'A2', need:'Adaptability', ptitle:'Làm rõ thời điểm bắt đầu', title:'Có việc mới, mỗi người bắt đầu một lúc khác nhau', story:'Việc mới được thông báo trong cuộc họp, nhưng vài ngày sau tôi mới biết người khác đã bắt tay vào từ hôm đó. Tôi thành người chạy sau.', reflection:'Việc mọi người bắt đầu lệch nhau tạo ra khó khăn gì cho phần việc của bạn?', selfReflection:'Lần gần nhất, bạn biết việc mới đã khởi động qua đâu?', aha:'Khi mỗi người bắt đầu một lúc, điều thiếu thường không phải thông báo, mà là một mốc chung để cả nhóm cùng khởi động.', practice:'Tuần này, khi có việc mới, tôi sẽ hỏi lại mốc bắt đầu chung trước khi rời cuộc họp.'},
- {id:'A1-N1', dim:'A1', need:'Adaptability', ptitle:'Hỏi mục tiêu của phần việc', title:'Không ai nói rõ tổ chức đang đi về đâu', story:'Tôi làm đúng phần việc được giao, nhưng nếu có ai hỏi công ty đang hướng tới điều gì trong năm nay thì tôi không trả lời được.', reflection:'Việc không thấy bức tranh lớn ảnh hưởng tới cách bạn làm việc ra sao?', selfReflection:'Bạn đang hình dung mục tiêu chung qua những gì mình nghe được từ đâu?', aha:'Làm việc mà không thấy bức tranh lớn giống như ghép từng mảnh mà chưa ai cho xem hình mẫu. Bạn có thể làm đúng từng mảnh nhưng không biết chúng đang tạo ra gì.', practice:'Tuần này, tôi sẽ hỏi quản lý một câu: "Phần việc của tôi đang phục vụ mục tiêu nào của nhóm?"'},
- {id:'A1-N2', dim:'A1', need:'Adaptability', ptitle:'Hỏi nơi tiếp nhận dùng kết quả', title:'Tôi không biết việc mình làm tạo ra điều gì', story:'Tôi hoàn thành việc đúng hạn, nhưng không biết sau đó nó đi đâu và có ai dùng tới không.', reflection:'Khi không thấy việc mình làm đi tới đâu, cách bạn làm nó có khác đi không?', selfReflection:'Lần gần nhất bạn biết việc mình làm đã giúp được ai, là khi nào?', aha:'Khi không thấy việc mình làm tạo ra điều gì, người ta dần chỉ hoàn thành nhiệm vụ chứ không còn thật sự đầu tư. Đó là dấu hiệu bình thường khi sợi dây nối với mục tiêu chung bị đứt, không phải vấn đề thái độ.', practice:'Tuần này, tôi sẽ hỏi một người ở khâu sau xem phần việc tôi giao cho họ được dùng vào đâu.'},
+ {id:'A1-N1', dim:'A1', need:'Adaptability', ptitle:'Hỏi mục tiêu của phần việc', title:'Không ai nói rõ tổ chức đang đi về đâu', story:'Tôi làm đúng phần việc được giao, nhưng nếu có ai hỏi công ty đang hướng tới điều gì trong năm nay thì tôi không trả lời được.', reflection:'Việc không thấy bức tranh lớn ảnh hưởng tới cách bạn làm việc ra sao?', selfReflection:'Bạn đang hình dung mục tiêu chung qua những gì nghe được từ đâu?', aha:'Làm việc mà không thấy bức tranh lớn giống như ghép từng mảnh mà chưa ai cho xem hình mẫu. Bạn có thể làm đúng từng mảnh nhưng không biết chúng đang tạo ra gì.', practice:'Tuần này, tôi sẽ hỏi quản lý một câu: "Phần việc của tôi đang phục vụ mục tiêu nào của nhóm?"'},
+ {id:'A1-N2', dim:'A1', need:'Adaptability', ptitle:'Hỏi nơi tiếp nhận dùng kết quả', title:'Tôi không biết việc mình làm tạo ra điều gì', story:'Tôi hoàn thành việc đúng hạn, nhưng không biết sau đó nó đi đâu và có ai dùng tới không.', reflection:'Khi không thấy việc đang làm đi tới đâu, cách bạn làm nó có khác đi không?', selfReflection:'Lần gần nhất bạn biết việc đã làm giúp được ai, là khi nào?', aha:'Khi không thấy việc mình làm tạo ra điều gì, người ta dần chỉ hoàn thành nhiệm vụ chứ không còn thật sự đầu tư. Đó là dấu hiệu bình thường khi sợi dây nối với mục tiêu chung bị đứt, không phải vấn đề thái độ.', practice:'Tuần này, tôi sẽ hỏi một người ở khâu sau xem phần việc tôi giao cho họ được dùng vào đâu.'},
  {id:'A1-N3', dim:'A1', need:'Adaptability', ptitle:'Tìm hiểu lý do đổi hướng', title:'Mục tiêu đổi liên tục mà không ai giải thích vì sao', story:'Đầu tháng nhóm tôi chạy theo một hướng, giữa tháng lại đổi sang hướng khác. Không ai nói vì sao đổi.', reflection:'Việc hướng đi đổi liên tục khiến bạn phải xoay xở thế nào?', selfReflection:'Bạn thường biết tin đổi hướng qua ai?', aha:'Khi hướng đi đổi liên tục mà không có giải thích, bạn không điều chỉnh được mà chỉ chạy theo. Cảm giác mất phương hướng đó không phải vì bạn khó thích nghi, mà vì chưa ai nói rõ hướng mới là gì và tại sao.', practice:'Tuần này, khi có thay đổi, tôi sẽ hỏi lại một câu: "Điều gì dẫn tới thay đổi này?"'},
  {id:'A1-N4', dim:'A1', need:'Adaptability', ptitle:'Hỏi việc đang bàn phục vụ mục tiêu nào', title:'Trong họp, không ai nhắc tới mục tiêu chung', story:'Cuộc họp bàn rất nhiều việc cần làm, nhưng từ đầu tới cuối không ai nhắc việc đó phục vụ mục tiêu nào.', reflection:'Khi mục tiêu chung không được nhắc tới, bạn dựa vào đâu để biết nên ưu tiên việc nào?', selfReflection:'Bạn có thấy quyết định nào trong cuộc họp được gắn với mục tiêu chung không?', aha:'Một mục tiêu được công bố rồi không xuất hiện lại trong các quyết định hằng ngày thì khó mà dẫn đường được. Nó cần được nhắc tới đúng lúc đang chọn việc.', practice:'Tuần này, trong một cuộc họp, tôi sẽ thử hỏi việc đang bàn gắn với mục tiêu nào.'},
  {id:'C3-N1', dim:'C3', need:'Connection', ptitle:'Nói lại vấn đề ban đầu', title:'Tôi góp ý nhưng cuộc trao đổi nhanh chóng thành tranh cãi', story:'Tôi muốn trao đổi về một vấn đề trong công việc vì nghĩ rằng nếu cùng nhìn lại, mọi người có thể tìm được cách làm tốt hơn. Nhưng chỉ sau vài câu, cuộc trò chuyện chuyển thành việc giải thích ai đúng, ai sai. Cuối cùng, vấn đề ban đầu vẫn chưa được giải quyết.', reflection:'Khi có ý kiến khác nhau, cuộc trao đổi ở nơi bạn làm việc thường diễn ra như thế nào?', selfReflection:'Bạn thường nhận ra cuộc trao đổi đã chuyển sang bảo vệ quan điểm từ lúc nào?', aha:'Một cuộc đối thoại không nhất thiết phải kết thúc bằng sự đồng thuận. Nhưng nếu mọi người chỉ tập trung bảo vệ lập trường, cơ hội hiểu vấn đề và tìm hướng xử lý chung sẽ dần biến mất.', practice:'Lần tới khi cuộc trao đổi chuyển sang ai đúng ai sai, tôi sẽ thử nói lại vấn đề ban đầu bằng một câu và hỏi mọi người muốn bàn tiếp phần nào; nếu không khí đang căng, tôi sẽ đề nghị quay lại chuyện này vào lúc khác.'},
  {id:'C3-N2', dim:'C3', need:'Connection', ptitle:'Hỏi một ví dụ cụ thể', title:'Tôi nhận được góp ý nhưng không biết phải sửa gì', story:'Tôi được nhận xét là phần việc vừa rồi chưa ổn lắm. Tôi hỏi thêm thì chỉ nhận được một câu chung chung, nên đến giờ tôi vẫn không biết lần sau nên làm khác đi ở chỗ nào.', reflection:'Khi góp ý chỉ dừng ở mức chung chung, bạn xoay xở thế nào để biết đường làm tiếp?', selfReflection:'Lần gần nhất bạn nhận được một góp ý thật sự dùng được, nó khác những lần kia ở chỗ nào?', aha:'Một lời nhận xét chỉ thành góp ý khi nó chỉ ra được việc cụ thể và một hướng làm khác. Thiếu hai thứ đó, người nghe chỉ biết mình chưa đạt chứ không biết nên đi đâu tiếp.', practice:'Lần tới khi nhận được một góp ý còn chung chung, tôi sẽ hỏi lại một ví dụ cụ thể và một điều người đó muốn thấy khác đi ở lần sau.'},
   {id:'other', dim:null, need:null, title:'Điều khác, để tôi tự mô tả', custom:true, aha:'Dừng lại để gọi tên được trải nghiệm vừa qua đã là bước nhìn lại quan trọng nhất rồi, ngay cả khi bạn chưa gọi ra hết ý nghĩa của nó.'},
 ];
-const CHAPTERS = [
-  {id:'ch3', label:'Chặng 3', range:'Tháng 8 đến tháng 10', entries:11, isNew:true,
-   lead:'Những gì bạn ghi lại ở chặng này đã đổi chỗ so với chặng trước.',
-   rose:  {t:'Ranh giới giữa vai trò và kỳ vọng', n:7, was:2},
-   faded: {t:'Phụ thuộc vào một người để việc chạy', n:1, was:6},
-   steady:{t:'Mối quan hệ trong công việc', n:5},
-   note:'Chuyện "phụ thuộc vào một người" nhắc đến ít hơn hẳn so với chặng trước. Chưa vội kết luận là vướng mắc đã xong hẳn, có thể nhịp việc đã đổi, hoặc đơn giản là dạo này bạn ít bận tâm đến nó hơn trước.',
-   ask:'Khi nhìn lại công việc hiện tại, bạn thấy chuyện đó đã thay đổi thật, hay bạn chỉ ít ghi nhận nó hơn?',
-  quote:'Vì sao việc này lại thuộc về bạn, và vì sao mọi thứ lại phụ thuộc vào một người?',
-  before:'Hướng vào bên trong: học điều nhỏ, làm chủ nhịp độ của bạn, và những lần ghi nhận đều đặn.',
-  now:'Hướng ánh nhìn ra ngoài: chú ý cách công việc vận hành, và chỗ nó mắc giữa người với người.',
-  signals:['Cuộc họp diễn ra nhưng thiếu ghi chú chốt lại.','Thông tin quan trọng đến qua lời truyền miệng.','Quyền quyết định và ranh giới trách nhiệm còn mơ hồ.']},
-  {id:'ch2', label:'Chặng 2', range:'Tháng 6 đến tháng 7', entries:9, isNew:false,
-   lead:'Phần lớn chặng này xoay quanh việc chờ người khác quyết.',
-   rose:  {t:'Phụ thuộc vào một người để việc chạy', n:6, was:3},
-   faded: {t:'Không rõ phạm vi việc được giao', n:1, was:4},
-   steady:{t:'Mối quan hệ trong công việc', n:4},
-   note:'Chủ đề phạm vi công việc xuất hiện ít hơn trong cùng giai đoạn bạn ghi nhận đã hoàn thành bản mô tả công việc. Có thể hai chuyện liên quan nhau, nhưng chưa chắc bản mô tả là lý do duy nhất.',
-   ask:'Sau khi viết rõ phạm vi công việc, điều gì thực sự thay đổi trong cách phối hợp hoặc nhận việc?'},
-  {id:'ch1', label:'Chặng 1', range:'Tháng 4 đến tháng 5', entries:7, isNew:false,
-   lead:'Chặng đầu tiên. Chưa có chặng nào trước để so, nên đây là nền.',
-   rose:  {t:'Không rõ phạm vi việc được giao', n:4, was:null},
-   faded: null,
-   steady:{t:'Mối quan hệ trong công việc', n:3},
-   note:'Đây là chặng nền đầu tiên. Từ chặng sau, phần “đã thôi lặp lại” mới bắt đầu rõ nét.',
-   ask:null},
-];
 const COND_PHRASE = {
-  1 :{up:'Trách nhiệm được làm rõ từ đầu', mid:'Việc làm rõ trách nhiệm từ đầu', down:'Trách nhiệm chưa được làm rõ từ đầu'},
-  2 :{up:'Kết quả mong đợi được thống nhất trước', mid:'Việc thống nhất kết quả mong đợi', down:'Kết quả mong đợi chưa được thống nhất'},
-  3 :{up:'Nguyên tắc phối hợp đã thống nhất', mid:'Nguyên tắc phối hợp trong nhóm', down:'Nguyên tắc phối hợp chưa thống nhất'},
-  4 :{up:'Quy trình được áp dụng thống nhất', mid:'Mức thống nhất khi áp dụng quy trình', down:'Mỗi người áp dụng quy trình một kiểu'},
-  5 :{up:'Thay đổi được cập nhật kịp thời', mid:'Việc cập nhật khi có thay đổi', down:'Thay đổi thường đến muộn'},
-  6 :{up:'Thông tin tra cứu lại được', mid:'Cách lưu trữ thông tin quan trọng', down:'Phải mất công đi tìm thông tin'},
-  7 :{up:'Cấp quản lý giữ đúng cam kết', mid:'Việc giữ cam kết của cấp quản lý', down:'Cam kết của cấp quản lý hay đổi'},
-  8 :{up:'Người làm cùng nói sao làm vậy', mid:'Sự nhất quán của người làm cùng', down:'Người làm cùng nói một đằng làm một nẻo'},
-  9 :{up:'Nhận sai mà không bị phán xét', mid:'Cách nhóm phản ứng khi có người làm sai', down:'Nhận sai thường kéo theo phán xét'},
-  10:{up:'Nói được kể cả trước cấp quản lý', mid:'Mức thoải mái khi có mặt cấp quản lý', down:'Khó nói thật khi có mặt cấp quản lý'},
-  11:{up:'Phản hồi mang tính xây dựng', mid:'Cách người làm cùng đưa phản hồi', down:'Phản hồi thường chung chung'},
-  12:{up:'Bất đồng được bàn trên sự việc', mid:'Cách nhóm xử lý khi có bất đồng', down:'Bất đồng dễ chuyển thành chuyện cá nhân'},
-  13:{up:'Thấy rõ việc mình đóng góp vào đâu', mid:'Sự liên hệ giữa việc của bạn và mục tiêu chung', down:'Chưa thấy việc mình đóng góp vào đâu'},
-  14:{up:'Quyết định được gắn với mục tiêu chung', mid:'Sự hiện diện của mục tiêu chung trong quyết định', down:'Mục tiêu chung ít được nhắc tới'},
-  15:{up:'Nhịp phân công việc đều đặn', mid:'Nhịp phân công việc trong nhóm', down:'Nhịp phân công việc hay bị xáo trộn'},
-  16:{up:'Có nhịp phối hợp định kỳ', mid:'Nhịp phối hợp trong nhóm', down:'Chưa có nhịp phối hợp định kỳ'},
-  17:{up:'Có thời gian chính thức để nhìn lại', mid:'Việc dành thời gian nhìn lại', down:'Chưa có lúc nào để cùng nhìn lại'},
-  18:{up:'Nhìn lại đi tới gốc rễ', mid:'Độ sâu của những lần nhìn lại', down:'Nhìn lại thường chỉ dừng ở bề mặt'},
-  19:{up:'Điều chỉnh được chuyển thành hành động', mid:'Việc chuyển điều chỉnh thành hành động', down:'Điều chỉnh ít đi tới hành động'},
-  20:{up:'Cải tiến có người theo dõi', mid:'Việc theo dõi các đề xuất cải tiến', down:'Đề xuất cải tiến không ai theo dõi'},
+  1 :{up:'Trách nhiệm được làm rõ từ đầu', mid:'Trách nhiệm lúc được làm rõ từ đầu, lúc không', down:'Trách nhiệm chưa được làm rõ từ đầu'},
+  2 :{up:'Kết quả mong đợi được thống nhất trước', mid:'Kết quả mong đợi lúc được thống nhất trước, lúc không', down:'Kết quả mong đợi chưa được thống nhất'},
+  3 :{up:'Nguyên tắc phối hợp đã thống nhất', mid:'Nguyên tắc phối hợp mới thống nhất một phần', down:'Nguyên tắc phối hợp chưa thống nhất'},
+  4 :{up:'Quy trình được áp dụng thống nhất', mid:'Quy trình lúc được áp dụng thống nhất, lúc không', down:'Mỗi người áp dụng quy trình một kiểu'},
+  5 :{up:'Thay đổi được cập nhật kịp thời', mid:'Thay đổi lúc được cập nhật kịp, lúc đến muộn', down:'Thay đổi thường đến muộn'},
+  6 :{up:'Thông tin quan trọng tra cứu lại được', mid:'Thông tin lúc tìm được ngay, lúc phải mất công', down:'Phải mất công đi tìm thông tin'},
+  7 :{up:'Cấp quản lý giữ đúng cam kết', mid:'Cam kết của cấp quản lý lúc giữ, lúc không', down:'Cam kết của cấp quản lý hay đổi'},
+  8 :{up:'Người làm cùng nói sao làm vậy', mid:'Người làm cùng lúc nói sao làm vậy, lúc không', down:'Người làm cùng nói một đằng làm một nẻo'},
+  9 :{up:'Nhận sai không kéo theo phán xét', mid:'Nhận sai lúc được đón nhận, lúc bị phán xét', down:'Nhận sai thường kéo theo phán xét'},
+  10:{up:'Bạn nói được kể cả trước cấp quản lý', mid:'Bạn lúc nói được trước cấp quản lý, lúc không', down:'Bạn khó nói thật khi có mặt cấp quản lý'},
+  11:{up:'Phản hồi mang tính xây dựng', mid:'Phản hồi lúc cụ thể, lúc chung chung', down:'Phản hồi thường chung chung'},
+  12:{up:'Bất đồng được bàn trên sự việc', mid:'Bất đồng lúc bàn được trên sự việc, lúc không', down:'Bất đồng dễ chuyển thành chuyện cá nhân'},
+  13:{up:'Phần việc của bạn gắn rõ với kết quả chung', mid:'Việc của bạn lúc gắn rõ với kết quả chung, lúc không', down:'Phần việc của bạn chưa gắn rõ với kết quả chung'},
+  14:{up:'Quyết định được gắn với mục tiêu chung', mid:'Quyết định lúc gắn với mục tiêu chung, lúc không', down:'Mục tiêu chung ít được nhắc khi ra quyết định'},
+  15:{up:'Nhịp phân công việc ổn định', mid:'Nhịp phân công việc lúc ổn định, lúc xáo trộn', down:'Nhịp phân công việc hay bị xáo trộn'},
+  16:{up:'Nhóm có nhịp phối hợp định kỳ', mid:'Nhịp phối hợp định kỳ lúc có, lúc không', down:'Nhóm chưa có nhịp phối hợp định kỳ'},
+  17:{up:'Nhóm có thời gian chính thức để nhìn lại', mid:'Thời gian nhìn lại lúc có, lúc bị bỏ qua', down:'Nhóm chưa có lúc nào để cùng nhìn lại'},
+  18:{up:'Những lần nhìn lại đi tới gốc rễ', mid:'Nhìn lại lúc tới gốc rễ, lúc dừng ở bề mặt', down:'Những lần nhìn lại thường dừng ở bề mặt'},
+  19:{up:'Điều chỉnh được chuyển thành hành động', mid:'Điều chỉnh lúc thành hành động, lúc để đó', down:'Điều chỉnh ít đi tới hành động'},
+  20:{up:'Đề xuất cải tiến có người theo dõi', mid:'Đề xuất cải tiến lúc có người theo dõi, lúc không', down:'Đề xuất cải tiến không ai theo dõi'},
 };
+
 
 /* Mot khung duy nhat cho moi icon: 24x24, net 1.7, bo tron.
    Truoc day moi icon mot kieu net va mot co khac nhau nen hang muc khong deu. */
@@ -1390,6 +1408,12 @@ const HERO={"auth":"data:image/webp;base64,UklGRp6PAQBXRUJQVlA4IJKPAQBQuwadASr4A
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PILLARS={S:{label:'Sự rõ ràng',color:'var(--accent-navy)'},C:{label:'Mối quan hệ',color:'var(--accent-coral)'},A:{label:'Cách làm việc',color:'var(--text-muted)'}};
+/* Tieng Viet viet roi tung am tiet nen trinh duyet ngat duoc o GIUA mot tu ghep:
+   "Hom nay khong co gi dac / biet". CSS khong biet dau la tu ghep, balance cung khong chua duoc.
+   Danh sach tu voice/no-break-pairs.json. Chi dung cho nhan ngan, khong dung cho doan van dai. */
+const NOBREAK=["mục tiêu", "theo dõi", "thống nhất", "cập nhật", "trao đổi", "đề nghị", "phối hợp", "câu hỏi", "vai trò", "công việc", "quan trọng", "làm việc", "thời gian", "thay đổi", "điều chỉnh", "bắt đầu", "nhìn lại", "góp ý", "làm rõ", "ghi lại", "quyết định", "trách nhiệm", "phạm vi", "đặc biệt", "quản lý", "định kỳ", "thông tin", "năng lượng", "cảm giác", "kinh nghiệm", "tiến độ", "ưu tiên", "bàn giao", "quy trình", "tài liệu", "nguyên tắc", "cam kết", "phản hồi", "bất đồng", "đồng nghiệp", "hỗ trợ", "phát triển", "chủ động", "nhất quán", "tham gia", "lựa chọn", "kết quả", "đánh giá", "ranh giới", "chiêm nghiệm", "chia sẻ", "tập trung", "xử lý", "hoàn thành", "thực hành", "băn khoăn", "cơ hội", "khả năng", "nhiệm vụ", "deadline", "check-in", "gặp mặt", "lên tiếng", "im lặng", "tự tin", "áp lực", "mệt mỏi", "động lực", "gắn kết", "văn hóa", "cấu trúc", "hoạt động", "tổ chức", "đội nhóm", "dự án"];
+const NOBREAK_RE=new RegExp('('+NOBREAK.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(' ','\\s+')).join('|')+')','gi');
+const nb=t=>(t||'').replace(NOBREAK_RE,m=>m.replace(/\s+/g,'\u00A0'));
 const sit=id=>SITUATIONS.find(s=>s.id===id);
 /* Bản ghi chỉ lưu situationId. Hai hệ quy chiếu nằm ở hai bảng riêng, đổi cách phân loại không phải sửa dữ liệu cũ. */
 const NEEDS={Structure:'Rõ ràng, cấu trúc',Connection:'Kết nối',Adaptability:'Thích nghi','Phát triển':'Phát triển'};
@@ -1401,6 +1425,9 @@ const needOf=id=>NEEDS[NEED_BY_SITUATION[id]]||null;
 /* Khao sat dieu kien lam viec qua 3 thang thi coi la cu: chi nhac, khong khoa. */
 /* He thong doc ra HINH DANG cua kho khan trong mot nhom, khong chi dem so lan.
    Day la cho tra loi cau "ho dang kho nhu the nao", nen khong duoc chung chung. */
+/* Can tu bao nhieu cau chuyen tro len thi moi noi ra hinh dang cua tru.
+   Duoi muc nay thi chua du de ket luan. */
+const PILLAR_SHAPE_MIN=2;
 const PILLAR_DIFFICULTY={
  S:{shape:'Phần lớn chuyện quay lại ở nhóm này rơi vào cùng một lúc: khi bạn nhận một việc mới.',
     detail:'Phần khó không nằm ở việc làm, mà nằm trước đó. Ranh giới trách nhiệm và cách làm chưa được nói ra, nên bạn vừa làm vừa đoán.'},
@@ -1435,10 +1462,83 @@ const scaOf=id=>(SCA_BY_SITUATION[id]||[])[0]||null;
    Hai phia: nhu cau doc tu tinh huong nguoi dung da ghi, dieu kien doc tu khao sat.
    Bon o theo ma tran nhu cau x dieu kien. Chi o 1 va o 2 sinh de xuat thuc hanh. */
 const DIMS=['S1','S2','S3','C1','C2','C3','A1','A2','A3','A4'];
-const NEED_MIN=2;            /* dong bo voi nguong "dang quay lai" */
+/* DIMLABEL la cau hoi, dung lam tieu de man hinh (quy tac NT-7: mot danh sach mot dang ngu phap).
+   Nhet cau hoi vao giua mot cau tran thuat thi vo ngu phap, nen can them bo danh tu nay
+   de dung BEN TRONG cau. Hai bo noi ve cung 10 tieu cau phan, khong duoc lech nhau. */
+const DIMNOUN={
+ S1:'sự rõ ràng của vai trò và phạm vi',
+ S2:'cách công việc được phối hợp',
+ S3:'đường đi của thông tin',
+ C1:'mức tin cậy với người làm cùng',
+ C2:'chỗ để bạn là chính mình',
+ C3:'cách mọi người nói chuyện với nhau',
+ A1:'hướng đi trong công việc của bạn',
+ A2:'nhịp làm việc của bạn',
+ A3:'việc học từ những gì đã trải qua',
+ A4:'sự tiến bộ theo thời gian'};
+
+/* ===== Chang hanh trinh =====
+   Theo rules/chapters.json. Tao chang: 8 ghi nhan hop le trai toi thieu 6 tuan.
+   Chuyen chang: tieu cau phan chiem uu the moi giu on dinh qua 3 ghi nhan hop le lien tiep.
+   Cam: sinh chang khi chua co du lieu, chang giong nhau cho moi nguoi, du lieu viet cung. */
+const CH_MIN_ENTRIES=8, CH_MIN_WEEKS=6, CH_SWITCH=3;
+const chDim=e=>{const x=sit(e.situationId);return x?x.dim:null};
+function chValid(){
+ return S.entries.filter(e=>e.type==='STORY'&&e.situationId&&sit(e.situationId))
+                 .slice().sort((a,b)=>b.ago-a.ago); /* cu nhat truoc */
+}
+function chapters(){
+ const v=chValid();
+ if(!v.length) return {state:'no_data',list:[],have:0,weeks:0};
+ const weeks=Math.floor((v[0].ago-v[v.length-1].ago)/7);
+ if(v.length<CH_MIN_ENTRIES||weeks<CH_MIN_WEEKS)
+  return {state:'accumulating',list:[],have:v.length,weeks,
+          needE:Math.max(0,CH_MIN_ENTRIES-v.length),needW:Math.max(0,CH_MIN_WEEKS-weeks)};
+ const list=[]; let start=0, cur=chDim(v[0]), run=[];
+ for(let i=1;i<v.length;i++){
+  const d=chDim(v[i]);
+  run=(run.length&&run[run.length-1]===d)?run.concat(d):[d];
+  if(d!==cur && run.length>=CH_SWITCH){
+   const cut=i-CH_SWITCH+1;
+   list.push({dim:cur,items:v.slice(start,cut)});
+   start=cut; cur=d; run=[];
+  }
+ }
+ list.push({dim:cur,items:v.slice(start)});
+ list.forEach((c,i)=>{c.n=i+1; c.from=c.items[0]; c.to=c.items[c.items.length-1];
+   c.open=(i===list.length-1); c.shift=chShift(c, i>0?list[i-1]:null);});
+ return {state:list.length>1?'switched':'open',list:list.slice().reverse(),have:v.length,weeks};
+}
+/* So chang nay voi chang truoc: dieu gi moi noi len, dieu gi thoi quay lai, dieu gi van giu. */
+function chShift(cur,prev){
+ const cnt=it=>{const m={};it.forEach(e=>{m[e.situationId]=(m[e.situationId]||0)+1});return m};
+ const a=cnt(cur.items), b=prev?cnt(prev.items):{};
+ const rows=[...new Set([...Object.keys(a),...Object.keys(b)])]
+   .map(id=>({id,t:(sit(id)||{}).title||'',n:a[id]||0,was:b[id]||0})).filter(r=>r.t);
+ const pick=(f,k)=>rows.filter(f).sort(k)[0]||null;
+ return {
+  rose:  pick(r=>r.n>r.was, (x,y)=>(y.n-y.was)-(x.n-x.was)),
+  faded: prev?pick(r=>r.was>r.n, (x,y)=>(y.was-y.n)-(x.was-x.n)):null,
+  steady:pick(r=>r.n>0&&r.n===r.was, (x,y)=>y.n-x.n)};
+}
+const chTop=c=>{const m={};c.items.forEach(e=>{m[e.situationId]=(m[e.situationId]||0)+1});
+ const k=Object.entries(m).sort((a,b)=>b[1]-a[1])[0];return k?sit(k[0]):null};
+const chSpan=c=>{const a=c.from.ago,b=c.to.ago,w=Math.max(1,Math.round((a-b)/7));
+ return `${when(a).toLowerCase()} đến ${b===0?'nay':when(b).toLowerCase()} · ${w} tuần`};
+/* HAI NGUONG KHAC NHAU CHO HAI VIEC KHAC NHAU. Chot 24/12/2026.
+   NEED_MIN  = 2: truc nhu cau cua ma tran, va danh sach "dang quay lai".
+                  De 3 thi phan lon nguoi dung khong co tieu cau phan nao cham o 1 hay o 2
+                  trong hai thang dau, ma tran rong, khong goi y duoc phep thu nao.
+   THEME_MIN = 3: he thong goi ten mot chuyen la "dang quay lai voi ban".
+                  Day la loi khang dinh voi nguoi dung nen can bang chung day hon.
+   Khong duoc viet hai so nay truc tiep o bat ky cho nao khac. */
+const NEED_MIN=2;
+const THEME_MIN=3;
+const REPEAT_WINDOW=30;      /* ngay */
 const COND_WEAK=3.4;         /* duoi muc nay coi la dieu kien chua do duoc */
 const dimOf=id=>(sit(id)||{}).dim||null;
-const needCount=d=>S.entries.filter(e=>e.type==='STORY'&&e.situationId&&dimOf(e.situationId)===d).length;
+/* Cung cua so 30 ngay voi repeats(). Truoc day dem ca lich su, nen o ma tran chi di mot chieu. */
+const needCount=d=>S.entries.filter(e=>e.type==='STORY'&&e.situationId&&e.ago<=REPEAT_WINDOW&&dimOf(e.situationId)===d).length;
 const CELL={
  1:['Khoảng trống thực sự','Bạn để tâm tới điều này, mà điều kiện quanh nó chưa đỡ được.'],
  2:['Khoảng trống khai thác','Bạn để tâm tới điều này, và điều kiện quanh nó có vẻ đã có sẵn.'],
@@ -1489,7 +1589,10 @@ const activeThemes=()=>S.themes.filter(t=>t.steps.some(s=>s===null));
 const themeSlotFull=()=>!S.pro&&activeThemes().length>=FREE_THEMES;
 function needSlot(){if(!themeSlotFull())return false;
  toast('Bản miễn phí thực hành tối đa '+FREE_THEMES+' chủ đề cùng lúc');openPaywall();return true}
-const optsFor=k=>OPTIONS[k]||OPTIONS[DIMS.find(d=>d[0]===k)]||OPTIONS.S1;
+/* Lua chon phep thu khoa theo TIEU CAU PHAN (content/options-cell1.json).
+   Thu tu lui: dung tieu cau phan -> tieu cau phan dau tien cua tru -> bo chung.
+   Khong duoc hien cung mot bo cho moi chu de. */
+const optsFor=k=>OPTIONS[k]||OPTIONS[DIMS.find(d=>d[0]===k)]||OPTIONS.GEN;
 const dimDown=d=>SCA_QUESTIONS.filter(q=>q.dim===d&&S.sca[q.id]&&S.sca[q.id]<=2).map(q=>COND_PHRASE[q.id].down);
 const TYPE={STORY:['Câu chuyện','var(--accent-navy)'],MILESTONE:['Cột mốc','var(--accent-navy)'],THEME:['Chủ đề','var(--accent-navy)'],INSIGHT:['Điều nhận ra','var(--accent-navy)']};
 let seq=100;
@@ -1499,7 +1602,7 @@ const S={
  tab:'today',sub:{understand:null,develop:null,journey:null},
  mood:null,checkinId:null,checkins:[],experiments:[],pro:false,blur:false,dark:false,draft:null,carry:null,q:'',
  aiOn:false,chat:[],sca:{},scaDate:null,scaPrev:null,recheck:{},fb:{},scene:null,
- info:{},remind:true,onboarded:true,onbStep:0,onbName:'',onbMail:'',onbPass:'',onbVia:null,devSession:false,onbMood:null,onbTimer:null,plain:false,stanceFb:null,tlFb:null,topicQ:'',openTopic:null,topicPick:null,listOpen:{},openLog:{},role:{},roleOpen:null,roleHist:null,jd:null,esi:{},esiI:0,enps:null,
+ info:{},remind:true,onboarded:true,onbStep:0,onbName:'',onbMail:'',onbPass:'',onbVia:null,devSession:false,onbMood:null,onbTimer:null,plain:false,stanceFb:null,tlFb:null,topicQ:'',openTopic:null,topicPick:null,plan:'year',listOpen:{},openLog:{},role:{},roleOpen:null,roleHist:null,jd:null,esi:{},esiI:0,enps:null,
  entries:[
   E('e1','STORY',1,'Ý kiến bị ngắt lời giữa cuộc họp','Mình vừa nói đến phương án thứ hai thì bị chuyển chủ đề. Sau đó mình không quay lại nữa.',{situationId:'C2-04'}),
   E('e2','STORY',3,'Gật đầu dù còn băn khoăn','Cả nhóm chốt nhanh, mình đồng ý theo dù chưa thấy ổn về thời hạn.',{situationId:'C2-03'}),
@@ -1507,7 +1610,7 @@ const S={
   E('e4','STORY',8,'Không rõ ai là người chốt','Hai bên cùng chờ nhau quyết, việc đứng lại hai ngày.',{situationId:'S1-04'}),
   E('e5','STORY',12,'Nhận việc mới, chưa rõ phạm vi','Mình vừa làm vừa đoán phần nào thuộc về mình.',{situationId:'S1-01'}),
   E('m1','MILESTONE',6,'Lần đầu quay lại ý của mình','Sau khi bị ngắt lời, mình đã nói tiếp được một câu.',{from:['e3']}),
-  E('t1e','THEME',9,'Lên tiếng trong cuộc họp','Nhiều lần nhìn lại gần đây cùng nói về lúc cần lên tiếng.',{from:['e1','e2','e3']}),
+  E('t1e','THEME',9,'Dám lên tiếng trong cuộc họp','Bắt đầu thực hành · Từ điểm lặp lại “bị ngắt lời”',{from:['e1','e2','e3']}),
   E('i1','INSIGHT',10,'Thử thách nằm ở khoảnh khắc cất lời','Bạn thường có ý và đã chuẩn bị. Phần khó là ý nói ra mà chưa đến nơi.',{from:['e1','e2','e3']})
  ],
  insights:[
@@ -1515,8 +1618,8 @@ const S={
   {id:'n2',title:'Chưa rõ người chốt làm bạn chậm lại',body:'Đây có thể không phải do thiếu quyết đoán, mà do ranh giới quyết định chưa được nói ra.',from:['e4','e5'],status:null}
  ],
  themes:[
-  {id:'th1',name:'Dám lên tiếng trong cuộc họp',pillar:'C',src:'Từ điểm lặp lại “bị ngắt lời”',from:['e1','e3'],choice:null,steps:['Mình để ý thấy lúc muốn im lặng thường là khi sếp đã nghiêng về một phương án.',null,null,null],log:[{ago:3,t:'Mình nói ra ý ngay lúc vừa nghĩ, thay vì chờ đến lượt. Không ai cắt ngang như mình vẫn lo.',r:'Có ích'},{ago:6,t:'Mình chờ hết lượt rồi nhắc lại ý trong một câu ngắn. Lần này có người hỏi thêm.',r:'Có ích'}]},
- {id:'th2',name:'Hỏi rõ phạm vi trước khi bắt đầu',pillar:'S',src:'Từ điểm lặp lại “vừa làm vừa đoán”',from:['e2'],choice:null,steps:['Mình hay ngại hỏi lại vì sợ bị thấy là chưa nắm việc.',null,null,null],log:[{ago:2,t:'Mình hỏi rõ phần nào thuộc về mình trước khi nhận việc.',r:'Có ích'},{ago:9,t:'Mình vẫn tự suy đoán cách làm, đến khi xong mới biết mình hiểu khác.',r:'Chưa rõ'}]}
+  {id:'th1',name:'Dám lên tiếng trong cuộc họp',pillar:'C',dim:'C2',src:'Từ điểm lặp lại “bị ngắt lời”',from:['e1','e3'],choice:null,steps:['Mình để ý thấy lúc muốn im lặng thường là khi sếp đã nghiêng về một phương án.',null,null,null],log:[{ago:3,t:'Mình nói ra ý ngay lúc vừa nghĩ, thay vì chờ đến lượt. Không ai cắt ngang như mình vẫn lo.',r:'Có ích'},{ago:6,t:'Mình chờ hết lượt rồi nhắc lại ý trong một câu ngắn. Lần này có người hỏi thêm.',r:'Có ích'}]},
+ {id:'th2',name:'Hỏi rõ phạm vi trước khi bắt đầu',pillar:'S',dim:'S1',src:'Từ điểm lặp lại “vừa làm vừa đoán”',from:['e2'],choice:null,steps:['Mình hay ngại hỏi lại vì sợ bị thấy là chưa nắm việc.',null,null,null],log:[{ago:2,t:'Mình hỏi rõ phần nào thuộc về mình trước khi nhận việc.',r:'Có ích'},{ago:9,t:'Mình vẫn tự suy đoán cách làm, đến khi xong mới biết mình hiểu khác.',r:'Chưa rõ'}]}
  ]
 };
 const STEPS=[['Nhận diện','Quan sát một tình huống thật. Bạn để ý thấy gì?'],['Phần của tôi','Điều gì thuộc quyền quyết định của bạn, điều gì thì chưa?'],['Chọn một cách','Bạn đã thử cách nào, và điều gì xảy ra sau đó?'],['Câu hỏi cho lần sau','Điều gì đã khác đi, và lần tới bạn muốn điều chỉnh gì?']];
@@ -1527,13 +1630,13 @@ const OPTIONS={
  S3:[{t:'Hỏi nên theo kênh nào',f:'Bạn biết tin muộn hơn người khác.',x:'Phải thừa nhận mình đang thiếu thông tin.'},{t:'Gửi lại bản tóm tắt',f:'Cuộc trao đổi không có ai ghi lại.',x:'Tốn thêm vài phút sau mỗi buổi.'},{t:'Xác nhận trước khi làm theo',f:'Tin đến từ nguồn không chính thức.',x:'Việc của bạn chậm lại một nhịp.'}],
  C1:[{t:'Thử một cam kết nhỏ',f:'Bạn đang phải kiểm tra lại liên tục.',x:'Phải nói ra điều trước nay vẫn ngầm hiểu.'},{t:'Hỏi lại thời điểm dự kiến',f:'Một cam kết đang ảnh hưởng tới việc của bạn.',x:'Có thể bị hiểu là đang giục.'},{t:'Chờ thêm một lần nữa',f:'Mới xảy ra một lần, chưa thành mẫu hình.',x:'Bạn vẫn phải tự gánh lần này.'}],
  C2:[{t:'Nêu một ý đã chuẩn bị',f:'Bạn có quan sát và muốn góp tiếng.',x:'Ý kiến có thể bị phản biện ngay.'},{t:'Gửi ý qua kênh riêng',f:'Nói trực tiếp chưa thuận tiện lúc này.',x:'Không có phản hồi ngay trong buổi.'},{t:'Chưa nói lần này',f:'Bối cảnh chưa đủ an toàn để lên tiếng.',x:'Điều cần nói vẫn còn đó.'}],
- C3:[{t:'Hỏi lại cho rõ trước',f:'Bạn chưa chắc mình hiểu đúng ý người kia.',x:'Cuộc trao đổi dài thêm.'},{t:'Kể lại điều mình quan sát',f:'Bạn muốn góp ý mà sợ thành nhận xét về người.',x:'Phải tách dữ kiện khỏi cảm nhận trước khi nói.'},{t:'Xin thời gian cho một ý',f:'Điều quan trọng chưa được đưa ra bàn.',x:'Có thể bị dồn sang buổi sau.'}],
- A1:[{t:'Hỏi phần việc nối vào đâu',f:'Bạn không thấy việc mình nối vào mục tiêu nào.',x:'Câu trả lời có thể cũng chưa rõ.'},{t:'Tìm người dùng kết quả',f:'Bạn không biết việc mình đi tới đâu.',x:'Phải lần theo vài khâu mới tới.'},{t:'Hỏi lý do khi hướng đổi',f:'Mục tiêu vừa đổi mà chưa ai giải thích.',x:'Phải nêu ra giữa lúc nhóm đang gấp.'}],
+ C3:[{t:'Hỏi lại cho rõ trước',f:'Bạn chưa chắc đã hiểu đúng ý người kia.',x:'Cuộc trao đổi dài thêm.'},{t:'Kể lại điều mình quan sát',f:'Bạn muốn góp ý mà sợ thành nhận xét về người.',x:'Phải tách dữ kiện khỏi cảm nhận trước khi nói.'},{t:'Xin thời gian cho một ý',f:'Điều quan trọng chưa được đưa ra bàn.',x:'Có thể bị dồn sang buổi sau.'}],
+ A1:[{t:'Hỏi phần việc nối vào đâu',f:'Bạn không thấy việc đang làm nối vào mục tiêu nào.',x:'Câu trả lời có thể cũng chưa rõ.'},{t:'Tìm người dùng kết quả',f:'Bạn không biết việc đang làm đi tới đâu.',x:'Phải lần theo vài khâu mới tới.'},{t:'Hỏi lý do khi hướng đổi',f:'Mục tiêu vừa đổi mà chưa ai giải thích.',x:'Phải nêu ra giữa lúc nhóm đang gấp.'}],
  A2:[{t:'Hẹn một mốc trao đổi tiến độ',f:'Việc dồn vào một lúc rồi lại trống.',x:'Thêm một buổi ngắn vào lịch.'},{t:'Đặt hai lịch cạnh nhau',f:'Bên phối hợp chạy theo nhịp khác bạn.',x:'Phải chủ động đi hỏi trước.'},{t:'Hỏi mốc bắt đầu chung',f:'Việc mới mà mỗi người khởi động một lúc.',x:'Phải hỏi trước khi rời cuộc họp.'}],
  A3:[{t:'Tìm điểm chung giữa các lần',f:'Cùng một chuyện đã lặp lại vài lần.',x:'Phải nhớ lại cả những lần trước.'},{t:'Dừng mười phút cuối ngày',f:'Ngày trôi qua mà không đọng lại gì.',x:'Lấy mất mười phút mỗi ngày.'},{t:'Hỏi về buổi nhìn lại',f:'Dự án xong mà nhóm chưa cùng nhìn lại.',x:'Phải chờ người phụ trách xếp lịch.'}],
  A4:[{t:'Chọn một điểm để cải thiện',f:'Bạn muốn làm tốt hơn mà chưa biết bắt đầu đâu.',x:'Mỗi lần chỉ nâng được một điểm.'},{t:'Áp dụng một bài học',f:'Bạn có bài học mà chưa dùng tới.',x:'Phải chờ đúng tình huống mới thử được.'},{t:'Hỏi điều chỉnh đã tới đâu',f:'Điều đã thống nhất mà chưa thấy ai theo dõi.',x:'Có thể bị hiểu là đang truy việc.'}],
  P:[{t:'Giữ lại điều này',f:'Bạn muốn nhớ lại nó về sau.',x:'Không cần làm gì thêm.'},{t:'Ghi điều đã giúp được',f:'Bạn muốn lặp lại được lần sau.',x:'Mất thêm một phút để viết.'}],
-GEN:[{t:'Quan sát thêm một lần',f:'Chưa chắc đây là mẫu hình lặp lại.',x:'Sự mơ hồ còn kéo dài thêm.'},{t:'Hỏi lại cho rõ trước',f:'Bạn chưa chắc mình hiểu đúng tình hình.',x:'Cuộc trao đổi dài thêm.'}],
+GEN:[{t:'Quan sát thêm một lần',f:'Chưa chắc đây là mẫu hình lặp lại.',x:'Sự mơ hồ còn kéo dài thêm.'},{t:'Hỏi lại cho rõ trước',f:'Bạn chưa chắc đã hiểu đúng tình hình.',x:'Cuộc trao đổi dài thêm.'}],
  N:[{t:'Để ngỏ thêm một thời gian',f:'Câu hỏi này cần thời gian mới rõ.',x:'Chưa có câu trả lời ngay.'},{t:'Viết một câu hỏi muốn hiểu',f:'Bạn muốn gọi tên điều đang băn khoăn.',x:'Phải nhìn vào phần chưa rõ.'}]
 };
 
@@ -1554,7 +1657,7 @@ const entry=id=>S.entries.find(e=>e.id===id);
 const when=a=>a===0?'Hôm nay':a===1?'Hôm qua':a+' ngày trước';
 const sorted=()=>[...S.entries].sort((a,b)=>a.ago-b.ago||b.n-a.n||0);
 function add(type,title,body,x={}){const e=E('u'+(++seq),type,0,title,body,Object.assign({n:seq},x));S.entries.unshift(e);return e}
-function repeats(){const m={};S.entries.filter(e=>e.type==='STORY'&&e.situationId&&sit(e.situationId)&&e.ago<=30).forEach(e=>(m[e.situationId]=m[e.situationId]||[]).push(e));return Object.entries(m).map(([k,v])=>({s:sit(k),list:v.sort((a,b)=>a.ago-b.ago)})).sort((a,b)=>b.list.length-a.list.length)}
+function repeats(){const m={};S.entries.filter(e=>e.type==='STORY'&&e.situationId&&sit(e.situationId)&&e.ago<=REPEAT_WINDOW).forEach(e=>(m[e.situationId]=m[e.situationId]||[]).push(e));return Object.entries(m).map(([k,v])=>({s:sit(k),list:v.sort((a,b)=>a.ago-b.ago)})).sort((a,b)=>b.list.length-a.list.length)}
 const activeTheme=()=>S.themes.find(t=>t.steps.some(x=>x===null));
 
 /* ===== Khung ===== */
@@ -1564,7 +1667,6 @@ function closeSheet(){S.scene=null;$('sheetBackdrop').classList.remove('open')}
 const head=(label,close='Đóng')=>`<div class="row between"><span class="eyebrow">${label}</span><button class="link" onclick="closeSheet();render()">${close}</button></div>`;
 function go(tab,sub){closeSheet();if(tab!==S.tab||(sub||null)!==S.sub[tab])S.q='';S.tab=tab;S.sub[tab]=sub||null;render();$('main').scrollTop=0}
 function back(){const v=S.sub[S.tab];S.sub[S.tab]=v&&v.includes(':')?v.split(':')[0]:null;render();$('main').scrollTop=0}
-function setSub(v){S.sub[S.tab]=v;render()}
 const NAME='Yumi';
 const greet=()=>{const h=new Date().getHours();return h<11?'Chào buổi sáng':h<14?'Chào buổi trưa':h<18?'Chào buổi chiều':'Chào buổi tối'};
 function hero(title,text,big){return `<section class="hero2 ${big?'':'compact'}">${renderHeroWatercolorArt(!big)}<div class="hero2-content" style="text-shadow:0 1px 10px var(--bg-app)"><h1 class="font-serif-vn">${title}</h1>${text?`<p class="sub">${text}</p>`:''}</div></section>`}
@@ -1611,7 +1713,7 @@ const SV_PLAY='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColo
 function plUpdate(){const b=$('plBar'),t=$('plTime'),btn=$('plBtn');if(b)b.style.width=(PL.t/120*100)+'%';if(t)t.textContent=mmss(PL.t)+' / 2:00';if(btn)btn.innerHTML=(PL.on?SV_PAUSE+' Tạm dừng':SV_PLAY+(PL.t?' Nghe tiếp':' Nghe ngay'))}
 function playToggle(id){if(PL.id!==id){clearInterval(PL.h);PL={id,t:0,on:false,h:null}}PL.on=!PL.on;clearInterval(PL.h);if(PL.on)PL.h=setInterval(()=>{PL.t++;if(PL.t>=120){PL.on=false;PL.t=0;clearInterval(PL.h)}plUpdate()},1000);plUpdate()}
 function audioCard(m){if(!m)return '';const mine=PL.id===m.id,t=mine?PL.t:0,on=mine&&PL.on;
- return `<div class="card box audio"><div class="row" style="gap:8px;color:var(--accent-navy)">${SV_HEAD}<span class="eyebrow">Nghe 2 phút cho lúc ${m.label}</span></div><p class="q" style="margin:8px 0 10px">${AUD[m.id]}</p><div class="bar"><i id="plBar" style="width:${t/120*100}%;background:var(--cta-bg)"></i></div><div class="row between" style="margin:6px 0 12px"><span class="tiny" id="plTime">${mmss(t)} / 2:00</span><button class="link" style="padding:0" onclick="go('today','library:${m.id}')">Đọc góc nhìn ›</button></div><button class="btn-primary full" id="plBtn" onclick="playToggle('${m.id}')">${on?SV_PAUSE+' Tạm dừng':SV_PLAY+(t?' Nghe tiếp':' Nghe ngay')}</button></div>`}
+ return `<div class="card box audio"><div class="row" style="gap:8px;color:var(--accent-navy)">${SV_HEAD}<span class="eyebrow">Dành cho lúc ${m.label}</span></div><p class="q" style="margin:8px 0 10px">${AUD[m.id]}</p><div class="bar"><i id="plBar" style="width:${t/120*100}%;background:var(--cta-bg)"></i></div><div class="row between" style="margin:6px 0 12px"><span class="tiny" id="plTime">${mmss(t)} / 2:00</span><button class="link" style="padding:0" onclick="go('today','library:${m.id}')">Đọc góc nhìn ›</button></div><button class="btn-primary full" id="plBtn" onclick="playToggle('${m.id}')">${on?SV_PAUSE+' Tạm dừng':SV_PLAY+(t?' Nghe tiếp':' Nghe ngay')}</button></div>`}
 function today(){const k=S.sub.today;return k?library(k):todayMain()}
 function todayMain(){
  const m=mood(),t=activeTheme(),i=t?t.steps.indexOf(null):-1,pending=S.insights.find(n=>!n.status),r=repeats()[0];
@@ -1629,12 +1731,80 @@ function todayMain(){
 </section>
  <section class="stack"><h2 class="h2s">Ghi lại</h2><div class="card box">${m?`<p class="sub" style="margin:0 0 4px">${m.promptSub}</p>`:''}
   <button class="btn-primary full" onclick="openQuick(false)">Lưu lại khoảnh khắc</button>
-  <div class="two mt"><button class="btn-secondary withic" onclick="openQuick(true)">${ICONS.mic}Ghi nhanh</button><button class="btn-secondary" onclick="startDeep()">Chiêm nghiệm sâu</button></div>
+  <div class="two tight mt"><button class="btn-secondary withic" onclick="openQuick(true)">${ICONS.mic}Ghi nhanh</button><button class="btn-secondary" onclick="startDeep()">Chiêm nghiệm sâu</button></div>
 </div></section>
  ${n?`<section class="stack"><h2 class="h2s">Dành cho hôm nay</h2>${noticeCard(n)}${N.length>1?`<button class="link" onclick="moreNotices()">Xem thêm ${N.length-1} điều khác →</button>`:''}</section>`:''}
  </div>`;
 }
 function openReader(){const m=mood();sheet(head(m.readTime)+`<h2 class="title">${m.readTitle}</h2><p class="sub">${m.readBody}</p><button class="btn-secondary full mt" onclick="openQuick(false)">Ghi lại điều vừa nghĩ ra</button>`)}
+/* ===== Tang 1: gan nhan tinh huong (rules/ai-layers.json) =====
+   Ban that: bo ma hoa chay tren thiet bi, 81 vector nhung san, chu nguoi dung khong roi may.
+   O mockup thi do bang TF-IDF tren tieu de va cau chuyen cua 81 tinh huong. Muc dich la
+   do dung luong giao dien va luong xac nhan, KHONG phai do do chinh xac cua bo nhan dang.
+   Nguong lay tu thresholds.json: label_confidence. */
+const LABEL_AUTO=0.85, LABEL_QUEUE=0.6;
+const STOP=new Set(('tôi mình bạn là và của có không đã được một những cái người việc làm ở trong ra vào với thì mà nhưng cho khi nên rất cũng lại nữa này đó các về từ như hay hoặc bị phải đang vẫn chỉ còn đến nếu vì nó sẽ hơn quá theo trên dưới sau trước nhiều ít lúc thấy biết muốn cần').split(' '));
+let LIDX=null;
+const lnorm=t=>(t||'').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,' ').split(/\s+/).filter(w=>w&&!STOP.has(w));
+function lterms(t){const w=lnorm(t),o=[];
+ w.forEach((x,i)=>{o.push(x); if(i<w.length-1)o.push(x+' '+w[i+1])}); return o}
+function lbuild(){
+ /* SITUATIONS la MANG, nen phai lay s.id chu khong phai chi so cua mang. */
+ const docs=SITUATIONS.map(s=>({id:s.id, terms:lterms(`${s.title} ${s.story||''} ${s.aha||''}`)}));
+ const df={}; docs.forEach(d=>new Set(d.terms).forEach(t=>df[t]=(df[t]||0)+1));
+ const N=docs.length;
+ const vec=ts=>{const v={};ts.forEach(t=>{if(!df[t])return;v[t]=(v[t]||0)+1});
+   let n=0; for(const t in v){v[t]=(1+Math.log(v[t]))*Math.log(N/df[t]); n+=v[t]*v[t]}
+   n=Math.sqrt(n)||1; for(const t in v)v[t]/=n; return v};
+ LIDX={df,N,vec,docs:docs.map(d=>({id:d.id,v:vec(d.terms)}))};
+}
+/* Tra ve danh sach tinh huong gan nhat, kem do chac 0..1. */
+function guessSit(text){
+ if(!LIDX)lbuild();
+ const q=LIDX.vec(lterms(text)); if(!Object.keys(q).length)return [];
+ const r=LIDX.docs.map(d=>{let dot=0;for(const t in q)if(d.v[t])dot+=q[t]*d.v[t];
+   return {id:d.id,cos:dot}}).filter(x=>x.cos>0).sort((a,b)=>b.cos-a.cos).slice(0,3);
+ if(!r.length)return [];
+ /* Cosine tho KHONG phai do chac. Do nhat cua mot cau lac de con cao hon cau dung chu de,
+    vi hai ben cung chia nhau may tu thuong gap. Nen tinh them BIEN DO giua ung vien nhat
+    va nhi: mot phep gan dung thuong bo xa phan con lai.
+    Day la phep quy doi tam cho mockup, de ca ba nhanh giao dien deu chay duoc.
+    Bo nhan dang that tra ve do chac cua chinh no, luc do bo phep quy doi nay di. */
+ const margin=r[1]?r[0].cos/r[1].cos:3;
+ const k=Math.min(1,margin/2.2);
+ return r.map((x,i)=>({id:x.id,cos:x.cos,conf:i?0:Math.min(1,(x.cos/0.5)*k)}));
+}
+/* Gan nhan cho mot ghi nhan da luu, roi chay lai toan bo phep doc. */
+function setLabel(eid,sid){
+ const e=entry(eid); if(!e)return;
+ e.situationId=sid||null;
+ if(sid&&sit(sid))e.title=sit(sid).title;
+ S.labelQ=(S.labelQ||[]).filter(x=>x.eid!==eid);
+ delete (S.labelAsk||{})[eid];
+ render();
+ toast(sid?'Đã gọi tên chuyện này':'Đã bỏ nhãn, ghi nhận vẫn được giữ');
+}
+/* Nguoi dung bam "Khong phai": mo hai lua chon gan nhat. */
+function otherLabels(eid){S.labelAsk=S.labelAsk||{};S.labelAsk[eid]='more';render();drawLabel(eid)}
+function drawLabel(eid){
+ const e=entry(eid); if(!e)return;
+ const c=S.labelCand&&S.labelCand[eid]||[];
+ const mode=(S.labelAsk||{})[eid];
+ if(mode==='more'){
+  const alt=c.slice(1,3).filter(x=>sit(x.id));
+  sheet(head('Gọi tên chuyện này')+`<h2 class="title">Vậy gần với điều nào hơn?</h2>
+   <div class="stack mt">${alt.map(x=>`<button class="btn-secondary" onclick="setLabel('${eid}','${x.id}');closeSheet()">${esc(sit(x.id).title)}</button>`).join('')}
+   <button class="link" onclick="setLabel('${eid}',null);closeSheet()">Không phải điều nào ở trên</button></div>
+   <p class="tiny mt">Ghi nhận của bạn được giữ nguyên dù có gọi tên hay không. Gọi tên chỉ để app nối nó với những lần khác.</p>`);
+  return}
+ const top=c[0];
+ if(!top||!sit(top.id))return;
+ sheet(head('Gọi tên chuyện này')+`<h2 class="title">Có phải chuyện này không?</h2>
+  <section class="card box mt"><p class="sub" style="margin:0"><b class="sensitive-content">${esc(sit(top.id).title)}</b></p></section>
+  <div class="stack mt"><button class="btn-primary" onclick="setLabel('${eid}','${top.id}');closeSheet()">Đúng rồi</button>
+  <button class="btn-secondary" onclick="otherLabels('${eid}')">Không phải</button></div>
+  <p class="tiny mt">App không tự gọi tên khi chưa hỏi bạn. Bạn có thể bỏ qua, ghi nhận vẫn được giữ.</p>`);
+}
 let Q={};
 function openQuick(voice,fromCarry){Q={voice,tags:[],text:'',carry:fromCarry?S.carry:null};drawQuick()}
 function drawQuick(){sheet(head(Q.voice?'Ghi nhanh':'Lưu lại khoảnh khắc','Để sau')+`<h2 class="title">${Q.carry?'Chuyện đó diễn ra thế nào?':'Điều gì chiếm tâm trí bạn nhất hôm nay?'}</h2>
@@ -1642,11 +1812,64 @@ function drawQuick(){sheet(head(Q.voice?'Ghi nhanh':'Lưu lại khoảnh khắc'
  <textarea class="field-input mt" rows="4" aria-label="Nội dung ghi nhanh" oninput="Q.text=this.value" placeholder="Viết 1–2 câu, không cần tròn trịa">${esc(Q.text)}</textarea>
  <div class="wrap mt">${['Họp','Thời hạn','Đồng nghiệp / Sếp','Mục tiêu mơ hồ','Việc làm được'].map((g,i)=>`<button class="tag-pill ${Q.tags.includes(g)?'selected':''}" onclick="Q.tags.includes('${g}')?Q.tags.splice(Q.tags.indexOf('${g}'),1):Q.tags.push('${g}');drawQuick()">${g}</button>`).join('')}</div>
  <button class="btn-primary full mt" onclick="saveQuick()">Mang về Hôm nay</button>`)}
-function saveQuick(){if(!Q.text.trim())return toast('Viết một dòng ngắn là đủ');const e=add('STORY','Ghi nhanh',Q.text.trim(),{checkinId:S.checkinId,tags:Q.tags,from:Q.carry?Q.carry.from:[]});if(Q.carry)S.carry=null;done(e,true)}
+function saveQuick(){if(!Q.text.trim())return toast('Viết một dòng ngắn là đủ');
+ const txt=Q.text.trim(), cand=guessSit(txt), top=cand[0];
+ const e=add('STORY','Ghi nhanh',txt,{checkinId:S.checkinId,tags:Q.tags,from:Q.carry?Q.carry.from:[]});
+ S.labelCand=S.labelCand||{}; S.labelCand[e.id]=cand;
+ /* Tren nguong tu dong: hoi mot cau roi moi gan. Giua hai nguong: vao hang cho.
+    Duoi nguong: luu khong nhan, khong lam phien. */
+ if(top&&top.conf>=LABEL_AUTO){S.labelAsk=S.labelAsk||{};S.labelAsk[e.id]='ask'}
+ else if(top&&top.conf>=LABEL_QUEUE){S.labelQ=S.labelQ||[];S.labelQ.push({eid:e.id,sid:top.id})}
+ if(Q.carry)S.carry=null;done(e,true)}
 
 /* Chiêm nghiệm sâu: 4 bước */
 let D=null;
-function startDeep(fromEntry){const pool=['C2-04','C2-03','S1-04','S1-01','P-10'].map(sit).filter(Boolean);D={step:0,sit:null,text:fromEntry?entry(fromEntry).body:'',pool,aha:'',fb:null,choice:null,quick:fromEntry||null};drawDeep()}
+/* Nam tinh huong goi y o buoc 1. Quy tac: rules/mood-situations.json va rules/deep-reflection.json.
+   4 cai hop voi CAM XUC vua check-in, 1 cai nguoi dung hay chon gan day.
+   Chua co cai hay chon thi lay du 5 theo cam xuc. Chua check-in thi quay ve theo lich su ghi nhan. */
+const DEEP_POOL_N=5, DEEP_MOOD_N=4;
+const MOOD_DIMS={"cang_thang": ["C2", "C3", "C1", "S1"], "can_pin": ["A2", "A4", "A3", "S2"], "chenh_venh": ["S1", "A1", "S3", "N"], "lech_nhip": ["A2", "S2", "S3", "C1"], "on_ap": ["P"], "hao_hung": ["P"]};
+/* Tinh huong nguoi dung hay chon nhat trong cua so 30 ngay. */
+function hayChon(){
+ const d={};
+ S.entries.filter(e=>e.type==='STORY'&&e.situationId&&e.ago<=REPEAT_WINDOW&&sit(e.situationId))
+  .forEach(e=>{d[e.situationId]=(d[e.situationId]||0)+1});
+ return Object.keys(d).sort((a,b)=>d[b]-d[a]).map(sit).filter(Boolean);
+}
+/* Lay luan phien giua cac nhom, theo dung thu tu uu tien da cho. */
+function layLuanPhien(dims,can,tru){
+ const bo=new Set((tru||[]).map(x=>x.id)), ra=[];
+ const kho={}; dims.forEach(x=>{kho[x]=SITUATIONS.filter(y=>y.dim===x&&!y.custom&&!bo.has(y.id))
+  .sort(()=>Math.random()-.5)});
+ for(let v=0; ra.length<can && v<14; v++)
+  for(const x of dims){ if(ra.length>=can) break;
+   const y=(kho[x]||[])[v]; if(y&&!ra.includes(y)) ra.push(y)}
+ return ra;
+}
+function deepPool(){
+ const quen=hayChon(), out=[];
+ const dims=MOOD_DIMS[S.mood];
+ if(dims){
+  /* Co cam xuc: 4 theo cam xuc, 1 la cai hay chon. Khong co cai hay chon thi 5 theo cam xuc. */
+  const motQuen=quen[0]||null;
+  out.push(...layLuanPhien(dims, motQuen?DEEP_MOOD_N:DEEP_POOL_N, motQuen?[motQuen]:[]));
+  if(motQuen) out.push(motQuen);
+ } else {
+  /* Chua check-in cam xuc nao: quay ve theo nhung gi nguoi dung dang ghi. */
+  const theoDim={};
+  S.entries.filter(e=>e.type==='STORY'&&e.situationId&&e.ago<=REPEAT_WINDOW&&sit(e.situationId))
+   .forEach(e=>{const d=dimOf(e.situationId); theoDim[d]=(theoDim[d]||0)+1});
+  const xep=Object.keys(theoDim).sort((a,b)=>theoDim[b]-theoDim[a]);
+  out.push(...layLuanPhien(xep,3,[]));
+  out.push(...layLuanPhien(DIMS.filter(d=>!xep.includes(d)),DEEP_POOL_N-out.length,out));
+ }
+ /* Van thieu thi lay ngau nhien cho du. */
+ if(out.length<DEEP_POOL_N)
+  SITUATIONS.filter(x=>!x.custom&&!out.includes(x)).sort(()=>Math.random()-.5)
+   .slice(0,DEEP_POOL_N-out.length).forEach(x=>out.push(x));
+ return out.slice(0,DEEP_POOL_N);
+}
+function startDeep(fromEntry){D={step:0,sit:null,text:fromEntry?entry(fromEntry).body:'',pool:deepPool(),aha:'',fb:null,choice:null,quick:fromEntry||null};drawDeep()}
 function resumeDeep(){D=S.draft;drawDeep()}
 function saveDraft(){S.draft=D;closeSheet();render();toast('Đã lưu nháp ở mục Tiếp tục')}
 function ahaFor(){const s=sit(D.sit);return s.custom?s.aha:`Có thể điều bạn vừa kể không chỉ là “${s.title.replace(/^Tôi (vừa )?/,'')}”. ${s.aha}`}
@@ -1665,12 +1888,12 @@ function drawDeep(){
  const top=`<div class="row between"><span class="eyebrow">Chiêm nghiệm sâu · ${D.step+1}/4</span><button class="link" onclick="saveDraft()">Lưu nháp</button></div><div class="steps">${[0,1,2,3].map(i=>`<i class="${i<=D.step?'on':''}"></i>`).join('')}</div>`;
  const nav=(ok,label,act)=>`<div class="two mt"><button class="btn-secondary" onclick="${D.step?'D.step--;drawDeep()':'closeSheet()'}">${D.step?'Quay lại':'Đóng'}</button><button class="btn-primary" ${ok?'':'style="opacity:.45"'} onclick="${act}">${label}</button></div>`;
  let b='';
- if(D.step===0)b=`<h2 class="title">Điều gì giống ngày hôm nay của bạn nhất?</h2><div class="stack">${D.pool.map(s=>`<button class="opt ${D.sit===s.id?'on':''}" onclick="D.sit='${s.id}';drawDeep()">${esc(s.title)}</button>`).join('')}<button class="opt ${D.sit==='other'?'on':''}" onclick="D.sit='other';drawDeep()">${esc(sit('other').title)}</button></div><button class="link" onclick="D.pool=SITUATIONS.filter(s=>!s.custom).sort(()=>Math.random()-.5).slice(0,5);D.sit=null;drawDeep()">Xem tình huống khác →</button>`+nav(D.sit,'Tiếp tục',"if(D.sit){D.step=1;drawDeep()}else toast('Chọn một điều gần đúng nhất')");
+ if(D.step===0)b=`<h2 class="title">Điều gì giống ngày hôm nay của bạn nhất?</h2><div class="stack">${D.pool.map(s=>`<button class="opt ${D.sit===s.id?'on':''}" onclick="D.sit='${s.id}';drawDeep()">${nb(esc(s.title))}</button>`).join('')}<button class="opt ${D.sit==='other'?'on':''}" onclick="D.sit='other';drawDeep()">${nb(esc(sit('other').title))}</button></div><button class="link" onclick="D.pool=deepPool();D.sit=null;drawDeep()">Xem tình huống khác →</button>`+nav(D.sit,'Tiếp tục',"if(D.sit){D.step=1;drawDeep()}else toast('Chọn một điều gần đúng nhất')");
  if(D.step===1){const s=sit(D.sit);b=`<h2 class="title">${s.reflection||'Khoảnh khắc nào bạn còn nhớ rõ?'}</h2><div class="card-subtle box sub">${esc(s.title)}</div><textarea class="field-input mt" rows="5" aria-label="Kể lại khoảnh khắc" oninput="D.text=this.value" placeholder="Trong cuộc họp sáng nay, lúc mình vừa nói đến… thì…">${esc(D.text)}</textarea><button class="link" onclick="S.draft=D;openAI('deep')">Cần gỡ rối cùng Người đồng hành?</button>`+nav(true,'Mình đã kể xong',"if(D.text.trim()){D.step=2;D.fb=null;drawDeep()}else toast('Kể một câu ngắn là đủ')")}
  if(D.step===2)b=`<h2 class="title">Một góc nhìn để bạn thử soi lại</h2><div class="card-subtle box quote">${esc(ahaFor())}</div>
   <div class="two mt"><button class="opt ${D.fb==='yes'?'on':''}" onclick="D.fb='yes';drawDeep()">Gần với tôi</button><button class="opt ${D.fb==='no'?'on':''}" onclick="D.fb='no';drawDeep()">Chưa đúng lắm</button></div>
   ${D.fb==='no'?`<textarea class="field-input mt" rows="3" aria-label="Cách hiểu của bạn" oninput="D.aha=this.value" placeholder="Thật ra, điều chạm vào mình là…">${esc(D.aha)}</textarea>`:''}`+nav(D.fb,'Tiếp tục',"if(D.fb==='yes'||(D.fb==='no'&&D.aha.trim())){D.step=3;drawDeep()}else toast('Xác nhận hoặc viết lại theo cách của bạn')");
- if(D.step===3)b=`<h2 class="title">${(sit(D.sit)||{}).dim==='P'?'Điều đáng giữ lại từ lần này?':(sit(D.sit)||{}).dim==='N'?'Bạn muốn làm gì với câu hỏi này?':'Nếu chỉ chọn một phép thử cho lần sau?'}</h2><div class="stack">${nextOpts().map((o,i)=>`<button class="opt ${D.choice===i?'on':''}" onclick="D.choice=${i};drawDeep()"><b>${o.t}</b><span>${esc(o.f)}</span>${o.x?`<span class="tiny" style="display:block;margin-top:2px">Đánh đổi: ${esc(o.x)}</span>`:''}</button>`).join('')}</div>`+nav(D.choice!==null,'Hoàn tất',"if(D.choice!==null)saveDeep();else toast('Chọn một hướng')");
+ if(D.step===3)b=`<h2 class="title">${(sit(D.sit)||{}).dim==='P'?'Điều đáng giữ lại từ lần này?':(sit(D.sit)||{}).dim==='N'?'Bạn muốn làm gì với câu hỏi này?':'Nếu chỉ chọn một phép thử cho lần sau?'}</h2><div class="stack">${nextOpts().map((o,i)=>`<button class="opt ${D.choice===i?'on':''}" onclick="D.choice=${i};drawDeep()"><b>${nb(o.t)}</b><span>${nb(esc(o.f))}</span>${o.x?`<span class="tiny" style="display:block;margin-top:2px">Đánh đổi: ${esc(o.x)}</span>`:''}</button>`).join('')}</div>`+nav(D.choice!==null,'Hoàn tất',"if(D.choice!==null)saveDeep();else toast('Chọn một hướng')");
  sheet(top+b);
 }
 function saveDeep(){
@@ -1682,23 +1905,104 @@ function saveDeep(){
    conditionAt:S.scaDate?new Date(S.scaDate).toISOString():null});}
  if(s.completionMilestone)add('MILESTONE','Hoàn thành một trải nghiệm học tập',D.text.trim(),{from:[e.id]});
  const same=repeats().find(r=>r.s.id===e.situationId);
- if(same&&same.list.length>=3&&!S.entries.some(x=>x.type==='THEME'&&x.situationId===e.situationId))add('THEME',''+s.title,'Chuyện này đã quay lại ít nhất 3 lần trong 30 ngày.',{situationId:e.situationId,from:same.list.map(x=>x.id)});
+ if(same&&same.list.length>=THEME_MIN&&!S.entries.some(x=>x.type==='THEME'&&x.situationId===e.situationId))add('THEME',s.ptitle||s.title,`Chuyện này đã quay lại ít nhất ${THEME_MIN} lần trong ${REPEAT_WINDOW} ngày.`,{situationId:e.situationId,from:same.list.map(x=>x.id)});
  S.draft=null;done(e,false);
+}
+/* Mot dong goi ten ngay tren tam "Da mang ve Hom nay". Khong bao gio gan nhan lang le:
+   tren nguong tu dong thi hoi mot cau, giua hai nguong thi noi that la chua chac. */
+function labelRow(e){
+ const mode=(S.labelAsk||{})[e.id];
+ const c=(S.labelCand||{})[e.id]||[], top=c[0];
+ if(mode==='ask'&&top&&sit(top.id))
+  return `<section class="card box mt"><div class="tiny">Có vẻ đây là chuyện</div>
+   <p class="sub" style="margin:4px 0 0"><b class="sensitive-content">${esc(sit(top.id).title)}</b></p>
+   <div class="two mt"><button class="btn-primary" onclick="setLabel('${e.id}','${top.id}')">Đúng rồi</button>
+   <button class="btn-secondary" onclick="otherLabels('${e.id}')">Không phải</button></div></section>`;
+ if((S.labelQ||[]).some(x=>x.eid===e.id))
+  return `<section class="card-subtle box mt"><p class="sub" style="margin:0">Chưa đủ chắc để gọi tên chuyện này. Ghi nhận đã được giữ, app sẽ hỏi lại khi có thêm dữ liệu.</p></section>`;
+ return '';
 }
 function done(e,quick){
  render();
  const same=e.situationId&&repeats().find(r=>r.s.id===e.situationId),p=scaOf(e.situationId);
  sheet(`<div style="text-align:center">${ICONS.doneLeaf}<h2 class="title">Đã mang về Hôm nay</h2><p class="sub">Chỉ cần dừng lại và gọi tên được như vậy cũng đã đủ cho hôm nay rồi.</p></div>
- <div class="card-subtle box mt has-mo">${MOTIF.ringN}<div class="tiny">Ghi nhận này đi đâu</div><p class="sub">• Một <b>Câu chuyện</b> mới trong Hành trình<br>• ${same&&same.list.length>1?`Điểm lặp lại: lần thứ <b>${same.list.length}</b> trong 30 ngày`:'Góp vào dữ liệu để nhận diện điểm lặp lại'}${experimentOf(e)?`<br>• Phép thử đã chọn: <b>${esc(experimentOf(e).option)}</b>`:''}</p></div>
+ ${labelRow(e)}
+ <div class="card-subtle box mt has-mo">${MOTIF.ringN}<div class="tiny">Ghi nhận này đi đâu</div><p class="sub">• Một <b>Câu chuyện</b> mới trong Hành trình<br>• ${same&&same.list.length>=NEED_MIN?`Điểm lặp lại: lần thứ <b>${same.list.length}</b> trong ${REPEAT_WINDOW} ngày`:'Góp vào dữ liệu để nhận diện điểm lặp lại'}${experimentOf(e)?`<br>• Phép thử đã chọn: <b>${esc(experimentOf(e).option)}</b>`:''}</p></div>
  <div class="stack mt">
  ${experimentOf(e)?`<button class="btn-primary" onclick="themeFrom('${e.id}','${p||'A'}')">Đưa phép thử vào Phát triển</button>`:''}
  ${quick?`<button class="btn-primary" onclick="startDeep('${e.id}')">Đào sâu thêm một chút</button>`:''}
- ${same&&same.list.length>1?`<button class="btn-secondary" onclick="go('understand','repeat')">Xem điều đang lặp lại</button>`:''}
+ ${same&&same.list.length>=NEED_MIN?`<button class="btn-secondary" onclick="go('understand','repeat')">Xem điều đang lặp lại</button>`:''}
  <button class="btn-secondary" onclick="go('journey','STORY')">Xem trong Hành trình</button><button class="link" style="text-align:center" onclick="closeSheet()">Xong cho hôm nay</button></div>`);
 }
 
+/* ===== "Chua dung lam": sua DAU VAO, khong sua ket luan =====
+   Nguoi dung sua duoc nhan tinh huong, muc dieu kien, hoac bo sung dieu con thieu.
+   Luat chay lai tren dau vao moi roi viet lai ban doc. KHONG cho sua thang cau chu,
+   vi nhu vay thi hai nguoi co cung du lieu se ra hai ket luan khac nhau
+   (nguyen tac dau rules/ai-layers.json). */
+const FIXWHAT={
+ label:['Chuyện được gọi tên chưa đúng','Bản đọc dựa trên những chuyện đã được gọi tên. Sửa tên chuyện thì bản đọc chạy lại theo.'],
+ level:['Mức độ điều kiện chưa đúng','Trục điều kiện lấy từ khảo sát. Cập nhật khảo sát thì bản đọc chạy lại theo.'],
+ missing:['Thiếu một điều gì đó','Viết ra điều bản đọc chưa nhắc tới. Điều này được giữ lại cho lần đọc tới.']};
+function fixKey(kind){return 'fix:'+kind}
+function openFix(kind){S.fix=S.fix||{};S.fix[kind]={what:null,note:''};drawFix(kind)}
+function drawFix(kind){
+ const f=S.fix[kind];
+ if(!f.what){
+  sheet(head('Điều chỉnh bản đọc')+`<h2 class="title">Chỗ nào chưa đúng?</h2>
+   <p class="sub">Chọn một chỗ, app sẽ chạy lại phần đọc theo điều bạn sửa.</p>
+   <div class="stack mt">${Object.keys(FIXWHAT).map(k=>`<button class="btn-secondary" onclick="S.fix['${kind}'].what='${k}';drawFix('${kind}')">${FIXWHAT[k][0]}</button>`).join('')}</div>`);
+  return}
+ const [t,why]=FIXWHAT[f.what];
+ if(f.what==='label'){
+  const list=S.entries.filter(e=>e.type==='STORY'&&e.situationId&&sit(e.situationId)).slice(0,LIST_MAX);
+  sheet(head('Điều chỉnh bản đọc')+`<h2 class="title">${t}</h2><p class="sub">${why}</p>
+   <div class="stack mt">${list.length?list.map(e=>`<button class="btn-secondary" onclick="fixLabel('${kind}','${e.id}')"><span class="sensitive-content">${esc(sit(e.situationId).title)}</span><span class="tiny"> · ${when(e.ago)}</span></button>`).join('')
+    :'<p class="sub">Chưa có ghi nhận nào được gọi tên để sửa.</p>'}
+   <button class="link" onclick="drawFix('${kind}')">Quay lại</button></div>`);
+  return}
+ if(f.what==='level'){
+  sheet(head('Điều chỉnh bản đọc')+`<h2 class="title">${t}</h2><p class="sub">${why}</p>
+   <div class="stack mt"><button class="btn-primary" onclick="S.fix['${kind}'].done='level';closeSheet();startUpdate()">Cập nhật khảo sát</button>
+   <button class="link" onclick="S.fix['${kind}'].what=null;drawFix('${kind}')">Quay lại</button></div>`);
+  return}
+ sheet(head('Điều chỉnh bản đọc')+`<h2 class="title">${t}</h2><p class="sub">${why}</p>
+  <textarea class="field-input mt" rows="4" aria-label="Điều bản đọc còn thiếu" oninput="S.fix['${kind}'].note=this.value" placeholder="Viết 1–2 câu">${esc(f.note)}</textarea>
+  <button class="btn-primary full mt" onclick="saveFix('${kind}')">Cập nhật bản đọc</button>
+  <button class="link full" onclick="S.fix['${kind}'].what=null;drawFix('${kind}')">Quay lại</button>`);
+}
+/* Sua nhan cho mot ghi nhan: mo lai dung luong xac nhan cua tang 1. */
+function fixLabel(kind,eid){
+ const e=entry(eid); if(!e)return;
+ S.labelCand=S.labelCand||{};
+ if(!S.labelCand[eid]||!S.labelCand[eid].length)S.labelCand[eid]=guessSit(e.body);
+ S.labelAsk=S.labelAsk||{}; S.labelAsk[eid]='more';
+ S.fix[kind].done='label';
+ drawLabel(eid);
+}
+function saveFix(kind){
+ const f=S.fix[kind];
+ if(f.what==='missing'&&!f.note.trim())return toast('Viết một dòng ngắn là đủ');
+ f.done=f.what; f.at=S.entries.length;
+ closeSheet(); render();
+ toast('Đã cập nhật bản đọc theo điều bạn sửa');
+}
+/* Dong phan hoi dung chung cho moi ban doc cua he thong. */
+function fbRow(kind,val){
+ const f=(S.fix||{})[kind];
+ if(val==='yes')return `<div class="card-subtle box mt"><p class="sub" style="margin:0">Đã ghi nhận. Những lần thử tới sẽ được đọc tiếp từ đây.</p></div>`;
+ if(val==='no'&&f&&f.done)
+  return `<div class="card-subtle box mt"><p class="sub" style="margin:0">Đã cập nhật theo điều bạn sửa: ${FIXWHAT[f.done][0].toLowerCase()}.${f.done==='missing'&&f.note?` Điều bạn bổ sung được giữ lại cho lần đọc tới.`:''}</p>
+   <button class="link" onclick="openFix('${kind}')">Sửa thêm</button></div>`;
+ if(val==='no')
+  return `<div class="card-subtle box mt"><p class="sub" style="margin:0">Phần nào chưa đúng?</p>
+   <button class="btn-secondary sm mt" onclick="openFix('${kind}')">Nói rõ chỗ chưa đúng</button>
+   <p class="tiny" style="margin:8px 0 0">Chưa nói thì bản đọc vẫn được giữ nguyên và đọc lại sau ${REREAD_AFTER} lần nhìn lại nữa.</p></div>`;
+ return '';
+}
+
 /* ===== 02 HIỂU MÌNH ===== */
-const UND={extend:['Mở rộng',''],library:['Thư viện',''],repeat:['Điểm lặp lại','Điều đang quay lại trong 30 ngày qua.'],insight:['Điều nhận ra','Giả thuyết chờ bạn xác nhận.'],sca:['Góc nhìn tổng thể','Từ phía bạn, hay từ cách công việc được tổ chức?']};
+const UND={extend:['Mở rộng',''],library:['Thư viện',''],repeat:['Điểm lặp lại',`Điều đang quay lại trong ${REPEAT_WINDOW} ngày qua.`],insight:['Điều nhận ra','Giả thuyết chờ bạn xác nhận.'],sca:['Góc nhìn tổng thể','Từ phía bạn, hay từ cách công việc được tổ chức?']};
 function understand(){
  const raw=S.sub.understand,[k,id]=raw?raw.split(':'):[null];
  if(!k){const pend=S.insights.filter(n=>!n.status).length;
@@ -1711,20 +2015,149 @@ function understand(){
 const evidence=ids=>`<div class="evs">${ids.map(entry).filter(Boolean).map(e=>`<button class="ev" onclick="openEntry('${e.id}')"><span class="tiny">${when(e.ago)}</span><span class="evt sensitive-content">“${esc(e.body.slice(0,90))}${e.body.length>90?'…':''}”</span><span class="chev">›</span></button>`).join('')}</div>`;
 const row=(t,d,act,lead)=>`<button class="rowitem" onclick="${act}">${lead||''}<span class="t"><b class="sensitive-content">${t}</b><span class="d">${d}</span></span><span class="chev">›</span></button>`;
 function uRepeat(){
- const list=repeats(),all=S.fb.allRep,show=all?list:list.slice(0,LIST_MAX);
- if(!list.length)return '<p class="sub">Chưa đủ ghi nhận để thấy điểm lặp lại.</p>';
- return `<div class="stack">${show.map(r=>{const need=needOf(r.s.id);return row(esc(r.s.title),`${r.list.length} lần trong 30 ngày${need?' · '+need:''}`,`go('understand','repeat:${r.s.id}')`)}).join('')}</div>${list.length>LIST_MAX?`<button class="list-more" onclick="S.fb.allRep=!S.fb.allRep;render()">${all?'Thu gọn':'Xem thêm '+(list.length-LIST_MAX)+' điểm lặp lại nữa'}<span class="lchev">${all?'⌃':'⌄'}</span></button>`:''}`;
+ /* Loc theo dung NEED_MIN, vi cau chu ben duoi hua nhu vay. Truoc day khong loc gi ca. */
+ const list=repeats().filter(r=>r.list.length>=NEED_MIN),all=S.fb.allRep,show=all?list:list.slice(0,LIST_MAX);
+ if(!list.length)return `<section class="card-subtle box has-mo">${MOTIF.ring}<p class="sub" style="margin:0;padding-right:56px">Chưa đủ ghi nhận để thấy điểm lặp lại. Một chuyện cần quay lại từ ${NEED_MIN} lần trở lên trong ${REPEAT_WINDOW} ngày thì mới hiện ở đây.</p></section>`;
+ return `<div class="stack">${show.map(r=>{const need=needOf(r.s.id);return row(esc(r.s.title),`${r.list.length} lần trong ${REPEAT_WINDOW} ngày${need?' · '+need:''}`,`go('understand','repeat:${r.s.id}')`)}).join('')}</div><p class="tiny mt">Một chuyện cần quay lại từ ${NEED_MIN} lần trở lên trong ${REPEAT_WINDOW} ngày thì mới hiện ở đây. Danh sách làm mới theo từng ngày.</p>${list.length>LIST_MAX?`<button class="list-more" onclick="S.fb.allRep=!S.fb.allRep;render()">${all?'Thu gọn':'Xem thêm '+(list.length-LIST_MAX)+' điểm lặp lại nữa'}<span class="lchev">${all?'⌃':'⌄'}</span></button>`:''}`;
 }
 function repDetail(id){
  const r=repeats().find(x=>x.s.id===id);if(!r)return '<p class="sub">Không tìm thấy.</p>';
- const p=scaOf(id),need=needOf(id),f=S.fb[id],many=r.list.length>1,more=S.fb['evr'+id];
- return `<p class="sig">${many?`${r.list.length} lần trong 30 ngày qua`:'Tín hiệu mới'}</p><h1 class="big sensitive-content" style="font-size:24px">${esc(r.s.title)}</h1>
+ const p=scaOf(id),need=needOf(id),f=S.fb[id],many=r.list.length>=NEED_MIN,more=S.fb['evr'+id];
+ return `<p class="sig">${many?`${r.list.length} lần trong ${REPEAT_WINDOW} ngày qua`:'Tín hiệu mới'}</p><h1 class="big sensitive-content" style="font-size:24px">${esc(r.s.title)}</h1>
  <section class="card box"><div class="tiny">Từ ghi chép của bạn</div>${evidence(more?r.list.map(e=>e.id):[r.list[0].id])}${r.list.length>1?`<button class="link" onclick="S.fb['evr${id}']=!S.fb['evr${id}'];render()">${more?'Thu gọn':'Xem thêm '+(r.list.length-1)+' ghi nhận'}</button>`:''}</section>
- ${!many?'<p class="sub">Mới thấy một lần. Mình sẽ để ý thêm cùng bạn.</p>':f==='yes'?`<section class="card box"><p class="sub" style="margin-top:0">Đây có thể là chỗ đáng thử một cách khác.</p><button class="btn-primary full mt" onclick="themeFrom('${r.list[0].id}','${p||'A'}')">Đưa phép thử vào Phát triển</button></section><button class="link" onclick="go('understand','insight')">Xem điều nhận ra →</button>`:f==='no'?`<p class="sub">Đã ghi nhận góc nhìn của bạn. Mình sẽ cùng xem lại điều này sau ${REREAD_AFTER} lần ghi chép tới, khi bức tranh rõ nét hơn.</p><button class="link" onclick="go('understand','insight')">Xem điều nhận ra →</button>`:`<div class="actbar"><p class="sub" style="margin:0 0 8px;color:var(--text-title)">Điều này có đúng với bạn không?</p><button class="btn-primary" onclick="S.fb['${id}']='yes';render()">Đúng với mình</button><button class="link" onclick="S.fb['${id}']='no';render()">Chưa hẳn vậy</button></div>`}`;
+ ${!many?`<p class="sub">Mới thấy ${r.list.length} lần. Cần thêm ${THEME_MIN-r.list.length} lần nữa trong ${REPEAT_WINDOW} ngày thì chuyện này mới được gọi tên.</p>`:f==='yes'?`<section class="card box"><p class="sub" style="margin-top:0">Đây có thể là chỗ đáng thử một cách khác.</p><button class="btn-primary full mt" onclick="themeFrom('${r.list[0].id}','${p||'A'}')">Đưa phép thử vào Phát triển</button></section><button class="link" onclick="go('understand','insight')">Xem điều nhận ra →</button>`:f==='no'?fbRow('repeat:'+id,'no')+`<button class="link" onclick="go('understand','insight')">Xem điều nhận ra →</button>`:`<div class="actbar"><p class="sub" style="margin:0 0 8px;color:var(--text-title)">Điều này có đúng với bạn không?</p><button class="btn-primary" onclick="S.fb['${id}']='yes';render()">Đúng với mình</button><button class="link" onclick="S.fb['${id}']='no';render()">Chưa hẳn vậy</button></div>`}`;
 }
 const insStat=n=>!n.status?'Chờ bạn xác nhận':n.status==='yes'?'Đã giữ lại':'Chưa hẳn vậy';
+/* ===== Tang 2: DIEU NHAN RA, sinh bang luat =====
+   Nguon: content/insight-templates.json. Mien phi, KHONG goi AI.
+   Hai nguoi co cung du lieu phai ra cung ket luan, nen cau chu khong duoc che bien luc chay. */
+const INS_RULE_VER='2026-12-24';
+const COND_PHRASE_BAND={nang_do:'đang hỗ trợ khá tốt',nang_do_chua_deu:'chưa hỗ trợ nhất quán',that_thuong:'còn thất thường',can_tro:'đang gây trở ngại'};
+const COND_BANDS=[['nang_do',4.2],['nang_do_chua_deu',3.4],['that_thuong',2.6],['can_tro',0]];
+const INSIGHT_REFRESH_MIN=3;
+/* Hai ket cuc khac nhau cua buoc 3, dung lan nhau la hong:
+   mot chuoi ly do  = chan han, khong hien gi ca.
+   KEEP             = du lieu chua doi nen khong VIET LAI, nhung van hien ban da tao.
+   Khao sat thieu hoac qua han thi phai chan han, vi ban cu dang khang dinh ve dieu kien. */
+const KEEP='__giu_nguyen__';
+const INS_TPL={
+ 1:{
+  S1:"Chưa rõ ranh giới phần việc không có nghĩa bạn thiếu năng lực. Những lần bạn ghi lại gần đây nhiều khi quay về chỗ ranh giới trách nhiệm, trong khi điều kiện quanh nó {trang_thai_dieu_kien}. Cũng có thể việc vừa được giao thêm mà phần ranh giới cũ chưa ai nói lại. Lần gần nhất bạn phải tự đoán phạm vi, đó là việc gì?",
+  S2:"Phải tự nghĩ ra cách làm không có nghĩa bạn làm sai cách. Những điều bạn ghi lại nhiều khi rơi vào lúc cần phối hợp, trong khi điều kiện quanh cách làm chung {trang_thai_dieu_kien}. Cũng có thể mỗi nhóm đang theo một quy ước riêng mà chưa nhóm nào viết ra. Lần tới khi nhận một việc cần phối hợp, bạn muốn hỏi rõ điều gì trước?",
+  S3:"Biết tin muộn hơn người khác không phải là lỗi của bạn. Những lần bạn ghi lại gần đây nhiều khi dính tới một thông tin tới trễ, trong khi điều kiện cho đường đi của thông tin {trang_thai_dieu_kien}. Cũng có thể tin vẫn được phát, nhưng qua một kênh bạn chưa có trong tay. Thông tin nào bạn muốn nhận sớm hơn một nhịp?",
+  C1:"Một cam kết không được giữ không có nghĩa bạn khó tin người khác. Những điều bạn ghi lại nhiều khi xoay quanh lúc phải chờ phần việc của người khác, trong khi điều kiện quanh việc giao nhận {trang_thai_dieu_kien}. Cũng có thể cam kết đó chưa được giữ vì người kia đang gặp một trở ngại khác. Một việc nhỏ nào bạn thử giao lại được trong tuần này?",
+  C2:"Chọn im lặng trong cuộc họp không phải là thiếu chính kiến. Những lần bạn ghi lại gần đây nhiều khi dừng ở chỗ muốn nói mà chưa nói, trong khi điều kiện quanh việc lên tiếng {trang_thai_dieu_kien}. Cũng có thể lần trước bạn đã nói và điều đó chưa đi tới đâu. Nếu có một điều bạn muốn nói ra, đó là điều gì?",
+  C3:"Ngại mở lời góp ý không có nghĩa bạn né tránh. Những điều bạn ghi lại nhiều khi nằm ở lúc cần trao đổi thẳng, trong khi điều kiện cho việc nói thẳng với nhau {trang_thai_dieu_kien}. Cũng có thể lần gần nhất một cuộc trao đổi như vậy đã trượt sang chuyện cá nhân. Nếu chỉ nói một điều quan sát được, bạn sẽ bắt đầu từ đâu?",
+  A1:"Không thấy việc của bạn nối vào đâu không có nghĩa bạn làm chưa tốt. Những lần bạn ghi lại gần đây nhiều khi dừng ở câu hỏi việc này để làm gì, trong khi điều kiện để nối việc với mục tiêu chung {trang_thai_dieu_kien}. Cũng có thể mục tiêu có được nhắc, nhưng ở mức khó áp vào một đầu việc cụ thể. Đầu việc nào bạn muốn hỏi xem nó phục vụ điều gì?",
+  A2:"Lúc dồn dập lúc trống trải không phải vì bạn sắp xếp kém. Những điều bạn ghi lại nhiều khi rơi vào những ngày lượng việc dồn lệch, trong khi điều kiện quanh nhịp phân công {trang_thai_dieu_kien}. Cũng có thể hai bên phối hợp đang chạy theo hai lịch khác nhau. Tuần này, bạn muốn thử ghi lại lượng việc nhận mỗi ngày không?",
+  A3:"Chuyện cũ lặp lại không có nghĩa bạn chưa rút kinh nghiệm. Những lần bạn ghi lại gần đây nhiều khi là một tình huống từng xảy ra, trong khi điều kiện cho việc cùng nhìn lại {trang_thai_dieu_kien}. Cũng có thể lần nhìn lại trước mới dừng ở mô tả sự việc. Trong những lần đó, điều gì xuất hiện lại nhiều nhất?",
+  A4:"Bận hơn mà không thấy khá hơn không phải là dấu hiệu bạn chững lại. Những điều bạn ghi lại nhiều khi nói về việc đã làm xong rồi để đó, trong khi điều kiện cho việc theo dõi điều chỉnh {trang_thai_dieu_kien}. Cũng có thể điều chỉnh có được ghi nhận, nhưng chưa ai nhận phần đi tiếp. Một điều chỉnh nào bạn muốn biết nó đang nằm ở đâu?",
+ },
+ 2:{
+  S1:"Chưa dùng tới một tài liệu có sẵn không phải là thiếu sót của bạn. Những lần bạn ghi lại gần đây nhiều khi xoay quanh phạm vi công việc, trong khi điều kiện quanh nó {trang_thai_dieu_kien}. Cũng có thể tài liệu có đó mà chưa ai chỉ cho bạn nó nằm ở đâu. Bạn muốn thử tìm phần quy định trách nhiệm trước đầu việc tới chứ?",
+  S2:"Chưa theo quy ước chung không có nghĩa bạn làm tùy tiện. Những điều bạn ghi lại nhiều khi rơi vào lúc phối hợp, trong khi điều kiện quanh quy ước phối hợp {trang_thai_dieu_kien}. Cũng có thể quy ước nằm trong một kênh bạn chưa được thêm vào. Bạn muốn hỏi nhóm đang tham chiếu quy ước ở đâu chứ?",
+  S3:"Bỏ lỡ một thông báo không phải vì bạn thiếu để ý. Những lần bạn ghi lại gần đây nhiều khi dính tới thông tin, trong khi điều kiện cho việc nhận thông báo {trang_thai_dieu_kien}. Cũng có thể tin tới đủ, nhưng điều quan trọng chưa nổi lên giữa những tin khác. Bạn muốn chọn một kênh làm nguồn chính để theo chứ?",
+  C1:"Tự làm thay vì nhờ không có nghĩa bạn không tin ai. Những điều bạn ghi lại nhiều khi là lúc bạn ôm thêm việc, trong khi điều kiện quanh việc giao nhận {trang_thai_dieu_kien}. Cũng có thể bạn chưa có dịp thử giao một việc đủ nhỏ để yên tâm. Việc nhỏ nào bạn thử nhờ một người trong tuần này?",
+  C2:"Chờ tới lượt cuối mới nói không phải là rụt rè. Những lần bạn ghi lại gần đây nhiều khi dừng ở chỗ chưa nói ra, trong khi điều kiện để lên tiếng {trang_thai_dieu_kien}. Cũng có thể bạn quen chờ người khác nói trước cho chắc. Nếu có điều muốn nói trong cuộc họp tới, bạn muốn chọn thời điểm nào?",
+  C3:"Giữ lại một góp ý không có nghĩa bạn thiếu thẳng thắn. Những điều bạn ghi lại nhiều khi nằm ở lúc muốn góp ý, trong khi điều kiện cho việc góp ý {trang_thai_dieu_kien}. Cũng có thể bạn chưa có một ví dụ cụ thể để mở lời. Bạn muốn ghi lại một quan sát để dùng cho lần trao đổi tới chứ?",
+  A1:"Chưa nối việc của bạn với mục tiêu chung không phải là chuyện đáng trách. Những lần bạn ghi lại gần đây nhiều khi hỏi việc này đi về đâu, trong khi điều kiện để tra cứu mục tiêu {trang_thai_dieu_kien}. Cũng có thể bạn chưa có dịp ngồi đối chiếu một đầu việc với một mục tiêu. Bạn muốn thử đối chiếu đầu việc đang làm với một mục tiêu chứ?",
+  A2:"Chưa vào được nhịp cập nhật của nhóm không phải vì bạn ngại họp. Những điều bạn ghi lại nhiều khi nói về lúc lệch nhịp với nhóm, trong khi điều kiện cho nhịp cập nhật {trang_thai_dieu_kien}. Cũng có thể nhịp đó có sẵn mà phần việc của bạn chưa khớp vào. Bạn muốn hỏi nhóm nhịp cập nhật đang chạy theo lịch nào chứ?",
+  A3:"Chưa dự buổi nhìn lại không có nghĩa bạn bỏ qua bài học. Những lần bạn ghi lại gần đây nhiều khi là chuyện từng xảy ra, trong khi điều kiện cho dịp cùng nhìn lại {trang_thai_dieu_kien}. Cũng có thể bản tổng kết có lưu mà bạn chưa biết nó nằm ở đâu. Bạn muốn hỏi nhóm lưu bản tổng kết ở chỗ nào chứ?",
+  A4:"Không theo được một đề xuất tới cùng không phải là thiếu kiên trì. Những điều bạn ghi lại nhiều khi nói về việc cần cải thiện, trong khi điều kiện cho việc theo dõi cải tiến {trang_thai_dieu_kien}. Cũng có thể bảng đó có người giữ mà bạn chưa xem được phần của mình. Bạn muốn xin xem phần liên quan tới việc của bạn chứ?",
+ },
+ 3:"Chưa thấy điều này trong những lần bạn nhìn lại không có nghĩa nó không tồn tại. Khảo sát cho thấy điều kiện quanh {ten_tieu_cau_phan} {trang_thai_dieu_kien}. Những ghi nhận của bạn nhiều khi chưa nhắc tới khía cạnh này. Có thể điều này chưa ảnh hưởng tới việc bạn đang làm, hoặc đơn giản là chưa tới lúc nó hiện ra. Nếu nó xuất hiện lần tới, bạn muốn ghi lại điều gì về nó?",
+ 4:"Không có gì để gọi tên ở đây không phải là dấu hiệu bạn bỏ sót. Điều kiện quanh {ten_tieu_cau_phan} {trang_thai_dieu_kien}. Những ghi nhận gần đây của bạn nhiều khi cũng chưa cho thấy khoảng trống nổi bật ở khía cạnh này. Có thể chưa có khoảng trống đáng kể ở đây, hoặc đơn giản là chưa phải chỗ bạn cần để tâm lúc này. Bạn muốn để phần này sang một bên và xem chỗ khác trước chứ?"
+};
+
+/* Dai dieu kien cua mot tieu cau phan, hoac null khi chua co khao sat hop le. */
+function condBand(d){const a=dimAvg(S.sca,d); if(a===null)return null;
+ for(const [k,lo] of COND_BANDS) if(a>=lo) return k; return 'can_tro'}
+
+/* Buoc 3 cua luong sinh: tra ve LY DO khong sinh, hoac null neu sinh duoc.
+   Day la noi duy nhat cam cua _khong_sinh_khi duoc cai dat. */
+function insBlock(d){
+ if(!S.scaDate) return 'chưa có kết quả khảo sát điều kiện';
+ if(scaStale()) return `khảo sát đã quá ${SCA_STALE} ngày`;
+ const band=condBand(d); if(!band) return 'tiểu cấu phần này chưa đủ câu trả lời';
+ const g=gapOf(d); if(!g) return 'chưa đủ dữ liệu để xác định nhu cầu';
+ if(g.cell===3){
+  /* Con tinh huong trong hang cho thi chua duoc khang dinh nguoi dung chua co tin hieu. */
+  const cho=(S.labelQ||[]).length + Object.keys(S.labelAsk||{}).length;
+  if(cho) return `còn ${cho} ghi nhận đang chờ xác nhận tình huống`;
+ }
+ /* Khong sinh lai khi o ma tran va tieu cau phan dung dau chua doi. */
+ const prev=(S.insightLog||[]).filter(x=>x.dim===d).slice(-1)[0];
+ if(prev && prev.cell===g.cell && prev.band===band){
+  const moi=chValid().length - prev.entries;
+  if(moi < INSIGHT_REFRESH_MIN) return KEEP;   /* giu nguyen ban cu, KHONG phai an di */
+ }
+ return null;
+}
+
+/* Buoc 4: dien bien roi kiem cau hoan chinh. Cau khong dat thi KHONG hien. */
+function insFill(cell,d,band){
+ const raw = cell<=2 ? (INS_TPL[cell]||{})[d] : INS_TPL[cell];
+ if(!raw) return null;
+ const s = raw.replace(/\{trang_thai_dieu_kien\}/g, COND_PHRASE_BAND[band])
+              .replace(/\{ten_tieu_cau_phan\}/g, DIMNOUN[d]||'')
+              .replace(/\{ten_nhu_cau\}/g, DIMNOUN[d]||'');
+ if(s.indexOf('{')>=0) return null;                 /* con bien rong */
+ if(/\b[SCA][1-4]\b/.test(s)) return null;          /* lo ma tieu cau phan */
+ if(s.indexOf('—')>=0) return null;                 /* gach ngang dai */
+ return s;
+}
+
+/* Luong sinh day du. Tra ve danh sach nhan dinh, va ghi lai vi sao nhung cai khac khong sinh. */
+function genInsights(){
+ const out=[], skip=[], cu=S.insights||[];
+ DIMS.forEach(d=>{
+  const why=insBlock(d);
+  if(why===KEEP){const p=cu.find(x=>x.dim===d); if(p)out.push(p); return}
+  if(why){skip.push({dim:d,why});return}
+  const g=gapOf(d), band=condBand(d);
+  const s=insFill(g.cell,d,band);
+  if(!s){skip.push({dim:d,why:'câu ghép ra không đạt kiểm tra'});return}
+  const i=s.indexOf('. ');
+  out.push({id:'ins-'+d, dim:d, cell:g.cell, band:band,
+            title: i>0?s.slice(0,i+1).trim():s,
+            body: i>0?s.slice(i+2).trim():'',
+            from:(repeats().find(r=>dimOf(r.s.id)===d)||{list:[]}).list.map(x=>x.id),
+            status:null, rule:INS_RULE_VER});
+ });
+ /* Cai dang chu y nhat len truoc: o 1, roi o 2, roi con lai. */
+ out.sort((a,b)=>(a.cell-b.cell)||(needCount(b.dim)-needCount(a.dim)));
+ S.insSkip=skip;
+ return out;
+}
+
+/* Ghi lich su: mau da dung, dau vao, phien ban luat, thoi diem. Co lich su thi lan sau
+   mo lai dung nhan dinh cu, va tra loi duoc cau "vi sao app noi vay". */
+function saveInsights(list){
+ S.insightLog=S.insightLog||[];
+ const n=chValid().length;
+ list.forEach(x=>{
+  const prev=S.insightLog.filter(y=>y.dim===x.dim).slice(-1)[0];
+  if(prev&&prev.cell===x.cell&&prev.band===x.band) return;
+  S.insightLog.push({dim:x.dim,cell:x.cell,band:x.band,entries:n,
+                     tpl:`o${x.cell}/${x.cell<=2?x.dim:'chung'}`,rule:INS_RULE_VER,at:Date.now()});
+ });
+}
+function refreshInsights(){const l=genInsights();saveInsights(l);S.insights=l;return l}
+
 function uInsight(){
- return `<div class="stack">${capList(S.insights,'ins',n=>row(esc(n.title),insStat(n),`go('understand','insight:${n.id}')`,`<span class="dot ${n.status?'done':''}"></span>`),'điều nhận ra')}</div>`;
+ refreshInsights();
+ const sk=S.insSkip||[];
+ if(!S.insights.length){
+  /* Khong sinh thi noi that la chua noi duoc, va noi vi sao. Khong hien cau yeu roi cho nguoi dung bao. */
+  const why=sk.length?sk[0].why:'chưa đủ dữ liệu';
+  return `<section class="card box has-mo">${MOTIF.arcs}
+   <div class="eyebrow">Chưa nói được gì ở đây</div>
+   <p class="sub">Phần này đọc từ hai nguồn cùng lúc: những lần bạn nhìn lại, và khảo sát điều kiện làm việc. Hiện ${esc(why)}.</p>
+   <p class="tiny">Những ghi nhận của bạn vẫn được giữ đầy đủ. Khi đủ dữ liệu thì phần này tự hiện ra.</p>
+   ${!S.scaDate||scaStale()?`<button class="btn-primary full mt" onclick="go('understand','sca')">Làm khảo sát điều kiện</button>`:''}</section>`;
+ }
+ return `<div class="stack">${capList(S.insights,'ins',n=>row(esc(n.title),insStat(n),`go('understand','insight:${n.id}')`,`<span class="dot ${n.status?'done':''}"></span>`),'điều nhận ra')}</div>`
+  +(sk.length?`<p class="tiny mt">Còn ${sk.length} khía cạnh khác chưa nói được, vì ${esc(sk[0].why)}.</p>`:'');
 }
 function insDetail(id){
  const n=S.insights.find(x=>x.id===id);if(!n)return '<p class="sub">Không tìm thấy.</p>';
@@ -1737,19 +2170,52 @@ function judge(id,v){const n=S.insights.find(x=>x.id===id);n.status=v;
  if(v==='yes'){add('INSIGHT',n.title,n.body,{from:n.from});toast('Đã lưu vào Hành trình')}
  else{n.recheckAt=S.entries.length+REREAD_AFTER;toast(`Đã ghi nhận. Đọc lại sau ${REREAD_AFTER} lần nhìn lại nữa.`)}
  render()}
+/* Doc hai phia xong thi phai noi duoc: phia nao dang nang hon, bat dau tu dau, lam gi.
+   Thieu khoi nay thi nguoi dung doc het hai the roi tu hoi "vay thi sao". */
+function pillarNext(k,st,s){
+ if(Object.keys(S.sca).length!==SCA_N) return '';
+ const dims=DIMS.filter(d=>d[0]===k);
+ const xep=dims.map(d=>gapOf(d)).filter(g=>g.cell).sort((a,b)=>(a.cell-b.cell)||(b.need-a.need));
+ const g=xep[0]; if(!g) return '';
+ const tenNhu=DIMNOUN[g.dim]||'';
+ /* Phia nao dang nang hon: ben ghi nhan hay ben dieu kien. */
+ const nangGhiNhan=g.need>=NEED_MIN, nangDieuKien=g.avg<COND_WEAK;
+ let doc;
+ if(nangGhiNhan&&nangDieuKien)
+  doc=`Hai phía đang nói cùng một chuyện. Bạn ghi lại nhiều lần quanh ${tenNhu}, và điều kiện ở đó cũng đang cản. Đây là chỗ đáng bắt đầu, vì sửa được phần điều kiện thì phần bạn đang gắng sức sẽ nhẹ đi.`;
+ else if(nangGhiNhan)
+  doc=`Phía bạn đang nặng hơn. Bạn ghi lại nhiều lần quanh ${tenNhu}, trong khi điều kiện ở đó không đến nỗi. Chỗ này nghiêng về cách bạn đang xoay xở hơn là về hệ thống, nên một phép thử nhỏ có thể đủ.`;
+ else if(nangDieuKien)
+  doc=`Phía điều kiện đang nặng hơn. Điều kiện quanh ${tenNhu} đang cản, nhưng bạn chưa ghi lại nhiều về nó. Có thể bạn đang tránh được, hoặc nó chưa chạm tới việc bạn làm.`;
+ else
+  doc=`Chưa phía nào nặng rõ ở nhóm này. Bạn ghi lại không nhiều quanh ${tenNhu}, và điều kiện ở đó cũng chưa cản.`;
+ const lam = g.cell<=2
+  ? `<button class="btn-primary full mt" onclick="closeSheet();go('develop','choices')">Xem đề xuất thực hành</button>`
+  : `<button class="btn-secondary full mt" onclick="closeSheet();go('understand','repeat')">Xem điều đang quay lại</button>`;
+ return `<section class="card box mt"><div class="eyebrow">Đọc hai phía lại thành một</div>
+  <p class="sub" style="color:var(--text-primary)"><b>Bắt đầu từ ${esc(tenNhu)}.</b></p>
+  <p class="sub">${esc(doc)}</p>${lam}</section>`;
+}
 function openPillar(k){
  const p=PILLARS[k],s=splitPillar(k),st=storiesOfPillar(k);
- const grp=(t,a)=>a.length?`<div class="line"><div class="eyebrow">${t}</div>${a.map(x=>`<p class="sub">${x}</p>`).join('')}</div>`:'';
+ /* Nhan dieu kien la cum danh tu, theo quy tac NT-7 mot danh sach mot dang ngu phap.
+    Doc tran khong co khung dan thi tung cai nhu manh cau roi: "Bat dong luc ban duoc tren su viec, luc khong".
+    Them mot cau dan de chung doc nhu mot danh sach. */
+ const GRP_LEAD={'Đang nâng đỡ':'Những điều dưới đây đang đỡ cho bạn:',
+                 'Thất thường':'Những điều dưới đây lúc có lúc không:',
+                 'Đang cản trở':'Những điều dưới đây đang cản bạn:'};
+ const grp=(t,a)=>a.length?`<div class="line"><div class="eyebrow">${t}</div><p class="tiny" style="margin:2px 0 6px">${GRP_LEAD[t]||''}</p>${a.map(x=>`<p class="sub">${x}</p>`).join('')}</div>`:'';
  sheet(head(p.label)+`
  <p class="sub">Những gì hai phía đang nói về nhóm điều kiện này.</p>
  <section class="card box mt"><div class="eyebrow">Phía 1 · Từ những lần bạn nhìn lại</div>
- ${st.length>=2&&PILLAR_DIFFICULTY[k]?`<p class="sub mt" style="color:var(--text-primary)"><b>${PILLAR_DIFFICULTY[k].shape}</b></p><p class="sub">${PILLAR_DIFFICULTY[k].detail}</p>`:''}
- ${st.length?`<p class="sub mt">${st.length} câu chuyện bạn đã ghi có liên quan tới nhóm này.</p>`+st.slice(0,4).map(e=>`<button class="quote-btn sensitive-content" onclick="openEntry('${e.id}')">“${esc(e.body||e.title)}” ›</button>`).join(''):'<p class="sub mt">Bạn chưa kể câu chuyện nào thuộc nhóm này. Điều đó không có nghĩa là ổn hay không ổn, chỉ là mình chưa có đủ để cùng bạn đọc.</p>'}
+ ${st.length>=PILLAR_SHAPE_MIN&&PILLAR_DIFFICULTY[k]?`<p class="sub mt" style="color:var(--text-primary)"><b>${PILLAR_DIFFICULTY[k].shape}</b></p><p class="sub">${PILLAR_DIFFICULTY[k].detail}</p>`:''}
+ ${st.length?`<p class="sub mt">${st.length} câu chuyện bạn đã ghi có liên quan tới nhóm này.</p>`+st.slice(0,4).map(e=>`<button class="quote-btn sensitive-content" onclick="openEntry('${e.id}')">“${esc(e.body||e.title)}” ›</button>`).join(''):'<p class="sub mt">Bạn chưa kể câu chuyện nào thuộc nhóm này. Điều đó không có nghĩa là ổn hay không ổn, chỉ là chưa đủ dữ liệu để đọc cùng bạn.</p>'}
  </section>
  <section class="card box mt"><div class="eyebrow navy">Phía 2 · Từ khảo sát điều kiện làm việc</div>
  ${Object.keys(S.sca).length===SCA_N?`${s.down.length&&COND_SHAPE[k]?`<p class="sub mt">${COND_SHAPE[k]}</p>`:''}`+(grp('Đang nâng đỡ',s.up)+grp('Thất thường',s.mid)+grp('Đang cản trở',s.down))||'<p class="sub mt">Chưa đọc được gì ở nhóm này.</p>':'<p class="sub mt">Hoàn thành 15 câu khảo sát điều kiện làm việc để mở góc nhìn từ phía này nhé.</p>'}
  ${scaStale()?`<p class="tiny mt">Kết quả này từ hơn ba tháng trước. Nếu điều kiện làm việc của bạn đã thay đổi, cập nhật lại để phần đọc theo kịp.</p>`:''}
- </section>`);
+ </section>
+ ${pillarNext(k,st,s)}`);
 }
 const ROUNDS=['S','C','A'];
 const roundQs=p=>SCA_QUESTIONS.filter(q=>q.pillar===p);
@@ -1763,20 +2229,27 @@ function uSca(){
  const rank=Object.keys(c).sort((a,b)=>c[b]-c[a]),dom=rank[0];
  const split=p=>{const r={up:[],mid:[],down:[]};SCA_QUESTIONS.filter(q=>q.pillar===p&&S.sca[q.id]).forEach(q=>{const v=S.sca[q.id],k=v>=4?'up':v===3?'mid':'down';r[k].push(COND_PHRASE[q.id][k])});return r};
  const blocked=Object.keys(c).sort((a,b)=>split(b).down.length-split(a).down.length)[0];
+ /* KET LUAN CHAY O MUC TIEU CAU PHAN, khong o muc ba tru (rules/matrix.json).
+    Ba tru chi con dung de ve bieu do phan bo ben duoi, khong dung de ket luan.
+    domDim  : tieu cau phan duoc ghi lai nhieu nhat trong cua so 30 ngay.
+    blockDim: tieu cau phan co trung binh 2 cau khao sat thap nhat. */
+ const domDim=DIMS.slice().sort((a,b)=>needCount(b)-needCount(a))[0];
+ const blockDim=DIMS.filter(d=>dimAvg(S.sca,d)!==null).sort((a,b)=>dimAvg(S.sca,a)-dimAvg(S.sca,b))[0];
+ const sameSpot=domDim&&blockDim&&domDim===blockDim;
  const L=k=>PILLARS[k].label;
  const result=`<section class="card box"><div class="row between"><span class="eyebrow">Đọc cả hai phía</span><span class="badge pro">Premium</span></div>${!full?`<p class="sub mt">Cần trả lời đủ ${SCA_N} câu hỏi mới đọc được. Bạn đã làm ${n}/${SCA_N} câu.</p>`:!S.pro?'<p class="sub mt">Đặt trải nghiệm của bạn cạnh điều kiện công việc và chỉ ra chỗ đáng bắt đầu trước.</p><button class="btn-primary full mt" onclick="openPaywall()">Mở phần đọc</button>':
- `<h2 class="big mt">${dom===blocked?'Chỗ bạn để tâm nhiều nhất và chỗ điều kiện đang cản trở nhiều nhất trùng nhau.':'Chỗ bạn để tâm nhiều nhất và chỗ điều kiện đang cản trở nhiều nhất không trùng nhau.'}</h2>
- <p class="sub">${dom===blocked?`Cả hai phía cùng chỉ về ${L(dom)}. Đây là chỗ đáng nhìn kỹ trước.`:`Những gì bạn ghi lại nằm nhiều nhất ở ${L(dom)}, ${c[dom]} trong ${total} lần. Trong khi đó điều kiện đang cản trở rõ nhất lại ở ${L(blocked)}, với ${split(blocked).down.length} điều. Chỗ đáng thử trước có thể không phải chỗ bạn đang để tâm.`}</p>
+ `<h2 class="big mt">${sameSpot?'Chỗ bạn để tâm nhiều nhất và chỗ điều kiện đang cản trở nhiều nhất trùng nhau.':'Chỗ bạn để tâm nhiều nhất và chỗ điều kiện đang cản trở nhiều nhất không trùng nhau.'}</h2>
+ <p class="sub">${sameSpot?`Cả hai phía cùng chỉ về ${DIMNOUN[domDim]}. Đây là chỗ đáng nhìn kỹ trước.`:`Những gì bạn ghi lại tập trung nhiều nhất ở ${DIMNOUN[domDim]}, ${needCount(domDim)} lần trong ${REPEAT_WINDOW} ngày. Còn điều kiện đang cản trở rõ nhất lại ở ${DIMNOUN[blockDim]}. Chỗ đáng thử trước có thể không phải chỗ bạn đang để tâm.`}</p>
  ${(()=>{const g=topGap();if(!g)return `<div class="insight-box mt"><div class="eyebrow">Chỗ đáng bắt đầu trước</div><p class="sub" style="margin:4px 0 0">Chưa đủ dữ liệu từ những lần bạn nhìn lại để chỉ ra một chỗ cụ thể. Ghi thêm vài lần nữa rồi đọc lại.</p></div>`;
  const d1=dimDown(g.dim)[0];
  return `<div class="insight-box mt"><div class="eyebrow">Chỗ đáng bắt đầu trước · ${CELL[g.cell][0]}</div><b style="font-size:17px;color:var(--text-title)">${esc(DIMLABEL[g.dim])}</b><p class="sub" style="margin:4px 0 10px">${CELL[g.cell][1]} Bạn đã nhìn lại ${g.need} lần quanh điều này, và điều kiện ở đây đang ${g.band}.${d1?' Một điều cụ thể: '+esc(d1)+'.':''}</p><button class="btn-secondary full" onclick="go('develop')">Xem đề xuất thực hành</button></div>`})()}
- ${gapRank().length>1?`<div class="mt"><div class="eyebrow">Những chỗ còn lại</div>${gapRank().slice(1,4).map(g=>`<button class="pillar-row mt" onclick="openPillar('${g.dim[0]}')"><b class="sub">${esc(DIMLABEL[g.dim])}</b><span class="sub">${CELL[g.cell][0]} ›</span></button>`).join('')}</div>`:''}`}</section>`;
+ ${gapRank().length>1?`<div class="mt"><div class="eyebrow">Những chỗ còn lại</div>${gapRank().slice(1,4).map(g=>`<button class="pillar-row mt" onclick="openPillar('${g.dim[0]}')"><b class="sub">${esc(DIMLABEL[g.dim])}</b><span class="sub">${CELL[g.cell][0]} ›</span></button>`).join('')}</div>`:''}`}</section>`;
  let trend='';
  if(full&&S.scaPrev){const d=Object.keys(c).map(p=>({p,d:(scaAvg(S.sca,p)||0)-(scaAvg(S.scaPrev.v,p)||0)})).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d))[0];
   if(d&&Math.abs(d.d)>=.4)trend=`<section class="card box"><div class="eyebrow">Xu hướng</div><p class="sub" style="margin:6px 0 0">So với lần cập nhật khảo sát trước vào ${S.scaPrev.when}, đánh giá của bạn về ${L(d.p).toLowerCase()} đã ${d.d>0?'tăng lên':'giảm đi'}. Bạn có nhớ điều gì trong công việc đã thay đổi trong khoảng thời gian này không?</p></section>`}
  const top=rank[0];
  return `${full?result+trend:''}<section class="card box"><div class="eyebrow">Từ những lần bạn nhìn lại</div><p class="big mt" style="font-size:17px">${c[top]?`${L(top)} xuất hiện nhiều nhất: ${c[top]} trên ${total} lần nhìn lại.`:'Chưa có lần nhìn lại nào để đọc.'}</p>
- ${rank.filter(k=>c[k]>0).map((k,i)=>`<div class="mt"><button class="pillar-row" onclick="openPillar('${k}')"><b class="sub">${L(k)}</b><span class="sub">${c[k]} / ${total} ›</span></button><div class="bar"><i style="width:${c[k]/total*100}%;background:var(--accent-navy);${i?'opacity:.4':''}"></i></div></div>`).join('')}
+ ${rank.filter(k=>c[k]>0).map((k,i)=>`<div class="mt"><button class="pillar-row" onclick="openPillar('${k}')"><b class="sub">${L(k)}</b><span class="sub">${c[k]} / ${total} ›</span></button><div class="bar"><i style="width:${c[k]/total*100}%;background:var(--accent-navy);${i?'opacity:.4':''}"></i></div></div>`).join('')}
  ${rank.some(k=>!c[k])?`<p class="tiny mt" style="margin-bottom:0">Chưa có câu chuyện nào ở ${rank.filter(k=>!c[k]).map(L).join(', ')}.</p>`:''}</section>
  <section class="card box"><div class="eyebrow">Từ điều kiện quanh bạn</div><p class="sub" style="margin:6px 0 0">${full?`Bạn đã trả lời đủ ${SCA_N} câu${S.scaDate?', '+scaWhen():''}.`:n?`Bạn đã trả lời ${n}/${SCA_N} câu.`:`${SCA_N} câu hỏi nhanh, khoảng 4 phút.`}</p>
  ${n&&!full?`<div class="bar mt"><i style="width:${n/SCA_N*100}%;background:var(--cta-bg)"></i></div>`:''}
@@ -1785,12 +2258,23 @@ function uSca(){
  ${full?'':result}`;
 }
 function openSca(i){const q=SCA_QUESTIONS[i]||SCA_QUESTIONS[0];i=SCA_QUESTIONS.indexOf(q);sheet(head(`${PILLARS[q.pillar].label} · câu ${i+1}/${SCA_N}`,'Lưu & đóng')+`<div class="bar" style="margin:0 0 14px"><i style="width:${(i+1)/SCA_N*100}%;background:var(--cta-bg)"></i></div><h2 class="title">${q.text}</h2><div class="stack">${['Không bao giờ','Hiếm khi','Đôi khi','Thường xuyên','Hầu như luôn luôn'].map((l,v)=>`<button class="opt ${S.sca[q.id]===v+1?'on':''}" onclick="answerSca(${i},${v+1})">${l}</button>`).join('')}</div>`)}
-function answerSca(i,v){S.sca[SCA_QUESTIONS[i].id]=v;if(i<14)return openSca(i+1);S.scaDate=Date.now();closeSheet();render();toast('Đã cập nhật Góc nhìn tổng thể')}
+function answerSca(i,v){S.sca[SCA_QUESTIONS[i].id]=v;if(i<SCA_N-1)return openSca(i+1);S.scaDate=Date.now();closeSheet();render();toast('Đã cập nhật Góc nhìn tổng thể')}
 
 /* ===== 03 PHÁT TRIỂN ===== */
+/* MOT quy tac duy nhat de goi ten chu de, dung cho ca bon duong truoc day tu dat ten rieng:
+   ten chu de = HUONG THUC HANH, khong phai cau mo ta van de, va khong tien to.
+   1. Huong nguoi dung da chon trong phep thu.
+   2. Chua chon thi lay huong thuc hanh cua tinh huong (ptitle).
+   3. Khong co ca hai thi lay tieu de ghi nhan.
+   Tieu de muc trong Hanh trinh dung chinh ten nay; chu "Bat dau thuc hanh" xuong phu de. */
+function themeName(e){
+ const x=experimentOf(e); if(x&&x.option)return x.option;
+ const s=sit(e.situationId); if(s&&!s.custom&&s.ptitle)return s.ptitle;
+ return e.title;
+}
 function themeFrom(eid,p){
  const e=entry(eid);let t=S.themes.find(t=>t.from.includes(eid)||(e.situationId&&t.from.some(i=>entry(i)?.situationId===e.situationId)));
- if(!t){const s=sit(e.situationId);t={id:'th'+(++seq),name:s&&!s.custom?'Thử khác đi: '+s.title.replace(/^Tôi (vừa )?/,''):e.title,pillar:p,dim:dimOf(e.situationId)||p,src:'Từ ghi nhận '+when(e.ago).toLowerCase(),from:[eid],choice:experimentOf(e)?.option||null,steps:[null,null,null,null],log:[]};S.themes.unshift(t);if(experimentOf(e))experimentOf(e).themeId=t.id;add('THEME','Bắt đầu thực hành: '+t.name,t.src,{from:[eid]});toast('Đã tạo chủ đề thực hành')}
+ if(!t){const s=sit(e.situationId);t={id:'th'+(++seq),name:themeName(e),pillar:p,dim:dimOf(e.situationId)||p,src:'Từ ghi nhận '+when(e.ago).toLowerCase(),from:[eid],choice:experimentOf(e)?.option||null,steps:[null,null,null,null],log:[]};S.themes.unshift(t);if(experimentOf(e))experimentOf(e).themeId=t.id;add('THEME',t.name,'Bắt đầu thực hành · '+t.src,{from:[eid]});toast('Đã tạo chủ đề thực hành')}
  else{if(!t.from.includes(eid))t.from.push(eid);const x=experimentOf(e);if(x){x.themeId=t.id;t.choice=x.option}}
  go('develop','themes');openTheme(t.id);
 }
@@ -1805,7 +2289,7 @@ const thumb=e=>`<div class="thumb ${e.kind}">${e.kind==='video'?'<svg class="tsv
 function openEp(id){const e=COURSE.find(x=>x.id===id);
  sheet(head(`Tập ${e.n} · 9 phút`)+`<h2 class="title">${e.title}</h2><p class="sub">Chủ đề của tập: “${e.title}”.</p><button class="btn-primary full mt" onclick="closeSheet();toast('Đang mở video trên YouTube')">Xem video</button>`)}
 function openTea(i){const t=TEA[i];
- sheet(head('Trà chiều nghề nghiệp')+`<div class="tiny">${t[0]} · 15:30 đến 17:30 · TP.HCM</div><h2 class="title">“${t[1]}”</h2><p class="sub">Một buổi gặp ngoài đời thật. Không hội thảo, không sân khấu, chỉ ngồi quanh bàn trò chuyện.</p><div class="card-subtle box mt"><b class="sub">219.000đ</b><div class="tiny">Gồm trà và bánh · Địa điểm sẽ thông báo sau</div></div><div class="card-subtle box mt"><div class="tiny">Nghi thức trà chiều</div><ol class="sub" style="margin:6px 0 0;padding-left:20px"><li>Không chia sẻ câu chuyện của người khác ra bên ngoài không gian trà chiều.</li><li>Không đưa ra lời khuyên khi chưa được hỏi.</li><li>Không cần phải chia sẻ nếu chưa sẵn sàng.</li></ol></div><button class="btn-primary full mt" onclick="closeSheet();toast('Đang mở Zalo để giữ ghế cho bạn')">Nhắn Zalo để giữ một ghế</button>`)}
+ sheet(head('Trà chiều nghề nghiệp')+`<div class="tiny">${t[0]} · 15:30 đến 17:30 · TP.HCM</div><h2 class="title">“${t[1]}”</h2><p class="sub">Một buổi gặp ngoài đời thật. Không hội thảo, không sân khấu, chỉ ngồi quanh bàn trò chuyện.</p><p class="tiny">10 đến 12 người · 2 tiếng · một câu hỏi duy nhất</p><div class="card-subtle box mt"><b class="sub">219.000đ</b><div class="tiny">Gồm trà và bánh · Địa điểm sẽ thông báo sau</div></div><div class="card-subtle box mt"><div class="tiny">Nghi thức trà chiều</div><ol class="sub" style="margin:6px 0 0;padding-left:20px"><li>Không chia sẻ câu chuyện của người khác ra bên ngoài không gian trà chiều.</li><li>Không đưa ra lời khuyên khi chưa được hỏi.</li><li>Không cần phải chia sẻ nếu chưa sẵn sàng.</li></ol></div><button class="btn-primary full mt" onclick="closeSheet();toast('Đang mở Zalo để giữ ghế cho bạn')">Nhắn Zalo để giữ một ghế</button>`)}
 function extBody(){
  const card=(kind,tag,eyebrow,title,d,act)=>`<button class="ext" onclick="${act}">${thumb({kind,tag})}<div class="et"><span class="eyebrow">${eyebrow}</span><b>${title}</b><span class="tiny">${d}</span></div></button>`;
  return `<div class="stack">${card('video','Khoá học','Khoá học','Đi làm, mình có lựa chọn',`${COURSE.length} tập · khoảng 9 phút mỗi tập`,"go('develop','extend:course')")}${card('event','Workshop','Workshop','Trà chiều nghề nghiệp',`Nơi gặp gỡ và trò chuyện về nghề nghiệp · ${TEA.length} buổi`,"go('develop','extend:tea')")}</div>`}
@@ -1858,9 +2342,7 @@ function stanceBlock(){
  <section class="card box">
   <div class="eyebrow coral">Tâm thế đang hình thành</div>
   <p class="stance sensitive-content">${stanceText()}</p>
-  ${fb?`<div class="card-subtle box mt"><p class="sub" style="margin:0">${fb==='yes'
-    ?'Đã ghi nhận. Những lần thử tới sẽ được đọc tiếp từ đây.'
-    :`Đã ghi nhận. Bản đọc này được giữ nguyên và đọc lại sau ${REREAD_AFTER} lần nhìn lại nữa, vì một bản đọc lệch thường là dấu hiệu dữ liệu còn mỏng ở một phía.`}</p></div>`
+  ${fb?fbRow('stance',fb)
   :`<div class="btnrow"><button class="btn-secondary sm" onclick="S.stanceFb='yes';render()">Đúng với mình</button>
     <button class="btn-secondary sm" onclick="S.stanceFb='no';render()">Chưa đúng lắm</button></div>`}
  </section>`;
@@ -1921,7 +2403,7 @@ function developBody(){
   <button class="btn-secondary full" onclick="addTheme()">+ Tự thêm chủ đề để theo dõi</button>`;
   const L=topicList();
   const pk=S.topicPick&&topicList().find(x=>x.id===S.topicPick.id);
-  const bar=`<div class="pickbar"><div class="pickbar-in"><div class="pickbar-t">${pk?`<b>${esc(optsFor(pk.d||pk.p)[S.topicPick.i].t)}</b><span class="tiny">${esc(pk.n)}</span>`:'<span class="tiny">Mở một chủ đề để chọn hướng</span>'}</div><button class="btn-primary" ${pk?'':'style="opacity:.45"'} onclick="${pk?`toPractice('${S.topicPick.id}')`:`toast('Mở một chủ đề rồi chọn một hướng')`}">Đưa vào thực hành</button></div></div>`;
+  const bar=`<div class="pickbar"><div class="pickbar-in"><div class="pickbar-t">${pk?`<b>${esc(optsFor(pk.d||pk.p)[S.topicPick.i].t)}</b><span class="tiny">${esc(pk.n)}</span>`:'<span class="tiny">Mở một chủ đề để chọn</span>'}</div><button class="btn-primary" ${pk?'':'style="opacity:.45"'} onclick="${pk?`toPractice('${S.topicPick.id}')`:`toast('Mở một chủ đề rồi chọn một hướng')`}">Đưa vào thực hành</button></div></div>`;
  body=`${S.themes.length>LIST_MAX?`<input class="field-input search" value="${esc(S.topicQ||'')}" placeholder="Tìm chủ đề" oninput="S.topicQ=this.value;clearTimeout(window._tq);window._tq=setTimeout(render,220)">`:''}
  <div class="tlist">${L.length?capList(L,'choices',t=>{const open=S.openTopic===t.id;
   return `<div class="trow${open?' open':''}">
@@ -1937,7 +2419,10 @@ function developBody(){
        
      </div>`}).join('')}</div>`:''}
   </div>`},'chủ đề'):'<p class="sub">Không có chủ đề nào khớp với từ bạn tìm.</p>'}</div>`+bar}
- if(k==='progress')body=stanceBlock()+(S.themes.length?`<div class="eyebrow mt">Những cách bạn đã thử</div>`+capList(S.themes,'progress',t=>{
+ if(k==='progress'){
+  const done4=t=>t.steps.filter(x=>x!==null).length===4;
+  const doing=S.themes.filter(t=>!done4(t)), keep=S.themes.filter(done4);
+  body=stanceBlock()+(S.themes.length?(doing.length?`<div class="eyebrow mt">Những cách bạn đã thử</div>`+capList(doing,'progress',t=>{
   const op=!!S.openLog[t.id], done=t.steps.filter(x=>x!==null).length===4, lg=[...t.log].sort((a,b)=>a.ago-b.ago);
   return `<section class="card box">
    <button class="lghead" onclick="toggleLog('${t.id}')" aria-expanded="${op}">
@@ -1945,7 +2430,8 @@ function developBody(){
      <div class="tiny">${t.log.length} lần thử trong công việc thật${t.choice?' · Đang chọn: '+esc(t.choice):''}</div></div>
     <span class="lgchev">${op?'⌃':'⌄'}</span></button>
    ${op?`<div class="tl mt">${lg.length?capList(lg,'lg'+t.id,l=>`<div class="card-subtle box" style="padding:10px 12px"><div class="tiny">${when(l.ago)} · ${l.r}</div><div class="sub sensitive-content">${esc(l.t)}</div></div>`,'lần thử'):'<p class="sub" style="margin:0">Chưa có lần thử nào.</p>'}</div><button class="btn-secondary full mt" onclick="logTry('${t.id}')">Ghi nhận một lần thử</button>`:''}
-  </section>`},'chủ đề'):`<section class="card-subtle box has-mo mt">${MOTIF.ring}<p class="sub" style="margin:0;padding-right:60px">Chưa có chủ đề nào để ghi nhật ký. Nhật ký thực hành mở ra khi bạn có chủ đề đang thử.</p></section>`);
+  </section>`},'chủ đề'):'')+keepBlock(keep):`<section class="card-subtle box has-mo mt">${MOTIF.ring}<p class="sub" style="margin:0;padding-right:60px">Chưa có chủ đề nào để ghi nhật ký. Nhật ký thực hành mở ra khi bạn có chủ đề đang thử.</p></section>`);
+ }
  return body;
 }
 const DEV={extend:['Mở rộng','Chương trình Đào tạo & Workshop thực chiến để giúp bạn phát triển bền vững.'],themes:['Chủ đề thực hành','Những điều bạn đang thử khác đi.'],choices:['Lựa chọn','Không có lựa chọn nào đúng tuyệt đối. Mỗi hướng đi đều hợp với một chặng đường và đi kèm những điều cần cân nhắc.'],progress:['Nhật ký thực hành','Những lần thử trong công việc thật.']};
@@ -1954,7 +2440,7 @@ function develop(){
  if(!k){const t=activeTheme(),i=t?t.steps.indexOf(null):0;
   const act=t?`<section class="card box"><div class="tiny">Đang thực hành · bước ${i+1} trên 4</div><h2 class="title sensitive-content">${esc(t.name)}</h2><p class="sub">${STEPS[i][0]}: ${STEPS[i][1]}</p><button class="btn-primary full mt" onclick="openTheme('${t.id}')">Làm tiếp bước ${i+1}</button></section>`:`<section class="card box has-mo">${MOTIF.arcs.replace('mo-arcs','mo-arcs mo-sm')}<h2 class="title" style="margin-top:0;padding-right:56px">Chưa có chủ đề đang thực hành</h2><p class="sub">Chọn một điều đang lặp lại để thử cách khác.</p><button class="btn-secondary full mt" onclick="go('understand','repeat')">Xem điểm lặp lại</button></section>`;
   const g=topGap(),gc=!g?'':`<section class="card box mt"><div class="row between"><span class="eyebrow">Từ khoảng trống${S.pro?' · '+CELL[g.cell][0]:''}</span><span class="badge pro">Premium</span></div>${!S.pro?`<p class="sub mt">Hệ thống đặt những lần bạn nhìn lại cạnh điều kiện làm việc và chỉ ra chỗ đáng thử trước.</p><button class="btn-secondary full mt" onclick="openPaywall()">Mở phần đọc</button>`:`<h2 class="title" style="margin-top:8px">${esc(DIMLABEL[g.dim])}</h2><p class="sub">${CELL[g.cell][1]}</p>${g.cell===2&&OPT2[g.dim]?`<p class="sub mt">Trước khi thử, điều nào đúng với bạn hơn?</p><div class="stack mt">${CELL2.map(c=>`<button class="opt ${S.cell2===c.k?'on':''}" onclick="S.cell2='${c.k}';render()"><b>${c.t}</b></button>`).join('')}</div>${S.cell2&&OPT2[g.dim][S.cell2]?(()=>{const o=OPT2[g.dim][S.cell2];return `<div class="insight-box mt"><div class="eyebrow">Hướng có thể thử</div><b style="font-size:15px;color:var(--text-title)">${esc(o.t)}</b><p class="sub" style="margin:4px 0 0">${esc(o.f)}</p><p class="tiny" style="margin:4px 0 10px">Đánh đổi: ${esc(o.x)}</p><button class="btn-secondary full" onclick="toGapTheme2('${g.dim}','${S.cell2}')">Đưa vào thực hành</button></div>`})():''}`:`<div class="stack mt">${optsFor(g.dim).slice(0,2).map((o,i)=>`<button class="opt" onclick="toGapTheme('${g.dim}',${i})"><b>${o.t}</b><span>${esc(o.f)}</span><span class="tiny" style="display:block;margin-top:2px">Đánh đổi: ${esc(o.x)}</span></button>`).join('')}</div>`}`}</section>`;
-  return phead(null,'Thử một cách làm, phù hợp nhịp độ của chính bạn.')+`<div class="pad">${act}${gc}<div class="tiles">${tile('theme','Chủ đề thực hành','Điều bạn đang thử',S.themes.length,"go('develop','themes')")}${tile('split','Lựa chọn','Hợp khi nào, đánh đổi gì','',"go('develop','choices')")}${tile('trend','Nhật ký thực hành','Đã thử nghiệm',S.themes.reduce((a,t)=>a+t.log.length,0),"go('develop','progress')")}${tile('expand','Mở rộng','Training / Workshop',2,"go('develop','extend')")}</div></div>`}
+  return phead(null,'Thử một cách làm, phù hợp nhịp độ của chính bạn.')+`<div class="pad">${act}${gc}<div class="tiles">${tile('theme','Chủ đề thực hành','Điều bạn đang thử',activeThemes().length,"go('develop','themes')")}${tile('split','Lựa chọn','Hợp khi nào, đánh đổi gì','',"go('develop','choices')")}${tile('trend','Nhật ký thực hành','Đã thử nghiệm',S.themes.reduce((a,t)=>a+t.log.length,0),"go('develop','progress')")}${tile('expand','Mở rộng','Khoá học và Trà chiều',2,"go('develop','extend')")}</div></div>`}
  if(id)return hero(EXT_T[id][0],EXT_T[id][1],false)+`<div class="pad">${extDetail(id)}</div>`;
  return phead(DEV[k][0],DEV[k][1])+`<div class="pad">${developBody()}</div>`;
 }
@@ -1962,8 +2448,9 @@ function toGapTheme2(d,b){
  const o=(OPT2[d]||{})[b]; if(!o)return;
  if(!S.themes.some(x=>x.dim===d&&x.branch===b&&x.steps.some(s=>s===null))&&needSlot())return;
  let t=S.themes.find(x=>x.dim===d&&x.branch===b&&x.steps.some(s=>s===null));
- if(!t){t={id:'th'+(++seq),name:o.t,pillar:d[0],dim:d,branch:b,src:'Từ khoảng trống · '+DIMLABEL[d],
-   from:[],choice:o.t,detail:o.p,steps:[null,null,null,null],log:[]};S.themes.unshift(t)}
+ if(!t){t={id:'th'+(++seq),name:o.t,pillar:d[0],dim:d,branch:b,src:'Từ khoảng trống · '+DIMNOUN[d],
+   from:[],choice:o.t,detail:o.p,steps:[null,null,null,null],log:[]};S.themes.unshift(t);
+  add('THEME',t.name,'Bắt đầu thực hành · '+t.src)}
  else {t.choice=o.t;t.detail=o.p}
  go('develop');openTheme(t.id);toast('Đã đưa vào thực hành 4 bước');
 }
@@ -1971,11 +2458,11 @@ function toGapTheme(d,i){
  const o=optsFor(d)[i];
  if(!S.themes.some(x=>x.dim===d&&x.steps.some(s=>s===null))&&needSlot())return;
  let t=S.themes.find(x=>x.dim===d&&x.steps.some(s=>s===null));
- if(!t){t={id:'th'+(++seq),name:o.t,pillar:d[0],dim:d,src:'Từ khoảng trống · '+DIMLABEL[d],from:[],choice:o.t,steps:[null,null,null,null],log:[]};S.themes.unshift(t)}
+ if(!t){t={id:'th'+(++seq),name:o.t,pillar:d[0],dim:d,src:'Từ khoảng trống · '+DIMNOUN[d],from:[],choice:o.t,steps:[null,null,null,null],log:[]};S.themes.unshift(t);
+  add('THEME',t.name,'Bắt đầu thực hành · '+t.src)}
  else t.choice=o.t;
  go('develop');openTheme(t.id);toast('Đã đưa vào thực hành 4 bước');
 }
-function choose(id,i){const t=S.themes.find(x=>x.id===id);t.choice=optsFor(t.dim||t.pillar)[i].t;render();toast('Đã chọn cách để thử')}
 function openTheme(id){
  const t=S.themes.find(x=>x.id===id),cur=t.steps.indexOf(null);
  const evO=S.fb['thev'+id];
@@ -1989,10 +2476,26 @@ function doStep(id,i){
  if(!t.steps.includes(null)){add('MILESTONE','Đi hết bốn bước: '+t.name,v||'Chủ đề chuyển sang giai đoạn duy trì.',{from:t.from});render();return sheet(`<div style="text-align:center">${ICONS.doneHalo}<h2 class="title">Một cột mốc mới</h2><p class="sub">Chủ đề chuyển sang “Đang duy trì” và được lưu vào Hành trình.</p></div><button class="btn-primary full mt" onclick="go('journey','MILESTONE')">Xem trong Hành trình</button>`)}
  render();openTheme(id);toast('Đã lưu tiến triển');
 }
+/* Chu de da di het bon buoc chuyen sang giai doan duy tri.
+   Giu trong Nhat ky thuc hanh, khong tach thanh man rieng. */
+function keepBlock(list){
+ if(!list.length)return '';
+ const row=t=>{const last=t.log[0];
+  return `<div class="rowitem" style="cursor:default">
+   <span class="t"><b class="sensitive-content">${esc(t.name)}</b>
+    <span class="d">${t.log.length} lần · gần nhất ${last?when(last.ago).toLowerCase():'chưa có'}</span></span>
+   <button class="keep-btn" onclick="logTry('${t.id}')" aria-label="Ghi nhận một lần thực hành ${esc(t.name)}">Ghi nhận</button></div>`};
+ return `<div class="eyebrow mt">Đang duy trì</div>
+  <p class="tiny" style="margin:0 0 8px">Những chủ đề bạn đã đi hết bốn bước. Mỗi lần dùng lại trong công việc thật, ghi nhận một dòng để giữ mạch.</p>
+  <div class="stack">${capList(list,'keep',row,'chủ đề')}</div>`;
+}
+
 function logTry(id){sheet(head('Ghi nhận lần thử')+`<textarea id="tryTa" class="field-input" rows="3" aria-label="Bạn đã thử gì" placeholder="Bạn đã thử gì, điều gì xảy ra?"></textarea><div class="stack mt">${['Có ích','Chưa phù hợp','Chưa rõ'].map(r=>`<button class="opt" onclick="saveTry('${id}','${r}')">${r}</button>`).join('')}</div>`)}
 function saveTry(id,r){const v=$('tryTa').value.trim();if(!v)return toast('Ghi một dòng trước nhé');const t=S.themes.find(x=>x.id===id);t.log.unshift({ago:0,t:v,r});const e=add('STORY','Lần thử: '+t.name,v,{from:[...t.from],checkinId:S.checkinId});addExperiment(e.id,t.choice||'Lần thử trong công việc',t.id).result=r;closeSheet();render();toast('Đã lưu vào Theo dõi và Hành trình')}
 function addTheme(){sheet(head('Tự thêm chủ đề')+`<h2 class="title">Bạn muốn điều gì khác đi?</h2><input id="thName" class="field-input" aria-label="Tên chủ đề" placeholder="Ví dụ: Trao đổi kỳ vọng rõ hơn với sếp"><p class="tiny mt">Thuộc nhóm</p><div class="stack">${Object.entries(PILLARS).map(([k,p])=>`<button class="opt" onclick="saveTheme('${k}')">${p.label}</button>`).join('')}</div>`)}
-function saveTheme(p){const v=$('thName').value.trim();if(!v)return toast('Đặt tên chủ đề trước nhé');const t={id:'th'+(++seq),name:v,pillar:p,src:'Tự thêm hôm nay',from:[],choice:null,steps:[null,null,null,null],log:[]};S.themes.unshift(t);add('THEME','Bắt đầu thực hành: '+v,'Chủ đề bạn tự thêm.');closeSheet();render()}
+function saveTheme(p){const v=$('thName').value.trim();if(!v)return toast('Đặt tên chủ đề trước nhé');/* Chu de nguoi dung tu dat ten: khong suy ra duoc tieu cau phan, nen de trong co y.
+    optsFor() se lui ve bo cua tieu cau phan dau tien trong tru. Day la lui co chu dich. */
+ const t={id:'th'+(++seq),name:v,pillar:p,dim:null,src:'Tự thêm hôm nay',from:[],choice:null,steps:[null,null,null,null],log:[]};S.themes.unshift(t);add('THEME',v,'Bắt đầu thực hành · Chủ đề bạn tự thêm');closeSheet();render()}
 function openJD(){sheet(head('Tải JD lên')+`
  <p class="sub">Bản mô tả công việc giúp các phép thử được phác gần hơn với việc bạn đang làm thật, thay vì nói chung chung.</p>
  <section class="card-subtle box mt"><div class="eyebrow">Trước khi tải lên</div>
@@ -2006,7 +2509,9 @@ function openLearn(){sheet(head('Vừa học được')+`<h2 class="title">Một
 function saveSimple(f,title){const v=$(f).value.trim();if(!v)return toast('Ghi một dòng trước nhé');add('MILESTONE',title,v);closeSheet();render();toast('Đã lưu vào Hành trình')}
 
 /* ===== 04 HÀNH TRÌNH ===== */
-const card=e=>`<button class="card box tap lcard" style="--dot:${TYPE[e.type][1]}" onclick="openEntry('${e.id}')"><div class="row between"><span class="tiny">${TYPE[e.type][0]}</span><span class="tiny">${when(e.ago)}</span></div><div class="title sensitive-content">${esc(e.title)}</div><div class="sub sensitive-content">${esc(e.body)}</div></button>`;
+/* anLoai: dung o danh sach DA LOC theo mot loai. Man hinh da mang dung ten loai do roi,
+   nen nhac lai tren tung the la thua. Danh sach tron thi van hien nhan loai. */
+const card=(e,anLoai)=>`<button class="card box tap lcard" style="--dot:${TYPE[e.type][1]}" onclick="openEntry('${e.id}')"><div class="row ${anLoai?'end':'between'}">${anLoai?'':`<span class="tiny">${TYPE[e.type][0]}</span>`}<span class="tiny">${when(e.ago)}</span></div><div class="title sensitive-content">${esc(e.title)}</div><div class="sub sensitive-content">${esc(e.body)}</div></button>`;
 function memoryList(){
  const q=S.q.toLowerCase(),all=sorted().filter(e=>!q||(e.title+' '+e.body).toLowerCase().includes(q));
  return [['7 ngày gần đây',all.filter(e=>e.ago<=7),false],['Trước đó',all.filter(e=>e.ago>7),!S.pro]].filter(g=>g[1].length).map((g,gi)=>`<div class="tiny" style="font-weight:700">${g[0]}</div>${g[2]?`<div class="card box"><div class="row between" style="align-items:flex-start;gap:12px"><p class="sub" style="margin:0">Còn ${g[1].length} ghi nhận trước đó trong hành trình của bạn.</p><span class="badge pro">Premium</span></div><button class="link" style="margin-top:12px;padding:0" onclick="openPaywall()">Mở toàn bộ Ký ức nghề nghiệp →</button></div>`:`<div class="tl">${capList(g[1],'mem'+gi,card,'ghi nhận')}</div>`}`).join('')||'<p class="sub">Không tìm thấy ghi nhận phù hợp.</p>';
@@ -2021,17 +2526,6 @@ function memoryList(){
    DEV: cac doan duoi la mau. Ban that do AI he thong sinh tu lich su
    ghi nhan, giu nguyen bon nhip nay.
    =================================================================== */
-const TIMELINE={
- lead:'Nhìn lại các ghi nhận gần đây, một số trọng tâm trong suy nghĩ của bạn đang dịch chuyển rõ nét.',
- points:[
-  {t:'Khoảng lặng trong giao tiếp',
-   d:'Bạn nhắc nhiều hơn tới những câu hỏi chưa cất lên và những điều quan trọng chưa nói ra, thay vì chỉ ghi lại cảm xúc.'},
-  {t:'Từ cảm xúc sang ranh giới vai trò',
-   d:'Giai đoạn đầu thường xoay quanh cảm giác gắn kết. Gần đây trọng tâm chuyển sang ranh giới giữa vai trò và kỳ vọng. Chưa đủ để kết luận cảm giác gắn kết của bạn đã giảm.'},
-  {t:'Nhận diện tiếng nói cá nhân',
-   d:'Bạn bắt đầu ghi rõ cả lúc tiếng nói của bạn còn ngập ngừng lẫn lúc được lắng nghe, cùng vài quy trình đã chạy trơn hơn trước.'}],
- close:'Sự thay đổi này có phản ánh đúng cách bạn đang nhìn nhận công việc không?'};
-
 /* Dai navy mo dau cac ban doc sau. Lay nguyen nhip cua mat sau
    reflection card: nen navy, cung tron dong tam lon, nua hinh tron
    coral va xanh xam o hai ben, luoi kien truc mo chay phia duoi. */
@@ -2049,29 +2543,12 @@ const geoBand=(eyebrow,title)=>`<div class="geoband">
  </svg>
  <div class="gb-txt"><span class="gb-eye">${eyebrow}</span><b class="gb-h">${title}</b></div></div>`;
 
-function openTimeline(){
- const fb=S.tlFb;
- sheet(head('Nhìn lại dòng thời gian')+geoBand('Diễn biến','Những điều bạn chú ý đang dịch chuyển')+`
- <p class="tl-lead">${TIMELINE.lead}</p>
- <div class="tl-pts">${TIMELINE.points.map(p=>`<div class="tl-pt"><b>${p.t}</b><p>${p.d}</p></div>`).join('')}</div>
- <p class="tl-close">${TIMELINE.close}</p>
- ${fb?`<div class="card-subtle box mt"><p class="sub" style="margin:0">${fb==='yes'
-   ?'Đã ghi nhận. Lần đọc sau sẽ bắt đầu từ đây.'
-   :`Đã ghi nhận. Bản đọc này được giữ nguyên và đọc lại sau ${REREAD_AFTER} lần nhìn lại nữa.`}</p></div>`
- :`<div class="btnrow"><button class="btn-secondary sm" onclick="S.tlFb='yes';openTimeline()">Đúng với mình</button>
-   <button class="btn-secondary sm" onclick="S.tlFb='no';openTimeline()">Chưa đúng lắm</button></div>`}
- <section class="card box mt"><div class="row between"><span class="eyebrow">Diễn biến theo chặng</span>${S.pro?'':'<span class="badge pro">Premium</span>'}</div>
-  <p class="sub">Bài trên đọc bốn tháng gần đây. Theo chặng thì đi từ ghi nhận đầu tiên.</p>
-  ${S.pro?CHAPTERS.map(c=>`<button class="chrow" onclick="openChapter('${c.id}')"><span><b>${c.label}</b><span class="tiny">${c.range} · ${c.entries} ghi nhận</span></span><span class="tchev">›</span></button>`).join('')
-         :`<button class="btn-secondary full mt" onclick="openPaywall()">Mở khoá diễn biến theo chặng</button>`}
- </section>`)}
-
 /* Tim kiem co o ca bon muc theo loai, khong rieng Ky uc nghe nghiep: nguoi dung mien phi
    doc lai duoc chu cua minh thi cung phai tim lai duoc. Phan tinh phi la cai nhin hop nhat theo thoi gian. */
 function typeList(){
   const k=S.sub.journey,q=S.q.trim().toLowerCase();
   const l=sorted().filter(e=>e.type===k&&(!q||(e.title+' '+e.body).toLowerCase().includes(q)));
-  if(l.length)return `<div class="tl">${capList(l,'type'+k,card,'ghi nhận')}</div>`;
+  if(l.length)return `<div class="tl">${capList(l,'type'+k,e=>card(e,true),'ghi nhận')}</div>`;
   return `<section class="card-subtle box has-mo">${MOTIF.ring}<p class="sub" style="margin:0;padding-right:60px">${q?'Không tìm thấy ghi nhận phù hợp.':'Chưa có gì ở mục này.'}</p></section>`;
 }
 function journeyBody(){
@@ -2083,8 +2560,98 @@ function journeyBody(){
 const JRN={STORY:['Câu chuyện','Những lần bạn đã nhìn lại.'],MILESTONE:['Cột mốc','Những điều đã khác đi.'],THEME:['Chủ đề đã gọi tên','Những điều lặp lại bạn đã đặt tên.'],INSIGHT:['Điều đã giữ lại','Giả thuyết bạn đã xác nhận.'],MEMORY:['Ký ức nghề nghiệp','Toàn bộ ghi nhận nối theo thời gian.']};
 function journey(){
  const k=S.sub.journey,count=t=>S.entries.filter(e=>e.type===t).length;
- if(!k)return phead(null,'Nhìn lại để thấy bạn đã thực sự đi qua những điều gì.')+`<div class="pad"><div class="tiles">${tile('story','Câu chuyện','Những lần bạn nhìn lại',count('STORY'),"go('journey','STORY')")}${tile('flag','Cột mốc','Điều đã khác đi',count('MILESTONE'),"go('journey','MILESTONE')")}${tile('theme','Chủ đề đã gọi tên','Điều lặp lại bạn đã đặt tên',count('THEME'),"go('journey','THEME')")}${tile('insight','Điều đã giữ lại','Giả thuyết bạn đã xác nhận',count('INSIGHT'),"go('journey','INSIGHT')")}${tile('clock','Ký ức nghề nghiệp','Hành trình công việc qua từng giai đoạn',S.entries.length,"go('journey','MEMORY')",false,true)}</div><section class="card box tap has-mo mt" onclick="openTimeline()">${MOTIF.arcs}<div class="eyebrow">Diễn biến</div><h2 class="title" style="padding-right:64px">Nhìn lại dòng thời gian</h2><p class="sub" style="padding-right:64px">Những điều bạn chú ý đang dịch chuyển theo một hướng. Dành vài phút đọc chậm.</p></section>${nextStep('Tiếp nối','Chọn một điều từ hành trình để mang theo vào những ngày tới.','Điều bạn muốn nhìn lại',"pickCarry()")}</div>`;
+ if(!k)return phead(null,'Nhìn lại để thấy bạn đã thực sự đi qua những điều gì.')+`<div class="pad"><div class="tiles">${tile('story','Câu chuyện','Những lần bạn nhìn lại',count('STORY'),"go('journey','STORY')")}${tile('flag','Cột mốc','Điều đã khác đi',count('MILESTONE'),"go('journey','MILESTONE')")}${tile('theme','Chủ đề đã gọi tên','Điều lặp lại bạn đã đặt tên',count('THEME'),"go('journey','THEME')")}${tile('insight','Điều đã giữ lại','Giả thuyết bạn đã xác nhận',count('INSIGHT'),"go('journey','INSIGHT')")}${tile('clock','Ký ức nghề nghiệp','Toàn bộ ghi nhận nối theo thời gian',S.entries.length,"go('journey','MEMORY')",false,true)}</div>${chapterTile()}${nextStep('Tiếp nối','Chọn một điều từ hành trình để mang theo vào những ngày tới.','Điều bạn muốn nhìn lại',"pickCarry()")}</div>`;
+ if(k==='CHAPTER')return phead('Nhìn lại dòng thời gian','Những điều bạn chú ý đang dịch chuyển qua từng chặng.')+`<div class="pad">${chapterBody()}</div>`;
  return phead(JRN[k][0],JRN[k][1])+`<div class="pad">${journeyBody()}</div>`;
+}
+
+/* The tom tat chang tren man Hanh trinh. Khong hien chang nao khi chua du du lieu. */
+function chapterTile(){
+ const c=chapters();
+ const sub=c.state==='no_data'?'Mở ra khi bạn có đủ ghi nhận'
+   :c.state==='accumulating'?`Đang tích luỹ · ${c.have} trên ${CH_MIN_ENTRIES} ghi nhận`
+   :`${c.list[0].items.length} ghi nhận`;
+ if(!S.pro) return `<button class="card box tap mt row between" style="width:100%;text-align:left" onclick="go('journey','CHAPTER')">
+   <span><span class="eyebrow">Diễn biến · Premium</span>
+    <b class="sub" style="display:block;color:var(--text-title)">Nhìn lại dòng thời gian</b>
+    <span class="tiny">Hành trình của bạn chia theo từng chặng</span></span><span class="chev">›</span></button>`;
+ const sub2=(c.state==='no_data'||c.state==='accumulating')?sub
+   :`Chặng ${c.list[0].n} · ${PILLARS[c.list[0].dim[0]].label} · ${sub}`;
+ return `<button class="card box tap mt row between" style="width:100%;text-align:left" onclick="go('journey','CHAPTER')">
+   <span><span class="eyebrow">Diễn biến</span>
+    <b class="sub" style="display:block;color:var(--text-title)">Nhìn lại dòng thời gian</b>
+    <span class="tiny">${sub2}</span></span><span class="chev">›</span></button>`;
+}
+
+/* Doan viet tong hop cuoi man. Ca man Nhin lai dong thoi gian thuoc Premium,
+   nen ham nay chi chay khi nguoi dung da mo khoa, khong can cong rieng.
+   Khi da mo khoa thi khong hien chu Premium o dau: do la thong tin phia sau,
+   khong phai nhan dan len noi dung. */
+function chapterSynthesis(c){
+ if(!c.list.length) return '';
+ const cur=c.list[0], prev=c.list[1], sh=cur.shift||{}, t=chTop(cur);
+ const b=[];
+ b.push(`Chặng ${cur.n} kéo dài ${chSpan(cur)}, với ${cur.items.length} ghi nhận, phần lớn rơi vào nhóm ${PILLARS[cur.dim[0]].label.toLowerCase()}.`);
+ if(t) b.push(`Chuyện quay lại nhiều nhất là “${esc(t.title)}”.`);
+ if(sh.rose) b.push(prev
+   ? `So với chặng trước, điều mới nổi lên là “${esc(sh.rose.t)}”, ${sh.rose.was?`từ ${sh.rose.was} lần lên ${sh.rose.n} lần`:'chặng trước chưa từng xuất hiện'}.`
+   : `Điều xuất hiện nhiều nhất là “${esc(sh.rose.t)}”, ${sh.rose.n} lần.`);
+ if(sh.faded) b.push(`Điều đã nhạt đi là “${esc(sh.faded.t)}”, ${sh.faded.n?`còn ${sh.faded.n} lần so với ${sh.faded.was} lần trước đó`:'chặng này chưa thấy nhắc lại'}.`);
+ if(sh.steady) b.push(`Giữ nguyên nhịp là “${esc(sh.steady.t)}”.`);
+ b.push('Đây là phần đọc từ dữ liệu bạn đã ghi, không phải kết luận về bạn.');
+ return `<section class="card box mt"><div class="eyebrow">Viết câu tổng hợp</div>
+   <p class="sub sensitive-content" style="margin-bottom:0">${b.join(' ')}</p></section>`;
+}
+
+/* Man chang. Bon trang thai theo rules/chapters.json, khong trang thai nao viet cung. */
+function chapterBody(){
+ if(!S.pro) return `<section class="card box has-mo">${MOTIF.arcs}
+   <div class="row between"><span class="eyebrow">Chưa mở khoá</span><span class="badge pro">Premium</span></div>
+   <p class="sub" style="padding-right:56px">Phần này chia hành trình của bạn thành từng chặng, chỉ ra điều mới nổi lên và điều đã thôi quay lại giữa các chặng, rồi đọc cả chặng thành một đoạn liền mạch.</p>
+   <p class="tiny">Những ghi nhận của bạn vẫn được giữ đầy đủ. Mở khoá lúc nào thì đọc được từ ghi nhận đầu tiên.</p>
+   <button class="btn-primary full mt" onclick="openPaywall()">Mở khoá Premium</button></section>`;
+ const c=chapters();
+ if(c.state==='no_data')
+  return `<section class="card-subtle box has-mo">${MOTIF.ring}<div class="eyebrow">Chưa có chặng nào</div>
+   <p class="sub" style="margin:6px 0 0;padding-right:56px">Chặng hình thành từ chính những lần bạn nhìn lại. Khi đã đủ ghi nhận trải qua một quãng thời gian, phần này mở ra để bạn thấy điều mình chú ý đã đổi hướng ra sao.</p></section>
+   <button class="btn-primary full mt" onclick="go('today')">Ghi lại một điều hôm nay</button>`;
+ if(c.state==='accumulating'){
+  const pe=Math.min(100,Math.round(c.have/CH_MIN_ENTRIES*100)), pw=Math.min(100,Math.round(c.weeks/CH_MIN_WEEKS*100));
+  const bar=(lb,v,now,need)=>`<div class="line"><div class="row between"><b class="sub">${lb}</b><span class="tiny">${now} trên ${need}</span></div>
+    <div class="bar"><i style="width:${v}%"></i></div></div>`;
+  return `<section class="card box"><div class="eyebrow">Đang tích luỹ</div>
+   <h2 class="title" style="margin:4px 0 0">Chặng đầu tiên chưa mở</h2>
+   <p class="sub">Bạn đã có ghi nhận, nhưng chưa đủ để đọc thành một chặng. Hai điều kiện dưới đây cần đủ cả hai.</p>
+   <div class="mt">${bar('Ghi nhận hợp lệ',pe,c.have,CH_MIN_ENTRIES)}${bar('Quãng thời gian',pw,c.weeks+' tuần',CH_MIN_WEEKS+' tuần')}</div>
+   <p class="tiny mt">${c.needE?`Còn ${c.needE} ghi nhận nữa. `:''}${c.needW?`Còn ${c.needW} tuần nữa.`:''}</p></section>`;
+ }
+ const pt=(lb,r,sfx)=>r?`<div class="tl-pt"><b>${lb}</b><p class="sensitive-content">${esc(r.t)}${sfx(r)}</p></div>`:'';
+ const card=c2=>{const t=chTop(c2), sh=c2.shift||{};
+  return `<section class="card box${c2.open?' open-ch':''}">
+   <div class="row between"><span class="eyebrow">Chặng ${c2.n}${c2.open?' · đang ở đây':''}</span><span class="tiny">${c2.items.length} ghi nhận</span></div>
+   <h2 class="title" style="margin:4px 0 0">${PILLARS[c2.dim[0]].label}</h2>
+   <p class="tiny">${chSpan(c2)}</p>
+   <p class="sub mt">${DIMLABEL[c2.dim]}</p>
+   ${t?`<p class="sub" style="margin-top:2px">Quay lại nhiều nhất: <b class="sensitive-content">${esc(t.title)}</b></p>`:''}
+   <div class="tl-pts">
+    ${pt('Mới nổi lên',sh.rose,r=>r.was?` · ${r.n} lần, chặng trước ${r.was} lần`:` · ${r.n} lần, chặng trước chưa có`)}
+    ${pt('Thôi quay lại',sh.faded,r=>r.n?` · còn ${r.n} lần, chặng trước ${r.was} lần`:` · chặng này chưa nhắc lại, chặng trước ${r.was} lần`)}
+    ${pt('Vẫn giữ',sh.steady,r=>` · ${r.n} lần ở cả hai chặng`)}
+   </div>
+   ${sh.faded?`<p class="tiny">Ít nhắc tới hơn chưa chắc là chuyện đã xong. Có thể nhịp việc đã đổi, hoặc dạo này bạn ít để tâm tới nó hơn.</p>`:''}
+  </section>`};
+ const fb=S.tlFb;
+ return geoBand('Diễn biến','Những điều bạn chú ý đang dịch chuyển')+
+  `<p class="tl-lead">${c.list.length>1
+    ?'Những gì bạn ghi lại đã đổi chỗ so với chặng trước. Dưới đây là chỗ đổi rõ nhất.'
+    :'Đây là chặng đầu tiên, tính từ ghi nhận đầu tiên của bạn.'}</p>`+
+  capList(c.list,'chapters',card,'chặng')+
+  chapterSynthesis(c)+
+  `<p class="tl-close">Những dịch chuyển này có phản ánh đúng cách bạn đang nhìn nhận công việc không?</p>
+   ${fb?fbRow('timeline',fb)
+   :`<div class="btnrow"><button class="btn-secondary sm" onclick="S.tlFb='yes';render()">Đúng với mình</button>
+     <button class="btn-secondary sm" onclick="S.tlFb='no';render()">Chưa đúng lắm</button></div>`}
+   <p class="tiny mt">Chặng mở khi bạn có ${CH_MIN_ENTRIES} ghi nhận hợp lệ trải tối thiểu ${CH_MIN_WEEKS} tuần. Chặng chuyển khi nhóm điều kiện bạn chú ý nhiều nhất đổi hướng và giữ như vậy qua ${CH_SWITCH} ghi nhận liên tiếp.</p>`;
 }
 function pickCarry(){sheet(head('Mang về Hôm nay')+`<h2 class="title">Điều nào bạn muốn nhớ trong tuần này?</h2><div class="stack">${sorted().filter(e=>e.type!=='STORY').slice(0,5).map(e=>`<button class="opt" onclick="carry('${e.id}')"><b>${esc(e.title)}</b><span>${TYPE[e.type][0]} · ${when(e.ago)}</span></button>`).join('')}</div>`)}
 function carry(id){const e=entry(id);S.carry={text:e.title,src:'Hành trình',from:[id]};go('today');toast('Đã mang về Hôm nay')}
@@ -2106,24 +2673,7 @@ function askEntry(id){const e=entry(id);
  if(S.aiOn&&e.ai)return openAI('entry',id);
  sheet(head('Người đồng hành · AI')+`<h2 class="title">Cho Người đồng hành đọc ghi nhận này?</h2><p class="q sensitive-content" style="margin:0 0 12px">${esc(e.title)}</p><p class="sub">Chỉ ghi nhận này, không phải toàn bộ ghi chép. Bạn có thể thu hồi bất cứ lúc nào trong Hồ sơ.</p><div class="acts"><button class="btn-primary" onclick="S.aiOn=true;setShare(['${id}'],true);openAI('entry','${id}')">Cho phép và hỏi</button><button class="link" onclick="openAI('entry','${id}')">Hỏi mà không dùng ghi nhận này</button></div>`)}
 function removeEntry(id){S.experiments=S.experiments.filter(x=>x.entryId!==id);S.chat=[];S.entries=S.entries.filter(e=>e.id!==id);S.entries.forEach(e=>e.from=e.from.filter(x=>x!==id));S.themes.forEach(t=>t.from=t.from.filter(x=>x!==id));S.insights.forEach(n=>n.from=n.from.filter(x=>x!==id));S.insights=S.insights.filter(n=>n.from.length);if(S.carry&&S.carry.from.includes(id))S.carry=null;closeSheet();render();toast('Đã xoá khỏi Ký ức nghề nghiệp')}
-function openChapter(id){if(!S.pro)return openPaywall();const c=CHAPTERS.find(x=>x.id===id);sheet(head('Điều gì đang đổi trong bạn')+`
- <span class="datechip">${IC.cal}${c.range}</span>
- ${c.quote?`<blockquote class="qcard sensitive-content">“${c.quote}”</blockquote>`:''}
- ${c.before&&c.now?`<div class="shift">
-   <div class="shift-c"><span class="shift-tag">Giai đoạn trước</span><p class="sub">${c.before}</p></div>
-   <div class="shift-ar" aria-hidden="true">↓</div>
-   <div class="shift-c now"><span class="shift-tag now">Chặng này</span><p class="sub">${c.now}</p></div>
-  </div>`:`<h2 class="title">${c.lead}</h2>`}
- ${c.signals?`<section class="card box mt"><b class="sub" style="color:var(--text-title);font-size:15px">Những điểm mắc kẹt bạn bắt đầu nhìn thấy</b>
-   <ul class="dots">${c.signals.map(s=>`<li>${s}</li>`).join('')}</ul></section>`:''}
- <section class="card box mt"><div class="eyebrow">Đổi chỗ so với chặng trước</div>
-  ${[['Mới nổi lên',c.rose],['Đã thôi lặp lại',c.faded],['Vẫn vậy',c.steady]].filter(x=>x[1]).map(x=>`<div class="line"><div class="tiny">${x[0]}</div><b class="sub">${x[1].t}</b><div class="tiny">${x[1].was==null?`${x[1].n} lần trong chặng này`:x[1].was===undefined?`${x[1].n} lần, không đổi nhiều`:`${x[1].n} lần, chặng trước ${x[1].was} lần`}</div></div>`).join('')}</section>
- <p class="sub mt">${c.note}</p>${c.ask?(S.chapterAns&&S.chapterAns[c.id]?`<div class="card-subtle box mt"><div class="eyebrow">Đã ghi vào Hành trình</div><p class="sub">${S.chapterAns[c.id]==='real'?'Bạn nhận thấy có dấu hiệu thay đổi thật. Ghi nhận này sẽ là một góc nhìn để đối chiếu với những trải nghiệm ở chặng sau.':'Bạn chưa chắc tình huống đã thay đổi; có thể mình ít chú ý hoặc ít ghi lại hơn. Những ghi nhận sau sẽ giúp kiểm tra xem chủ đề này có quay lại không.'}</p></div>`:`<div class="card-subtle box mt"><div class="eyebrow">Một câu hỏi cho bạn</div><p class="sub">${c.ask}</p><div class="btnrow"><button class="btn-secondary sm" onclick="answerChapter('${c.id}','real')">Có thay đổi thật</button><button class="btn-secondary sm" onclick="answerChapter('${c.id}','unnoticed')">Chưa chắc, ít ghi nhận hơn</button></div></div>`):''}`)}
 /* Cau tra loi cua nguoi dung di vao Hanh trinh, va la nen de doc chang sau. */
-function answerChapter(id,kind){const c=CHAPTERS.find(x=>x.id===id);S.chapterAns=S.chapterAns||{};S.chapterAns[id]=kind;
- add('MILESTONE',`${c.label}: bạn trả lời câu hỏi cuối chặng`,kind==='real'?'Chuyện đó đã nhẹ đi thật.':'Mình chỉ thôi để ý tới nó.');
- toast('Đã ghi vào Hành trình');openChapter(id)}
-
 /* ===== TRỢ LÝ CHIÊM NGHIỆM (mô phỏng, chỉ đọc dữ liệu được phép) ===== */
 let AI={};
 const allowed=()=>S.aiOn?sorted().filter(e=>e.ai):[];
@@ -2153,7 +2703,7 @@ function drawAI(){
  const chips=['Điều gì đang lặp lại?','Mình có thể thử gì?','Mình chỉ muốn nói ra'].filter(q=>!asked.includes(q));
  sheet(`<div class="aihead"><div class="src"><span>Đang mở từ: ${AI.label}</span><button class="xbtn" aria-label="${AI.ctx==='deep'?'Về bài đang viết':'Đóng'}" onclick="${AI.ctx==='deep'?'resumeDeep()':'closeSheet();render()'}">×</button></div>
  <button class="aiperm" onclick="openPermissions()">${perm} <span aria-hidden="true" style="font-size:13px">▾</span></button></div>
- <div class="stack" aria-live="polite">${S.chat.map(m=>`<div class="bubble ${m.me?'me':''}">${esc(m.t)}</div>${m.me||!m.src?'':m.src.length?`<div><div class="tiny">Dựa trên ${m.src.length} ghi nhận:</div>${m.src.map(i=>`<button class="link full" style="display:block;padding:2px 0" onclick="openEntry('${i}')">${esc(entry(i)?.title)} · ${when(entry(i)?.ago)} ›</button>`).join('')}</div>`:''}`).join('')}</div>
+ <div class="stack" aria-live="polite">${S.chat.map(m=>`<div class="bubble ${m.me?'me':''}">${esc(m.t)}</div>${m.me||!m.src?'':m.src.length?`<div><div class="tiny">Dựa trên ${m.src.length} ghi nhận:</div>${m.src.map(i=>`<button class="link full" style="display:block;padding:2px 0" onclick="openEntry('${i}')">${esc(entry(i)?.title)} · ${when(entry(i)?.ago)} ›</button>`).join('')}</div>`:''}`).join('')}</div>
  ${chips.length?`<div class="wrap mt">${chips.map(q=>`<button class="tag-pill" onclick="ask('${q}')">${q}</button>`).join('')}</div>`:''}
  <div class="row mt"><input id="chatIn" class="field-input" aria-label="Tin nhắn cho Người đồng hành" placeholder="Nhắn điều bạn đang nghĩ" onkeydown="if(event.key==='Enter')ask(this.value)"><button class="btn-primary" onclick="ask(document.getElementById('chatIn').value)">Gửi</button></div>
  <p class="tiny mt">Người đồng hành là trợ lý AI hỗ trợ chiêm nghiệm, không thay thế chuyên gia tâm lý hay tư vấn trực tiếp. <button class="link" style="display:inline;padding:0;font-size:inherit" onclick="aiIntro(true)">Tìm hiểu thêm</button></p>`);
@@ -2164,7 +2714,7 @@ function ask(q){
  const l=allowed(),ref=AI.ctx==='entry'&&l.find(e=>e.id===AI.ref);
  const r=repeats().map(r=>({s:r.s,list:r.list.filter(e=>l.includes(e))})).filter(r=>r.list.length>1).sort((a,b)=>b.list.length-a.list.length)[0];
  let a={t:'Nếu chọn một khoảnh khắc rõ nhất trong chuyện này, đó là lúc nào?'};
- if(/lặp/.test(q))a=!l.length?{t:'Chưa có ghi chép nào được mở ra ở đây. Bạn có thể bật quyền và chọn ghi nhận ở phía trên, hoặc kể trực tiếp ngay bây giờ.'}:r?{t:`Trong phần bạn cho phép đọc, “${r.s.title}” xuất hiện ${r.list.length} lần. Điều đó có đúng với cảm nhận của bạn không?`,src:r.list.map(e=>e.id)}:{t:'Trong phần được đọc, mình chưa thấy điều nào đủ lặp lại để gọi tên.'};
+ if(/lặp/.test(q))a=!l.length?{t:'Chưa có ghi chép nào được mở ra ở đây. Bạn có thể bật quyền và chọn ghi nhận ở phía trên, hoặc kể trực tiếp ngay bây giờ.'}:r?{t:`Trong phần bạn cho phép đọc, “${r.s.title}” xuất hiện ${r.list.length} lần. Điều đó có đúng với cảm nhận của bạn không?`,src:r.list.map(e=>e.id)}:{t:'Trong phần được đọc, chưa có điều nào lặp lại đủ để gọi tên.'};
  else if(/thử/.test(q))a={t:'Hãy chọn một bước nhỏ nhất nằm trong tay bạn. Ví dụ: một câu hỏi làm rõ ở cuộc họp tới. Bạn thấy cách đó hợp không?'};
  else if(/nói ra/.test(q))a={t:'Cứ nói. Chưa có gợi ý nào ở đây, chỉ lắng nghe thôi.'};
  else if(ref)a={t:`Ở ghi nhận này bạn viết: “${ref.body.slice(0,80)}”. Phần nào giờ vẫn còn đọng lại?`,src:[ref.id]};
@@ -2354,7 +2904,13 @@ function esiResult(){
  <button class="btn-secondary full mt" onclick="openProfile()">Về Hồ sơ</button>`)}
 
 
-function openPaywall(){sheet(head('WorkReflection Premium','Để sau')+`<h2 class="title" style="margin-top:20px">Nối các mảnh ký ức thành hiểu biết</h2><ul class="perks">${['Đọc trải nghiệm của bạn cạnh điều kiện làm việc, chỉ ra chỗ đáng thử trước','Toàn bộ ghi nhận nối liền theo thời gian trong Ký ức nghề nghiệp','Diễn biến theo từng chặng, tính từ ghi nhận đầu tiên','Thực hành không giới hạn số chủ đề cùng lúc'].map(t=>`<li>${t}</li>`).join('')}</ul><div class="pricebox has-mo">${MOTIF.arcs}<b>499.000đ / năm</b><span>khoảng 42.000đ / tháng</span></div><button class="btn-primary full mt" onclick="S.pro=true;closeSheet();render();toast('Đã mở khoá Premium')">Mở khoá Premium</button>`)}
+function openPaywall(){sheet(head('WorkReflection Premium','Để sau')+`<h2 class="title" style="margin-top:20px">Nối các mảnh ký ức thành hiểu biết</h2><ul class="perks">${['Đọc trải nghiệm của bạn cạnh điều kiện làm việc, chỉ ra chỗ đáng thử trước','Toàn bộ ghi nhận nối liền theo thời gian trong Ký ức nghề nghiệp','Diễn biến theo từng chặng, tính từ ghi nhận đầu tiên','Thực hành không giới hạn số chủ đề cùng lúc'].map(t=>`<li>${t}</li>`).join('')}</ul><div class="pricebox has-mo">${MOTIF.arcs}
+ <button class="payopt${S.plan==='month'?' on':''}" onclick="S.plan='month';openPaywall()" aria-pressed="${S.plan==='month'}">
+  <span class="plab">Theo tháng</span><b>70.000đ</b><span class="punit">mỗi tháng</span></button>
+ <button class="payopt${S.plan==='year'?' on':''}" onclick="S.plan='year';openPaywall()" aria-pressed="${S.plan==='year'}">
+  <span class="plab">Theo năm</span><b>499.000đ</b><span class="punit">mỗi năm, khoảng 41.600đ một tháng</span>
+  <span class="psave">Tiết kiệm 341.000đ so với trả theo tháng</span></button>
+</div><button class="btn-primary full mt" onclick="S.pro=true;closeSheet();render();toast('Đã mở khoá Premium')">Mở khoá Premium ${S.plan==='year'?'theo năm':'theo tháng'}</button>`)}
 $('sheetBackdrop').addEventListener('click',e=>{if(e.target.id==='sheetBackdrop'){closeSheet();render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();render()}});
 $('main').addEventListener('scroll',()=>{$('topbar').classList.toggle('scrolled',$('main').scrollTop>24)},{passive:true});

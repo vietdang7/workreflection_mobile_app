@@ -24,6 +24,7 @@ import '../../../auth/guest_session.dart';
 import '../../../auth/presentation/wr_save_journey_sheet.dart';
 import '../../episode_flow_controller.dart';
 import '../../wr_providers.dart';
+import '../widgets/wr_after_save.dart';
 import '../../../../core/logic/wr_flow_error.dart';
 import '../../../../core/logic/wr_career_memory_rules.dart'
     show closedStories, milestoneTextForStory, situationMilestoneKind;
@@ -115,9 +116,13 @@ class _WrDoneScreenState extends ConsumerState<WrDoneScreen> {
     return milestoneTextForStory(story: episode, previousStories: previous);
   }
 
-  void _home() {
+  void _leaveFlow() {
     ref.read(episodeFlowProvider.notifier).leave();
     ref.read(pendingEnergyProvider.notifier).state = null;
+  }
+
+  void _home() {
+    _leaveFlow();
     if (ref.read(isGuestProvider)) {
       context.go('/auth/save');
     } else {
@@ -150,9 +155,7 @@ class _WrDoneScreenState extends ConsumerState<WrDoneScreen> {
               children: [
                 Expanded(
                   child: Text(
-                    wrKeepCompounds(
-                      tr('Chiêm nghiệm sâu', 'Deep reflection'),
-                    ),
+                    wrKeepCompounds(tr('Chiêm nghiệm sâu', 'Deep reflection')),
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -213,6 +216,7 @@ class _WrDoneScreenState extends ConsumerState<WrDoneScreen> {
 
   Widget _doneBody({String? milestone, bool completion = false}) {
     final kept = _meaning?.trim();
+    final record = ref.read(episodeFlowProvider.notifier).lastCompletion;
     return Column(
       key: const Key('wr_done_body'),
       mainAxisSize: MainAxisSize.min,
@@ -257,6 +261,26 @@ class _WrDoneScreenState extends ConsumerState<WrDoneScreen> {
             height: 1.55,
           ),
         ),
+        if (record != null && record.createdTheme)
+          _MemoryNote(
+            key: const Key('wr_done_theme'),
+            eyebrow: tr(
+              'Dấu ấn hành trình · Chủ đề',
+              'Journey marks · Theme',
+            ),
+            child: WrParagraph(
+              tr(
+                'Chuyện này đã quay lại đủ nhiều để được gọi tên thành một chủ đề.',
+                'This situation has returned often enough to be named as a theme.',
+              ),
+              style: TextStyle(
+                fontSize: 14,
+                color: WrTokens.textTitle,
+                height: 1.45,
+              ),
+              textAlign: TextAlign.start,
+            ),
+          ),
         if (kept != null && kept.isNotEmpty)
           _MemoryNote(
             key: const Key('wr_done_kept'),
@@ -293,13 +317,20 @@ class _WrDoneScreenState extends ConsumerState<WrDoneScreen> {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  wrKeepCompounds(tr('Được ghi nhận hôm nay', 'Recorded today')),
+                  wrKeepCompounds(
+                    tr('Được ghi nhận hôm nay', 'Recorded today'),
+                  ),
                   style: TextStyle(fontSize: 13, color: WrTokens.textMuted),
                 ),
               ],
             ),
           ),
         const SizedBox(height: 12),
+        // Khách chưa có tài khoản đi thẳng tới bước lưu hành trình.
+        if (_closed case final closed? when !ref.watch(isGuestProvider)) ...[
+          WrAfterSave(episode: closed, onLeave: _leaveFlow),
+          const SizedBox(height: 10),
+        ],
         WrPillButton(
           key: const Key('wr_flow_primary'),
           label: kDoneHome,

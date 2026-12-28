@@ -23,6 +23,8 @@ import '../../../../core/data/wr_commit_draft_store.dart';
 import '../../../../core/l10n/wr_tr.dart';
 import '../../../../core/logic/wr_flow_error.dart';
 import '../../../../core/logic/wr_reflect_v47.dart';
+import '../../../../core/logic/wr_situation_picker.dart' show specMoodCodeFor;
+import '../../../../core/models/wr_content.dart' show WrSituation;
 import '../../../../core/models/wr_episode.dart';
 import '../../../../core/theme/wr_text.dart';
 import '../../../../core/theme/wr_tokens.dart';
@@ -31,6 +33,7 @@ import '../../../../core/widgets/wr_card.dart';
 import '../../../../core/widgets/wr_paragraph.dart';
 import '../../../../core/widgets/wr_voice_field.dart';
 import '../../episode_flow_controller.dart';
+import '../../growth_providers.dart' show wrPracticeOptionsProvider;
 import '../../wr_providers.dart';
 import 'wr_flow_scaffold.dart';
 
@@ -64,17 +67,65 @@ class _WrCommitScreenState extends ConsumerState<WrCommitScreen> {
     super.dispose();
   }
 
-  List<ReflectNextOption> _options(ReflectionEpisode episode) =>
-      reflectionNextOptions(
-        code: episode.situationCode,
-        practice: ref.watch(wrEpisodeStoryProvider)?.practiceAction,
-      );
+  WrSituation? _situationOf(ReflectionEpisode episode) {
+    final code = episode.situationCode;
+    if (code == null) return null;
+    final all = ref.watch(wrSituationsProvider).valueOrNull ?? const [];
+    for (final s in all) {
+      if (s.code == code) return s;
+    }
+    return null;
+  }
+
+  String? _effectiveDim(ReflectionEpisode episode, WrSituation? situation) {
+    final g = situation?.groupCode;
+    if (g != null && g.isNotEmpty) return g;
+    final code = episode.situationCode;
+    if (code != null && code.startsWith('P-')) return 'P';
+    if (code != null && code.startsWith('N-')) return 'N';
+    final d = episode.scaDimension;
+    if (d == null) return null;
+    return d.isPositive ? 'P' : d.dbValue;
+  }
+
+  List<ReflectNextOption> _options(
+    ReflectionEpisode episode,
+    WrSituation? situation,
+    String? effectiveDim,
+  ) {
+    final practiceOpts = ref.watch(wrPracticeOptionsProvider).valueOrNull;
+    final dimKey = effectiveDim ?? 'GEN';
+    // Nhóm P và N TUYỆT ĐỐI không nhận lựa chọn của tiểu cấu phần SCA.
+    final approved = practiceOpts?.cell1[dimKey];
+    return reflectionNextOptions(
+      code: episode.situationCode,
+      practice: ref.watch(wrEpisodeStoryProvider)?.practiceAction,
+      dim: effectiveDim,
+      ptitle: situation?.ptitle,
+      approvedDimOptions: approved,
+    );
+  }
 
   /// Mở lại phiên đã có bước nhỏ: chọn sẵn thẻ trùng tên, không trùng thì
   /// đưa câu đó vào ô tự viết.
-  void _restore(ReflectionEpisode episode, List<ReflectNextOption> options) {
-    final key = episode.id ?? identityHashCode(episode);
+  void _restore(
+    ReflectionEpisode episode,
+    List<ReflectNextOption> options, {
+    required bool optionsLoaded,
+  }) {
+    final baseKey = episode.id ?? identityHashCode(episode);
+    final key = (baseKey, optionsLoaded);
     if (_restoredFor == key) return;
+    final episodeChanged =
+        _restoredFor is (Object, bool)
+            ? (_restoredFor! as (Object, bool)).$1 != baseKey
+            : true;
+    // Khi danh sách lựa chọn từ options-cell1 vừa tải xong, chỉ chạy lại nếu
+    // chưa có lựa chọn hợp lệ (hoặc đang tạm coi là tự viết vì chưa có options).
+    if (!episodeChanged && _picked != null) {
+      _restoredFor = key;
+      return;
+    }
     _restoredFor = key;
     // Đổi sang phiên khác trong cùng màn thì xoá lựa chọn của phiên trước, kẻo
     // bấm Lưu ghi chữ của phiên cũ vào phiên mới.
@@ -164,8 +215,11 @@ class _WrCommitScreenState extends ConsumerState<WrCommitScreen> {
       return WrFlowGone(onHome: () => context.go('/home'));
     }
 
-    final options = _options(episode);
-    _restore(episode, options);
+    final situation = _situationOf(episode);
+    final effectiveDim = _effectiveDim(episode, situation);
+    final options = _options(episode, situation, effectiveDim);
+    final optionsLoaded = !ref.watch(wrPracticeOptionsProvider).isLoading;
+    _restore(episode, options, optionsLoaded: optionsLoaded);
     _loadLocalDraft(episode);
 
     ReflectNextOption? picked;
@@ -179,7 +233,7 @@ class _WrCommitScreenState extends ConsumerState<WrCommitScreen> {
 
     return WrFlowScaffold(
       eyebrow: reflectStepEyebrow(3),
-      title: kTakeAwayTitle,
+      title: takeAwayTitleForDim(effectiveDim),
       subtitle: kTakeAwaySubtitle,
       step: 3,
       onBack: () => context.pop(),
@@ -310,9 +364,23 @@ class _WrCommitScreenState extends ConsumerState<WrCommitScreen> {
   }
 
   Future<void> _leave() async {
-    // "Lưu nháp": giữ cả thẻ đang chọn hoặc câu đang tự viết, không chỉ phiên.
-    final id = ref.read(episodeFlowProvider)?.id;
+    // "Lưu nháp": giữ cả thẻ đang chọn hoặc câu đang tự viết + bước hiện tại.
+    final ep = ref.read(episodeFlowProvider);
+    final id = ep?.id;
     if (id != null) await WrCommitDraftStore.save(id, _currentDraft());
+    await WrFlowDraftStore.save(
+      WrFlowDraft(
+        step: 3,
+        episodeId: id,
+        situationCode: ep?.situationCode,
+        detailText: ep?.notes[ReflectionPattern.explore.dbValue],
+        moodCode: specMoodCodeFor(
+          ref.read(pendingMoodProvider) ??
+              ref.read(todayCheckinProvider).valueOrNull?.mood,
+        ),
+      ),
+      ref.read(currentUserIdProvider),
+    );
     try {
       await ref.read(episodeFlowProvider.notifier).pause();
     } catch (e, s) {

@@ -12,7 +12,12 @@ import 'package:go_router/go_router.dart';
 import 'package:workreflection_mobile/core/data/wr_content_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_episode_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_intelligence_repository.dart';
+import 'package:workreflection_mobile/core/l10n/wr_tr.dart';
 import 'package:workreflection_mobile/core/logic/wr_career_memory_rules.dart';
+import 'package:workreflection_mobile/core/logic/wr_dominant_need.dart';
+import 'package:workreflection_mobile/core/logic/wr_gap_matrix.dart'
+    show kWrDimensionQuestion;
+import 'package:workreflection_mobile/core/logic/wr_thresholds.dart';
 import 'package:workreflection_mobile/core/models/wr_content.dart';
 import 'package:workreflection_mobile/core/models/wr_episode.dart';
 import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
@@ -376,9 +381,10 @@ void main() {
         ),
       );
 
+      expect(find.text('Dám lên tiếng'), findsOneWidget);
       expect(
-        find.text('Lần đầu thử một cách khác: Dám lên tiếng'),
-        findsOneWidget,
+        find.textContaining('Lần đầu thử một cách khác: '),
+        findsNothing,
       );
       expect(find.textContaining('Tên cũ đã đóng băng'), findsNothing);
     });
@@ -399,7 +405,7 @@ void main() {
       expect(find.text('Hỏi rõ trước khi nhận việc'), findsOneWidget);
     });
 
-    testWidgets('bước thực hành xong: "Thực hành: ‹việc›", nhãn THỰC HÀNH', (
+    testWidgets('bước thực hành xong: tiêu đề sạch, chủ đề ở phụ đề, nhãn THỰC HÀNH', (
       tester,
     ) async {
       await _pumpTall(
@@ -418,9 +424,132 @@ void main() {
         ),
       );
 
-      expect(find.text('Thực hành: Quan sát lúc muốn im lặng'), findsOneWidget);
+      expect(find.text('Quan sát lúc muốn im lặng'), findsOneWidget);
+      expect(find.text('Dám lên tiếng'), findsOneWidget);
       expect(find.text('THỰC HÀNH'), findsOneWidget);
+      expect(find.textContaining('Thực hành: '), findsNothing);
+      expect(find.textContaining('Bạn đã thử: '), findsNothing);
       expect(find.textContaining('Nhận diện:'), findsNothing);
+    });
+
+    test('practice_step_done không lặp hành động và legacy career_theme bỏ tiền tố', () {
+      final entries = buildJourneyEntries(
+        episodes: const [],
+        situationLabels: const {},
+        events: [
+          _event(
+            id: 'p-theme',
+            behavior: 'practice_step_done',
+            reflectionText:
+                'Dám lên tiếng · Nhận diện: Quan sát lúc muốn im lặng',
+          ),
+          _event(
+            id: 'p-single',
+            behavior: 'practice_step_done',
+            reflectionText: 'Hỏi rõ kỳ vọng',
+          ),
+          _event(
+            id: 'p-same',
+            behavior: 'practice_step_done',
+            reflectionText: 'Hỏi rõ · Thử: Hỏi rõ',
+          ),
+          CareerMemoryEvent(
+            id: 't-legacy',
+            userId: 'u1',
+            behavior: kThemeBehavior,
+            humanNeed: HumanNeed.ketNoi,
+            createdAt: _thisWeek(),
+          ),
+        ],
+      );
+
+      final withTheme = entries.firstWhere((e) => e.title == 'Quan sát lúc muốn im lặng');
+      expect(withTheme.subtitle, 'Dám lên tiếng');
+      expect(withTheme.title, isNot(contains('Thực hành: ')));
+
+      final single = entries.firstWhere((e) => e.title == 'Hỏi rõ kỳ vọng');
+      expect(single.subtitle, isNull);
+
+      final same = entries.firstWhere((e) => e.title == 'Hỏi rõ');
+      expect(same.subtitle, isNull);
+
+      final legacyTheme = entries.firstWhere((e) => e.kind == JourneyEntryKind.theme);
+      expect(legacyTheme.title, isNot(startsWith('Chủ đề mới xuất hiện: ')));
+      expect(legacyTheme.title, needSeekingLabel(HumanNeed.ketNoi));
+    });
+
+    test('emotionLabel map đủ 6 Mood, 6 mã spec, 3 energy và không lộ mã thô', () {
+      final prevEn = wrEnglish;
+      addTearDown(() => wrEnglish = prevEn);
+
+      const moodCases = <(String raw, String vi, String en)>[
+        ('stressed', 'Căng thẳng', 'Tense'),
+        ('cang_thang', 'Căng thẳng', 'Tense'),
+        ('tired', 'Mệt mỏi', 'Drained'),
+        ('can_pin', 'Mệt mỏi', 'Drained'),
+        ('foggy', 'Mơ hồ', 'Unclear'),
+        ('chenh_venh', 'Mơ hồ', 'Unclear'),
+        ('outofsync', 'Lệch nhịp', 'Out of sync'),
+        ('lech_nhip', 'Lệch nhịp', 'Out of sync'),
+        ('okay', 'Khá ổn', 'Doing okay'),
+        ('on_ap', 'Khá ổn', 'Doing okay'),
+        ('happy', 'Đang vui', 'Feeling good'),
+        ('hao_hung', 'Đang vui', 'Feeling good'),
+        ('low', 'Mệt mỏi', 'Drained'),
+        ('ok', 'Ổn', 'Okay'),
+        ('good', 'Vui', 'Good'),
+      ];
+
+      wrEnglish = false;
+      for (final (raw, vi, _) in moodCases) {
+        final label = emotionLabel(raw);
+        expect(label, vi, reason: 'VI $raw');
+        expect(label, isNot(raw), reason: 'VI leak $raw');
+      }
+      expect(emotionLabel('unknown_token'), 'Ghi chú');
+      expect(emotionLabel(null), 'Ghi chú');
+      expect(emotionLabel(''), 'Ghi chú');
+
+      wrEnglish = true;
+      for (final (raw, _, en) in moodCases) {
+        final label = emotionLabel(raw);
+        expect(label, en, reason: 'EN $raw');
+        expect(label, isNot(raw), reason: 'EN leak $raw');
+      }
+      expect(emotionLabel('unknown_token'), 'Note');
+      expect(emotionLabel(null), 'Note');
+      expect(emotionLabel(''), 'Note');
+
+      // Không rò rỉ trong buildJourneyEntries khi không có reflectionText.
+      wrEnglish = false;
+      final leaked = buildJourneyEntries(
+        episodes: const [],
+        situationLabels: const {},
+        events: [
+          CareerMemoryEvent(
+            id: 'em-1',
+            userId: 'u1',
+            emotion: 'stressed',
+            createdAt: _thisWeek(),
+          ),
+          CareerMemoryEvent(
+            id: 'em-2',
+            userId: 'u1',
+            emotion: 'on_ap',
+            createdAt: _thisWeek(),
+          ),
+          CareerMemoryEvent(
+            id: 'em-3',
+            userId: 'u1',
+            emotion: 'unknown_token',
+            createdAt: _thisWeek(),
+          ),
+        ],
+      );
+      expect(leaked.map((e) => e.title), containsAll(['Căng thẳng', 'Khá ổn', 'Ghi chú']));
+      expect(leaked.map((e) => e.title), isNot(contains('stressed')));
+      expect(leaked.map((e) => e.title), isNot(contains('on_ap')));
+      expect(leaked.map((e) => e.title), isNot(contains('unknown_token')));
     });
   });
 
@@ -515,11 +644,26 @@ void main() {
           await _pumpTall(tester, _wrap(premium: premium));
 
           expect(find.text('Nhìn lại dòng thời gian'), findsOneWidget);
-          // Màn chặng là Premium: bản miễn phí thấy nhãn ngay trên thẻ.
+          // Màn chặng là Premium: bản miễn phí thấy nhãn ngay trên thẻ,
+          // bản Premium thì 0 chữ Premium.
           expect(
             find.byKey(const Key('wr_journey_chapters_premium')),
             premium ? findsNothing : findsOneWidget,
           );
+          if (premium) {
+            expect(
+              find.textContaining(RegExp('premium', caseSensitive: false)),
+              findsNothing,
+            );
+          } else {
+            expect(
+              find.descendant(
+                of: find.byKey(const Key('wr_journey_chapters_card')),
+                matching: find.text('Premium'),
+              ),
+              findsOneWidget,
+            );
+          }
           await _tap(tester, find.byKey(const Key('wr_journey_chapters_card')));
           expect(find.text('NARRATIVE'), findsOneWidget);
         },
@@ -586,5 +730,147 @@ void main() {
         fromLocal.single.weeks.single.days.single.label,
       );
     });
+
+    test('JRN-2: loại bỏ toàn bộ tiền tố bị cấm khỏi tiêu đề', () {
+      expect(cleanJourneyTitle('Lần nhìn lại: Họp bị ngắt lời'), 'Họp bị ngắt lời');
+      expect(
+        cleanJourneyTitle('Lần đầu thử một cách khác: Dám lên tiếng'),
+        'Dám lên tiếng',
+      );
+      expect(
+        cleanJourneyTitle('Bắt đầu thực hành: Hỏi rõ kỳ vọng'),
+        'Hỏi rõ kỳ vọng',
+      );
+      expect(
+        cleanJourneyTitle('Thử khác đi: bị ngắt lời giữa chừng'),
+        'bị ngắt lời giữa chừng',
+      );
+    });
+
+    test(
+      'Chủ đề đã gọi tên gồm đủ 3 đường sinh (lặp >= 3 trong 30 ngày, khoảng trống ma trận, tự thêm) và không nhân đôi event',
+      () {
+        final now = DateTime(2026, 12, 28, 10);
+        const sitRepeat = WrSituation(
+          code: 'C2-01',
+          text: 'Tôi bị ngắt lời giữa cuộc họp',
+          ptitle: 'Lên tiếng khi bị ngắt lời',
+          scaDimension: ScaDimension.c2,
+          wave: 1,
+        );
+        const sitP = WrSituation(
+          code: 'P-01',
+          text: 'Tôi hoàn thành việc khó',
+          scaDimension: ScaDimension.pAchieve,
+          groupCode: 'P',
+          wave: 1,
+        );
+        const sitN = WrSituation(
+          code: 'N-01',
+          text: 'Tôi đang nghĩ về hướng đi',
+          scaDimension: ScaDimension.a1,
+          groupCode: 'N',
+          wave: 1,
+        );
+
+        ReflectionEpisode ep(
+          String id,
+          String code,
+          int daysAgo, {
+          Map<String, String> notes = const {},
+        }) => ReflectionEpisode(
+          id: id,
+          userId: 'u1',
+          humanMoment: HumanMoment.confusion,
+          state: ExperienceState.integrated,
+          situationCode: code,
+          notes: notes,
+          openedAt: now.subtract(Duration(days: daysAgo)),
+          closedAt: now.subtract(Duration(days: daysAgo)),
+        );
+
+        final entries = buildJourneyEntries(
+          now: now,
+          situations: const [sitRepeat, sitP, sitN],
+          situationLabels: const {
+            'C2-01': 'Tôi bị ngắt lời giữa cuộc họp',
+            'P-01': 'Tôi hoàn thành việc khó',
+            'N-01': 'Tôi đang nghĩ về hướng đi',
+          },
+          episodes: [
+            // Đường 1: đủ kWrThemeNameMin (3) trong 30 ngày
+            for (var i = 0; i < kWrThemeNameMin; i++) ep('r$i', 'C2-01', i + 1),
+            // Nhóm P và N đủ 3 lần nhưng KHÔNG sinh chủ đề
+            for (var i = 0; i < kWrThemeNameMin; i++) ep('p$i', 'P-01', i + 1),
+            for (var i = 0; i < kWrThemeNameMin; i++) ep('n$i', 'N-01', i + 1),
+            // Ghi nhận bị từ chối nhãn cũng KHÔNG tính
+            ep('rej', 'C2-01', 4, notes: const {'label_rejected': 'true'}),
+          ],
+          practiceThemes: [
+            // Đường 2: khoảng trống ma trận ô 1/2 (legacy chưa có event)
+            PracticeTheme(
+              themeId: 'u-gap',
+              title: 'Nói rõ vai trò từ đầu',
+              scaDimension: ScaDimension.s1,
+              source: PracticeThemeSource.user,
+              ownerId: 'u1',
+              intake: PracticeIntake(
+                situation: kWrDimensionQuestion[ScaDimension.s1]!,
+                goal: 'Làm rõ phạm vi',
+              ),
+              createdAt: now.subtract(const Duration(days: 2)),
+            ),
+            // Đường 3: người dùng tự thêm (legacy chưa có event)
+            PracticeTheme(
+              themeId: 'u-self',
+              title: 'Chủ động hỏi phản hồi',
+              source: PracticeThemeSource.user,
+              ownerId: 'u1',
+              createdAt: now.subtract(const Duration(days: 1)),
+            ),
+            // Đã có event từ task-04 -> KHÔNG được nhân đôi
+            PracticeTheme(
+              themeId: 'u-evt',
+              title: 'Thử khác đi: Giữ nhịp làm việc',
+              scaDimension: ScaDimension.a2,
+              source: PracticeThemeSource.user,
+              ownerId: 'u1',
+              createdAt: now,
+            ),
+          ],
+          themeTitles: const {'u-evt': 'Thử khác đi: Giữ nhịp làm việc'},
+          events: [
+            _event(
+              id: 'ev-theme',
+              behavior: kThemeBehavior,
+              themeId: 'u-evt',
+              reflectionText: 'Bắt đầu thực hành · Từ ghi nhận 28/12',
+              createdAt: now,
+            ),
+          ],
+        );
+
+        final themes = entries
+            .where((e) => e.kind == JourneyEntryKind.theme)
+            .toList();
+        expect(themes, hasLength(4));
+        expect(
+          themes.map((t) => t.title),
+          containsAll([
+            'Lên tiếng khi bị ngắt lời',
+            'Nói rõ vai trò từ đầu',
+            'Chủ động hỏi phản hồi',
+            'Giữ nhịp làm việc',
+          ]),
+        );
+        for (final t in themes) {
+          expect(t.subtitle, startsWith('Bắt đầu thực hành · '));
+          expect(t.title, isNot(startsWith('Lần nhìn lại: ')));
+          expect(t.title, isNot(startsWith('Lần đầu thử một cách khác: ')));
+          expect(t.title, isNot(startsWith('Bắt đầu thực hành: ')));
+          expect(t.title, isNot(startsWith('Thử khác đi: ')));
+        }
+      },
+    );
   });
 }

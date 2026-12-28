@@ -1,0 +1,193 @@
+{
+  "_doc": "Mau cau sinh 'Dieu nhan ra'. Ban mien phi, sinh bang luat, KHONG goi AI. Khoa theo cap (o, tieu cau phan). CHUA VIET: 22 mau can duoc viet tay va duyet truoc khi phat hanh.",
+  "_status": "written",
+  "_variables": [
+    "ten_nhu_cau",
+    "ten_tieu_cau_phan",
+    "trang_thai_dieu_kien"
+  ],
+  "_must_carry": "Bon nhip van phong trong voice/style.json. Mau thieu nhip 1 hoac nhip 3 bi loai.",
+  "_khuon_mau_o1": "Chưa rõ {ten_nhu_cau} không có nghĩa bạn chưa cố gắng đủ. Những lần bạn ghi lại gần đây thường xoay quanh điều này, mà {ten_tieu_cau_phan} hiện chưa đỡ được bao nhiêu. Cũng có thể phần việc của bạn vừa đổi nhanh hơn những gì đã được thống nhất. Gần đây nhất, sự chưa rõ đó xuất hiện ở việc nào?",
+  "_khong_sinh_khi": [
+    "Chua du du lieu de xac dinh nhu cau",
+    "Chua co ket qua khao sat hop le",
+    "O ma tran va tieu cau phan dung dau khong doi VA chua co them insight_refresh_min ghi nhan hop le ke tu nhan dinh truoc (rules/thresholds.json)",
+    "O 3: con tinh huong dang cho xac nhan nhan (hang cho cua tang 1) ma co the lam doi vung ma tran. Con tinh huong trong hang cho thi CHUA duoc khang dinh nguoi dung chua co tin hieu nhu cau. Chot 24/12/2026.",
+    "O 3: du lieu Check-in chua qua buoc phan loai. 'Chua cham toi' phai nghia la chua co tinh huong nao duoc anh xa vao tieu cau phan do, KHONG phai he thong chua kip nhan dien."
+  ],
+  "count_required": 22,
+  "slots": [
+    {
+      "cell": 1,
+      "dim": "S1",
+      "template": "Chưa rõ ranh giới phần việc không có nghĩa bạn thiếu năng lực. Những lần bạn ghi lại gần đây nhiều khi quay về chỗ ranh giới trách nhiệm, trong khi điều kiện quanh nó {trang_thai_dieu_kien}. Cũng có thể việc vừa được giao thêm mà phần ranh giới cũ chưa ai nói lại. Lần gần nhất bạn phải tự đoán phạm vi, đó là việc gì?",
+      "status": "written"
+    },
+    {
+      "cell": 1,
+      "dim": "S2",
+      "template": "Phải tự nghĩ ra cách làm không có nghĩa bạn làm sai cách. Những điều bạn ghi lại nhiều khi rơi vào lúc cần phối hợp, trong khi điều kiện quanh cách làm chung {trang_thai_dieu_kien}. Cũng có thể mỗi nhóm đang theo một quy ước riêng mà chưa nhóm nào viết ra. Lần tới khi nhận một việc cần phối hợp, bạn muốn hỏi rõ điều gì trước?",
+      "status": "written"
+    },
+    {
+      "cell": 1,
+      "dim": "S3",
+      "template": "Biết tin muộn hơn người khác không phải là lỗi của bạn. Những lần bạn ghi lại gần đây nhiều khi dính tới một thông tin tới trễ, trong khi điều kiện cho đường đi của thông tin {trang_thai_dieu_kien}. Cũng có thể tin vẫn được phát, nhưng qua một kênh bạn chưa có trong tay. Thông tin nào bạn muốn nhận sớm hơn một nhịp?",
+      "status": "written"
+    },
+    {
+      "cell": 1,
+      "dim": "C1",
+      "template": "Một cam kết không được giữ không có nghĩa bạn khó tin người khác. Những điều bạn ghi lại nhiều khi xoay quanh lúc phải chờ phần việc của người khác, trong khi điều kiện quanh việc giao nhận {trang_thai_dieu_kien}. Cũng có thể cam kết đó chưa được giữ vì người kia đang gặp một trở ngại khác. Một việc nhỏ nào bạn thử giao lại được trong tuần này?",
+      "status": "written"
+    },
+    {
+      "cell": 1,
+      "dim": "C2",
+      "template": "Chọn im lặng trong cuộc họp không phải là thiếu chính kiến. Những lần bạn ghi lại gần đây nhiều khi dừng ở chỗ muốn nói mà chưa nói, trong khi điều kiện quanh việc lên tiếng {trang_thai_dieu_kien}. Cũng có thể lần trước bạn đã nói và điều đó chưa đi tới đâu. Nếu có một điều bạn muốn nói ra, đó là điều gì?",
+      "status": "written"
+    },
+    {
+      "cell": 1,
+      "dim": "C3",
+      "template": "Ngại mở lời góp ý không có nghĩa bạn né tránh. Những điều bạn ghi lại nhiều khi nằm ở lúc cần trao đổi thẳng, trong khi điều kiện cho việc nói thẳng với nhau {trang_thai_dieu_kien}. Cũng có thể lần gần nhất một cuộc trao đổi như vậy đã trượt sang chuyện cá nhân. Nếu chỉ nói một điều quan sát được, bạn sẽ bắt đầu từ đâu?",
+      "status": "written"
+    },
+    {
+      "cell": 1,
+      "dim": "A1",
+      "template": "Không thấy việc của bạn nối vào đâu không có nghĩa bạn làm chưa tốt. Những lần bạn ghi lại gần đây nhiều khi dừng ở câu hỏi việc này để làm gì, trong khi điều kiện để nối việc với mục tiêu chung {trang_thai_dieu_kien}. Cũng có thể mục tiêu có được nhắc, nhưng ở mức khó áp vào một đầu việc cụ thể. Đầu việc nào bạn muốn hỏi xem nó phục vụ điều gì?",
+      "status": "written"
+    },
+    {
+      "cell": 1,
+      "dim": "A2",
+      "template": "Lúc dồn dập lúc trống trải không phải vì bạn sắp xếp kém. Những điều bạn ghi lại nhiều khi rơi vào những ngày lượng việc dồn lệch, trong khi điều kiện quanh nhịp phân công {trang_thai_dieu_kien}. Cũng có thể hai bên phối hợp đang chạy theo hai lịch khác nhau. Tuần này, bạn muốn thử ghi lại lượng việc nhận mỗi ngày không?",
+      "status": "written"
+    },
+    {
+      "cell": 1,
+      "dim": "A3",
+      "template": "Chuyện cũ lặp lại không có nghĩa bạn chưa rút kinh nghiệm. Những lần bạn ghi lại gần đây nhiều khi là một tình huống từng xảy ra, trong khi điều kiện cho việc cùng nhìn lại {trang_thai_dieu_kien}. Cũng có thể lần nhìn lại trước mới dừng ở mô tả sự việc. Trong những lần đó, điều gì xuất hiện lại nhiều nhất?",
+      "status": "written"
+    },
+    {
+      "cell": 1,
+      "dim": "A4",
+      "template": "Bận hơn mà không thấy khá hơn không phải là dấu hiệu bạn chững lại. Những điều bạn ghi lại nhiều khi nói về việc đã làm xong rồi để đó, trong khi điều kiện cho việc theo dõi điều chỉnh {trang_thai_dieu_kien}. Cũng có thể điều chỉnh có được ghi nhận, nhưng chưa ai nhận phần đi tiếp. Một điều chỉnh nào bạn muốn biết nó đang nằm ở đâu?",
+      "status": "written"
+    },
+    {
+      "cell": 2,
+      "dim": "S1",
+      "template": "Chưa dùng tới một tài liệu có sẵn không phải là thiếu sót của bạn. Những lần bạn ghi lại gần đây nhiều khi xoay quanh phạm vi công việc, trong khi điều kiện quanh nó {trang_thai_dieu_kien}. Cũng có thể tài liệu có đó mà chưa ai chỉ cho bạn nó nằm ở đâu. Bạn muốn thử tìm phần quy định trách nhiệm trước đầu việc tới chứ?",
+      "status": "written"
+    },
+    {
+      "cell": 2,
+      "dim": "S2",
+      "template": "Chưa theo quy ước chung không có nghĩa bạn làm tùy tiện. Những điều bạn ghi lại nhiều khi rơi vào lúc phối hợp, trong khi điều kiện quanh quy ước phối hợp {trang_thai_dieu_kien}. Cũng có thể quy ước nằm trong một kênh bạn chưa được thêm vào. Bạn muốn hỏi nhóm đang tham chiếu quy ước ở đâu chứ?",
+      "status": "written"
+    },
+    {
+      "cell": 2,
+      "dim": "S3",
+      "template": "Bỏ lỡ một thông báo không phải vì bạn thiếu để ý. Những lần bạn ghi lại gần đây nhiều khi dính tới thông tin, trong khi điều kiện cho việc nhận thông báo {trang_thai_dieu_kien}. Cũng có thể tin tới đủ, nhưng điều quan trọng chưa nổi lên giữa những tin khác. Bạn muốn chọn một kênh làm nguồn chính để theo chứ?",
+      "status": "written"
+    },
+    {
+      "cell": 2,
+      "dim": "C1",
+      "template": "Tự làm thay vì nhờ không có nghĩa bạn không tin ai. Những điều bạn ghi lại nhiều khi là lúc bạn ôm thêm việc, trong khi điều kiện quanh việc giao nhận {trang_thai_dieu_kien}. Cũng có thể bạn chưa có dịp thử giao một việc đủ nhỏ để yên tâm. Việc nhỏ nào bạn thử nhờ một người trong tuần này?",
+      "status": "written"
+    },
+    {
+      "cell": 2,
+      "dim": "C2",
+      "template": "Chờ tới lượt cuối mới nói không phải là rụt rè. Những lần bạn ghi lại gần đây nhiều khi dừng ở chỗ chưa nói ra, trong khi điều kiện để lên tiếng {trang_thai_dieu_kien}. Cũng có thể bạn quen chờ người khác nói trước cho chắc. Nếu có điều muốn nói trong cuộc họp tới, bạn muốn chọn thời điểm nào?",
+      "status": "written"
+    },
+    {
+      "cell": 2,
+      "dim": "C3",
+      "template": "Giữ lại một góp ý không có nghĩa bạn thiếu thẳng thắn. Những điều bạn ghi lại nhiều khi nằm ở lúc muốn góp ý, trong khi điều kiện cho việc góp ý {trang_thai_dieu_kien}. Cũng có thể bạn chưa có một ví dụ cụ thể để mở lời. Bạn muốn ghi lại một quan sát để dùng cho lần trao đổi tới chứ?",
+      "status": "written"
+    },
+    {
+      "cell": 2,
+      "dim": "A1",
+      "template": "Chưa nối việc của bạn với mục tiêu chung không phải là chuyện đáng trách. Những lần bạn ghi lại gần đây nhiều khi hỏi việc này đi về đâu, trong khi điều kiện để tra cứu mục tiêu {trang_thai_dieu_kien}. Cũng có thể bạn chưa có dịp ngồi đối chiếu một đầu việc với một mục tiêu. Bạn muốn thử đối chiếu đầu việc đang làm với một mục tiêu chứ?",
+      "status": "written"
+    },
+    {
+      "cell": 2,
+      "dim": "A2",
+      "template": "Chưa vào được nhịp cập nhật của nhóm không phải vì bạn ngại họp. Những điều bạn ghi lại nhiều khi nói về lúc lệch nhịp với nhóm, trong khi điều kiện cho nhịp cập nhật {trang_thai_dieu_kien}. Cũng có thể nhịp đó có sẵn mà phần việc của bạn chưa khớp vào. Bạn muốn hỏi nhóm nhịp cập nhật đang chạy theo lịch nào chứ?",
+      "status": "written"
+    },
+    {
+      "cell": 2,
+      "dim": "A3",
+      "template": "Chưa dự buổi nhìn lại không có nghĩa bạn bỏ qua bài học. Những lần bạn ghi lại gần đây nhiều khi là chuyện từng xảy ra, trong khi điều kiện cho dịp cùng nhìn lại {trang_thai_dieu_kien}. Cũng có thể bản tổng kết có lưu mà bạn chưa biết nó nằm ở đâu. Bạn muốn hỏi nhóm lưu bản tổng kết ở chỗ nào chứ?",
+      "status": "written"
+    },
+    {
+      "cell": 2,
+      "dim": "A4",
+      "template": "Không theo được một đề xuất tới cùng không phải là thiếu kiên trì. Những điều bạn ghi lại nhiều khi nói về việc cần cải thiện, trong khi điều kiện cho việc theo dõi cải tiến {trang_thai_dieu_kien}. Cũng có thể bảng đó có người giữ mà bạn chưa xem được phần của mình. Bạn muốn xin xem phần liên quan tới việc của bạn chứ?",
+      "status": "written"
+    },
+    {
+      "cell": 3,
+      "dim": "*",
+      "template": "Chưa thấy điều này trong những lần bạn nhìn lại không có nghĩa nó không tồn tại. Khảo sát cho thấy điều kiện quanh {ten_tieu_cau_phan} {trang_thai_dieu_kien}. Những ghi nhận của bạn nhiều khi chưa nhắc tới khía cạnh này. Có thể điều này chưa ảnh hưởng tới việc bạn đang làm, hoặc đơn giản là chưa tới lúc nó hiện ra. Nếu nó xuất hiện lần tới, bạn muốn ghi lại điều gì về nó?",
+      "status": "written"
+    },
+    {
+      "cell": 4,
+      "dim": "*",
+      "template": "Không có gì để gọi tên ở đây không phải là dấu hiệu bạn bỏ sót. Điều kiện quanh {ten_tieu_cau_phan} {trang_thai_dieu_kien}. Những ghi nhận gần đây của bạn nhiều khi cũng chưa cho thấy khoảng trống nổi bật ở khía cạnh này. Có thể chưa có khoảng trống đáng kể ở đây, hoặc đơn giản là chưa phải chỗ bạn cần để tâm lúc này. Bạn muốn để phần này sang một bên và xem chỗ khác trước chứ?",
+      "status": "written"
+    }
+  ],
+  "_cells_3_4": "O 3 va o 4 moi o mot mau chung, khong chia theo tieu cau phan, vi hai o nay khong sinh phep thu. 10 + 10 + 1 + 1 = 22.",
+  "_luong_sinh": [
+    "Buoc 1. Xac dinh o ma tran (1, 2, 3 hay 4) theo rules/matrix.json.",
+    "Buoc 2. Chon mau: o 1 va o 2 lay theo ma tieu cau phan; o 3 va o 4 lay mau chung.",
+    "Buoc 3. Kiem dieu kien sinh, xem _khong_sinh_khi. Thieu hoac qua han thi KHONG sinh cau co noi dung khang dinh ve dieu kien.",
+    "Buoc 4. Dien bien roi kiem cau hoan chinh: khong con bien rong, dung dai dieu kien, khong mau thuan voi du lieu.",
+    "Buoc 5. Luu lai ban nhan dinh (xem _luu_lich_su) roi moi hien."
+  ],
+  "_luu_lich_su": {
+    "bat_buoc": true,
+    "settled": "2026-12-24",
+    "luu_gi": [
+      "ma mau da dung",
+      "du lieu dau vao: o ma tran, tieu cau phan, dai dieu kien, so ghi nhan hop le",
+      "phien ban luat",
+      "thoi diem sinh"
+    ],
+    "vi_sao": "Khong co lich su thi khong tra loi duoc cau 'vi sao app noi vay' va khong dung lai duoc nhan dinh cu khi nguoi dung quay lai. Day la yeu cau DUY NHAT trong sau quy tac co van de xuat ma goi dac ta chua co; nam quy tac con lai da nam san o cho khac, xem _quy_tac_da_co."
+  },
+  "_quy_tac_da_co": {
+    "khong co du lieu thi khong sinh": "content/insight-templates.json > _khong_sinh_khi",
+    "khong sinh lai neu du lieu khong doi": "rules/thresholds.json > insight_refresh_min (chot 24/12/2026)",
+    "moi tieu cau phan mot nhan dinh, con lai nam trong xem them": "rules/display.json > list_max = 5",
+    "mau cau khong duoc AI viet lai luc chay": "generated_by = rule, tier = free; rules/ai-layers.json > correction_path",
+    "co co che lui": "voice/style.json > cau khong dat thi khong hien, lui ve trang thai con it du lieu"
+  },
+  "_khong_ket_luan_o3": "rules/matrix.json > must_not da cam 'Khong ket luan O 3 la khong co nhu cau'. Mau o 3 mo bang 'Chua thay dieu nay trong nhung lan ban nhin lai khong co nghia no khong ton tai' de giu dung cam nay.",
+  "_bien_trang_thai_dieu_kien": {
+    "nguon": "Trung binh 2 cau khao sat cua tieu cau phan do, xep theo condition_bands trong rules/thresholds.json.",
+    "KHONG phai": "Ba chieu Availability, Accessibility, Usability. Ba chieu do KHONG doc ra tu khao sat (AGENTS.md, muc 'Ba nham lan hay gap'): chung lay tu co JD va tu ba nhanh cua cau hoi o 2. Dung noi bien nay voi quy tac tinh AAU, vi khong co quy tac tinh AAU tu khao sat de ma noi.",
+    "cum_tu": {
+      "nang_do": "đang hỗ trợ khá tốt",
+      "nang_do_chua_deu": "chưa hỗ trợ nhất quán",
+      "that_thuong": "còn thất thường",
+      "can_tro": "đang gây trở ngại"
+    },
+    "rang_buoc_ngu_phap": "Chu ngu cua menh de chua bien phai luon la 'dieu kien...', nho vay bon cum tu tren ghep duoc vao moi mau ma khong vo ngu phap. Da chuan hoa ca 20 mau o 1 va o 2 theo rang buoc nay.",
+    "canh_bao": "Cum tu thay vao bien PHAI duoc kiem nhu mot phan cua cau. Cum cu 'nâng đỡ chưa đều' chua tu cam 'đều' (va 'chưa đều' KHONG nam trong exempt_phrases cua voice/style.json), nhung ca bo kiem lan checks/verify.py deu khong bat duoc, vi chung chi soi khuon mau noi tu do con nup sau bien. Lech nay anh huong toan bo 10 mau o 2 va mau o 4. Chot 24/12/2026: kiem tren CAU DA DIEN, lan luot voi ca bon dai.",
+    "du_bon_dai": "Co DU BON dai theo rules/thresholds.json > condition_bands. Dung rut con ba dai."
+  }
+}

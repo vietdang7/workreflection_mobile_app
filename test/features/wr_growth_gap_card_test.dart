@@ -14,8 +14,13 @@ import 'package:workreflection_mobile/core/data/workshop_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_content_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_episode_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_intelligence_repository.dart';
+import 'package:workreflection_mobile/core/logic/wr_career_memory_rules.dart'
+    show kThemeBehavior;
 import 'package:workreflection_mobile/core/logic/wr_gap_matrix.dart';
+import 'package:workreflection_mobile/core/logic/wr_story_practice.dart';
+import 'package:workreflection_mobile/core/logic/wr_ui_copy.dart' show kWrDimNoun;
 import 'package:workreflection_mobile/core/models/wr_content.dart';
+import 'package:workreflection_mobile/core/models/wr_episode.dart';
 import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
 import 'package:workreflection_mobile/core/models/wr_jd_flag.dart';
 import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
@@ -51,7 +56,11 @@ FakeWrIntelligenceRepository _intel({bool premium = true}) =>
       premium ? WrEntitlementRecord(userId: 'u1', plan: WrPlan.premium) : null,
     );
 
-Widget _wrap(FakeWrIntelligenceRepository intel, List<GapReading> readings) {
+Widget _wrap(
+  FakeWrIntelligenceRepository intel,
+  List<GapReading> readings, {
+  FakeWrContentRepository? content,
+}) {
   final router = GoRouter(
     initialLocation: '/test',
     routes: [
@@ -71,7 +80,9 @@ Widget _wrap(FakeWrIntelligenceRepository intel, List<GapReading> readings) {
   return ProviderScope(
     overrides: [
       wrIntelligenceRepositoryProvider.overrideWithValue(intel),
-      wrContentRepositoryProvider.overrideWithValue(FakeWrContentRepository()),
+      wrContentRepositoryProvider.overrideWithValue(
+        content ?? FakeWrContentRepository(),
+      ),
       wrEpisodeRepositoryProvider.overrideWithValue(FakeWrEpisodeRepository()),
       workshopRepositoryProvider.overrideWithValue(FakeWorkshopRepository()),
       currentUserIdProvider.overrideWithValue('u1'),
@@ -132,7 +143,8 @@ void main() {
     tester,
   ) async {
     final intel = _intel();
-    await _pump(tester, _wrap(intel, _cell1));
+    final content = FakeWrContentRepository();
+    await _pump(tester, _wrap(intel, _cell1, content: content));
 
     expect(find.text('TỪ KHOẢNG TRỐNG · KHOẢNG TRỐNG THỰC SỰ'), findsOneWidget);
     expect(find.text('Ai làm gì, đến đâu thì xong?'), findsOneWidget);
@@ -145,17 +157,28 @@ void main() {
 
     final created = intel.createUserThemeCalls.single.theme;
     expect(created.title, 'Hỏi ai là người chốt');
+    expect(created.title, isNot(startsWith('Thử khác đi: ')));
+    expect(created.title, isNot(startsWith('Bắt đầu thực hành: ')));
     expect(created.scaDimension, ScaDimension.s1);
+    expect(created.pillar, 'S');
     expect(created.mentorOptions.first.title, 'Hỏi ai là người chốt');
     expect(created.toUserInsert()['sca_dimension'], 'S1');
-    expect(find.textContaining('ROUTE /wr/growth/theme/g-'), findsOneWidget);
+    final ev = content.insertMemoryEventCalls.single;
+    expect(ev.behavior, kThemeBehavior);
+    expect(ev.themeId, created.themeId);
+    expect(ev.scaDimension, ScaDimension.s1);
+    expect(ev.reflectionText, startsWith('Bắt đầu thực hành · '));
+    expect(ev.reflectionText, contains(kWrDimNoun['S1']!));
+    expect(ev.reflectionText, isNot(contains('Ai làm gì, đến đâu thì xong?')));
+    expect(find.textContaining('ROUTE /wr/growth/theme/u-'), findsOneWidget);
   });
 
   testWidgets('ô 2: hỏi ba nhánh rồi mới gợi ý, đưa vào thực hành', (
     tester,
   ) async {
     final intel = _intel();
-    await _pump(tester, _wrap(intel, _cell2));
+    final content = FakeWrContentRepository();
+    await _pump(tester, _wrap(intel, _cell2, content: content));
 
     expect(
       find.text('TỪ KHOẢNG TRỐNG · KHOẢNG TRỐNG KHAI THÁC'),
@@ -170,7 +193,68 @@ void main() {
     await _tap(tester, 'wr_growth_gap_start');
     final created = intel.createUserThemeCalls.single.theme;
     expect(created.title, 'Xin quyền xem phân công');
+    expect(created.pillar, 'S');
     expect(created.intake!.goal, startsWith('Lần tới khi nhận một đầu việc'));
+    final ev = content.insertMemoryEventCalls.single;
+    expect(ev.behavior, kThemeBehavior);
+    expect(ev.themeId, created.themeId);
+    expect(ev.scaDimension, ScaDimension.s1);
+    expect(ev.reflectionText, startsWith('Bắt đầu thực hành · '));
+    expect(ev.reflectionText, contains(kWrDimNoun['S1']!));
+    expect(ev.reflectionText, isNot(contains('Ai làm gì, đến đâu thì xong?')));
+  });
+
+  test('themeName & storyThemeTitle không còn tiền tố cấm; story ghi THEME', () {
+    const sit = WrSituation(
+      code: 'C2-04',
+      scaDimension: ScaDimension.c2,
+      pillarCode: 'C',
+      wave: 1,
+      text: 'Tôi vừa bị ngắt lời giữa cuộc họp',
+      ptitle: 'Nói trọn ý trong cuộc họp',
+    );
+    final ep = ReflectionEpisode(
+      id: 'ep1',
+      userId: 'u1',
+      humanMoment: HumanMoment.arrival,
+      situationCode: 'C2-04',
+      scaDimension: ScaDimension.c2,
+      openedAt: DateTime(2026, 12, 20),
+    );
+    expect(storyThemeTitle(ep, sit), 'Nói trọn ý trong cuộc họp');
+    expect(
+      storyThemeTitle(ep.copyWith(tinyAction: 'Hẹn nói riêng sau họp'), sit),
+      'Hẹn nói riêng sau họp',
+    );
+    expect(
+      themeName(
+        chosenDirection: null,
+        situation: sit,
+        episodeTitle: 'Tiêu đề ghi nhận',
+      ),
+      'Nói trọn ý trong cuộc họp',
+    );
+    final built = buildStoryPracticeTheme(
+      themeId: 'u-story1',
+      userId: 'u1',
+      episode: ep,
+      situation: sit,
+      options: const [],
+    );
+    expect(built.theme.title, isNot(startsWith('Thử khác đi: ')));
+    expect(built.theme.title, isNot(startsWith('Bắt đầu thực hành: ')));
+    expect(built.theme.scaDimension, ScaDimension.c2);
+    expect(built.theme.pillar, 'C');
+    final ev = buildStoryThemeMemoryEvent(
+      userId: 'u1',
+      theme: built.theme,
+      episode: ep,
+      situation: sit,
+    );
+    expect(ev.behavior, kThemeBehavior);
+    expect(ev.themeId, 'u-story1');
+    expect(ev.scaDimension, ScaDimension.c2);
+    expect(ev.reflectionText, startsWith('Bắt đầu thực hành · '));
   });
 
   testWidgets('cờ JD chỉ thêm một dòng, ô và phép thử giữ nguyên', (

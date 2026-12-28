@@ -222,14 +222,13 @@ void main() {
       );
 
       expect(entries, hasLength(2));
-      // Mockup v47: một bước thực hành xong là "Practice: ‹việc›", việc là
-      // phần sau nhãn giai đoạn của tên bước ĐÃ DỊCH — nên vẫn kiểm được rằng
-      // tên bước được tra lại theo ngôn ngữ đang bật.
+      // Bước thực hành xong: tiêu đề là ‹việc› ĐÃ DỊCH (không tiền tố
+      // "Practice: "), phụ đề là tên chủ đề ĐÃ DỊCH — không lặp lại ‹việc›.
       expect(entries.map((e) => e.title), [
-        'Practice: ask why the change happened',
+        'ask why the change happened',
         'Notice — write down a change that let you down: uadafas',
       ]);
-      expect(entries.first.subtitle, 'You tried: ask why the change happened.');
+      expect(entries.first.subtitle, 'Steady when things change');
       expect(entries.map((e) => e.label), ['PRACTICE', 'WHAT I WROTE DOWN']);
     });
 

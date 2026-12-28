@@ -7,6 +7,14 @@ import 'package:flutter/services.dart';
 
 import '../logic/wr_gap_matrix.dart';
 
+export '../logic/wr_practice_v47.dart'
+    show
+        cell2MentorOptionsFor,
+        choicesOptionsFor,
+        firstDimOfPillar,
+        practiceOptionSetKey,
+        practiceOptionsFromCell1;
+
 const String kWrOptionsCell1AssetPath = 'assets/spec/options-cell1.json';
 const String kWrOptionsCell2AssetPath = 'assets/spec/options-cell2.json';
 

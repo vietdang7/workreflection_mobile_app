@@ -131,8 +131,8 @@ Future<PracticeStepCompletion?> completePracticeStep({
           userId: userId,
           behavior: kMilestoneBehavior,
           themeId: theme.themeId,
-          // CHỈ tên chủ đề: câu "Lần đầu thử một cách khác: …" dựng lúc hiển
-          // thị, để đổi ngôn ngữ không kẹt lại bản đã ghép sẵn trong DB.
+          // CHỈ tên chủ đề: không ghép tiền tố "Lần đầu thử một cách khác: "
+          // vào DB để đổi ngôn ngữ linh hoạt và giữ tiêu đề sạch.
           reflectionText: theme.titleVi,
         ),
       );
@@ -146,6 +146,7 @@ Future<PracticeStepCompletion?> completePracticeStep({
 
   ref.invalidate(practiceEnrollmentsProvider);
   ref.invalidate(practiceMemoryEventsProvider);
+  ref.invalidate(wrMemoryEventsProvider);
   ref.invalidate(practiceStepNotesProvider);
 
   // Xong ba bước KHÔNG còn nghĩa là đã thành kỹ năng — đó mới là giai đoạn làm
@@ -240,5 +241,6 @@ Future<bool> movePracticeThemeToKeep({
   }
   ref.invalidate(practiceEnrollmentsProvider);
   ref.invalidate(practiceMemoryEventsProvider);
+  ref.invalidate(wrMemoryEventsProvider);
   return true;
 }

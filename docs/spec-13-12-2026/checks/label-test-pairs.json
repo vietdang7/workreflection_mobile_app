@@ -1,0 +1,71 @@
+{
+  "_doc": "Bo kiem thu phan loai. Moi cap lay tu truong boundary cua mot tinh huong moi: tinh huong do va tinh huong hang xom de bi nham voi no. Dung de kiem buoc AI chon MA TINH HUONG, khong phai de kiem buoc tra tieu cau phan (buoc do la bang cung trong situations.json, xem AGENTS.md).",
+  "_cach_dung": "Voi moi cap, dua cau chuyen cua ca hai tinh huong cho bo nhan dang va kiem no tra dung ma. Cap nao sai thi khong phai sua AI truoc, ma xem lai ranh gioi mo ta trong boundary da du ro chua.",
+  "_them_tu_co_van": "Cap C3-N4 voi C2-03 la cap co van chi dich danh: mot ben la ca nhom tranh the hien bat dong, mot ben la mot ca nhan gat du trong long khong dong y. Nguyen tac phan biet: nguoi dung ke ve lua chon cua rieng minh thi nghieng ve C2; mo ta mot quy luat giao tiep cua ca nhom thi nghieng ve C3. Khong duoc chon nhan chi vi thay cum tu 'khong dong y'.",
+  "count": 9,
+  "pairs": [
+    {
+      "situation": "S2-N1",
+      "dim": "S2",
+      "near": "S1-01",
+      "near_exists": true,
+      "ranh_gioi": "Mô tả điểm bàn giao giữa hai người không được nói rõ, không phải phạm vi trách nhiệm của riêng người dùng khi nhận việc mới (S1-01)."
+    },
+    {
+      "situation": "S2-N2",
+      "dim": "S2",
+      "near": "S1-02",
+      "near_exists": true,
+      "ranh_gioi": "Mô tả việc thiếu cách làm được ghi lại để tái sử dụng, không phải thiếu quy trình chính thức cho một việc quan trọng (S1-02)."
+    },
+    {
+      "situation": "S2-N3",
+      "dim": "S2",
+      "near": "A2-N2",
+      "near_exists": true,
+      "ranh_gioi": "Mô tả hai hệ thống theo dõi cùng một đầu việc, không phải hai nhóm có lịch làm việc khác nhau (A2-N2)."
+    },
+    {
+      "situation": "C3-N3",
+      "dim": "C3",
+      "near": "C2-05",
+      "near_exists": true,
+      "ranh_gioi": "Mô tả phản hồi chỉ đi một chiều từ trên xuống, không phải người dùng ngại góp ý vì sợ mất lòng (C2-05)."
+    },
+    {
+      "situation": "C3-N4",
+      "dim": "C3",
+      "near": "C2-03",
+      "near_exists": true,
+      "ranh_gioi": "Mô tả bất đồng ở cấp độ giao tiếp tập thể, không phải lựa chọn im lặng của một cá nhân (C2-03)."
+    },
+    {
+      "situation": "C3-N5",
+      "dim": "C3",
+      "near": "C3-N2",
+      "near_exists": true,
+      "ranh_gioi": "Mô tả nhận xét đi qua trung gian, không phải nhận được góp ý trực tiếp mà không biết sửa gì (C3-N2)."
+    },
+    {
+      "situation": "A4-N1",
+      "dim": "A4",
+      "near": "S2-09",
+      "near_exists": true,
+      "ranh_gioi": "Mô tả kinh nghiệm xử lý chưa được lưu lại nên phải làm lại từ đầu, không phải việc cần điều chỉnh sau buổi nhìn lại không ai theo tiếp (S2-09)."
+    },
+    {
+      "situation": "A4-N2",
+      "dim": "A4",
+      "near": "A1-06",
+      "near_exists": true,
+      "ranh_gioi": "Mô tả thiếu mốc để đối chiếu tiến bộ, không phải nghi ngờ bản thân có đang phát triển hay không (A1-06)."
+    },
+    {
+      "situation": "A4-N4",
+      "dim": "A4",
+      "near": "S1-01",
+      "near_exists": true,
+      "ranh_gioi": "Mô tả năng lực đã tiến bộ nhưng phạm vi công việc chưa thay đổi, không phải nhiệm vụ mới chưa rõ trách nhiệm (S1-01)."
+    }
+  ]
+}

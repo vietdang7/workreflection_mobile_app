@@ -16,8 +16,9 @@
 // Pure Dart → test được trực tiếp.
 
 import '../l10n/wr_tr.dart';
+import 'wr_gap_matrix.dart' show GapBranch, PracticeOption, WrPracticeOptions;
 import 'wr_thresholds.dart';
-import '../models/wr_content.dart' show CareerMemoryEvent;
+import '../models/wr_content.dart' show CareerMemoryEvent, ScaDimension;
 import '../models/wr_intelligence.dart';
 import '../models/wr_mood_content.dart' show PracticeStepNote;
 import 'wr_skill_formation.dart'
@@ -394,52 +395,131 @@ List<PracticeMentorOption> _baseUserThemeOptions(String goal) {
   ];
 }
 
-/// Bộ cách chung (`getMentorOptions`) cho chủ đề chưa có `mentor_options`.
-List<PracticeMentorOption> fallbackMentorOptions({String? practice}) {
-  final p = practice?.trim();
+/// Tiểu cấu phần đầu tiên của trụ (`S -> S1`, `C -> C1`, `A -> A1`).
+/// Dùng làm bước lùi thứ hai khi chủ đề chỉ có [pillar] mà chưa có [dim]
+/// (ví dụ chủ đề người dùng tự thêm, `display.json > choices_screen.option_source`).
+String firstDimOfPillar(String? pillar) => switch (pillar?.trim().toUpperCase()) {
+  'S' => 'S1',
+  'C' => 'C1',
+  'A' => 'A1',
+  _ => 'GEN',
+};
+
+/// Khoá tra bộ lựa chọn trong `options-cell1.json` theo đúng thứ tự lùi:
+/// 1. Tiểu cấu phần của chủ đề (`dim`, nhóm tích cực P-* quy về `'P'`).
+/// 2. Tiểu cấu phần đầu tiên của trụ (`S -> S1`, `C -> C1`, `A -> A1`).
+/// 3. Bộ `'GEN'` chỉ khi cả hai trên đều không có.
+String practiceOptionSetKey(
+  WrPracticeOptions options, {
+  ScaDimension? dim,
+  String? pillar,
+}) {
+  if (dim != null) {
+    final dimKey = dim.isPositive ? 'P' : dim.dbValue;
+    if (options.cell1.containsKey(dimKey)) return dimKey;
+  }
+  final pKey = firstDimOfPillar(pillar);
+  if (pKey != 'GEN' && options.cell1.containsKey(pKey)) return pKey;
+  return 'GEN';
+}
+
+/// Bộ lựa chọn ô 1 (`assets/spec/options-cell1.json`) theo thứ tự lùi
+/// `dim -> firstDimOfPillar -> GEN`. Không bao giờ bịa bộ ba chung.
+List<PracticeMentorOption> practiceOptionsFromCell1(
+  WrPracticeOptions options, {
+  ScaDimension? dim,
+  String? pillar,
+}) {
+  final key = practiceOptionSetKey(options, dim: dim, pillar: pillar);
+  final raw =
+      options.cell1[key] ?? options.cell1['GEN'] ?? const <PracticeOption>[];
   return [
-    PracticeMentorOption(
-      id: 'try',
-      title: (p == null || p.isEmpty) ? 'Thử một bước nhỏ' : p,
-      titleEn: (p == null || p.isEmpty) ? 'Try one small step' : null,
-      fit: 'Hợp khi bạn đã biết điều nhỏ mình muốn thử.',
-      fitEn: 'Good when you already know the small thing you want to try.',
-      tradeoff: 'Bạn chấp nhận một chút khó chịu để có dữ liệu mới.',
-      tradeoffEn:
-          'You accept a little discomfort in exchange for new information.',
-    ),
-    const PracticeMentorOption(
-      id: 'observe',
-      title: 'Quan sát thêm một lần',
-      titleEn: 'Observe one more time',
-      fit:
-          'Hợp khi bạn chưa chắc đây là một mẫu hình hay chỉ là một lần xảy ra.',
-      fitEn:
-          'Good when you are not sure whether this is a pattern or a one-off.',
-      tradeoff: 'Bạn có thêm thông tin, nhưng điều này có thể kéo dài thêm.',
-      tradeoffEn:
-          'You learn more, but the situation may go on a little longer.',
-    ),
-    const PracticeMentorOption(
-      id: 'talk',
-      title: 'Đưa người khác vào cuộc',
-      titleEn: 'Bring someone else in',
-      fit: 'Hợp khi tình huống phụ thuộc vào ai đó hoặc cần thêm một góc nhìn.',
-      fitEn:
-          'Good when the situation depends on someone else or needs another view.',
-      tradeoff:
-          'Bạn phải mở lời và chấp nhận có thể nhận phản hồi không như mong đợi.',
-      tradeoffEn:
-          'You have to speak up and may hear something you did not expect.',
-    ),
+    for (var i = 0; i < raw.length; i++)
+      PracticeMentorOption(
+        id: '${key.toLowerCase()}-${i + 1}',
+        title: raw[i].title,
+        fit: raw[i].lead,
+        tradeoff: raw[i].tradeoff,
+      ),
   ];
 }
 
-/// Ba cách của một chủ đề: của riêng nó nếu có, không thì bộ chung.
-List<PracticeMentorOption> mentorOptionsFor(PracticeTheme theme) =>
-    theme.mentorOptions.isNotEmpty
+/// Bộ lựa chọn ô 2 (`assets/spec/options-cell2.json`) của một tiểu cấu phần
+/// Cấu trúc/Hoạt động theo ba nhánh A/A/U.
+List<PracticeMentorOption> cell2MentorOptionsFor(
+  WrPracticeOptions options, {
+  required ScaDimension dim,
+}) {
+  final byBranch = options.cell2[dim.dbValue];
+  if (byBranch == null || byBranch.isEmpty) return const [];
+  return [
+    for (final b in GapBranch.values)
+      if (byBranch[b] case final o?)
+        PracticeMentorOption(
+          id: '${dim.dbValue.toLowerCase()}-${b.name}',
+          title: o.title,
+          fit: o.lead,
+          tradeoff: o.tradeoff,
+        ),
+  ];
+}
+
+bool _isApprovedCell2Set(
+  List<PracticeMentorOption> stored,
+  WrPracticeOptions options,
+) {
+  if (stored.isEmpty) return false;
+  final titles = <String>{
+    for (final byBranch in options.cell2.values)
+      for (final opt in byBranch.values) opt.title,
+  };
+  return stored.every((o) => titles.contains(o.titleVi));
+}
+
+/// Danh sách lựa chọn hiện ở màn **Lựa chọn** (`choices_screen.option_source`):
+/// - Chủ đề sinh từ ô 2 giữ đúng các lựa chọn đã duyệt từ `options-cell2.json`.
+/// - Còn lại tra `options-cell1.json` theo `dim -> firstDimOfPillar -> GEN`.
+/// - Chưa nạp được asset thì trả rỗng (hoặc lựa chọn riêng đã lưu trên chủ đề),
+///   KHÔNG bịa bộ ba lựa chọn chung.
+List<PracticeMentorOption> choicesOptionsFor(
+  PracticeTheme theme,
+  WrPracticeOptions? options,
+) {
+  if (options == null) return theme.mentorOptions;
+  if (_isApprovedCell2Set(theme.mentorOptions, options)) {
+    return theme.mentorOptions;
+  }
+  return practiceOptionsFromCell1(
+    options,
+    dim: theme.scaDimension,
+    pillar: theme.pillar,
+  );
+}
+
+/// Dự phòng cho chủ đề chưa có `mentorOptions`. Chỉ trả dữ liệu đã duyệt từ
+/// `options-cell1.json` khi [practiceOptions] được truyền vào; không còn bộ ba
+/// chung viết cứng (`OPT-1`, `OPT-2`).
+List<PracticeMentorOption> fallbackMentorOptions({
+  String? practice,
+  WrPracticeOptions? practiceOptions,
+  ScaDimension? dim,
+  String? pillar,
+}) => practiceOptions == null
+    ? const []
+    : practiceOptionsFromCell1(practiceOptions, dim: dim, pillar: pillar);
+
+/// Các cách của một chủ đề: của riêng nó nếu có, không thì tra
+/// `options-cell1.json` theo tiểu cấu phần → trụ → GEN.
+List<PracticeMentorOption> mentorOptionsFor(
+  PracticeTheme theme, {
+  WrPracticeOptions? practiceOptions,
+}) => theme.mentorOptions.isNotEmpty
     ? theme.mentorOptions
-    : fallbackMentorOptions();
+    : fallbackMentorOptions(
+        practiceOptions: practiceOptions,
+        dim: theme.scaDimension,
+        pillar: theme.pillar,
+      );
 
 /// Dòng nguồn trên thẻ chủ đề (`t.src` của mockup): "Bạn thêm · 08/06" /
 /// "Từ Reflection · 13/6".
@@ -505,114 +585,43 @@ String practiceThemeSourceLabel(PracticeTheme theme, DateTime? startedAt) {
   ),
 };
 
-// Ba cách gợi ý ở bước 3 (script `STEP3_OPTIONS`): chỉ có tên cách và một dòng
-// "hợp khi", không có "đánh đổi". Mang cả hai thứ tiếng nên để là hằng được:
-// [PracticeMentorOption.title] chọn ngôn ngữ lúc đọc chứ không phải lúc dựng.
+const Set<String> _kLegacyGenericOptionTitles = {
+  'Thử một thay đổi nhỏ nhất',
+  'Quan sát thêm một lần',
+  'Đưa người khác vào cuộc',
+};
 
-/// `STEP3_OPTIONS.t1` — "Dám lên tiếng".
-const List<PracticeMentorOption> kStep3OptionsVoice = [
-  PracticeMentorOption(
-    id: 'small',
-    title: 'Đặt một câu hỏi nhỏ trước',
-    titleEn: 'Ask one small question first',
-    fit: 'Hợp khi bạn chưa muốn nêu nguyên một quan điểm.',
-    fitEn: 'Fits when you are not ready to put forward a whole view.',
-    tradeoff: '',
-  ),
-  PracticeMentorOption(
-    id: 'watch',
-    title: 'Quan sát thêm một lần',
-    titleEn: 'Observe one more time',
-    fit: 'Hợp khi bạn chưa chắc đây là mẫu hình hay chỉ một lần xảy ra.',
-    fitEn: 'Fits when you are not sure whether this is a pattern or a one-off.',
-    tradeoff: '',
-  ),
-  PracticeMentorOption(
-    id: 'ally',
-    title: 'Nói trước với một người',
-    titleEn: 'Tell one person first',
-    fit: 'Hợp khi nói riêng dễ hơn nói giữa cuộc họp.',
-    fitEn: 'Fits when speaking privately is easier than speaking in a meeting.',
-    tradeoff: '',
-  ),
-];
+const Set<String> _kLegacyGenericOptionIds = {
+  'small',
+  'reframe',
+  'observe',
+  'talk',
+};
 
-/// `STEP3_OPTIONS.t2` — chủ đề phản hồi.
-const List<PracticeMentorOption> kStep3OptionsFeedback = [
-  PracticeMentorOption(
-    id: 'ask',
-    title: 'Hỏi lại điều chưa rõ',
-    titleEn: 'Ask about what is unclear',
-    fit: 'Hợp khi bạn thấy mình đang đoán ý người kia.',
-    fitEn: 'Fits when you notice you are guessing what the other person means.',
-    tradeoff: '',
-  ),
-  PracticeMentorOption(
-    id: 'watch',
-    title: 'Quan sát thêm một lần',
-    titleEn: 'Observe one more time',
-    fit: 'Hợp khi bạn chưa chắc đây là mẫu hình hay chỉ một lần xảy ra.',
-    fitEn: 'Fits when you are not sure whether this is a pattern or a one-off.',
-    tradeoff: '',
-  ),
-  PracticeMentorOption(
-    id: 'time',
-    title: 'Chọn thời điểm khác để nói',
-    titleEn: 'Pick another moment to say it',
-    fit: 'Hợp khi nội dung đúng nhưng lúc nói chưa hợp.',
-    fitEn: 'Fits when the message is right but the moment is not.',
-    tradeoff: '',
-  ),
-];
+bool _isLegacyGenericOptions(List<PracticeMentorOption> options) => options.any(
+  (o) =>
+      _kLegacyGenericOptionTitles.contains(o.titleVi) ||
+      _kLegacyGenericOptionIds.contains(o.id),
+);
 
-/// `STEP3_OPTIONS._default`.
-const List<PracticeMentorOption> kStep3OptionsDefault = [
-  PracticeMentorOption(
-    id: 'small',
-    title: 'Thử một thay đổi nhỏ nhất',
-    titleEn: 'Try the smallest change',
-    fit: 'Hợp khi bạn đã biết điều mình muốn thử.',
-    fitEn: 'Fits when you already know what you want to try.',
-    tradeoff: '',
-  ),
-  PracticeMentorOption(
-    id: 'watch',
-    title: 'Quan sát thêm một lần',
-    titleEn: 'Observe one more time',
-    fit: 'Hợp khi bạn chưa chắc đây là mẫu hình hay chỉ một lần xảy ra.',
-    fitEn: 'Fits when you are not sure whether this is a pattern or a one-off.',
-    tradeoff: '',
-  ),
-  PracticeMentorOption(
-    id: 'ally',
-    title: 'Đưa người khác vào cuộc',
-    titleEn: 'Bring someone else in',
-    fit: 'Hợp khi tình huống phụ thuộc vào ai đó hoặc cần thêm một góc nhìn.',
-    fitEn:
-        'Fits when the situation depends on someone else or needs another '
-        'view.',
-    tradeoff: '',
-  ),
-];
-
-/// Ba cách của bước "Chọn một cách" cho một chủ đề.
+/// Các lựa chọn ở bước "Chọn một cách" cho một chủ đề (`OPT-1`, `OPT-2`).
 ///
-/// Chủ đề thư viện theo `STEP3_OPTIONS` của script: "Dám lên tiếng" (`pt-c2`,
-/// bản cũ `pt-voice`) dùng bộ t1, chủ đề phản hồi (`pt-c3`, bản cũ
-/// `pt-feedback`) dùng bộ t2, còn lại bộ chung. Chủ đề người dùng tự thêm giữ ba
-/// cách dựng từ chính lời họ kể (`buildUserThemeMentorOptions`), vì đó là dữ
-/// liệu thật của riêng họ.
-List<PracticeMentorOption> step3OptionsFor(PracticeTheme theme) {
-  if (theme.isUserAdded) {
-    return theme.mentorOptions.isNotEmpty
-        ? theme.mentorOptions
-        : kStep3OptionsDefault;
+/// Chủ đề đã có [PracticeTheme.mentorOptions] riêng (AI gợi ý, sinh từ ghi
+/// nhận, hoặc sinh từ ô 1 / ô 2) giữ nguyên danh sách đó. Chủ đề chưa có hoặc
+/// còn mang bộ ba chung đời cũ (`small`/`reframe`/`observe`/`talk`, hoặc tiêu
+/// đề chung cũ) sẽ tra qua [choicesOptionsFor] (`options-cell1/2.json` theo
+/// `dim -> firstDimOfPillar -> GEN`) khi [practiceOptions] đã sẵn sàng.
+List<PracticeMentorOption> step3OptionsFor(
+  PracticeTheme theme, {
+  WrPracticeOptions? practiceOptions,
+}) {
+  if (practiceOptions != null &&
+      (theme.mentorOptions.isEmpty ||
+          _isLegacyGenericOptions(theme.mentorOptions))) {
+    return choicesOptionsFor(theme, practiceOptions);
   }
-  return switch (theme.themeId) {
-    'pt-c2' || 'pt-voice' => kStep3OptionsVoice,
-    'pt-c3' || 'pt-feedback' => kStep3OptionsFeedback,
-    _ => kStep3OptionsDefault,
-  };
+  if (theme.mentorOptions.isNotEmpty) return theme.mentorOptions;
+  return const [];
 }
 
 /// Cách đã chọn, tra từ giá trị lưu ở `pending_choice`.

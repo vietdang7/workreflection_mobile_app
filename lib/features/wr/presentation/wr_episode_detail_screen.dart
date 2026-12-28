@@ -18,6 +18,7 @@ import '../../../core/logic/wr_reflect_v47.dart'
         reflectionNextOptions,
         relocaliseEpisodeInsight;
 import '../../../core/logic/wr_situation_picker.dart' show resolveStoryFor;
+import '../../../core/logic/wr_story_practice.dart' show storyText, storyTitle;
 import '../../../core/models/wr_episode.dart';
 import '../../../core/theme/wr_text.dart';
 import '../../../core/theme/wr_tokens.dart';
@@ -26,8 +27,11 @@ import '../../../core/widgets/section_divider.dart';
 import '../../../core/widgets/wr_empty_card.dart';
 import '../../../core/widgets/wr_paragraph.dart';
 import '../../../core/widgets/wr_sheet.dart';
+import '../../../core/widgets/wr_small_button.dart';
 import '../episode_flow_controller.dart';
 import '../wr_providers.dart';
+import 'widgets/wr_episode_note_row.dart';
+import 'wr_journey_screen.dart' show carryToToday;
 
 class WrEpisodeDetailScreen extends ConsumerWidget {
   const WrEpisodeDetailScreen({super.key, required this.episodeId});
@@ -103,6 +107,21 @@ class WrEpisodeDetailSheetContent extends ConsumerWidget {
         : tr('Một lần nhìn lại', 'One look back');
 
     final chosen = _chosenOption(ref, episode);
+    // Ghi nhanh chỉ có chữ, không đi qua bước nào, nên không chỉ dựa vào
+    // `patternsDone`: có chữ là phải hiện.
+    final written = [
+      ...episode.patternsDone,
+      for (final p in ReflectionPattern.values)
+        if (!episode.patternsDone.contains(p) &&
+            (episode.notes[p.dbValue]?.trim().isNotEmpty ?? false))
+          p,
+    ];
+    final title = storyTitle(
+      episode,
+      (ref.watch(wrSituationsProvider).valueOrNull ?? const [])
+          .where((s) => s.code == episode.situationCode)
+          .firstOrNull,
+    );
 
     return WrSheetFrame(
       avoidKeyboard: true,
@@ -178,7 +197,7 @@ class WrEpisodeDetailSheetContent extends ConsumerWidget {
 
           // ── Từng bước đã đi qua ──────────────────────────────────────────
           _Label(tr('BẠN ĐÃ VIẾT', 'WHAT YOU WROTE')),
-          if (episode.patternsDone.isEmpty)
+          if (written.isEmpty)
             Text(
               wrKeepCompounds(
                 tr(
@@ -193,35 +212,14 @@ class WrEpisodeDetailSheetContent extends ConsumerWidget {
               ),
             )
           else
-            ...episode.patternsDone.map((p) {
+            ...written.map((p) {
               final note = episode.notes[p.dbValue];
               if (note == null || note.trim().isEmpty) {
                 return const SizedBox.shrink();
               }
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      wrKeepCompounds(_promptOf(episode, p)),
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: WrTokens.textSecondary,
-                        height: 1.5,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    WrParagraph(
-                      note.trim(),
-                      style: TextStyle(
-                        fontSize: 15.5,
-                        color: WrTokens.textPrimary,
-                        height: 1.55,
-                      ),
-                    ),
-                  ],
-                ),
+              return WrEpisodeNoteRow(
+                prompt: _promptOf(episode, p),
+                note: note,
               );
             }),
 
@@ -263,11 +261,25 @@ class WrEpisodeDetailSheetContent extends ConsumerWidget {
             _ReopenButton(episode: episode),
             const SizedBox(height: 8),
           ],
+          WrSmallButton(
+            key: const Key('wr_episode_carry'),
+            kind: WrSmallButtonKind.ghost,
+            label: tr('Mang về Hôm nay', 'Carry to Today'),
+            onTap: () => carryToToday(context, ref, title),
+          ),
+          const SizedBox(height: 4),
           Center(
             child: TextButton(
+              key: const Key('wr_episode_ask'),
               onPressed: () {
-                context.pop();
-                context.push('/wr/ask');
+                final router = GoRouter.of(context);
+                router.pop();
+                router.push(
+                  '/wr/ask',
+                  extra: storyText(episode).isEmpty
+                      ? title
+                      : storyText(episode),
+                );
               },
               child: Text(
                 wrKeepCompounds(tr('Hỏi Người đồng hành', 'Ask Companion')),

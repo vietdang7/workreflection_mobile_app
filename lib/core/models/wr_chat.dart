@@ -55,7 +55,7 @@ enum WrChatAction {
   /// lượng là nơi luồng khởi động, nhảy thẳng vào giữa sẽ để lại một Episode
   /// thiếu dữ liệu của các bước trước.
   String get route => switch (this) {
-    WrChatAction.reflect => '/wr/flow/energy',
+    WrChatAction.reflect => '/wr/flow/step',
     WrChatAction.calm => '/wr/mood-library',
   };
 }

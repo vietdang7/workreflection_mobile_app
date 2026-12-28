@@ -42,6 +42,7 @@ import '../models/wr_episode.dart';
 import 'wr_career_health.dart' show pillarOfSituation, selfCheckDateLabel;
 import 'wr_repeated_situations.dart' show kRepeatedSituationsMinCount;
 import 'wr_self_check_questions.dart';
+import 'wr_ui_copy.dart';
 
 // ---------------------------------------------------------------------------
 // Ba mức của một câu
@@ -709,6 +710,32 @@ String _joinAnd(List<String> parts) {
   if (parts.length <= 1) return parts.join();
   final and = tr(' và ', ' and ');
   return '${parts.sublist(0, parts.length - 1).join(', ')}$and${parts.last}';
+}
+
+/// Câu dẫn trước mỗi nhóm nhãn điều kiện ở Phía 2 (`kWrGrpLead`).
+String? wrGrpLeadFor(String groupLabel) => kWrGrpLead[groupLabel];
+
+/// Câu mô tả hình dạng điều kiện ở Phía 2 từ `kWrCondShape` (bản 25/12/2026)
+/// khi trụ có ít nhất một điều kiện đang cản trở; lùi về [pillarCondShape]
+/// cho bộ 15 câu cũ.
+String? wrCondShapeForPillar(SelfCheckPillar pillar, CondSplit s) {
+  final key = pillar.name.toUpperCase();
+  if (s.down.isNotEmpty) {
+    final chain = _matchingChain(pillar, s);
+    if (chain != null) return chain.sentence;
+    return kWrCondShape[key];
+  }
+  return pillarCondShape(pillar, s);
+}
+
+/// Câu mô tả hình dạng khó khăn ở Phía 1 từ `kWrPillarDifficulty` (gated bởi
+/// [kWrPillarShapeMin] = 2).
+({String shape, String detail})? wrPillarDifficultyFor(
+  SelfCheckPillar pillar,
+  int storyCount,
+) {
+  if (storyCount < kWrPillarShapeMin) return null;
+  return kWrPillarDifficulty[pillar.name.toUpperCase()];
 }
 
 /// Câu đọc hình dạng của phía khảo sát trong một nhóm, null khi không có gì để

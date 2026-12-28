@@ -4,6 +4,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workreflection_mobile/core/logic/wr_career_memory_rules.dart';
+import 'package:workreflection_mobile/core/logic/wr_thresholds.dart';
 import 'package:workreflection_mobile/core/models/wr_content.dart';
 import 'package:workreflection_mobile/core/models/wr_episode.dart';
 
@@ -961,6 +962,59 @@ void main() {
 
     test('nói rõ Insight tổng hợp từ nhiều lượt, không phải một lượt', () {
       expect(kInsightDetail, contains('không phải từ một'));
+    });
+
+    test('kNamedThemeDetail nói đúng kWrThemeNameMin và kWrRepeatWindowDays', () {
+      expect(kNamedThemeDetail, contains('$kWrThemeNameMin lần'));
+      expect(kNamedThemeDetail, contains('$kWrRepeatWindowDays ngày'));
+    });
+  });
+
+  group('isRejectedLabelEpisode', () {
+    ReflectionEpisode epWith(Map<String, String> notes) => ReflectionEpisode(
+      id: 'rej',
+      userId: 'u1',
+      humanMoment: HumanMoment.confusion,
+      situationCode: 'C2-01',
+      notes: notes,
+      openedAt: _now,
+    );
+
+    test('nhận diện các khoá đánh dấu nhãn bị từ chối', () {
+      expect(
+        isRejectedLabelEpisode(epWith({'quick_label_status': 'rejected'})),
+        isTrue,
+      );
+      expect(
+        isRejectedLabelEpisode(epWith(const {}), rejectedIds: const {'rej'}),
+        isTrue,
+      );
+      expect(isRejectedLabelEpisode(epWith({'label_rejected': 'true'})), isTrue);
+      expect(isRejectedLabelEpisode(epWith({'label_rejected': '1'})), isTrue);
+      expect(
+        isRejectedLabelEpisode(epWith({'label_state': 'rejected'})),
+        isTrue,
+      );
+      expect(
+        isRejectedLabelEpisode(epWith({'label_status': 'rejected'})),
+        isTrue,
+      );
+    });
+
+    test('ghi nhận bình thường hoặc đã xác nhận không bị loại', () {
+      expect(isRejectedLabelEpisode(epWith(const {})), isFalse);
+      expect(
+        isRejectedLabelEpisode(epWith({'quick_label_status': 'confirmed'})),
+        isFalse,
+      );
+      expect(
+        isRejectedLabelEpisode(epWith({'label_rejected': 'false'})),
+        isFalse,
+      );
+      expect(
+        isRejectedLabelEpisode(epWith({'label_status': 'confirmed'})),
+        isFalse,
+      );
     });
   });
 }

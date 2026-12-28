@@ -55,6 +55,86 @@ final _viSyllable = RegExp(r'[\p{L}\p{M}]+', unicode: true);
 /// hạn: một cụm không ngắt được dài hơn bề ngang cột là tràn ô.
 const _kMaxCompoundRun = 4;
 
+/// 75 cặp từ/cụm không ngắt dòng, chép đúng từ
+/// `docs/spec-13-12-2026/voice/no-break-pairs.json` (25/12/2026).
+const Set<String> kWrNoBreakPairs = {
+  'mục tiêu',
+  'theo dõi',
+  'thống nhất',
+  'cập nhật',
+  'trao đổi',
+  'đề nghị',
+  'phối hợp',
+  'câu hỏi',
+  'vai trò',
+  'công việc',
+  'quan trọng',
+  'làm việc',
+  'thời gian',
+  'thay đổi',
+  'điều chỉnh',
+  'bắt đầu',
+  'nhìn lại',
+  'góp ý',
+  'làm rõ',
+  'ghi lại',
+  'quyết định',
+  'trách nhiệm',
+  'phạm vi',
+  'đặc biệt',
+  'quản lý',
+  'định kỳ',
+  'thông tin',
+  'năng lượng',
+  'cảm giác',
+  'kinh nghiệm',
+  'tiến độ',
+  'ưu tiên',
+  'bàn giao',
+  'quy trình',
+  'tài liệu',
+  'nguyên tắc',
+  'cam kết',
+  'phản hồi',
+  'bất đồng',
+  'đồng nghiệp',
+  'hỗ trợ',
+  'phát triển',
+  'chủ động',
+  'nhất quán',
+  'tham gia',
+  'lựa chọn',
+  'kết quả',
+  'đánh giá',
+  'ranh giới',
+  'chiêm nghiệm',
+  'chia sẻ',
+  'tập trung',
+  'xử lý',
+  'hoàn thành',
+  'thực hành',
+  'băn khoăn',
+  'cơ hội',
+  'khả năng',
+  'nhiệm vụ',
+  'deadline',
+  'check-in',
+  'gặp mặt',
+  'lên tiếng',
+  'im lặng',
+  'tự tin',
+  'áp lực',
+  'mệt mỏi',
+  'động lực',
+  'gắn kết',
+  'văn hóa',
+  'cấu trúc',
+  'hoạt động',
+  'tổ chức',
+  'đội nhóm',
+  'dự án',
+};
+
 /// Giữ hai tiếng của một từ ghép đi liền nhau ("phụ thuộc", "thực hành").
 ///
 /// Khách họp 08/10: "phụ thuộc" rớt mất chữ "thuộc" xuống dòng dưới.
@@ -82,13 +162,12 @@ String wrKeepCompoundsTogether(String text) {
     final b = syllables[i + 1];
     // Chỉ một dấu cách thường giữa hai tiếng. Có dấu câu, xuống dòng hay hai
     // dấu cách là hai tiếng đó không cùng một từ.
+    final pair = '${a[0]!.toLowerCase()} ${b[0]!.toLowerCase()}';
     final joinable =
         b.start == a.end + 1 &&
         text.codeUnitAt(a.end) == 0x20 &&
         run < _kMaxCompoundRun &&
-        kWrViCompounds.contains(
-          '${a[0]!.toLowerCase()} ${b[0]!.toLowerCase()}',
-        );
+        (kWrViCompounds.contains(pair) || kWrNoBreakPairs.contains(pair));
     if (joinable) {
       out
         ..write(text.substring(cursor, a.end))

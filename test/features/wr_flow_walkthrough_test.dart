@@ -255,13 +255,17 @@ void main() {
       await tester.tap(find.byKey(const Key('wr_flow_primary')));
       await tester.pumpAndSettle();
 
-      // Bước 3/4 — Insight hiện NGAY (khách 06/10). Lớp ô trống "Với tôi,
-      // điều này…" của changelog 24/08 đã bỏ.
+      // Bước 3/4 — Một góc nhìn để bạn thử soi lại (`deep-reflection.json`).
       expect(find.byType(WrMeaningScreen), findsOneWidget);
       expect(
         find.byKey(const Key('wr_meaning_field')),
         findsNothing,
-        reason: '${option.id}: v47 không còn ô chữ trước Insight',
+        reason: '${option.id}: chưa chọn "Chưa đúng lắm" thì chưa mở ô viết',
+      );
+      expect(
+        _primary(tester).onPressed,
+        isNull,
+        reason: '${option.id}: phải chặn đi tiếp khi chưa chọn một trong hai nút',
       );
       expect(
         find.descendant(
@@ -273,8 +277,10 @@ void main() {
         findsOneWidget,
         reason: '${option.id}: thẻ Insight phải hiện câu dựng từ tình huống',
       );
-      expect(find.text(kInsightAgree), findsOneWidget);
-      expect(find.text(kInsightRetell), findsOneWidget);
+      expect(find.byKey(const Key('wr_meaning_agree')), findsOneWidget);
+      expect(find.byKey(const Key('wr_meaning_disagree')), findsOneWidget);
+      expect(_para(kInsightAgree), findsOneWidget);
+      expect(_para(kInsightRetell), findsOneWidget);
     });
   }
 
@@ -347,11 +353,10 @@ void main() {
     await tester.tap(find.byKey(const Key('wr_flow_primary')));
     await tester.pumpAndSettle();
 
-    // Nhánh này không có Story nào để đọc — v47 hỏi thẳng "Điều gì xuất hiện
-    // trong khoảnh khắc đó…" — và mã tình huống vẫn để trống, vì "khác" không
-    // trả lời được câu hỏi "người này đang phản chiếu nhiều về điều gì" (§4.3).
+    // Nhánh này không có Story nào để đọc — mã tình huống vẫn để trống.
     expect(find.byType(WrDetailScreen), findsOneWidget);
-    expect(_para(kMomentTitle), findsOneWidget);
+    expect(_para(step2PromptFor(null)), findsOneWidget);
+    expect(find.byKey(const Key('wr_detail_companion')), findsOneWidget);
     expect(find.byKey(const Key('wr_detail_story')), findsNothing);
     expect(episodes.episodes.single.situationCode, isNull);
 
@@ -376,10 +381,14 @@ void main() {
       findsOneWidget,
     );
 
-    // "Chưa đúng, để tôi nói lại": câu người dùng tự viết lại chính là điều
-    // được giữ, kể cả ở nhánh "Điều khác".
-    await tester.tap(find.byKey(const Key('wr_flow_secondary')));
+    // "Chưa đúng lắm": mở ô viết ngay bên dưới, câu tự viết thay cho aha gốc.
+    final disagree = find.byKey(const Key('wr_meaning_disagree'));
+    await tester.ensureVisible(disagree);
     await tester.pumpAndSettle();
+    await tester.tap(disagree);
+    await tester.pumpAndSettle();
+    expect(_primary(tester).onPressed, isNull);
+    await tester.ensureVisible(find.byKey(const Key('wr_meaning_field')));
     await tester.enterText(
       find.byKey(const Key('wr_meaning_field')),
       'mình chưa từng nói ra',

@@ -6,15 +6,10 @@ void main() {
   group('WrTextScaler', () {
     const scaler = WrTextScaler();
 
-    test('nới mạnh chữ nhỏ — cỡ 11 lên xấp xỉ 14', () {
-      expect(scaler.scale(11), closeTo(13.86, 0.01));
-      expect(scaler.scale(13), closeTo(15.57, 0.01));
-      expect(scaler.scale(14), closeTo(16.43, 0.01));
-    });
-
-    test('gần như giữ nguyên chữ tiêu đề lớn', () {
-      expect(scaler.scale(32), closeTo(33.28, 0.01));
-      expect(scaler.scale(56), closeTo(58.24, 0.01));
+    test('giữ đúng thang cỡ chữ bản mẫu v586 ở mức chuẩn 1.0x', () {
+      for (final size in [11.5, 13.0, 15.0, 17.0, 20.0, 24.0, 32.0, 56.0]) {
+        expect(scaler.scale(size), closeTo(size, 0.001));
+      }
     });
 
     test('đơn điệu tăng — không đảo bậc phân cấp cỡ chữ', () {
@@ -30,11 +25,11 @@ void main() {
       // Người dùng kéo cỡ chữ hệ thống lên 3.0 → chỉ nhận tối đa 1.3.
       expect(
         const WrTextScaler(systemScale: 3).scale(14),
-        closeTo(scaler.scale(14) * WrTextScaler.maxSystemScale, 0.01),
+        closeTo(14 * WrTextScaler.maxSystemScale, 0.01),
       );
       expect(
         const WrTextScaler(systemScale: 0.5).scale(14),
-        closeTo(scaler.scale(14) * WrTextScaler.minSystemScale, 0.01),
+        closeTo(14 * WrTextScaler.minSystemScale, 0.01),
       );
     });
 
@@ -55,10 +50,10 @@ void main() {
       );
 
       expect(seen, isA<WrTextScaler>());
-      expect(seen.scale(13), closeTo(15.57, 0.01));
+      expect(seen.scale(13), closeTo(13.0, 0.01));
     });
 
-    testWidgets('nhân chồng lên cỡ chữ người dùng đặt ở hệ thống', (
+    testWidgets('giữ đúng hệ số cỡ chữ người dùng đặt ở hệ thống', (
       tester,
     ) async {
       late TextScaler seen;
@@ -77,7 +72,7 @@ void main() {
         ),
       );
 
-      expect(seen.scale(13), closeTo(15.57 * 1.2, 0.02));
+      expect(seen.scale(13), closeTo(13.0 * 1.2, 0.01));
     });
   });
 }

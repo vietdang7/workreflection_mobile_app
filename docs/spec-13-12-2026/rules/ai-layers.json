@@ -20,7 +20,9 @@
       ],
       "note": "Hai duong tren la MOT ham trong ban cu (openQuick roi saveQuick). Mot lan sua phu ca hai.",
       "confirmation": "Khong bao gio gan nhan lang le. Tren nguong thi hien mot dong voi TEN tinh huong, mot cham de xac nhan, mot nut 'Khong phai' mo hai lua chon gan nhat. Duoi nguong thi luu khong nhan va vao hang cho.",
-      "transcription": "Uu tien bo nhan dang san co tren thiet bi. Chat luong khong dat thi chuyen may chu, kem loi xin phep RIENG cho viec gui ban ghi am."
+      "transcription": "Uu tien bo nhan dang san co tren thiet bi. Chat luong khong dat thi chuyen may chu, kem loi xin phep RIENG cho viec gui ban ghi am.",
+      "ui_built_in_mockup": "Da dung trong mockup v579: sau khi luu Ghi nhanh, mot the hien TEN tinh huong voi hai nut \"Dung roi\" va \"Khong phai\". \"Khong phai\" mo hai lua chon gan nhat, kem duong \"Khong phai dieu nao o tren\" de luu khong nhan. Giua hai nguong thi hien mot dong noi that la chua du chac. Duoi nguong thi khong lam phien.",
+      "mockup_stand_in": "Mockup do do chac bang TF-IDF tren tieu de, cau chuyen va cau aha cua 81 tinh huong, roi nhan them bien do giua ung vien nhat va nhi. Cosine tho mot minh KHONG dung lam do chac duoc: do cua mot cau lac de con cao hon cau dung chu de. Day chi la phep quy doi tam de ca ba nhanh giao dien deu chay duoc. Bo nhan dang that tra ve do chac cua chinh no, luc do bo phep quy doi nay di."
     },
     {
       "id": 2,
@@ -75,5 +77,6 @@
     "Chon phep thu",
     "Cat chang",
     "Sinh phep thu moi"
-  ]
+  ],
+  "correction_path": "Nguoi dung sua duoc ban doc, nhung chi sua DAU VAO: nhan tinh huong, muc dieu kien (qua khao sat), hoac bo sung dieu con thieu. Luat chay lai tren dau vao moi roi viet lai ban doc. KHONG cho sua thang cau chu, vi nhu vay thi hai nguoi co cung du lieu se ra hai ket luan khac nhau, trai voi invariant o dau tep nay."
 }

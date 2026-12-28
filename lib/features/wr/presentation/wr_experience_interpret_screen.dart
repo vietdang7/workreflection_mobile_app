@@ -26,8 +26,10 @@ import '../../../core/logic/wr_entitlement.dart';
 import '../../../core/logic/wr_experience_reading.dart';
 import '../../../core/data/wr_reading_feedback_repository.dart';
 import '../../../core/logic/wr_gap_matrix.dart';
+import '../../../core/logic/wr_insight_rules.dart' show WrConditionBand;
 import '../../../core/logic/wr_overview_reading.dart';
 import '../../../core/logic/wr_thresholds.dart';
+import '../../../core/logic/wr_ui_copy.dart';
 import '../../../core/logic/wr_sca_deep_dive.dart';
 import '../../../core/logic/wr_self_check_questions.dart';
 import '../../../core/models/wr_content.dart';
@@ -42,8 +44,9 @@ import '../../../core/widgets/wr_empty_card.dart';
 import '../../../core/widgets/wr_hero_header.dart';
 import '../../../core/widgets/wr_paragraph.dart';
 import '../ai_consent_providers.dart';
-import '../growth_providers.dart' show wrGapMatrixProvider;
+import '../label_providers.dart';
 import '../wr_providers.dart';
+import 'widgets/wr_fix_reading.dart';
 import 'wr_discover_screen.dart' show scriptPillarColor;
 
 /// Có kết quả khảo sát đủ câu chưa: 20 câu, hoặc 15 câu nếu làm bộ cũ.
@@ -1289,16 +1292,33 @@ class _ExpPillarBothSidesView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = condSplit(latest.answers, pillar);
-    final condShape = pillarCondShape(pillar, s);
+    final condShape = wrCondShapeForPillar(pillar, s);
+    final ruleDifficulty = wrPillarDifficultyFor(pillar, side1.count);
     final reading = ref
         .watch(wrExperienceAiReadingProvider)
         .valueOrNull
         ?.of(pillar);
     final top = recurring.firstOrNull;
+    final episodes = ref.watch(wrValidNeedEpisodesProvider);
+    final situations = ref.watch(wrSituationsProvider).valueOrNull ?? const [];
+    final matrix = readGapMatrix(
+      episodes: episodes,
+      situations: situations,
+      surveyAnswers: latest.answers,
+      now: DateTime.now(),
+      rejectedIds: ref.watch(wrLabelStateProvider).rejectedIds,
+    );
+    final combined = buildPillarCombinedReading(
+      pillarKey: pillar.name,
+      matrix: matrix,
+      storyCount: side1.count,
+      hasDownCondition: s.down.isNotEmpty,
+    );
 
     Widget group(String label, CondLevel level) {
       final items = s.phrasesOf(level);
       if (items.isEmpty) return const SizedBox.shrink();
+      final lead = wrGrpLeadFor(label);
       return Padding(
         key: Key('wr_exp_pillar_group_${level.name}'),
         padding: const EdgeInsets.only(top: 14),
@@ -1308,6 +1328,13 @@ class _ExpPillarBothSidesView extends ConsumerWidget {
             Divider(height: 1, color: WrTokens.divider),
             const SizedBox(height: 12),
             _eyebrow(label, condColor(level)),
+            if (lead != null && lead.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                wrKeepCompounds(lead),
+                style: _tiny,
+              ),
+            ],
             for (final t in items)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
@@ -1362,6 +1389,20 @@ class _ExpPillarBothSidesView extends ConsumerWidget {
                   const SizedBox(height: 6),
                   WrParagraph(
                     reading.detail,
+                    textAlign: TextAlign.start,
+                    style: _para,
+                  ),
+                  const SizedBox(height: 10),
+                ] else if (ruleDifficulty != null) ...[
+                  WrParagraph(
+                    ruleDifficulty.shape,
+                    key: const Key('wr_exp_pillar_side1_shape'),
+                    textAlign: TextAlign.start,
+                    style: _lead,
+                  ),
+                  const SizedBox(height: 6),
+                  WrParagraph(
+                    ruleDifficulty.detail,
                     textAlign: TextAlign.start,
                     style: _para,
                   ),
@@ -1427,6 +1468,43 @@ class _ExpPillarBothSidesView extends ConsumerWidget {
             ],
           ),
         ),
+        if (combined != null) ...[
+          const SizedBox(height: 14),
+          WrCardMinimal(
+            key: const Key('wr_exp_pillar_combined'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                WrEyebrow(PillarCombinedReading.eyebrow),
+                const SizedBox(height: 8),
+                WrParagraph(
+                  combined.focusLine,
+                  textAlign: TextAlign.start,
+                  style: _lead,
+                ),
+                const SizedBox(height: 6),
+                WrParagraph(
+                  combined.body,
+                  textAlign: TextAlign.start,
+                  style: _para,
+                ),
+                const SizedBox(height: 12),
+                if (combined.suggestsPractice)
+                  _primaryButton(
+                    const Key('wr_exp_pillar_combined_practice'),
+                    tr('Xem đề xuất thực hành', 'See practice suggestions'),
+                    () => context.go('/wr/growth'),
+                  )
+                else
+                  _ghostButton(
+                    const Key('wr_exp_pillar_combined_patterns'),
+                    tr('Xem điều đang quay lại', 'See what keeps returning'),
+                    () => context.push('/wr/patterns'),
+                  ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 14),
         ..._surveySource(latest, withScope: false),
         const SizedBox(height: 6),
@@ -1521,10 +1599,17 @@ class _ExpSynthesisViewState extends ConsumerState<_ExpSynthesisView> {
     }
 
     // Bản nào đang hiện, và phản hồi nào đi kèm.
-    final current = OverviewReading.of(
-      ref.watch(wrGapMatrixProvider),
-      latest.answers,
+    final situations = ref.watch(wrSituationsProvider).valueOrNull ?? const [];
+    final rejectedIds = ref.watch(wrLabelStateProvider).rejectedIds;
+    final matrix = readGapMatrix(
+      episodes: widget.episodes,
+      situations: situations,
+      surveyAnswers: latest.answers,
+      now: DateTime.now(),
+      rejectedIds: rejectedIds,
     );
+    final conclusion = buildOverviewConclusion(matrix);
+    final current = OverviewReading.of(matrix, latest.answers);
     var reading = current;
     bool? verdict;
     var waitLeft = kWrRereadAfterDisagree;
@@ -1559,7 +1644,7 @@ class _ExpSynthesisViewState extends ConsumerState<_ExpSynthesisView> {
           ),
           const SizedBox(height: 12),
         ],
-        _StartHereCard(reading: reading),
+        _StartHereCard(reading: reading, conclusion: conclusion),
         const SizedBox(height: 20),
         // Chưa đọc ra chỗ nào thì không có gì để xác nhận.
         if (reading.key != null) ...[
@@ -1613,18 +1698,24 @@ class _ExpSynthesisViewState extends ConsumerState<_ExpSynthesisView> {
 /// trận 4 ô (`rules/matrix.json`), kèm vài chỗ còn lại. Đọc trực tiếp ma trận
 /// ở mức 10 tiểu cấu phần, không suy từ nhóm ba trụ (lỗi D4 của gói đặc tả).
 class _StartHereCard extends StatelessWidget {
-  const _StartHereCard({required this.reading});
+  const _StartHereCard({required this.reading, this.conclusion});
 
   /// Bản đang hiện: mới đọc, hoặc bản cũ đang giữ sau "Chưa đúng lắm".
   final OverviewReading reading;
 
-  static String _band(double v) => v >= kWrBandNangDo
-      ? tr('nâng đỡ', 'supportive')
-      : v >= kWrBandChuaDeu
-      ? tr('nâng đỡ chưa đều', 'supportive but uneven')
-      : v >= kWrBandThatThuong
-      ? tr('thất thường', 'uneven')
-      : tr('cản trở', 'holding you back');
+  /// Kết luận ở mức 10 tiểu cấu phần (`buildOverviewConclusion`).
+  final OverviewConclusion? conclusion;
+
+  static String _band(double v) {
+    final band = WrConditionBand.fromScore(v) ?? WrConditionBand.canTro;
+    return switch (band) {
+      WrConditionBand.nangDo => tr('đang hỗ trợ khá tốt', 'supporting well'),
+      WrConditionBand.nangDoChuaDeu =>
+        tr('chưa hỗ trợ nhất quán', 'not supporting consistently'),
+      WrConditionBand.thatThuong => tr('còn thất thường', 'still uneven'),
+      WrConditionBand.canTro => tr('đang gây trở ngại', 'holding you back'),
+    };
+  }
 
   static SelfCheckPillar _pillarOf(GapReading g) =>
       SelfCheckPillar.values.byName(g.dimension.dbValue[0].toLowerCase());
@@ -1635,6 +1726,24 @@ class _StartHereCard extends StatelessWidget {
     final answers = reading.answers;
     final top = gaps.firstOrNull;
     final children = <Widget>[];
+    if (conclusion != null) {
+      children.addAll([
+        WrParagraph(
+          conclusion!.headline,
+          key: const Key('wr_exp_overview_conclusion_headline'),
+          textAlign: TextAlign.start,
+          style: _lead,
+        ),
+        const SizedBox(height: 6),
+        WrParagraph(
+          conclusion!.narrative,
+          key: const Key('wr_exp_overview_conclusion_body'),
+          textAlign: TextAlign.start,
+          style: _para,
+        ),
+        const SizedBox(height: 12),
+      ]);
+    }
     if (top == null) {
       children.addAll([
         _eyebrow(
@@ -1676,7 +1785,7 @@ class _StartHereCard extends StatelessWidget {
         ),
         const SizedBox(height: 7),
         Text(
-          wrKeepCompounds(kWrDimensionQuestion[top.dimension] ?? ''),
+          wrKeepCompounds(kWrDimNoun[top.dimension.dbValue] ?? ''),
           key: const Key('wr_exp_overview_start_pillar'),
           style: TextStyle(
             fontSize: 15.5,
@@ -1688,7 +1797,7 @@ class _StartHereCard extends StatelessWidget {
         const SizedBox(height: 6),
         WrParagraph(
           '${top.cell!.blurb} ${tr('Bạn đã nhìn lại ${top.need} lần quanh điều '
-              'này, và điều kiện ở đây đang ${_band(top.condition!)}.', 'You have '
+              'này, và điều kiện ở đây ${_band(top.condition!)}.', 'You have '
               'looked back ${top.need} times around this, and the conditions '
               'here are ${_band(top.condition!)}.')}$detail',
           key: const Key('wr_exp_overview_start_reason'),
@@ -1737,7 +1846,7 @@ class _StartHereCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         wrKeepCompounds(
-                          kWrDimensionQuestion[g.dimension] ?? '',
+                          kWrDimNoun[g.dimension.dbValue] ?? '',
                         ),
                         style: _para,
                       ),
@@ -1849,6 +1958,15 @@ class _FeedbackDone extends StatelessWidget {
           ),
           if (!match) ...[
             const SizedBox(height: 12),
+            _primaryButton(
+              const Key('wr_exp_overview_fix'),
+              tr('Nói rõ chỗ chưa đúng', 'Say what felt off'),
+              () => showWrFixReadingSheet(
+                context,
+                kind: kReadingKindOverview,
+              ),
+            ),
+            const SizedBox(height: 8),
             _ghostButton(
               const Key('wr_exp_overview_review'),
               tr(

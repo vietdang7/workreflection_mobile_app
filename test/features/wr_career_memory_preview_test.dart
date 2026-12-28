@@ -517,5 +517,138 @@ void main() {
 
       expect(find.byKey(const Key('wr_career_memory_empty')), findsOneWidget);
     });
+
+    testWidgets(
+      'JRN-1: danh sách đã lọc theo loại ẩn nhãn loại, chỉ hiện ngày; danh sách trộn giữ nhãn loại',
+      (tester) async {
+        final now = DateTime.now();
+        final ep = ReflectionEpisode(
+          id: 'ep-jrn1',
+          userId: 'u1',
+          humanMoment: HumanMoment.confusion,
+          state: ExperienceState.integrated,
+          situationCode: 'C2-01',
+          openedAt: now,
+          closedAt: now,
+        );
+
+        // Đã lọc theo 1 loại (Cột mốc — lượt đầu tiên)
+        await _pumpTall(
+          tester,
+          _wrap(
+            home: const WrCareerMemoryScreen(initialType: 'milestone'),
+            events: const [],
+            episodes: [ep],
+          ),
+        );
+        expect(find.text('CỘT MỐC'), findsNothing);
+        expect(find.text('Hôm nay'), findsOneWidget);
+
+        // Đã lọc theo Chủ đề
+        await _pumpTall(
+          tester,
+          _wrap(
+            home: const WrCareerMemoryScreen(initialType: 'theme'),
+            events: [
+              CareerMemoryEvent(
+                id: 'th1',
+                userId: 'u1',
+                behavior: kThemeBehavior,
+                themeId: 'u-1',
+                reflectionText: 'Bắt đầu thực hành · Chủ đề bạn tự thêm',
+                createdAt: now,
+              ),
+            ],
+          ),
+        );
+        expect(find.text('CHỦ ĐỀ'), findsNothing);
+        expect(find.text('Hôm nay'), findsOneWidget);
+
+        // Đã lọc theo Câu chuyện (lượt thứ 2)
+        await _pumpTall(
+          tester,
+          _wrap(
+            home: const WrCareerMemoryScreen(initialType: 'story'),
+            events: const [],
+            episodes: [
+              ReflectionEpisode(
+                id: 'ep-old',
+                userId: 'u1',
+                humanMoment: HumanMoment.confusion,
+                state: ExperienceState.integrated,
+                openedAt: now.subtract(const Duration(days: 1)),
+                closedAt: now.subtract(const Duration(days: 1)),
+              ),
+              ep,
+            ],
+          ),
+        );
+        expect(find.text('CÂU CHUYỆN'), findsNothing);
+        expect(find.text('Hôm nay'), findsOneWidget);
+
+        // Danh sách trộn (Ký ức nghề nghiệp): VẪN hiện nhãn loại
+        await _pumpTall(
+          tester,
+          _wrap(
+            home: const WrCareerMemoryScreen(),
+            events: [
+              CareerMemoryEvent(
+                id: 'th1',
+                userId: 'u1',
+                behavior: kThemeBehavior,
+                themeId: 'u-1',
+                reflectionText: 'Bắt đầu thực hành · Chủ đề bạn tự thêm',
+                createdAt: now,
+              ),
+            ],
+            episodes: [ep],
+          ),
+        );
+        expect(find.text('CỘT MỐC'), findsOneWidget);
+        expect(find.text('CHỦ ĐỀ'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'hai nhóm thời gian giữ trạng thái mở rộng độc lập (list_max = 5)',
+      (tester) async {
+        final events = [
+          for (var i = 1; i <= 6; i++)
+            CareerMemoryEvent(
+              id: 'a$i',
+              userId: 'u1',
+              behavior: 'insight',
+              reflectionText: 'Ngày A $i',
+              createdAt: DateTime(2026, 7, 20, 9, i),
+            ),
+          for (var i = 1; i <= 7; i++)
+            CareerMemoryEvent(
+              id: 'b$i',
+              userId: 'u1',
+              behavior: 'insight',
+              reflectionText: 'Ngày B $i',
+              createdAt: DateTime(2026, 7, 10, 9, i),
+            ),
+        ];
+
+        await _pumpTall(
+          tester,
+          _wrap(home: const WrCareerMemoryScreen(), events: events),
+        );
+
+        expect(find.text('Xem thêm 1 ghi nhận nữa'), findsOneWidget);
+        expect(find.text('Xem thêm 2 ghi nhận nữa'), findsOneWidget);
+        expect(find.text('Ngày A 1'), findsNothing);
+        expect(find.text('Ngày B 1'), findsNothing);
+
+        await tester.tap(find.text('Xem thêm 1 ghi nhận nữa'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Ngày A 1'), findsOneWidget);
+        expect(find.text('Ngày B 1'), findsNothing);
+        expect(find.text('Thu gọn'), findsOneWidget);
+        expect(find.text('Xem thêm 2 ghi nhận nữa'), findsOneWidget);
+      },
+    );
   });
 }

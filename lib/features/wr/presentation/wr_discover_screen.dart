@@ -42,6 +42,8 @@ import '../../../core/widgets/wr_paragraph.dart';
 import '../../../core/widgets/wr_profile_avatar.dart';
 import '../../../core/widgets/wr_tile.dart';
 import 'wr_sca_deep_dive_screen.dart' show openScaDeepDive;
+import '../insight_providers.dart';
+import '../label_providers.dart';
 import '../wr_providers.dart';
 
 /// Số lần lặp tối thiểu để hệ thống dám đọc ra nguyên nhân sâu.
@@ -129,13 +131,12 @@ class WrDiscoverScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final episodes =
-        ref.watch(wrEpisodeHistoryProvider).valueOrNull ?? const [];
+    final episodes = ref.watch(wrValidNeedEpisodesProvider);
     final selfChecks =
         ref.watch(wrSelfCheckHistoryProvider).valueOrNull ?? const [];
     final latestCheck = selfChecks.isEmpty ? null : selfChecks.first;
     final repeated = repeatedInWindow(episodes, now: DateTime.now());
-    const pendingInsightsCount = 0;
+    final pendingInsightsCount = ref.watch(wrPendingInsightsCountProvider);
     final topPad = MediaQuery.paddingOf(context).top;
 
     return WrAppBackground(
@@ -200,7 +201,7 @@ class WrDiscoverScreen extends ConsumerWidget {
                         ),
                         badgeCount: pendingInsightsCount,
                         badgeAlert: pendingInsightsCount > 0,
-                        onTap: () => context.push('/wr/experience-interpret'),
+                        onTap: () => context.push('/wr/insights'),
                       ),
                       WrTile(
                         icon: Icons.bar_chart_rounded,
