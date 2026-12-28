@@ -729,7 +729,7 @@ void main() {
       expect(
         _textOf(tester, 'wr_exp_overview_start_reason'),
         'Bạn để tâm tới điều này, mà điều kiện quanh nó chưa đỡ được. Bạn đã '
-        'nhìn lại 15 lần quanh điều này, và điều kiện ở đây đang cản trở. '
+        'nhìn lại 15 lần quanh điều này, và điều kiện ở đây đang gây trở ngại. '
         'Một điều cụ thể: Nhận sai thường kéo theo phán xét.',
       );
       expect(find.textContaining('C2'), findsNothing);
