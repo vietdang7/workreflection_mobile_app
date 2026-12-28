@@ -392,7 +392,7 @@ class _CaptureSection extends ConsumerWidget {
       }
       context.push('/wr/flow/step');
     } else {
-      context.push('/wr/flow/energy');
+      context.push('/wr/flow/step');
     }
   }
 
