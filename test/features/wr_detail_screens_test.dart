@@ -15,6 +15,7 @@ import 'package:workreflection_mobile/core/data/wr_intelligence_repository.dart'
 import 'package:workreflection_mobile/core/models/wr_content.dart';
 import 'package:workreflection_mobile/core/models/wr_episode.dart';
 import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
+import 'package:workreflection_mobile/features/wr/presentation/widgets/wr_episode_note_row.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_episode_detail_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_growth_skills_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_journey_screen.dart';
@@ -230,7 +231,7 @@ void main() {
       );
 
       expect(entries.first.episodeId, 'mới');
-      expect(entries.first.title, 'Lần nhìn lại: Áp lực deadline');
+      expect(entries.first.title, 'Áp lực deadline');
     });
 
     test('mỗi mảnh mang theo dòng "vì sao mảnh này có mặt"', () {
@@ -540,6 +541,34 @@ void main() {
       // Ghi nhận nỗ lực: Free. Diễn giải nó cạnh JD: Premium.
       expect(find.byKey(const Key('wr_skills_jd_lock')), findsOneWidget);
       expect(find.byKey(const Key('wr_skills_jd_match')), findsNothing);
+    });
+  });
+
+  group('WrEpisodeNoteRow', () {
+    testWidgets('hiện câu hỏi và ghi chú, bỏ qua khi ghi chú trống', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                WrEpisodeNoteRow(
+                  prompt: 'Điều gì xảy ra?',
+                  note: '  Cuộc họp bị kéo dài  ',
+                ),
+                WrEpisodeNoteRow(
+                  prompt: 'Câu hỏi ẩn',
+                  note: '   ',
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(find.textContaining('Điều gì xảy ra?'), findsOneWidget);
+      expect(find.text('Cuộc họp bị kéo dài'), findsOneWidget);
+      expect(find.text('Câu hỏi ẩn'), findsNothing);
     });
   });
 }

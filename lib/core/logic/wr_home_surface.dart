@@ -17,8 +17,10 @@ import '../l10n/wr_tr.dart';
 import '../models/checkin.dart';
 import '../models/wr_content.dart';
 import '../models/wr_episode.dart';
+import 'wr_career_memory_rules.dart' show isRejectedLabelEpisode;
 import 'wr_dominant_need.dart';
 import 'wr_repeated_situations.dart';
+import 'wr_thresholds.dart';
 
 /// Số lần lặp tối thiểu để hệ thống dám nói "đây là lần thứ N".
 /// Một lần chưa phải mẫu hình (WXS §3.12 Inv.6).
@@ -28,7 +30,20 @@ import 'wr_repeated_situations.dart';
 /// NÓI một điều đã lặp, còn kia là ngưỡng để GIAO một chủ đề (giờ là 15 lần
 /// nhìn lại, xem `wr_practice_theme_grant.dart`). Buộc chúng vào nhau thì đổi
 /// ngưỡng bên kia là câu "lần thứ N" ở Hôm nay im lặng theo.
-const int kSystemNoticeThreshold = 2;
+const int kSystemNoticeThreshold = kWrNeedMin;
+
+/// Mã tình huống hợp lệ trong cửa sổ [kWrRepeatWindowDays] (30) ngày, bỏ các
+/// ghi nhận đã bị người dùng từ chối nhãn.
+List<String> noticeWindowSituationIds(
+  List<ReflectionEpisode> episodes, {
+  required DateTime now,
+}) {
+  final inWindow = [
+    for (final e in episodesInRepeatWindow(episodes, now: now))
+      if (!isRejectedLabelEpisode(e)) e,
+  ];
+  return recentSituationIds(inWindow, window: inWindow.length);
+}
 
 /// Tốc độ đọc tiếng Việt dùng để ước lượng thời lượng story.
 const int kWordsPerMinute = 180;
@@ -87,6 +102,7 @@ SystemNotice? systemNotice({
     for (final s in situations)
       if (s.isCareerOrientation ||
           s.groupCode == 'P' ||
+          s.groupCode == 'N' ||
           s.scaDimension.isPositive)
         s.code,
   };

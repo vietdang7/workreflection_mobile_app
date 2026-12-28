@@ -102,27 +102,53 @@ void main() {
   group('bản miễn phí', () {
     final lock = find.byKey(const Key('wr_chapters_locked'));
 
-    testWidgets('đủ chặng: chỉ thấy thẻ khoá', (tester) async {
+    testWidgets('đủ chặng: chỉ thấy thẻ khoá, 0 chữ Chặng N và không lộ số liệu', (
+      tester,
+    ) async {
       await _pump(tester, [
         for (var i = 0; i < 9; i++) _ep(i, 7),
       ], premium: false);
       expect(lock, findsOneWidget);
-      for (final k in ['card_ch1', 'lead', 'agree', 'rule_note', 'narrative']) {
+      for (final k in [
+        'card_ch1',
+        'lead',
+        'agree',
+        'rule_note',
+        'narrative',
+        'accumulating',
+        'empty',
+      ]) {
         expect(find.byKey(Key('wr_chapters_$k')), findsNothing, reason: k);
       }
+      expect(
+        find.textContaining(RegExp(r'Chặng\s+\d+', caseSensitive: false)),
+        findsNothing,
+      );
+      expect(find.textContaining('9 ghi nhận'), findsNothing);
     });
 
-    testWidgets('chưa đủ ghi nhận: thấy tiến độ và thẻ khoá', (tester) async {
+    testWidgets('chưa đủ ghi nhận: chỉ thấy thẻ khoá, không lộ tiến độ', (
+      tester,
+    ) async {
       await _pump(tester, [
         for (var i = 0; i < 3; i++) _ep(i, 7),
       ], premium: false);
-      expect(find.byKey(const Key('wr_chapters_accumulating')), findsOneWidget);
+      expect(find.byKey(const Key('wr_chapters_accumulating')), findsNothing);
+      expect(find.text('3 trên 8'), findsNothing);
+      expect(
+        find.textContaining(RegExp(r'Chặng\s+\d+', caseSensitive: false)),
+        findsNothing,
+      );
       expect(lock, findsOneWidget);
     });
 
-    testWidgets('chưa có ghi nhận: giải thích và thẻ khoá', (tester) async {
+    testWidgets('chưa có ghi nhận: chỉ thấy thẻ khoá', (tester) async {
       await _pump(tester, const [], premium: false);
-      expect(find.byKey(const Key('wr_chapters_empty')), findsOneWidget);
+      expect(find.byKey(const Key('wr_chapters_empty')), findsNothing);
+      expect(
+        find.textContaining(RegExp(r'Chặng\s+\d+', caseSensitive: false)),
+        findsNothing,
+      );
       expect(lock, findsOneWidget);
     });
 
@@ -139,6 +165,49 @@ void main() {
       await tester.pumpAndSettle();
       expect(lock, findsNothing);
       expect(find.byKey(const Key('wr_chapters_card_ch1')), findsOneWidget);
+    });
+  });
+
+  group('bản Premium', () {
+    testWidgets('không xuất hiện chữ Premium ở bất kỳ đâu trên màn Chặng', (
+      tester,
+    ) async {
+      await _pump(tester, [for (var i = 0; i < 9; i++) _ep(i, 7)]);
+      expect(find.byKey(const Key('wr_chapters_card_ch1')), findsOneWidget);
+      expect(find.byKey(const Key('wr_chapters_locked')), findsNothing);
+      expect(
+        find.textContaining(RegExp('premium', caseSensitive: false)),
+        findsNothing,
+      );
+    });
+
+    testWidgets('bấm "Chưa đúng lắm" gọi onFixRequested', (tester) async {
+      var called = 0;
+      tester.view.physicalSize = const Size(1080, 4000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            wrEpisodeHistoryProvider.overrideWith(
+              (_) async => [for (var i = 0; i < 9; i++) _ep(i, 7)],
+            ),
+            wrSituationsProvider.overrideWith((_) async => _sits),
+            wrEntitlementProvider.overrideWith(
+              (_) => Future.value(_plan(true)),
+            ),
+          ],
+          child: MaterialApp(
+            home: WrChaptersScreen(onFixRequested: () => called++),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('wr_chapters_not_quite')));
+      await tester.pumpAndSettle();
+
+      expect(called, 1);
     });
   });
 }

@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/l10n/wr_tr.dart';
+import '../../../../core/logic/wr_career_memory_rules.dart'
+    show isRejectedLabelEpisode;
 import '../../../../core/logic/wr_flow_error.dart';
 import '../../../../core/logic/wr_repeated_situations.dart';
 import '../../../../core/logic/wr_thresholds.dart';
@@ -15,6 +17,7 @@ import '../../../../core/theme/wr_tokens.dart';
 import '../../../../core/widgets/pill_button.dart';
 import '../../../../core/widgets/wr_paragraph.dart';
 import '../../../../core/widgets/wr_small_button.dart';
+import '../../carry_provider.dart';
 import '../../episode_flow_controller.dart';
 import '../../story_practice_service.dart';
 import '../../wr_providers.dart';
@@ -25,6 +28,7 @@ class WrAfterSave extends ConsumerStatefulWidget {
     required this.episode,
     required this.onLeave,
     this.quick = false,
+    this.clearCarry,
   });
 
   /// Ghi nhận vừa lưu.
@@ -36,6 +40,10 @@ class WrAfterSave extends ConsumerStatefulWidget {
   /// Đóng tấm trượt / rời luồng, gọi ngay trước khi sang màn khác.
   final VoidCallback onLeave;
 
+  /// Có dọn thẻ "Mang về Hôm nay" sau khi phản chiếu xong hay không.
+  /// Mặc định true với Chiêm nghiệm sâu (`!quick`).
+  final bool? clearCarry;
+
   @override
   ConsumerState<WrAfterSave> createState() => _WrAfterSaveState();
 }
@@ -43,6 +51,19 @@ class WrAfterSave extends ConsumerStatefulWidget {
 class _WrAfterSaveState extends ConsumerState<WrAfterSave> {
   bool _busy = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.clearCarry ?? !widget.quick) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (ref.read(wrCarryProvider).valueOrNull != null) {
+          ref.read(wrCarryProvider.notifier).clear();
+        }
+      });
+    }
+  }
 
   Future<void> _run(Future<void> Function(GoRouter router) action) async {
     if (_busy) return;
@@ -110,14 +131,15 @@ class _WrAfterSaveState extends ConsumerState<WrAfterSave> {
     ];
     final times = code == null || code.isEmpty
         ? 0
-        : episodesInRepeatWindow(
-            all,
-            now: DateTime.now(),
-          ).where((x) => x.situationCode == code).length;
+        : episodesInRepeatWindow(all, now: DateTime.now())
+              .where(
+                (x) => x.situationCode == code && !isRejectedLabelEpisode(x),
+              )
+              .length;
 
     final lines = [
       tr('Một Câu chuyện mới trong Hành trình', 'A new Story in your Journey'),
-      times > 1
+      times >= kWrNeedMin
           ? tr(
               'Điểm lặp lại: lần thứ $times trong $kWrRepeatWindowDays ngày',
               'What keeps coming back: time $times in $kWrRepeatWindowDays days',
@@ -186,7 +208,7 @@ class _WrAfterSaveState extends ConsumerState<WrAfterSave> {
           ),
           const SizedBox(height: 10),
         ],
-        if (times > 1) ...[
+        if (times >= kWrNeedMin) ...[
           WrSmallButton(
             key: const Key('wr_after_save_repeat'),
             kind: WrSmallButtonKind.ghost,
@@ -195,6 +217,13 @@ class _WrAfterSaveState extends ConsumerState<WrAfterSave> {
           ),
           const SizedBox(height: 10),
         ],
+        WrSmallButton(
+          key: const Key('wr_after_save_insight'),
+          kind: WrSmallButtonKind.ghost,
+          label: tr('Xem điều nhận ra', 'See insights'),
+          onTap: _busy ? null : () => _go('/wr/experience-interpret'),
+        ),
+        const SizedBox(height: 10),
         WrSmallButton(
           key: const Key('wr_after_save_journey'),
           kind: WrSmallButtonKind.ghost,

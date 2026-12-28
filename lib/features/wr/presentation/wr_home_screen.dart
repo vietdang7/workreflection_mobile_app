@@ -8,7 +8,6 @@ import '../../../core/logic/wr_display_name.dart';
 import '../../../core/logic/wr_home_surface.dart';
 import '../../../core/logic/wr_quick_capture.dart';
 import '../../../core/models/wr_episode.dart';
-import '../../../core/logic/wr_repeated_situations.dart';
 import '../../../core/models/checkin.dart';
 import '../../../core/models/wr_mood_content.dart' show MoodContentKey;
 import '../../../core/theme/wr_text.dart';
@@ -382,8 +381,14 @@ class _CaptureSection extends ConsumerWidget {
     final checkin = todayCheckin;
     ref.read(episodeFlowProvider.notifier).leave();
     if (checkin != null) {
+      final option = kCheckinOptions
+          .where((o) => o.mood == checkin.mood)
+          .firstOrNull;
       ref.read(pendingEnergyProvider.notifier).state = checkin.energy;
       ref.read(pendingMoodProvider.notifier).state = checkin.mood;
+      if (option != null) {
+        ref.read(wrAppMoodProvider.notifier).state = option.id;
+      }
       context.push('/wr/flow/step');
     } else {
       context.push('/wr/flow/energy');
@@ -560,9 +565,7 @@ class _ForTodaySection extends ConsumerWidget {
     final notice = todayMood == null
         ? null
         : systemNotice(
-            recent: recentSituationIds(
-              episodesInRepeatWindow(episodes, now: now),
-            ),
+            recent: noticeWindowSituationIds(episodes, now: now),
             situations: ref.watch(wrSituationsProvider).valueOrNull ?? const [],
           );
     if (notice != null) notices.add(WrSystemNoticeCard(notice: notice));
@@ -883,7 +886,12 @@ const int kUnfinishedReflectionMaxDaysAgo = 7;
 /// và mới dừng lại gần đây.
 ReflectionEpisode? _resumableDraft(ReflectionEpisode? open) {
   if (open == null) return null;
-  if (open.situationCode == null && open.notes.isEmpty) return null;
+  if (open.situationCode == null &&
+      open.notes.isEmpty &&
+      (open.draftMeaning?.trim().isEmpty ?? true) &&
+      (open.tinyAction?.trim().isEmpty ?? true)) {
+    return null;
+  }
   final at = open.updatedAt ?? open.openedAt;
   if (at != null && daysAgoVn(at) > kUnfinishedReflectionMaxDaysAgo) {
     return null;
@@ -1002,7 +1010,7 @@ class WrUnfinishedReflectionCard extends ConsumerWidget {
                     ),
                     const SizedBox(height: 12),
                     WrSmallButton(
-                      label: tr('Làm tiếp', 'Continue'),
+                      label: tr('Tiếp tục', 'Continue'),
                       onTap: resume,
                     ),
                   ],
