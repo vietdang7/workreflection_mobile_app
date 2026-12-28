@@ -305,6 +305,19 @@ int needCountThisMonth(
   return n;
 }
 
+/// Kiểm tra ghi nhận có bị người dùng từ chối nhãn tình huống không.
+///
+/// Không thay đổi schema [ReflectionEpisode]; hỗ trợ các khoá `notes` dùng
+/// để đánh dấu nhãn bị từ chối.
+bool isRejectedLabelEpisode(ReflectionEpisode e) {
+  final rejected = e.notes['label_rejected']?.trim().toLowerCase();
+  if (rejected == 'true' || rejected == '1') return true;
+  final state = e.notes['label_state']?.trim().toLowerCase();
+  if (state == 'rejected') return true;
+  final status = e.notes['label_status']?.trim().toLowerCase();
+  return status == 'rejected';
+}
+
 /// Chi tiết của một mảnh CHỦ ĐỀ. Luật §8.2, viết cho người dùng đọc.
 String get kThemeDetail => tr(
   'Khi một nhóm lặp lại từ $kThemeMinCount lần trở lên trong '
@@ -313,6 +326,14 @@ String get kThemeDetail => tr(
   'When a group repeats $kThemeMinCount times or more within '
       '$kThemeWindowDays days, the app names it as a theme of its own. You do not '
       'have to name it yourself.',
+);
+
+/// Chi tiết của một chủ đề gọi tên theo ngưỡng [kWrThemeNameMin] (spec 24/12/2026).
+String get kNamedThemeDetail => tr(
+  'Khi một tình huống quay lại từ $kWrThemeNameMin lần trở lên trong '
+      '$kWrRepeatWindowDays ngày, hệ thống gọi tên nó thành một chủ đề riêng.',
+  'When a situation returns $kWrThemeNameMin times or more within '
+      '$kWrRepeatWindowDays days, the app names it as a theme of its own.',
 );
 
 /// Chi tiết của một mảnh INSIGHT. Luật §8.2 + §9.

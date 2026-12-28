@@ -18,13 +18,20 @@ import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_career_memory_rules.dart';
 import '../../../core/logic/wr_chapters.dart';
 import '../../../core/logic/wr_dominant_need.dart';
+import '../../../core/logic/wr_gap_matrix.dart' show kWrDimensionQuestion;
 import '../../../core/logic/wr_reflect_flow.dart';
 import '../../../core/logic/wr_entitlement.dart';
 import '../../../core/logic/wr_practice_v47.dart';
 import '../../../core/logic/wr_reflect_v47.dart' show rebuildEpisodeInsight;
 import '../../../core/logic/wr_quick_capture.dart';
+import '../../../core/logic/wr_repeated_situations.dart'
+    show episodesInRepeatWindow;
 import '../../../core/logic/wr_skill_formation.dart'
     show kPracticeMaintainedBehavior, splitPracticeTry;
+import '../../../core/logic/wr_story_practice.dart' show themeIsAbout;
+import '../../../core/logic/wr_thresholds.dart'
+    show kWrRepeatWindowDays, kWrThemeNameMin;
+import '../../../core/logic/wr_ui_copy.dart' show kWrDimNoun;
 import '../../../core/models/wr_content.dart';
 import '../../../core/models/wr_episode.dart';
 import '../../../core/models/wr_intelligence.dart';
@@ -270,6 +277,76 @@ String localizeFrozenMilestoneText(String frozen, Map<String, String> labels) {
   return frozen;
 }
 
+/// Loại bỏ mọi tiền tố bị cấm trong tiêu đề mục Hành trình (`rules/display.json`
+/// → `journey_lists.tieu_de_muc` / JRN-2).
+const List<String> _kForbiddenJourneyTitlePrefixes = [
+  'Lần nhìn lại: ',
+  'Look-back: ',
+  'Lần đầu thử một cách khác: ',
+  'First time trying a different way: ',
+  'Bắt đầu thực hành: ',
+  'Start practicing: ',
+  'Thử khác đi: ',
+  'Try it differently: ',
+];
+
+String cleanJourneyTitle(String raw) {
+  var result = raw.trim();
+  var stripped = true;
+  while (stripped) {
+    stripped = false;
+    for (final prefix in _kForbiddenJourneyTitlePrefixes) {
+      if (result.startsWith(prefix)) {
+        result = result.substring(prefix.length).trim();
+        stripped = true;
+      }
+    }
+  }
+  return result;
+}
+
+String _themeBirthSubtitle(
+  PracticeTheme theme,
+  List<WrSituation> situations,
+) {
+  final sitText = theme.intake?.situation.trim() ?? '';
+  if (sitText.isNotEmpty) {
+    for (final s in situations) {
+      if (themeIsAbout(theme, s)) {
+        return tr(
+          'Bắt đầu thực hành · Từ ghi nhận của bạn',
+          'Start practicing · From your entry',
+        );
+      }
+    }
+  }
+  final dim = theme.scaDimension;
+  if (dim != null && dim.isSca) {
+    final noun = kWrDimNoun[dim.dbValue];
+    if (noun != null && noun.isNotEmpty) {
+      return tr(
+        'Bắt đầu thực hành · Từ khoảng trống · $noun',
+        'Start practicing · From a gap · $noun',
+      );
+    }
+    return tr(
+      'Bắt đầu thực hành · Từ khoảng trống',
+      'Start practicing · From a gap',
+    );
+  }
+  if (sitText.isNotEmpty &&
+      kWrDimensionQuestion.values.any((q) => q.trim() == sitText)) {
+    return tr(
+      'Bắt đầu thực hành · Từ khoảng trống',
+      'Start practicing · From a gap',
+    );
+  }
+  return tr(
+    'Bắt đầu thực hành · Chủ đề bạn tự thêm',
+    'Start practicing · Theme you added',
+  );
+}
+
 List<JourneyEntry> buildJourneyEntries({
   required List<ReflectionEpisode> episodes,
   required List<CareerMemoryEvent> events,
@@ -281,7 +358,7 @@ List<JourneyEntry> buildJourneyEntries({
   // `localizeFrozenInsightText`.
   List<WrSituation> situations = const [],
   // Tên chủ đề thực hành theo ngôn ngữ đang bật, theo `theme_id` — cho Cột mốc
-  // "Lần đầu thử một cách khác: …", vốn chỉ lưu tên tiếng Việt.
+  // và Chủ đề đã gọi tên, không gắn tiền tố bị cấm.
   Map<String, String> themeTitles = const {},
   // Để dựng lại câu Insight v47 đã lưu theo ngôn ngữ đang bật
   // (`rebuildEpisodeInsight`).
@@ -289,8 +366,13 @@ List<JourneyEntry> buildJourneyEntries({
   // Các chặng từ [buildChapters]. Chặng đã khép đi vào Ký ức nghề nghiệp
   // (rules/chapters.json → switched); chặng đang mở thì không.
   List<WrChapter> chapters = const [],
+  // Các chủ đề thực hành của người dùng để bảo đảm đủ 3 đường sinh chủ đề
+  // đều xuất hiện trong "Chủ đề đã gọi tên" kể cả dữ liệu cũ chưa có event.
+  List<PracticeTheme> practiceThemes = const [],
+  DateTime? now,
 }) {
   final entries = <JourneyEntry>[];
+  final refNow = now ?? DateTime.now();
 
   // Ghi nhanh đang đào sâu dở vẫn là một câu chuyện đã lưu: bấm "Đào sâu thêm
   // một chút" rồi bỏ dở thì nó không được biến khỏi Hành trình.
@@ -321,11 +403,11 @@ List<JourneyEntry> buildJourneyEntries({
         kind: milestone == null
             ? JourneyEntryKind.story
             : JourneyEntryKind.milestone,
-        // Script `CAREER_MEMORY_ENTRIES`: "Reflection: ‹tên tình huống›".
+        // JRN-2 (`rules/display.json` → `journey_lists.tieu_de_muc`): tiêu đề
+        // là câu của chính nó, không gắn tiền tố "Lần nhìn lại: ".
         title: situation != null && situation.trim().isNotEmpty
-            ? tr(
-                'Lần nhìn lại: ${situation.trim().replaceFirst(RegExp(r'^Tôi vừa '), '')}',
-                'Look-back: ${situation.trim()}',
+            ? cleanJourneyTitle(
+                situation.trim().replaceFirst(RegExp(r'^Tôi vừa '), ''),
               )
             : e.humanMoment.label,
         // Dựng LẠI câu ý nghĩa thay vì đọc `draft_meaning` đã đóng băng.
@@ -370,6 +452,11 @@ List<JourneyEntry> buildJourneyEntries({
     );
   }
 
+  // Theo dõi các chủ đề đã có event `career_theme` để tránh sinh trùng khi
+  // bổ sung đủ 3 đường sinh chủ đề (`every_birth_writes_a_journey_entry`).
+  final seenThemeIds = <String>{};
+  final seenThemeSituationCodes = <String>{};
+
   // Khi đã đọc được Episode thì bỏ event do chính Episode sinh ra.
   final skipEpisodeEvents = closed.isNotEmpty;
   for (final ev in events) {
@@ -378,11 +465,12 @@ List<JourneyEntry> buildJourneyEntries({
     final text = ev.reflectionText?.trim();
     final hasText = text != null && text.isNotEmpty;
 
-    // Mockup v47: lần đầu thử một bước của chủ đề, và bài học ghi ở màn "Bạn
-    // vừa học được điều hữu ích". Câu tiêu đề dựng lúc hiển thị, DB chỉ giữ tên
-    // chủ đề / lời người dùng.
+    // Mockup v47 + JRN-2: lần đầu thử một bước của chủ đề — tiêu đề là tên
+    // chủ đề, không gắn tiền tố "Lần đầu thử một cách khác: ".
     if (ev.behavior == kMilestoneBehavior && ev.themeId != null) {
-      final name = (themeTitles[ev.themeId] ?? (hasText ? text : '')).trim();
+      final name = cleanJourneyTitle(
+        themeTitles[ev.themeId] ?? (hasText ? text : ''),
+      );
       entries.add(
         JourneyEntry(
           at: ev.createdAt,
@@ -392,10 +480,7 @@ List<JourneyEntry> buildJourneyEntries({
                   'Lần đầu thử một cách khác',
                   'First time trying a different way',
                 )
-              : tr(
-                  'Lần đầu thử một cách khác: $name',
-                  'First time trying a different way: $name',
-                ),
+              : name,
           subtitle: tr(
             'Bạn đã thử bước đầu tiên của chủ đề này.',
             'You tried the first step of this theme.',
@@ -432,6 +517,49 @@ List<JourneyEntry> buildJourneyEntries({
     if (ev.behavior == kThemeBehavior || ev.behavior == kInsightBehavior) {
       final isTheme = ev.behavior == kThemeBehavior;
       final need = ev.humanNeed;
+      if (isTheme && ev.themeId != null) {
+        seenThemeIds.add(ev.themeId!);
+        if (ev.situationCode != null) {
+          seenThemeSituationCodes.add(ev.situationCode!);
+        }
+        final fromReflection =
+            hasText &&
+                !text.startsWith('Bắt đầu thực hành · ') &&
+                !text.startsWith('Start practicing · ')
+            ? text
+            : '';
+        final themeTitle = cleanJourneyTitle(
+          themeTitles[ev.themeId] ?? fromReflection,
+        );
+        final sub =
+            hasText &&
+                (text.startsWith('Bắt đầu thực hành · ') ||
+                    text.startsWith('Start practicing · '))
+            ? text
+            : (fromReflection.isNotEmpty && fromReflection != themeTitle
+                  ? fromReflection
+                  : tr(
+                      'Bắt đầu thực hành · Chủ đề bạn đang thực hành',
+                      'Start practicing · A theme you are practicing',
+                    ));
+        entries.add(
+          JourneyEntry(
+            at: ev.createdAt,
+            label: eventTypeLabel(ev),
+            title: themeTitle.isNotEmpty
+                ? themeTitle
+                : tr('Một chủ đề mới xuất hiện', 'A new theme appeared'),
+            subtitle: sub,
+            detail: kNamedThemeDetail,
+            color: eventColor(ev),
+            kind: JourneyEntryKind.theme,
+          ),
+        );
+        continue;
+      }
+      if (isTheme && ev.situationCode != null) {
+        seenThemeSituationCodes.add(ev.situationCode!);
+      }
       entries.add(
         JourneyEntry(
           at: ev.createdAt,
@@ -535,6 +663,88 @@ List<JourneyEntry> buildJourneyEntries({
         title: title,
         subtitle: mood == title ? null : mood,
         color: eventColor(ev),
+      ),
+    );
+  }
+
+  // Đường sinh chủ đề 2 & 3 (và chủ đề từ câu chuyện) khi chưa có event
+  // `career_theme` riêng: bảo đảm mọi chủ đề người dùng đang thực hành đều có
+  // mặt trong "Chủ đề đã gọi tên" với phụ đề "Bắt đầu thực hành · ...".
+  final sitByCode = {for (final s in situations) s.code: s};
+  for (final t in practiceThemes) {
+    if (!t.isUserAdded || seenThemeIds.contains(t.themeId)) continue;
+    seenThemeIds.add(t.themeId);
+    for (final s in situations) {
+      if (themeIsAbout(t, s)) {
+        seenThemeSituationCodes.add(s.code);
+        break;
+      }
+    }
+    final cleanTitle = cleanJourneyTitle(t.title);
+    if (cleanTitle.isEmpty) continue;
+    entries.add(
+      JourneyEntry(
+        at: t.createdAt,
+        label: kThemeLabel,
+        title: cleanTitle,
+        subtitle: _themeBirthSubtitle(t, situations),
+        color: WrTokens.accentAquaText,
+        kind: JourneyEntryKind.theme,
+      ),
+    );
+  }
+
+  // Đường sinh chủ đề 1: tình huống lặp lại >= kWrThemeNameMin (3) lần trong
+  // kWrRepeatWindowDays (30) ngày (bỏ P, N và ghi nhận bị từ chối nhãn).
+  final recentWindow = [
+    for (final e in episodesInRepeatWindow(closed, now: refNow))
+      if (!isRejectedLabelEpisode(e)) e,
+  ];
+  final repeatGroups = <String, List<ReflectionEpisode>>{};
+  for (final e in recentWindow) {
+    final code = e.situationCode;
+    if (code == null || code.isEmpty) continue;
+    final sit = sitByCode[code];
+    if (sit != null &&
+        (sit.isCareerOrientation ||
+            sit.groupCode == 'P' ||
+            sit.groupCode == 'N' ||
+            sit.scaDimension.isPositive)) {
+      continue;
+    }
+    if (sit == null && !situationLabels.containsKey(code)) continue;
+    (repeatGroups[code] ??= []).add(e);
+  }
+  for (final entry in repeatGroups.entries) {
+    final code = entry.key;
+    final group = entry.value;
+    if (group.length < kWrThemeNameMin) continue;
+    if (seenThemeSituationCodes.contains(code)) continue;
+    final sit = sitByCode[code];
+    final rawTitle = sit?.ptitle?.trim().isNotEmpty == true
+        ? sit!.ptitle!.trim()
+        : (situationLabels[code] ?? code);
+    final title = cleanJourneyTitle(rawTitle);
+    if (title.isEmpty) continue;
+    DateTime? latestAt;
+    for (final e in group) {
+      final at = e.closedAt ?? e.updatedAt ?? e.openedAt;
+      if (at != null && (latestAt == null || at.isAfter(latestAt))) {
+        latestAt = at;
+      }
+    }
+    entries.add(
+      JourneyEntry(
+        at: latestAt,
+        label: kThemeLabel,
+        title: title,
+        subtitle: tr(
+          'Bắt đầu thực hành · Chuyện này đã quay lại ít nhất $kWrThemeNameMin lần trong $kWrRepeatWindowDays ngày.',
+          'Start practicing · This has come back at least $kWrThemeNameMin times in $kWrRepeatWindowDays days.',
+        ),
+        detail: kNamedThemeDetail,
+        color: WrTokens.accentAquaText,
+        kind: JourneyEntryKind.theme,
       ),
     );
   }
@@ -875,6 +1085,8 @@ List<JourneyEntry> watchJourneyEntries(WidgetRef ref) {
   final events = ref.watch(wrMemoryEventsProvider).valueOrNull ?? const [];
   final situations = ref.watch(wrSituationsProvider).valueOrNull ?? const [];
   final stories = ref.watch(wrStoriesProvider).valueOrNull ?? const [];
+  final practiceThemes =
+      ref.watch(practiceThemesProvider).valueOrNull ?? const <PracticeTheme>[];
   return buildJourneyEntries(
     episodes: episodes,
     events: events,
@@ -888,11 +1100,9 @@ List<JourneyEntry> watchJourneyEntries(WidgetRef ref) {
     situations: situations,
     stories: stories,
     themeTitles: {
-      for (final t
-          in ref.watch(practiceThemesProvider).valueOrNull ??
-              const <PracticeTheme>[])
-        t.themeId: t.title,
+      for (final t in practiceThemes) t.themeId: t.title,
     },
+    practiceThemes: practiceThemes,
     chapters: buildChapters(
       episodes,
       labels: {for (final s in situations) s.code: s.text},
@@ -1135,7 +1345,11 @@ class _ChapterJourneyCard extends ConsumerWidget {
     // Màn chặng là Premium (khách chốt 22/12/2026): chưa có Premium thì không
     // nói tên chặng hay tên nhóm. Đang tải quyền thì chưa gắn nhãn Premium.
     final entitlement = ref.watch(wrEntitlementProvider);
-    final premium = entitlement.valueOrNull?.isPremium ?? false;
+    final premium =
+        entitlement.valueOrNull?.canUseFeature(
+          WrPremiumFeature.selfCheckDeepDive,
+        ) ??
+        false;
     final locked = !premium && (entitlement.hasValue || entitlement.hasError);
     final hasNew = premium && latest != null && latest.isNewAt(now);
 
@@ -1478,9 +1692,11 @@ List<Widget> buildJourneyTimeline(
         final cappedEntries = day.entries;
         out.add(
           _TimelineGroupList(
+            key: ValueKey('wr_timeline_group_${weekLabel}_${day.date.toIso8601String()}'),
             entries: cappedEntries,
             isLocked: (e) => weekLocked || (lockOlderWeeks && e.premiumOnly),
             showDate: false,
+            showTypeLabel: true,
           ),
         );
       }
@@ -1651,9 +1867,11 @@ class _WrCareerMemoryScreenState extends ConsumerState<WrCareerMemoryScreen> {
                     else ...[
                       if (visibleEntries.isNotEmpty)
                         _TimelineGroupList(
+                          key: ValueKey('wr_filtered_group_${kind.name}'),
                           entries: visibleEntries,
                           isLocked: isEntryLocked,
                           showDate: true,
+                          showTypeLabel: false,
                         ),
                       if (hasLocked && olderCount > 0) ...[
                         const SizedBox(height: 14),
@@ -2005,14 +2223,17 @@ class _OlderWeeksLockCard extends StatelessWidget {
 /// [WrCappedList] theo `rules/display.json` → `list_rule`.
 class _TimelineGroupList extends StatefulWidget {
   const _TimelineGroupList({
+    super.key,
     required this.entries,
     required this.isLocked,
     required this.showDate,
+    this.showTypeLabel = true,
   });
 
   final List<JourneyEntry> entries;
   final bool Function(JourneyEntry) isLocked;
   final bool showDate;
+  final bool showTypeLabel;
 
   @override
   State<_TimelineGroupList> createState() => _TimelineGroupListState();
@@ -2048,6 +2269,7 @@ class _TimelineGroupListState extends State<_TimelineGroupList> {
                     entry: entry,
                     locked: widget.isLocked(entry),
                     showDate: widget.showDate,
+                    showTypeLabel: widget.showTypeLabel,
                   ),
               ],
             ),
@@ -2073,11 +2295,13 @@ class _TimelineEntryItem extends StatelessWidget {
     required this.entry,
     required this.locked,
     required this.showDate,
+    this.showTypeLabel = true,
   });
 
   final JourneyEntry entry;
   final bool locked;
   final bool showDate;
+  final bool showTypeLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -2101,6 +2325,7 @@ class _TimelineEntryItem extends StatelessWidget {
             entry: entry,
             locked: locked,
             showDate: showDate,
+            showTypeLabel: showTypeLabel,
             onTap: entry.episodeId == null
                 ? null
                 : () => context.push('/wr/episode/${entry.episodeId}'),
@@ -2169,6 +2394,7 @@ class _EntryRow extends StatefulWidget {
     this.onTap,
     this.locked = false,
     this.showDate = false,
+    this.showTypeLabel = true,
   });
 
   final JourneyEntry entry;
@@ -2180,6 +2406,7 @@ class _EntryRow extends StatefulWidget {
   final bool locked;
 
   final bool showDate;
+  final bool showTypeLabel;
 
   @override
   State<_EntryRow> createState() => _EntryRowState();
@@ -2214,29 +2441,70 @@ class _EntryRowState extends State<_EntryRow> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: _TypeLabel(
-                        label: entry.label.toUpperCase(),
-                        color: entry.color,
-                        premium: entry.premiumOnly,
-                      ),
-                    ),
-                    if (widget.showDate && entry.at != null) ...[
-                      const SizedBox(width: 8),
-                      Text(
-                        wrKeepCompounds(_relativeOrDdmm(entry.at!)),
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: WrTokens.textMuted,
+                // JRN-1 (`rules/display.json` → `journey_lists.nhan_loai_tren_the`):
+                // Danh sách đã lọc theo 1 loại chỉ hiện ngày, không nhắc lại tên loại.
+                if (widget.showTypeLabel ||
+                    (widget.showDate && entry.at != null) ||
+                    (locked && entry.premiumOnly)) ...[
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      if (widget.showTypeLabel)
+                        Expanded(
+                          child: _TypeLabel(
+                            label: entry.label.toUpperCase(),
+                            color: entry.color,
+                            premium: entry.premiumOnly,
+                          ),
+                        )
+                      else ...[
+                        if (widget.showDate && entry.at != null)
+                          Text(
+                            wrKeepCompounds(_relativeOrDdmm(entry.at!)),
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: WrTokens.textMuted,
+                            ),
+                          ),
+                        const Spacer(),
+                        if (locked && entry.premiumOnly)
+                          Container(
+                            key: const Key('wr_journey_insight_premium_tag'),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: WrTokens.ctaBg,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              'PREMIUM',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.4,
+                                color: WrTokens.ctaFg,
+                              ),
+                            ),
+                          ),
+                      ],
+                      if (widget.showTypeLabel &&
+                          widget.showDate &&
+                          entry.at != null) ...[
+                        const SizedBox(width: 8),
+                        Text(
+                          wrKeepCompounds(_relativeOrDdmm(entry.at!)),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: WrTokens.textMuted,
+                          ),
                         ),
-                      ),
+                      ],
                     ],
-                  ],
-                ),
-                const SizedBox(height: 6),
+                  ),
+                  const SizedBox(height: 6),
+                ],
                 Text(
                   wrKeepCompounds(locked ? kLockedEntryTitle : entry.title),
                   style: TextStyle(

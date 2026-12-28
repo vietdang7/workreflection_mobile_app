@@ -30,6 +30,7 @@ import '../../../core/widgets/wr_sheet.dart';
 import '../../../core/widgets/wr_small_button.dart';
 import '../episode_flow_controller.dart';
 import '../wr_providers.dart';
+import 'widgets/wr_episode_note_row.dart';
 import 'wr_journey_screen.dart' show carryToToday;
 
 class WrEpisodeDetailScreen extends ConsumerWidget {
@@ -216,30 +217,9 @@ class WrEpisodeDetailSheetContent extends ConsumerWidget {
               if (note == null || note.trim().isEmpty) {
                 return const SizedBox.shrink();
               }
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      wrKeepCompounds(_promptOf(episode, p)),
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: WrTokens.textSecondary,
-                        height: 1.5,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    WrParagraph(
-                      note.trim(),
-                      style: TextStyle(
-                        fontSize: 15.5,
-                        color: WrTokens.textPrimary,
-                        height: 1.55,
-                      ),
-                    ),
-                  ],
-                ),
+              return WrEpisodeNoteRow(
+                prompt: _promptOf(episode, p),
+                note: note,
               );
             }),
 
