@@ -11,6 +11,8 @@
 // tục) → kể lại (bắt buộc) → Insight hiện ngay (đồng ý / nói lại) → mang theo
 // một phép thử nhỏ (chọn thẻ hoặc tự viết, rồi Lưu).
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -2180,6 +2182,117 @@ void main() {
 
       await WrFlowDraftStore.clear('u1');
       expect(await WrFlowDraftStore.load('u1'), isNull);
+    });
+
+    testWidgets('bước 1 chờ todayCheckinProvider khi pendingMoodProvider null '
+        'để không cache bể không cảm xúc cho ngày Đang vui', (tester) async {
+      final checkinCompleter = Completer<Checkin?>();
+      final episodes = FakeWrEpisodeRepository();
+      final content = FakeWrContentRepository()
+        ..seedSituations(const [
+          WrSituation(
+            code: 'C2-1',
+            text: 'Bị ngắt lời trong họp',
+            scaDimension: ScaDimension.c2,
+            groupCode: 'C2',
+            pillarCode: 'C',
+            valence: WrValence.thachThuc,
+            wave: 1,
+          ),
+          WrSituation(
+            code: 'N-1',
+            text: 'Muốn nghỉ việc nhưng chưa rõ hướng',
+            scaDimension: ScaDimension.a1,
+            groupCode: 'N',
+            pillarCode: 'A',
+            valence: WrValence.thachThuc,
+            wave: 1,
+          ),
+          WrSituation(
+            code: 'P-1',
+            text: 'Hoàn thành việc khó hơn mong đợi',
+            scaDimension: ScaDimension.pAchieve,
+            groupCode: 'P',
+            pillarCode: 'A',
+            valence: WrValence.tichCuc,
+            wave: 1,
+          ),
+          WrSituation(
+            code: 'P-2',
+            text: 'Một ngày làm việc trọn vẹn',
+            scaDimension: ScaDimension.pSteady,
+            groupCode: 'P',
+            pillarCode: 'S',
+            valence: WrValence.tichCuc,
+            wave: 1,
+          ),
+        ]);
+
+      final router = GoRouter(
+        initialLocation: '/wr/flow/step',
+        routes: [
+          GoRoute(
+            path: '/wr/flow/step',
+            builder: (_, __) => const WrStepScreen(),
+          ),
+          GoRoute(path: '/home', builder: (_, __) => const WrHomeScreen()),
+        ],
+      );
+
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            wrEpisodeRepositoryProvider.overrideWithValue(episodes),
+            wrIntelligenceRepositoryProvider.overrideWithValue(
+              FakeWrIntelligenceRepository(),
+            ),
+            wrContentRepositoryProvider.overrideWithValue(content),
+            wrMoodContentRepositoryProvider.overrideWithValue(
+              FakeWrMoodContentRepository(),
+            ),
+            wrRepositoryProvider.overrideWithValue(FakeWrRepository()),
+            currentUserIdProvider.overrideWithValue('u1'),
+            todayCheckinProvider.overrideWith((_) => checkinCompleter.future),
+          ],
+          child: MaterialApp.router(
+            builder: wrTextScaleBuilder,
+            routerConfig: router,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: const Locale('vi'),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      // Đang chờ check-in hôm nay: hiện loading, KHÔNG chốt sớm danh sách
+      // không cảm xúc chứa C2-1 / N-1.
+      expect(find.byKey(const Key('wr_situation_loading')), findsOneWidget);
+      expect(find.byKey(const Key('wr_situation_C2-1')), findsNothing);
+      expect(find.byKey(const Key('wr_situation_N-1')), findsNothing);
+
+      checkinCompleter.complete(
+        Checkin(
+          id: 'c-today',
+          userId: 'u1',
+          mood: Mood.happy,
+          energy: CheckinEnergy.good,
+          checkinDate: DateTime(2026, 12, 28),
+          createdAt: DateTime(2026, 12, 28, 8),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('wr_situation_loading')), findsNothing);
+      expect(find.byKey(const Key('wr_situation_P-1')), findsOneWidget);
+      expect(find.byKey(const Key('wr_situation_P-2')), findsOneWidget);
+      expect(find.byKey(const Key('wr_situation_C2-1')), findsNothing);
+      expect(find.byKey(const Key('wr_situation_N-1')), findsNothing);
     });
   });
 }

@@ -106,9 +106,15 @@ class _WrStepScreenState extends ConsumerState<WrStepScreen> {
 
     final recent = ref.watch(wrRecentSituationIdsProvider);
     final history = ref.watch(wrEpisodeHistoryProvider);
-    if (recent.isLoading || history.isLoading) return const [];
+    final pendingMood = ref.watch(pendingMoodProvider);
+    final checkin = ref.watch(todayCheckinProvider);
+    if (recent.isLoading ||
+        history.isLoading ||
+        (pendingMood == null && checkin.isLoading)) {
+      return const [];
+    }
 
-    final mood = _watchMood();
+    final mood = pendingMood ?? checkin.valueOrNull?.mood;
     return _choices ??= pickSituationChoices(
       all: all,
       recentIds: recent.valueOrNull ?? const [],
@@ -314,7 +320,10 @@ class _WrStepScreenState extends ConsumerState<WrStepScreen> {
           // mình như thể không có gì để chọn.
           if (choices.isEmpty &&
               (ref.watch(wrSituationsProvider).isLoading ||
-                  ref.watch(wrRecentSituationIdsProvider).isLoading)) ...[
+                  ref.watch(wrRecentSituationIdsProvider).isLoading ||
+                  ref.watch(wrEpisodeHistoryProvider).isLoading ||
+                  (ref.watch(pendingMoodProvider) == null &&
+                      ref.watch(todayCheckinProvider).isLoading))) ...[
             const Padding(
               key: Key('wr_situation_loading'),
               padding: EdgeInsets.symmetric(vertical: 24),
