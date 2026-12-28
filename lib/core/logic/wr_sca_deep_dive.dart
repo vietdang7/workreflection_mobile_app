@@ -93,7 +93,7 @@ enum ScaPillarStatus {
   String get inlineLabel => switch (this) {
     ScaPillarStatus.developing => tr('đang nâng đỡ bạn', 'supporting you'),
     ScaPillarStatus.needsAttention => tr(
-      'nâng đỡ chưa đều',
+      'chưa hỗ trợ nhất quán',
       'supporting you unevenly',
     ),
     ScaPillarStatus.priority => tr('đang cản trở', 'holding you back'),

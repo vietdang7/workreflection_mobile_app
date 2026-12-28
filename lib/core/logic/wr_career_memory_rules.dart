@@ -31,6 +31,7 @@ import '../models/wr_content.dart';
 import '../models/wr_episode.dart';
 import 'wr_dominant_need.dart';
 import 'wr_frozen_sentence.dart';
+import 'wr_quick_capture.dart' show QuickLabelStatus, kQuickLabelStatusKey;
 
 /// Mã `behavior` của ba loại mảnh ký ức được sinh thêm.
 const String kMilestoneBehavior = 'career_milestone';
@@ -307,9 +308,17 @@ int needCountThisMonth(
 
 /// Kiểm tra ghi nhận có bị người dùng từ chối nhãn tình huống không.
 ///
-/// Không thay đổi schema [ReflectionEpisode]; hỗ trợ các khoá `notes` dùng
-/// để đánh dấu nhãn bị từ chối.
-bool isRejectedLabelEpisode(ReflectionEpisode e) {
+/// Hợp nhất kiểm tra `rejectedIds` (từ `WrLabelStateStore`), khoá chính
+/// `quick_label_status` (`kQuickLabelStatusKey`) và các khoá `notes` cũ
+/// (`label_rejected`, `label_state`, `label_status`).
+bool isRejectedLabelEpisode(
+  ReflectionEpisode e, {
+  Set<String> rejectedIds = const {},
+}) {
+  final id = e.id;
+  if (id != null && rejectedIds.contains(id)) return true;
+  final quickStatus = e.notes[kQuickLabelStatusKey]?.trim().toLowerCase();
+  if (quickStatus == QuickLabelStatus.rejected.name) return true;
   final rejected = e.notes['label_rejected']?.trim().toLowerCase();
   if (rejected == 'true' || rejected == '1') return true;
   final state = e.notes['label_state']?.trim().toLowerCase();

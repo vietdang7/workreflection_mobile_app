@@ -44,11 +44,11 @@ void main() {
     }
   });
 
-  test('QA: cả 80 tình huống của bộ mới đều gợi ý được', () {
+  test('QA: cả 89 tình huống của bộ mới đều gợi ý được', () {
     final eligible = catalog.realSituations
         .where((s) => s.hasV2Classification && !s.isRetired)
         .toList();
-    expect(eligible, hasLength(80));
+    expect(eligible, hasLength(89));
   });
 
   test(

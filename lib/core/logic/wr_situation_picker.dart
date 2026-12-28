@@ -20,6 +20,7 @@ import 'dart:math';
 import '../models/checkin.dart';
 import '../models/wr_content.dart';
 import '../models/wr_episode.dart';
+import 'wr_career_memory_rules.dart' show isRejectedLabelEpisode;
 import 'wr_thresholds.dart';
 
 /// Số tình huống hiện mỗi lần ở bước 1 (`DEEP_POOL_N`).
@@ -103,6 +104,7 @@ WrSituation? mostChosenRecentSituation({
   required List<WrSituation> all,
   required List<ReflectionEpisode> recentEpisodes,
   Set<String> rejectedSituationCodes = const {},
+  Set<String> rejectedIds = const {},
   Set<String>? allowedDims,
   DateTime? now,
   int windowDays = kWrRepeatWindowDays,
@@ -129,6 +131,7 @@ WrSituation? mostChosenRecentSituation({
   final latestAt = <String, DateTime>{};
   for (final ep in recentEpisodes) {
     if (ep.state != ExperienceState.integrated) continue;
+    if (isRejectedLabelEpisode(ep, rejectedIds: rejectedIds)) continue;
     final code = ep.situationCode;
     if (code == null || !byCode.containsKey(code)) continue;
     final at = _episodeAt(ep);
@@ -168,6 +171,7 @@ List<WrSituation> pickSituationChoices({
   String? moodCode,
   List<ReflectionEpisode>? recentEpisodes,
   Set<String> rejectedSituationCodes = const {},
+  Set<String> rejectedIds = const {},
   DateTime? now,
 }) {
   final real = <WrSituation>[];
@@ -192,6 +196,7 @@ List<WrSituation> pickSituationChoices({
             all: real,
             recentEpisodes: recentEpisodes,
             rejectedSituationCodes: rejectedSituationCodes,
+            rejectedIds: rejectedIds,
             allowedDims: allowedForFav,
             now: now,
           )
@@ -263,6 +268,7 @@ List<WrSituation> pickSituationChoices({
     final toldCodes = <String>{...seen};
     for (final ep in recentEpisodes) {
       if (ep.state != ExperienceState.integrated) continue;
+      if (isRejectedLabelEpisode(ep, rejectedIds: rejectedIds)) continue;
       final code = ep.situationCode;
       if (code == null || rejectedSituationCodes.contains(code)) continue;
       final sit = byCode[code];

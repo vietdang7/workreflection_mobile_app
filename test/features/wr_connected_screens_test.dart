@@ -5,6 +5,7 @@
 // Run: flutter test test/features/wr_connected_screens_test.dart
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -174,7 +175,10 @@ Widget _afterSave(ReflectionEpisode e) => Scaffold(
 );
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    rootBundle.clear();
+    SharedPreferences.setMockInitialValues({});
+  });
 
   group('Chủ đề dựng từ ghi nhận', () {
     test('tên theo tình huống, phép thử đã chọn đứng đầu, đủ bốn bước', () {
@@ -185,7 +189,7 @@ void main() {
         situation: _sit,
         options: const [(title: 'Cách khác', detail: 'x')],
       );
-      expect(built.theme.title, 'Thử khác đi: bị ngắt lời giữa chừng');
+      expect(built.theme.title, 'Nói nốt ý của mình');
       expect(built.theme.mentorOptions.map((o) => o.title), [
         'Nói nốt ý của mình',
         'Cách khác',
@@ -310,10 +314,9 @@ void main() {
       'Hôm nay lại gặp',
     );
     await _tap(tester, 'wr_quick_capture_submit');
-    await _tap(tester, 'wr_quick_pick_C2-01');
-
-    expect(find.byKey(const Key('wr_after_save_where')), findsOneWidget);
-    await _tap(tester, 'wr_quick_capture_finish');
+    // TF-IDF không đủ chắc trên câu ngắn -> lưu thẳng không nhãn (SnackBar),
+    // và vẫn cất thẻ "Mang về Hôm nay".
+    expect(find.byKey(const Key('wr_quick_capture_saved')), findsOneWidget);
     expect(find.byKey(const Key('wr_home_carry')), findsNothing);
     final sp = await SharedPreferences.getInstance();
     expect(sp.getString(wrCarryKey('u1')), isNull);
@@ -323,19 +326,30 @@ void main() {
     tester,
   ) async {
     final h = _H();
+    h.content.seedSituations([
+      _sit,
+      const WrSituation(
+        code: 'S1-01',
+        text: 'Mục tiêu dự án thay đổi liên tục',
+        scaDimension: ScaDimension.s1,
+        wave: 1,
+      ),
+    ]);
     await _pump(tester, h.app('/home'));
     await _tap(tester, 'wr_home_save_moment');
+    const note = 'Tôi bị ngắt lời giữa chừng hôm nay';
     await tester.enterText(
       find.byKey(const Key('wr_quick_capture_field')),
-      'Sếp ngắt lời mình',
+      note,
     );
     await _tap(tester, 'wr_quick_capture_submit');
-    await _tap(tester, 'wr_quick_pick_C2-01');
+    // Tầng 1 TF-IDF gợi ý đúng tình huống -> bấm "Đúng rồi".
+    await _tap(tester, 'wr_label_confirm_yes');
     await _tap(tester, 'wr_after_save_deepen');
 
     expect(h.episodes.episodes, hasLength(1));
     expect(find.byType(WrDetailScreen), findsOneWidget);
-    expect(find.text('Sếp ngắt lời mình'), findsOneWidget);
+    expect(find.text(note), findsOneWidget);
   });
 
   testWidgets('đào sâu rồi bỏ dở: ghi nhanh vẫn nằm trong Hành trình', (

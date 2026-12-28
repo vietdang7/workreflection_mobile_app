@@ -55,6 +55,7 @@ import '../../../../core/models/wr_content.dart';
 import '../../../../core/models/wr_episode.dart';
 import '../../../../core/theme/wr_tokens.dart';
 import '../../episode_flow_controller.dart';
+import '../../label_providers.dart';
 import '../../wr_providers.dart';
 import '../../../auth/guest_session.dart';
 import 'wr_flow_scaffold.dart';
@@ -115,11 +116,13 @@ class _WrStepScreenState extends ConsumerState<WrStepScreen> {
     }
 
     final mood = pendingMood ?? checkin.valueOrNull?.mood;
+    final rejectedIds = ref.watch(wrLabelStateProvider).rejectedIds;
     return _choices ??= pickSituationChoices(
       all: all,
       recentIds: recent.valueOrNull ?? const [],
       moodCode: specMoodCodeFor(mood),
       recentEpisodes: history.valueOrNull,
+      rejectedIds: rejectedIds,
     );
   }
 

@@ -26,6 +26,7 @@ import '../../../core/widgets/wr_motif.dart';
 import '../../../core/widgets/wr_paragraph.dart';
 import '../../../core/widgets/wr_small_button.dart';
 import '../growth_providers.dart';
+import 'widgets/wr_fix_reading.dart';
 import 'wr_growth_screen.dart' show WrKeepRow;
 import 'wr_skill_moment.dart';
 import 'wr_stance_card.dart';
@@ -108,7 +109,9 @@ class _WrGrowthJourneyScreenState extends ConsumerState<WrGrowthJourneyScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        const WrStanceCard(),
+        WrStanceCard(
+          onFixRequested: () => showWrFixReadingSheet(context, kind: 'stance'),
+        ),
         const SizedBox(height: 20),
         if (items.isEmpty && keeping.isEmpty)
           WrEmptyCard(

@@ -52,6 +52,7 @@ import '../../../core/widgets/wr_sheet.dart';
 import '../../../core/widgets/wr_tile.dart';
 import '../growth_providers.dart';
 import '../carry_provider.dart';
+import '../label_providers.dart';
 import '../wr_providers.dart';
 
 /// Số dòng mặc định khi thu gọn bản kể
@@ -369,6 +370,7 @@ List<JourneyEntry> buildJourneyEntries({
   // Các chủ đề thực hành của người dùng để bảo đảm đủ 3 đường sinh chủ đề
   // đều xuất hiện trong "Chủ đề đã gọi tên" kể cả dữ liệu cũ chưa có event.
   List<PracticeTheme> practiceThemes = const [],
+  Set<String> rejectedIds = const {},
   DateTime? now,
 }) {
   final entries = <JourneyEntry>[];
@@ -698,7 +700,7 @@ List<JourneyEntry> buildJourneyEntries({
   // kWrRepeatWindowDays (30) ngày (bỏ P, N và ghi nhận bị từ chối nhãn).
   final recentWindow = [
     for (final e in episodesInRepeatWindow(closed, now: refNow))
-      if (!isRejectedLabelEpisode(e)) e,
+      if (!isRejectedLabelEpisode(e, rejectedIds: rejectedIds)) e,
   ];
   final repeatGroups = <String, List<ReflectionEpisode>>{};
   for (final e in recentWindow) {
@@ -1087,6 +1089,11 @@ List<JourneyEntry> watchJourneyEntries(WidgetRef ref) {
   final stories = ref.watch(wrStoriesProvider).valueOrNull ?? const [];
   final practiceThemes =
       ref.watch(practiceThemesProvider).valueOrNull ?? const <PracticeTheme>[];
+  final rejectedIds = ref.watch(wrLabelStateProvider).rejectedIds;
+  final validEpisodes = [
+    for (final e in episodes)
+      if (!isRejectedLabelEpisode(e, rejectedIds: rejectedIds)) e,
+  ];
   return buildJourneyEntries(
     episodes: episodes,
     events: events,
@@ -1103,8 +1110,9 @@ List<JourneyEntry> watchJourneyEntries(WidgetRef ref) {
       for (final t in practiceThemes) t.themeId: t.title,
     },
     practiceThemes: practiceThemes,
+    rejectedIds: rejectedIds,
     chapters: buildChapters(
-      episodes,
+      validEpisodes,
       labels: {for (final s in situations) s.code: s.text},
       dimensions: chapterDimensions(situations),
       now: DateTime.now(),
@@ -1649,6 +1657,7 @@ List<Widget> buildJourneyTimeline(
   BuildContext context,
   List<JourneyMonthDetailed> months, {
   bool lockOlderWeeks = false,
+  bool showTypeLabel = true,
 }) {
   final out = <Widget>[];
   for (final month in months) {
@@ -1696,7 +1705,7 @@ List<Widget> buildJourneyTimeline(
             entries: cappedEntries,
             isLocked: (e) => weekLocked || (lockOlderWeeks && e.premiumOnly),
             showDate: false,
-            showTypeLabel: true,
+            showTypeLabel: showTypeLabel,
           ),
         );
       }
@@ -2002,6 +2011,7 @@ class _WrCareerMemoryScreenState extends ConsumerState<WrCareerMemoryScreen> {
                       context,
                       currentGrouped,
                       lockOlderWeeks: locked,
+                      showTypeLabel: _type == null,
                     ),
                     if (hasLocked) ...[
                       if (olderCount > 0) ...[

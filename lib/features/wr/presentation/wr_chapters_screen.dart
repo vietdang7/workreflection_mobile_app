@@ -15,6 +15,8 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/l10n/wr_tr.dart';
+import '../../../core/logic/wr_career_memory_rules.dart'
+    show isRejectedLabelEpisode;
 import '../../../core/logic/wr_chapters.dart';
 import '../../../core/logic/wr_entitlement.dart';
 import '../../../core/logic/wr_gap_matrix.dart' show kWrDimensionQuestion;
@@ -29,6 +31,7 @@ import '../../../core/widgets/wr_list_more.dart';
 import '../../../core/widgets/wr_paragraph.dart';
 import '../../../core/widgets/wr_premium_lock.dart';
 import '../../../core/widgets/wr_small_button.dart';
+import '../label_providers.dart';
 import '../wr_providers.dart';
 
 class WrChaptersScreen extends ConsumerWidget {
@@ -39,8 +42,13 @@ class WrChaptersScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final episodes =
+    final rawEpisodes =
         ref.watch(wrEpisodeHistoryProvider).valueOrNull ?? const [];
+    final rejectedIds = ref.watch(wrLabelStateProvider).rejectedIds;
+    final episodes = [
+      for (final e in rawEpisodes)
+        if (!isRejectedLabelEpisode(e, rejectedIds: rejectedIds)) e,
+    ];
     final situations = ref.watch(wrSituationsProvider).valueOrNull ?? const [];
     final labels = {for (final s in situations) s.code: s.text};
     final chapters = buildChapters(

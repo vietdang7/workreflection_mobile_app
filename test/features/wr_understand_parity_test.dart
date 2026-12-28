@@ -724,7 +724,7 @@ void main() {
       );
       expect(
         _textOf(tester, 'wr_exp_overview_start_pillar'),
-        'Bạn có được là chính mình ở đây không?',
+        'chỗ để bạn là chính mình',
       );
       expect(
         _textOf(tester, 'wr_exp_overview_start_reason'),
@@ -863,7 +863,7 @@ void main() {
       );
       expect(
         _textOf(tester, 'wr_exp_overview_start_pillar'),
-        'Bạn có được là chính mình ở đây không?',
+        'chỗ để bạn là chính mình',
       );
     });
   });
