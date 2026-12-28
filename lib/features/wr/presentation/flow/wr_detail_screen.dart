@@ -15,10 +15,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/data/wr_commit_draft_store.dart';
 import '../../../../core/l10n/wr_tr.dart';
 import '../../../../core/logic/wr_flow_error.dart';
 import '../../../../core/logic/wr_reflect_flow.dart' show kOtherSituationLabel;
 import '../../../../core/logic/wr_reflect_v47.dart';
+import '../../../../core/logic/wr_situation_picker.dart' show specMoodCodeFor;
 import '../../../../core/models/wr_episode.dart';
 import '../../../../core/theme/wr_tokens.dart';
 import '../../../../core/widgets/eyebrow.dart';
@@ -106,10 +108,12 @@ class _WrDetailScreenState extends ConsumerState<WrDetailScreen> {
     }
 
     final hasText = _controller.text.trim().isNotEmpty;
+    final story = ref.watch(wrEpisodeStoryProvider);
+    final promptTitle = step2PromptFor(story?.reflectionQuestion);
 
     return WrFlowScaffold(
       eyebrow: reflectStepEyebrow(1),
-      title: kMomentTitle,
+      title: promptTitle,
       subtitle: kMomentSubtitle,
       step: 1,
       centerContent: true,
@@ -158,6 +162,32 @@ class _WrDetailScreenState extends ConsumerState<WrDetailScreen> {
             maxLines: 8,
             onChanged: () => setState(() {}),
           ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              key: const Key('wr_detail_companion'),
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(0, 36),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              onPressed: _busy ? null : () => _openCompanion(episode),
+              child: Text(
+                wrKeepCompounds(
+                  tr(
+                    'Cần gỡ rối cùng Người đồng hành?',
+                    'Need to talk it through with Companion?',
+                  ),
+                ),
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: WrTokens.accentNavy,
+                ),
+              ),
+            ),
+          ),
           if (_error != null) ...[
             const SizedBox(height: 16),
             Text(
@@ -170,8 +200,46 @@ class _WrDetailScreenState extends ConsumerState<WrDetailScreen> {
     );
   }
 
+  Future<void> _openCompanion(ReflectionEpisode episode) async {
+    final text = _controller.text.trim();
+    final userId = ref.read(currentUserIdProvider);
+    await WrFlowDraftStore.save(
+      WrFlowDraft(
+        step: 1,
+        episodeId: episode.id,
+        situationCode: episode.situationCode,
+        detailText: text.isEmpty ? null : text,
+        moodCode: specMoodCodeFor(
+          ref.read(pendingMoodProvider) ??
+              ref.read(todayCheckinProvider).valueOrNull?.mood,
+        ),
+      ),
+      userId,
+    );
+    if (!mounted) return;
+    final topic = text.isNotEmpty
+        ? text
+        : (_chosenTitle(episode) ?? kOtherSituationLabel);
+    context.push('/wr/ask', extra: topic);
+  }
+
   Future<void> _leave() async {
     final text = _controller.text.trim();
+    final ep = ref.read(episodeFlowProvider);
+    final userId = ref.read(currentUserIdProvider);
+    await WrFlowDraftStore.save(
+      WrFlowDraft(
+        step: 1,
+        episodeId: ep?.id,
+        situationCode: ep?.situationCode,
+        detailText: text.isEmpty ? null : text,
+        moodCode: specMoodCodeFor(
+          ref.read(pendingMoodProvider) ??
+              ref.read(todayCheckinProvider).valueOrNull?.mood,
+        ),
+      ),
+      userId,
+    );
     if (text.isNotEmpty) {
       // Giữ lại chữ đã viết trước khi phiên ngủ (WXS §4.5).
       try {

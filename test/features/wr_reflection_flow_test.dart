@@ -19,11 +19,16 @@ import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
 import 'package:workreflection_mobile/core/widgets/wr_title_text.dart'
     show wrKeepTitleTail;
 import 'package:go_router/go_router.dart';
+import 'package:workreflection_mobile/core/data/wr_commit_draft_store.dart';
 import 'package:workreflection_mobile/core/data/wr_content_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_episode_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_intelligence_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_repository.dart';
+import 'package:workreflection_mobile/core/logic/wr_career_memory_rules.dart'
+    show kThemeBehavior;
+import 'package:workreflection_mobile/core/logic/wr_gap_matrix.dart';
 import 'package:workreflection_mobile/core/logic/wr_reflect_v47.dart';
+import 'package:workreflection_mobile/core/logic/wr_thresholds.dart';
 import 'package:workreflection_mobile/core/models/checkin.dart';
 import 'package:workreflection_mobile/core/models/wr_episode.dart';
 import 'package:workreflection_mobile/core/models/wr_content.dart';
@@ -32,6 +37,8 @@ import 'package:workreflection_mobile/core/data/wr_mood_content_repository.dart'
 import 'package:workreflection_mobile/core/widgets/wr_card.dart';
 import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
 import 'package:workreflection_mobile/features/wr/episode_flow_controller.dart';
+import 'package:workreflection_mobile/features/wr/growth_providers.dart'
+    show wrPracticeOptionsProvider;
 import 'package:workreflection_mobile/features/wr/presentation/flow/wr_commit_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/flow/wr_detail_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/flow/wr_done_screen.dart';
@@ -65,6 +72,28 @@ class _Harness {
   final FakeWrContentRepository content;
   final FakeWrMoodContentRepository moodContent;
   final FakeWrRepository wr;
+  final WrPracticeOptions practiceOptions = const WrPracticeOptions(
+    cell1: {
+      'C2': [
+        PracticeOption(title: 'Nêu một ý đã chuẩn bị', lead: 'f1', tradeoff: 'x1'),
+        PracticeOption(title: 'Gửi ý qua kênh riêng', lead: 'f2', tradeoff: 'x2'),
+      ],
+      'P': [
+        PracticeOption(title: 'Giữ lại điều này', lead: 'Bạn muốn nhớ lại nó về sau.', tradeoff: 'Không cần làm gì thêm.'),
+        PracticeOption(title: 'Ghi điều đã giúp được', lead: 'Bạn muốn lặp lại được lần sau.', tradeoff: 'Mất thêm một phút để viết.'),
+      ],
+      'N': [
+        PracticeOption(title: 'Để ngỏ thêm một thời gian', lead: 'Câu hỏi này cần thời gian mới rõ.', tradeoff: 'Chưa có câu trả lời ngay.'),
+        PracticeOption(title: 'Viết một câu hỏi muốn hiểu', lead: 'Bạn muốn gọi tên điều đang băn khoăn.', tradeoff: 'Phải nhìn vào phần chưa rõ.'),
+      ],
+      'GEN': [
+        PracticeOption(title: 'Hỏi lại cho rõ trước', lead: 'Bạn chưa chắc đã hiểu đúng tình hình.', tradeoff: 'Cuộc trao đổi dài thêm.'),
+        PracticeOption(title: 'Quan sát thêm một lần', lead: 'Chưa chắc đây là mẫu hình lặp lại.', tradeoff: 'Sự mơ hồ còn kéo dài thêm.'),
+      ],
+    },
+    cell2: {},
+    branchLabels: {},
+  );
 
   Widget app({String initialLocation = '/home'}) {
     final router = GoRouter(
@@ -113,6 +142,7 @@ class _Harness {
         wrContentRepositoryProvider.overrideWithValue(content),
         wrMoodContentRepositoryProvider.overrideWithValue(moodContent),
         wrRepositoryProvider.overrideWithValue(wr),
+        wrPracticeOptionsProvider.overrideWith((_) async => practiceOptions),
         currentUserIdProvider.overrideWithValue('u1'),
       ],
       child: MaterialApp.router(
@@ -236,10 +266,9 @@ void main() {
       await tester.tap(find.byKey(const Key('wr_flow_primary')));
       await tester.pumpAndSettle();
 
-      // Và bước giữ Insight lưu được, không báo lỗi. v47: Insight hiện ngay,
-      // một chạm "Ừ, tôi cũng thấy vậy" là `draft_meaning` nhận đúng câu đó.
-      await tester.tap(find.byKey(const Key('wr_flow_primary')));
-      await tester.pumpAndSettle();
+      // Và bước giữ Insight lưu được, không báo lỗi. Step 3 yêu cầu chọn
+      // "Gần với tôi" hoặc "Chưa đúng lắm" rồi bấm "Tiếp tục".
+      await _confirmMeaning(tester);
 
       expect(find.textContaining('Không lưu được'), findsNothing);
       expect(
@@ -249,39 +278,33 @@ void main() {
     });
   });
 
-  group('Màn năng lượng đứng riêng', () {
-    testWidgets('chọn xong mở màn sáu khoảnh khắc, không cần nút xác nhận', (
+  group('Không còn bước check-in năng lượng / khoảnh khắc lặp lại', () {
+    testWidgets('/wr/flow/energy uỷ quyền thẳng về bước 1 (WrStepScreen)', (
       tester,
     ) async {
       final h = _Harness();
+      h.content.seedSituations(_someSituations);
       await _pump(tester, h.app(initialLocation: '/wr/flow/energy'));
 
-      expect(find.byKey(const Key('wr_flow_primary')), findsNothing);
-
-      await tester.tap(find.byKey(const Key('wr_energy_low')));
-      await tester.pumpAndSettle();
-
-      for (final moment in HumanMoment.values) {
-        expect(
-          find.byKey(Key('wr_moment_${moment.dbValue}')),
-          findsOneWidget,
-          reason: 'thiếu thẻ ${moment.dbValue}',
-        );
+      expect(find.byType(WrStepScreen), findsOneWidget);
+      expect(find.text('Chiêm nghiệm sâu · 1/4'), findsOneWidget);
+      expect(find.text('Đóng'), findsOneWidget);
+      for (final energy in CheckinEnergy.values) {
+        expect(find.byKey(Key('wr_energy_${energy.dbValue}')), findsNothing);
       }
     });
-  });
 
-  group('Màn khoảnh khắc — chỉ còn là lối vào phụ', () {
-    // Không còn nằm trên đường Home → Reflect (§9.1), nhưng vẫn giữ cho lối vào
-    // qua màn năng lượng: ở đó không có cảm xúc nào để suy ra archetype.
-    testWidgets('vẫn đủ sáu thẻ khi vào từ màn năng lượng', (tester) async {
+    testWidgets('/wr/flow/moment uỷ quyền thẳng về bước 1 (WrStepScreen)', (
+      tester,
+    ) async {
       final h = _Harness();
-      await _pump(tester, h.app(initialLocation: '/wr/flow/energy'));
-      await tester.tap(find.byKey(const Key('wr_energy_low')));
-      await tester.pumpAndSettle();
+      h.content.seedSituations(_someSituations);
+      await _pump(tester, h.app(initialLocation: '/wr/flow/moment'));
 
-      expect(find.text(HumanMoment.arrival.label), findsOneWidget);
-      expect(find.text(HumanMoment.celebration.label), findsOneWidget);
+      expect(find.byType(WrStepScreen), findsOneWidget);
+      for (final moment in HumanMoment.values) {
+        expect(find.byKey(Key('wr_moment_${moment.dbValue}')), findsNothing);
+      }
     });
   });
 
@@ -692,10 +715,12 @@ void main() {
       final h = await _atInsight(tester);
 
       expect(find.byKey(const Key('wr_meaning_aha')), findsOneWidget);
-      expect(find.text(kInsightAgree), findsOneWidget);
-      expect(find.text(kInsightRetell), findsOneWidget);
-      // Nút "Tiếp tục" cũ không còn ở bước này.
-      expect(find.text('Tiếp tục'), findsNothing);
+      expect(find.byKey(const Key('wr_meaning_agree')), findsOneWidget);
+      expect(find.byKey(const Key('wr_meaning_disagree')), findsOneWidget);
+      expect(_para(kInsightAgree), findsOneWidget);
+      expect(_para(kInsightRetell), findsOneWidget);
+      // Chặn đi tiếp khi chưa chọn một trong hai nút.
+      expect(_primary(tester).onPressed, isNull);
 
       expect(find.byKey(const Key('wr_meaning_suggestions')), findsNothing);
       expect(find.byKey(const Key('wr_meaning_suggestion_0')), findsNothing);
@@ -706,11 +731,15 @@ void main() {
     testWidgets('chỉ người dùng xác nhận mới sinh Insight', (tester) async {
       final h = await _atInsight(tester);
 
-      // Đứng ở thẻ Insight chưa phải là xác nhận: hệ thống chỉ đề xuất
-      // (WIA Invariant 2).
+      // Đứng ở thẻ Insight chưa phải là xác nhận: nút Tiếp tục khoá.
       expect(h.intel.insertInsightCalls, isEmpty);
       expect(h.episodes.confirmMeaningCalls, isEmpty);
+      expect(_primary(tester).onPressed, isNull);
 
+      await tester.ensureVisible(find.byKey(const Key('wr_meaning_agree')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('wr_meaning_agree')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('wr_flow_primary')));
       await tester.pumpAndSettle();
 
@@ -718,40 +747,35 @@ void main() {
       expect(h.episodes.confirmMeaningCalls, hasLength(1));
       expect(h.intel.insertInsightCalls, hasLength(1));
       expect(h.intel.insertInsightCalls.first.content, proposed);
-      // v47: draft_meaning là ĐÚNG câu vừa đồng ý, không còn ghép hai vế.
       expect(h.episodes.episodes.single.draftMeaning, proposed);
       expect(find.byType(WrCommitScreen), findsOneWidget);
     });
 
     // -----------------------------------------------------------------------
-    // §10 changelog Career Snapshot (khách 10/09) — đồng ý / không đồng ý.
-    // v47 đổi nhánh không đồng ý thành "Chưa đúng, để tôi nói lại".
+    // §10 changelog Career Snapshot — đồng ý / chưa đúng lắm (inline)
     // -----------------------------------------------------------------------
 
-    testWidgets('Chưa đúng thì mở màn nói lại, không lặng lẽ đi tiếp', (
+    testWidgets('Chưa đúng lắm mở ô viết tại chỗ và chặn đi tiếp khi trống', (
       tester,
     ) async {
-      // §10.2: "Không nên im lặng chuyển sang bước sau như thể không có gì xảy
-      // ra." v47 dừng lại bằng một màn hỏi tiếp "Vậy điều gì gần với bạn
-      // hơn?" — chưa ghi gì cho tới khi người dùng tự giữ cách hiểu của mình.
       final h = await _atInsight(tester);
 
-      await tester.tap(find.byKey(const Key('wr_flow_secondary')));
+      await tester.ensureVisible(find.byKey(const Key('wr_meaning_disagree')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('wr_meaning_disagree')));
       await tester.pumpAndSettle();
 
       expect(find.byType(WrMeaningScreen), findsOneWidget);
       expect(find.byType(WrCommitScreen), findsNothing);
-      expect(_para(kCorrectionTitle), findsOneWidget);
       expect(find.byKey(const Key('wr_meaning_field')), findsOneWidget);
-      expect(find.text(kCorrectionKeep), findsOneWidget);
-      // Chưa viết gì thì chưa giữ được — và chưa ghi một dòng nào.
+      // Chưa viết gì thì vẫn chặn đi tiếp.
       expect(_primary(tester).onPressed, isNull);
       expect(h.intel.insertInsightFeedbackCalls, isEmpty);
       expect(h.intel.insertInsightCalls, isEmpty);
       expect(h.episodes.confirmMeaningCalls, isEmpty);
 
-      // Script Sprint 2: màn "Một góc nhìn khác" vẫn là bước 3, lùi lại là về
-      // bước 2 (Khoảnh khắc cụ thể).
+      // Nút trái là "Quay lại", về bước 2 (Khoảnh khắc cụ thể).
+      expect(find.text('Quay lại'), findsOneWidget);
       await tester.tap(find.byKey(const Key('wr_flow_back')));
       await tester.pumpAndSettle();
       expect(find.byType(WrMeaningScreen), findsNothing);
@@ -761,10 +785,6 @@ void main() {
     testWidgets('Nói lại: Insight là CÂU NGƯỜI DÙNG và Episode vẫn chốt', (
       tester,
     ) async {
-      // Bản trước: "Không đồng ý" thì KHÔNG ghi Insight nào. Khách 06/10 muốn
-      // cách hiểu người dùng tự viết lại mới là thứ được giữ, nên nó đi vào
-      // `wr_reflection_insights` như mọi Insight. §10.1 vẫn giữ: lần
-      // Reflection đó không bị bỏ.
       final h = await _atInsight(tester);
       final proposed = _proposedFor(h);
 
@@ -778,7 +798,7 @@ void main() {
       expect(h.episodes.confirmMeaningCalls, hasLength(1));
       final saved = h.episodes.episodes.single;
       expect(saved.state, ExperienceState.meaningConfirmed);
-      // Câu lưu lại là câu của họ, không kèm câu hệ thống vừa đề xuất.
+      // Câu lưu lại là câu của họ, thay cho câu aha gốc.
       expect(saved.draftMeaning, 'mình chưa nói ra điều đó');
       expect(saved.draftMeaning, isNot(contains(proposed)));
       expect(find.byType(WrCommitScreen), findsOneWidget);
@@ -786,12 +806,11 @@ void main() {
 
     testWidgets('rời màn nói lại thì chữ đang viết nằm ở notes reframe, phiên '
         'ngủ', (tester) async {
-      // Rời giữa chừng chưa phải đã xác lập ý nghĩa: KHÔNG ghi draft_meaning
-      // (Home sẽ hiện "Insight gần nhất" cho một phiên chưa xong), nhưng chữ
-      // người dùng đang viết thì không được mất.
       final h = await _atInsight(tester);
 
-      await tester.tap(find.byKey(const Key('wr_flow_secondary')));
+      await tester.ensureVisible(find.byKey(const Key('wr_meaning_disagree')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('wr_meaning_disagree')));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const Key('wr_meaning_field')),
@@ -816,7 +835,9 @@ void main() {
       tester,
     ) async {
       final h = await _atInsight(tester);
-      await tester.tap(find.byKey(const Key('wr_flow_secondary')));
+      await tester.ensureVisible(find.byKey(const Key('wr_meaning_disagree')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('wr_meaning_disagree')));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const Key('wr_meaning_field')),
@@ -837,7 +858,8 @@ void main() {
       ).push('/wr/flow/meaning');
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('wr_meaning_aha')), findsNothing);
+      // Vẫn thấy khung trích dẫn aha và ô viết đang mở sẵn với chữ cũ.
+      expect(find.byKey(const Key('wr_meaning_aha')), findsOneWidget);
       final field = tester.widget<TextField>(
         find.byKey(const Key('wr_meaning_field')),
       );
@@ -849,13 +871,12 @@ void main() {
       tester,
     ) async {
       final h = await _atInsight(tester);
-      await tester.tap(find.byKey(const Key('wr_flow_primary')));
-      await tester.pumpAndSettle();
+      await _confirmMeaning(tester);
       expect(find.byType(WrCommitScreen), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('wr_flow_back')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('wr_flow_primary')));
+      await _confirmMeaning(tester);
       await tester.pumpAndSettle();
 
       expect(h.intel.insertInsightFeedbackCalls, hasLength(1));
@@ -863,12 +884,8 @@ void main() {
     });
 
     testWidgets('cả hai vế đều được ghi log theo tình huống', (tester) async {
-      // §10.3 — tỷ lệ từ chối là tín hiệu chất lượng nội dung. Chỉ ghi vế từ
-      // chối thì không có mẫu số: "3 lần bị từ chối" không nói lên gì khi không
-      // biết tình huống đó xuất hiện bao nhiêu lần.
       final agreed = await _atInsight(tester);
-      await tester.tap(find.byKey(const Key('wr_flow_primary')));
-      await tester.pumpAndSettle();
+      await _confirmMeaning(tester);
       expect(agreed.intel.insertInsightFeedbackCalls, hasLength(1));
       expect(agreed.intel.insertInsightFeedbackCalls.single.agreed, isTrue);
       expect(
@@ -945,9 +962,8 @@ void main() {
       );
       final insightsAfterFirst = h.intel.insertInsightCalls.length;
 
-      // Không sửa gì, bấm lại đúng nút đó.
-      await tester.tap(find.byKey(const Key('wr_flow_primary')));
-      await tester.pumpAndSettle();
+      // Không sửa gì, chọn lại Gần với tôi và bấm Tiếp tục.
+      await _confirmMeaning(tester);
 
       expect(find.textContaining('Transition bất hợp lệ'), findsNothing);
       expect(find.textContaining('Không lưu được'), findsNothing);
@@ -994,8 +1010,7 @@ void main() {
       expect(find.byKey(const Key('wr_meaning_aha')), findsOneWidget);
       expect(find.byKey(const Key('wr_meaning_field')), findsNothing);
 
-      await tester.tap(find.byKey(const Key('wr_flow_primary')));
-      await tester.pumpAndSettle();
+      await _confirmMeaning(tester);
 
       expect(find.textContaining('Transition bất hợp lệ'), findsNothing);
       expect(find.textContaining('Không lưu được'), findsNothing);
@@ -1009,9 +1024,12 @@ void main() {
       (tester) async {
         final h = await backToMeaningAfterConfirm(tester);
 
-        // Màn mở lại ở thẻ Insight với câu đã giữ; "Chưa đúng, để tôi nói lại"
-        // là đường sửa lại chữ của mình.
-        await tester.tap(find.byKey(const Key('wr_flow_secondary')));
+        // Màn mở lại ở thẻ Insight với câu đã giữ; "Chưa đúng lắm" mở ô sửa.
+        await tester.ensureVisible(
+          find.byKey(const Key('wr_meaning_disagree')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('wr_meaning_disagree')));
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('wr_meaning_field')), findsOneWidget);
 
@@ -1049,8 +1067,7 @@ void main() {
       // Trước khi xác nhận: chưa có ký ức nào.
       expect(h.content.insertMemoryEventCalls, isEmpty);
 
-      await tester.tap(find.byKey(const Key('wr_flow_primary')));
-      await tester.pumpAndSettle();
+      await _confirmMeaning(tester);
 
       // Mọi khoảnh khắc đều đi qua bước Mang theo, kể cả Celebration. Giữ
       // Insight xong CHƯA khép phiên.
@@ -1096,8 +1113,7 @@ void main() {
       );
       await _pump(tester, h.app());
       await _resume(tester);
-      await tester.tap(find.byKey(const Key('wr_flow_primary')));
-      await tester.pumpAndSettle();
+      await _confirmMeaning(tester);
       expect(find.byType(WrCommitScreen), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('wr_flow_close')));
@@ -1134,8 +1150,7 @@ void main() {
         );
         await _pump(tester, h.app());
         await _resume(tester);
-        await tester.tap(find.byKey(const Key('wr_flow_primary')));
-        await tester.pumpAndSettle();
+        await _confirmMeaning(tester);
         expect(find.byType(WrCommitScreen), findsOneWidget);
         return h;
       }
@@ -1149,8 +1164,7 @@ void main() {
         // phiên đang ngủ), qua lại bước Ý nghĩa rồi tới bước 4.
         await _resume(tester);
         if (find.byType(WrCommitScreen).evaluate().isEmpty) {
-          await tester.tap(find.byKey(const Key('wr_flow_primary')));
-          await tester.pumpAndSettle();
+          await _confirmMeaning(tester);
         }
         expect(find.byType(WrCommitScreen), findsOneWidget);
       }
@@ -1357,7 +1371,7 @@ void main() {
       expect(h.episodes.episodes.single.state, ExperienceState.integrated);
       expect(find.byKey(const Key('wr_choice_0')), findsOneWidget);
       final choiceBefore = h.episodes.episodes.single.reflectChoice;
-      expect(choiceBefore, 'Quan sát thêm một lần');
+      expect(choiceBefore, 'Hỏi lại cho rõ trước');
 
       await _tapCard(tester, 1);
       await tester.pumpAndSettle();
@@ -1506,18 +1520,15 @@ void main() {
       await _confirmMeaning(tester);
 
       expect(find.byType(WrCommitScreen), findsOneWidget);
-      // Ba thẻ phép thử + lối "Tự viết", không hơn.
+      // Bốn thẻ: practice riêng của tình huống + 2 lựa chọn đã duyệt của C2 + "Chỉ ghi nhận hôm nay".
       expect(find.byKey(const Key('wr_choice_0')), findsOneWidget);
+      expect(find.byKey(const Key('wr_choice_1')), findsOneWidget);
       expect(find.byKey(const Key('wr_choice_2')), findsOneWidget);
-      expect(find.byKey(const Key('wr_choice_3')), findsNothing);
+      expect(find.byKey(const Key('wr_choice_3')), findsOneWidget);
       expect(find.byKey(const Key('wr_commit_write_own')), findsOneWidget);
 
-      // Practice không đứng riêng nữa — nó là mô tả của thẻ giữa.
-      final small = find.byKey(const Key('wr_choice_1'));
-      expect(
-        find.descendant(of: small, matching: _para('Thử một bước nhỏ')),
-        findsOneWidget,
-      );
+      // Practice riêng của tình huống đứng đầu.
+      final small = find.byKey(const Key('wr_choice_0'));
       expect(
         find.descendant(of: small, matching: _para(practice)),
         findsOneWidget,
@@ -1566,9 +1577,9 @@ void main() {
       await _confirmMeaning(tester);
 
       for (final (i, title) in const [
+        'Hỏi lại cho rõ trước',
         'Quan sát thêm một lần',
-        'Thử một bước nhỏ',
-        'Nói ra điều mình cần',
+        'Chỉ ghi nhận hôm nay',
       ].indexed) {
         expect(
           find.descendant(
@@ -1614,12 +1625,12 @@ void main() {
       await tester.tap(find.byKey(const Key('wr_flow_primary')));
       await tester.pumpAndSettle();
       expect(h.episodes.commitActionCalls, hasLength(1));
-      expect(h.episodes.episodes.single.tinyAction, 'Quan sát thêm một lần');
+      expect(h.episodes.episodes.single.tinyAction, 'Hỏi lại cho rõ trước');
       expect(find.byType(WrDoneScreen), findsOneWidget);
     });
 
     testWidgets('mở lại phiên đã lưu thì thẻ cũ vẫn được chọn', (tester) async {
-      const saved = 'Nói ra điều mình cần';
+      const saved = 'Chỉ ghi nhận hôm nay';
       final h = _Harness();
       h.seedOpenEpisode(
         moment: HumanMoment.celebration,
@@ -1689,7 +1700,7 @@ void main() {
 
     testWidgets('đổi episode trong cùng màn: phiên tự viết không mang thẻ của '
         'phiên trước', (tester) async {
-      const firstAction = 'Quan sát thêm một lần';
+      const firstAction = 'Hỏi lại cho rõ trước';
       const secondAction = 'Bước đã lưu của phiên sau';
       final first = const ReflectionEpisode(
         id: 'ep-first',
@@ -1803,7 +1814,7 @@ void main() {
 
       final picked = h.episodes.episodes.single.reflectChoice;
       expect(picked, shown, reason: 'phải lưu đúng câu người dùng đã chạm');
-      expect(picked, 'Quan sát thêm một lần');
+      expect(picked, 'Hỏi lại cho rõ trước');
 
       final steps = h.intel.insertReflectionStepCalls;
       final choiceSteps = steps
@@ -1968,6 +1979,209 @@ void main() {
       );
     });
   });
+
+  group('deep-reflection.json (25/12/2026) — end-to-end checks', () {
+    testWidgets('bước 2 dùng câu hỏi reflection của tình huống + có lối tới '
+        'Người đồng hành', (tester) async {
+      const prompt = 'Điều gì khiến bạn dừng lại ở cuộc họp hôm nay?';
+      final h = _Harness();
+      h.content
+        ..seedSituations([
+          const WrSituation(
+            code: 'C2-04',
+            text: 'Ý tưởng của tôi bị ngắt lời',
+            scaDimension: ScaDimension.c2,
+            groupCode: 'C2',
+            pillarCode: 'C',
+            valence: WrValence.thachThuc,
+            wave: 1,
+          ),
+        ])
+        ..seedStories([
+          const WrStory(
+            storyId: 'C2-04',
+            title: 'Ý tưởng của tôi bị ngắt lời',
+            scaDimension: ScaDimension.c2,
+            storyContent: 'Nội dung.',
+            emotionTags: [],
+            behaviorTags: [],
+            careerStages: [],
+            reflectionQuestion: prompt,
+            ahaMessage: 'Một aha riêng.',
+          ),
+        ]);
+      h.seedOpenEpisode(
+        state: ExperienceState.exploring,
+        patternsDone: const [ReflectionPattern.notice],
+        situationCode: 'C2-04',
+      );
+      await _pump(tester, h.app());
+      await _resume(tester, stopAtDetail: true);
+
+      expect(_para(prompt), findsOneWidget);
+      expect(find.byKey(const Key('wr_detail_companion')), findsOneWidget);
+      expect(find.text('Quay lại'), findsOneWidget);
+      expect(find.text('Chiêm nghiệm sâu · 2/4'), findsOneWidget);
+    });
+
+    testWidgets('bước 4 biến thể P và N dùng đúng tiêu đề và không có lựa '
+        'chọn SCA', (tester) async {
+      for (final (code, group, expectedTitle, noneTitle) in const [
+        ('P-02', 'P', 'Điều đáng giữ lại từ lần này?', 'Chỉ cần vậy là đủ'),
+        ('N-01', 'N', 'Bạn muốn làm gì với câu hỏi này?', 'Chưa trả lời lúc này'),
+      ]) {
+        final h = _Harness();
+        h.content
+          ..seedSituations([
+            WrSituation(
+              code: code,
+              text: 'Tình huống $code',
+              scaDimension: group == 'P'
+                  ? ScaDimension.pSteady
+                  : ScaDimension.a1,
+              groupCode: group,
+              pillarCode: 'A',
+              valence: group == 'P' ? WrValence.tichCuc : WrValence.thachThuc,
+              wave: 1,
+            ),
+          ])
+          ..seedStories([
+            WrStory(
+              storyId: code,
+              title: 'Tình huống $code',
+              scaDimension: group == 'P'
+                  ? ScaDimension.pSteady
+                  : ScaDimension.a1,
+              storyContent: 'Nội dung.',
+              emotionTags: const [],
+              behaviorTags: const [],
+              careerStages: const [],
+              ahaMessage: 'Aha $code',
+              practiceAction: 'Thực hành riêng $code',
+            ),
+          ]);
+        h.seedOpenEpisode(
+          state: ExperienceState.meaningConfirmed,
+          patternsDone: const [
+            ReflectionPattern.notice,
+            ReflectionPattern.explore,
+          ],
+          situationCode: code,
+          draftMeaning: 'Aha $code',
+        );
+        await _pump(tester, h.app(initialLocation: '/wr/flow/commit'));
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(MaterialApp)),
+        );
+        await container
+            .read(episodeFlowProvider.notifier)
+            .resume(h.episodes.episodes.single);
+        await tester.pumpAndSettle();
+
+        expect(_para(expectedTitle), findsOneWidget);
+        expect(_para(noneTitle), findsOneWidget);
+        expect(find.text('Nêu một ý đã chuẩn bị'), findsNothing);
+        expect(find.text('Quan sát thêm một lần'), findsNothing);
+      }
+    });
+
+    test('THEME chỉ được tạo khi tình huống lặp đủ kWrThemeNameMin (3) lần '
+        'trong kWrRepeatWindowDays (30 ngày)', () {
+      final now = DateTime(2026, 12, 28);
+      const sit = WrSituation(
+        code: 'C2-04',
+        text: 'Ý tưởng của tôi bị ngắt lời',
+        ptitle: 'Quay lại ý chính',
+        scaDimension: ScaDimension.c2,
+        groupCode: 'C2',
+        pillarCode: 'C',
+        valence: WrValence.thachThuc,
+        wave: 1,
+      );
+      ReflectionEpisode storyAt(String id, int daysAgo) => ReflectionEpisode(
+        id: id,
+        userId: 'u1',
+        humanMoment: HumanMoment.confusion,
+        state: ExperienceState.integrated,
+        situationCode: 'C2-04',
+        scaDimension: ScaDimension.c2,
+        closedAt: now.subtract(Duration(days: daysAgo)),
+      );
+
+      // 2 lần (= kWrNeedMin) CHƯA đủ để tạo THEME!
+      final two = [storyAt('e1', 1), storyAt('e2', 5)];
+      expect(
+        situationThemeDraftForStory(
+          story: two.first,
+          closedStories: two,
+          pastEvents: const [],
+          situations: const [sit],
+          now: now,
+        ),
+        isNull,
+      );
+
+      // 3 lần (= kWrThemeNameMin) trong 30 ngày → tạo THEME với tên ptitle!
+      final three = [storyAt('e1', 1), storyAt('e2', 5), storyAt('e3', 20)];
+      final created = situationThemeDraftForStory(
+        story: three.first,
+        closedStories: three,
+        pastEvents: const [],
+        situations: const [sit],
+        now: now,
+      );
+      expect(created, isNotNull);
+      expect(created!.behavior, kThemeBehavior);
+      expect(created.situationCode, 'C2-04');
+      expect(created.text, contains('Quay lại ý chính'));
+      expect(created.text, contains('$kWrThemeNameMin'));
+      expect(created.text, contains('$kWrRepeatWindowDays'));
+
+      // Lần thứ 3 nằm ngoài cửa sổ 30 ngày → chưa tạo THEME.
+      final outsideWindow = [
+        storyAt('e1', 1),
+        storyAt('e2', 5),
+        storyAt('e3', 35),
+      ];
+      expect(
+        situationThemeDraftForStory(
+          story: outsideWindow.first,
+          closedStories: outsideWindow,
+          pastEvents: const [],
+          situations: const [sit],
+          now: now,
+        ),
+        isNull,
+      );
+    });
+
+    test('WrFlowDraftStore lưu và khôi phục đúng bước và trạng thái', () async {
+      await WrFlowDraftStore.save(
+        const WrFlowDraft(
+          step: 2,
+          episodeId: 'ep-1',
+          situationCode: 'C2-04',
+          detailText: 'Sáng nay trong cuộc họp',
+          ahaFeedback: 'no',
+          customAha: 'Thật ra mình cần rõ ràng hơn',
+          moodCode: 'cang_thang',
+        ),
+        'u1',
+      );
+      final loaded = await WrFlowDraftStore.load('u1');
+      expect(loaded, isNotNull);
+      expect(loaded!.step, 2);
+      expect(loaded.episodeId, 'ep-1');
+      expect(loaded.situationCode, 'C2-04');
+      expect(loaded.detailText, 'Sáng nay trong cuộc họp');
+      expect(loaded.ahaFeedback, 'no');
+      expect(loaded.customAha, 'Thật ra mình cần rõ ràng hơn');
+      expect(loaded.moodCode, 'cang_thang');
+
+      await WrFlowDraftStore.clear('u1');
+      expect(await WrFlowDraftStore.load('u1'), isNull);
+    });
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -2047,11 +2261,16 @@ String _proposedFor(_Harness h) => reflectionAhaFor(
   detail: h.episodes.episodes.single.notes['explore'],
 );
 
-/// "Chưa đúng, để tôi nói lại" → viết [text] → "Giữ lại cách hiểu của tôi".
+/// "Chưa đúng lắm" → viết [text] → "Tiếp tục".
 Future<void> _retell(WidgetTester tester, String text) async {
-  await tester.tap(find.byKey(const Key('wr_flow_secondary')));
+  final disagree = find.byKey(const Key('wr_meaning_disagree'));
+  await tester.ensureVisible(disagree);
   await tester.pumpAndSettle();
-  await tester.enterText(find.byKey(const Key('wr_meaning_field')), text);
+  await tester.tap(disagree);
+  await tester.pumpAndSettle();
+  final field = find.byKey(const Key('wr_meaning_field'));
+  await tester.ensureVisible(field);
+  await tester.enterText(field, text);
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('wr_flow_primary')));
   await tester.pumpAndSettle();
@@ -2072,12 +2291,14 @@ Future<_Harness> _toChoiceStep(WidgetTester tester) async {
   return h;
 }
 
-/// Đi hết bước 3/4 để sang bước Mang theo.
-///
-/// v47 bỏ hai lớp của changelog 24/08: Insight hiện ngay, một chạm "Ừ, tôi
-/// cũng thấy vậy" là giữ câu đó và sang bước kế.
+/// Đi hết bước 3/4: chọn "Gần với tôi" rồi bấm "Tiếp tục".
 Future<void> _confirmMeaning(WidgetTester tester) async {
   expect(find.byKey(const Key('wr_meaning_aha')), findsOneWidget);
+  final agree = find.byKey(const Key('wr_meaning_agree'));
+  await tester.ensureVisible(agree);
+  await tester.pumpAndSettle();
+  await tester.tap(agree);
+  await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('wr_flow_primary')));
   await tester.pumpAndSettle();
 }

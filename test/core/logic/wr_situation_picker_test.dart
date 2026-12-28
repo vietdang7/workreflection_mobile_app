@@ -1,11 +1,14 @@
 // Test cho lọc theo cảm xúc + xoay vòng chống lặp.
 // Kiến trúc Dữ liệu Hai Lớp v1.6 §III, §IV, §VI.
 
+import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workreflection_mobile/core/logic/wr_situation_picker.dart';
 import 'package:workreflection_mobile/core/models/wr_content.dart';
+import 'package:workreflection_mobile/core/models/wr_episode.dart';
 
 WrSituation _sit(String code, ScaDimension dim) {
   final subgroup = switch (dim) {
@@ -419,6 +422,235 @@ void main() {
       final original = [...pool];
       pickChoiceOptions(practice: 'x', pool: pool, random: Random(1));
       expect(pool, original);
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // Spec 25/12/2026: rules/mood-situations.json
+  // -------------------------------------------------------------------------
+  group('rules/mood-situations.json — ưu tiên theo cảm xúc hôm nay', () {
+    WrSituation sitGroup(String code, String group) {
+      final sca = switch (group) {
+        'P' => ScaDimension.pSteady,
+        'N' => ScaDimension.a1,
+        _ => ScaDimension.fromDb(group),
+      };
+      final pillar = switch (group) {
+        'S1' || 'S2' || 'S3' => 'S',
+        'C1' || 'C2' || 'C3' => 'C',
+        _ => 'A',
+      };
+      return WrSituation(
+        code: code,
+        text: 'Tình huống $code',
+        scaDimension: sca,
+        groupCode: group,
+        pillarCode: pillar,
+        valence: group == 'P' ? WrValence.tichCuc : WrValence.thachThuc,
+        wave: 1,
+      );
+    }
+
+    List<WrSituation> fullSpecLibrary() => [
+      for (final g in kAllSpecGroupCodes)
+        for (var i = 1; i <= 6; i++) sitGroup('$g-$i', g),
+    ];
+
+    ReflectionEpisode ep(String id, String code, DateTime at) =>
+        ReflectionEpisode(
+          id: id,
+          userId: 'u1',
+          humanMoment: HumanMoment.confusion,
+          state: ExperienceState.integrated,
+          situationCode: code,
+          closedAt: at,
+        );
+
+    test('kMoodPriorityDims khớp nguyên văn rules/mood-situations.json', () {
+      final spec =
+          jsonDecode(
+                File(
+                  'docs/spec-13-12-2026/rules/mood-situations.json',
+                ).readAsStringSync(),
+              )
+              as Map<String, dynamic>;
+      final moods = spec['moods'] as Map<String, dynamic>;
+      expect(kMoodPriorityDims.keys.toSet(), moods.keys.toSet());
+      for (final entry in moods.entries) {
+        final expectedDims = ((entry.value as Map)['dims'] as List)
+            .cast<String>();
+        expect(kMoodPriorityDims[entry.key], expectedDims, reason: entry.key);
+      }
+      expect(kMoodPriorityDims['on_ap'], ['P']);
+      expect(kMoodPriorityDims['hao_hung'], ['P']);
+    });
+
+    test('on_ap và hao_hung TUYỆT ĐỐI chỉ lấy nhóm P, không trộn dim vấn đề '
+        'hay N', () {
+      final all = fullSpecLibrary();
+      final now = DateTime(2026, 12, 28);
+      // Ngay cả khi lịch sử 30 ngày hay chọn C2-1 và N-1.
+      final history = [
+        ep('e1', 'C2-1', now.subtract(const Duration(days: 2))),
+        ep('e2', 'C2-1', now.subtract(const Duration(days: 4))),
+        ep('e3', 'N-1', now.subtract(const Duration(days: 5))),
+      ];
+
+      for (final mood in const ['on_ap', 'hao_hung', 'okay', 'happy']) {
+        for (var seed = 0; seed < 50; seed++) {
+          final picked = pickSituationChoices(
+            all: all,
+            moodCode: mood,
+            recentEpisodes: history,
+            random: Random(seed),
+            now: now,
+          );
+          expect(picked, hasLength(kSituationChoiceCount));
+          for (final s in picked) {
+            expect(
+              s.groupCode,
+              'P',
+              reason: '$mood seed=$seed không được trả về ${s.code}',
+            );
+          }
+        }
+      }
+    });
+
+    test('on_ap / hao_hung thiếu tình huống P cũng KHÔNG lùi về dim khác', () {
+      final all = [
+        sitGroup('P-1', 'P'),
+        sitGroup('P-2', 'P'),
+        sitGroup('C2-1', 'C2'),
+        sitGroup('N-1', 'N'),
+      ];
+      final picked = pickSituationChoices(
+        all: all,
+        moodCode: 'hao_hung',
+        random: Random(1),
+      );
+      expect(picked.map((s) => s.groupCode).toSet(), {'P'});
+      expect(picked, hasLength(2));
+    });
+
+    test('4 ô đầu luân phiên theo nhóm cảm xúc + ô thứ 5 là tình huống hay '
+        'chọn nhất trong 30 ngày (bỏ nhãn từ chối)', () {
+      final all = fullSpecLibrary();
+      final now = DateTime(2026, 12, 28);
+      final history = [
+        // A3-2 được chọn 3 lần trong 30 ngày → thắng.
+        ep('e1', 'A3-2', now.subtract(const Duration(days: 2))),
+        ep('e2', 'A3-2', now.subtract(const Duration(days: 6))),
+        ep('e3', 'A3-2', now.subtract(const Duration(days: 10))),
+        // A1-1 xuất hiện 4 lần nhưng nằm ngoài cửa sổ 30 ngày → bỏ.
+        ep('e4', 'A1-1', now.subtract(const Duration(days: 40))),
+        ep('e5', 'A1-1', now.subtract(const Duration(days: 41))),
+        ep('e6', 'A1-1', now.subtract(const Duration(days: 42))),
+        ep('e7', 'A1-1', now.subtract(const Duration(days: 43))),
+      ];
+
+      final picked = pickSituationChoices(
+        all: all,
+        moodCode: 'cang_thang',
+        recentEpisodes: history,
+        random: Random(7),
+        now: now,
+      );
+      expect(picked, hasLength(5));
+      // 4 ô đầu: luân phiên [C2, C3, C1, S1].
+      expect(picked.take(4).map((s) => s.groupCode).toList(), [
+        'C2',
+        'C3',
+        'C1',
+        'S1',
+      ]);
+      // Ô thứ 5: tình huống hay chọn nhất trong 30 ngày.
+      expect(picked.last.code, 'A3-2');
+
+      // Nếu A3-2 nằm trong danh sách nhãn bị từ chối thì không được đưa vào ô 5.
+      final withoutRejected = pickSituationChoices(
+        all: all,
+        moodCode: 'cang_thang',
+        recentEpisodes: history,
+        rejectedSituationCodes: const {'A3-2'},
+        random: Random(7),
+        now: now,
+      );
+      expect(withoutRejected.map((s) => s.code), isNot(contains('A3-2')));
+      expect(
+        withoutRejected.every(
+          (s) => kMoodPriorityDims['cang_thang']!.contains(s.groupCode),
+        ),
+        isTrue,
+      );
+    });
+
+    test('chưa có tình huống hay chọn thì lấy đủ cả 5 từ nhóm của cảm xúc', () {
+      final all = fullSpecLibrary();
+      final picked = pickSituationChoices(
+        all: all,
+        moodCode: 'chenh_venh',
+        random: Random(3),
+      );
+      expect(picked, hasLength(5));
+      expect(picked.map((s) => s.groupCode).toList(), [
+        'S1',
+        'A1',
+        'S3',
+        'N',
+        'S1',
+      ]);
+    });
+
+    test('không có cảm xúc hôm nay: 3 ô gần nhóm vừa ghi + 2 ô mở rộng', () {
+      final all = fullSpecLibrary();
+      final now = DateTime(2026, 12, 28);
+      final history = [
+        ep('e1', 'C2-1', now.subtract(const Duration(days: 1))),
+        ep('e2', 'C2-2', now.subtract(const Duration(days: 2))),
+        ep('e3', 'S1-1', now.subtract(const Duration(days: 3))),
+      ];
+
+      final picked = pickSituationChoices(
+        all: all,
+        recentEpisodes: history,
+        random: Random(5),
+        now: now,
+      );
+      expect(picked, hasLength(5));
+      // Không lặp lại tình huống đã kể.
+      expect(picked.map((s) => s.code).toSet().intersection({
+        'C2-1',
+        'C2-2',
+        'S1-1',
+      }), isEmpty);
+      // 3 ô đầu từ nhóm gần đây (C2, S1), 2 ô sau từ các nhóm khác.
+      expect(
+        picked.take(3).every((s) => s.groupCode == 'C2' || s.groupCode == 'S1'),
+        isTrue,
+      );
+      expect(
+        picked.skip(3).every((s) => s.groupCode != 'C2' && s.groupCode != 'S1'),
+        isTrue,
+      );
+    });
+
+    test('"Xem tình huống khác" chạy lại vẫn ưu tiên nhóm của cảm xúc', () {
+      final all = fullSpecLibrary();
+      for (var seed = 0; seed < 15; seed++) {
+        final picked = pickSituationChoices(
+          all: all,
+          moodCode: 'can_pin',
+          random: Random(seed),
+        );
+        expect(picked, hasLength(5));
+        expect(
+          picked.every(
+            (s) => kMoodPriorityDims['can_pin']!.contains(s.groupCode),
+          ),
+          isTrue,
+        );
+      }
     });
   });
 }

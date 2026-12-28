@@ -20,7 +20,9 @@ import '../l10n/wr_tr.dart';
 import '../models/checkin.dart';
 import '../models/wr_content.dart';
 import '../models/wr_episode.dart';
+import 'wr_gap_matrix.dart' show PracticeOption;
 import 'wr_situation_picker.dart' show resolveStoryFor;
+import 'wr_thresholds.dart';
 
 /// Số bước của luồng v47.
 const int kReflectV47Steps = 4;
@@ -81,6 +83,18 @@ String get kMomentHint => tr(
   'For example: In this morning’s meeting, just as I started on..., ...',
 );
 
+/// Câu hỏi bước 2 theo `docs/spec-13-12-2026/rules/deep-reflection.json`:
+/// luôn ưu tiên trường `reflection` của chính tình huống đã chọn; chỉ khi tình
+/// huống không có (ví dụ nhánh "Điều khác") mới dùng câu dự phòng ngắn.
+String step2PromptFor(String? situationReflection) {
+  final r = situationReflection?.trim();
+  if (r != null && r.isNotEmpty) return r;
+  return tr(
+    'Khoảnh khắc nào bạn còn nhớ rõ?',
+    'Which moment do you still remember clearly?',
+  );
+}
+
 String get kMomentDone => tr('Tôi đã kể xong', 'I am done telling it');
 
 // ---------------------------------------------------------------------------
@@ -88,8 +102,8 @@ String get kMomentDone => tr('Tôi đã kể xong', 'I am done telling it');
 // ---------------------------------------------------------------------------
 
 String get kInsightTitle => tr(
-  'Có một điều hiện lên trong câu chuyện của bạn',
-  'Something shows up in your story',
+  'Một góc nhìn để bạn thử soi lại',
+  'A perspective to look back with',
 );
 
 String get kInsightNote => tr(
@@ -97,10 +111,9 @@ String get kInsightNote => tr(
   'You do not have to agree. See whether this is true for you.',
 );
 
-String get kInsightAgree => tr('Ừ, tôi cũng thấy vậy', 'Yes, I see it too');
+String get kInsightAgree => tr('Gần với tôi', 'Close to me');
 
-String get kInsightRetell =>
-    tr('Chưa đúng, để tôi nói lại', 'Not quite, let me say it');
+String get kInsightRetell => tr('Chưa đúng lắm', 'Not quite right');
 
 String get kCorrectionEyebrow => tr('Một góc nhìn khác', 'Another angle');
 
@@ -413,9 +426,31 @@ String relocaliseInsightByEpisodes(
 // ---------------------------------------------------------------------------
 
 String get kTakeAwayTitle => tr(
-  'Nếu chỉ chọn một phép thử nhỏ cho lần sau, bạn sẽ chọn gì?',
-  'If you picked just one small experiment for next time, what would it be?',
+  'Nếu chỉ chọn một phép thử cho lần sau?',
+  'If you picked just one experiment for next time?',
 );
+
+/// Tiêu đề bước 4 theo nhóm của tình huống (`deep-reflection.json` → buoc_4).
+String takeAwayTitleForDim(String? dim) => switch (dim) {
+  'P' => tr(
+    'Điều đáng giữ lại từ lần này?',
+    'What is worth keeping from this time?',
+  ),
+  'N' => tr(
+    'Bạn muốn làm gì với câu hỏi này?',
+    'What do you want to do with this question?',
+  ),
+  _ => kTakeAwayTitle,
+};
+
+/// Nhãn dải điều kiện tại thời điểm ghi nhận phép thử (`thresholds.json`).
+String? conditionBandLabel(double? score) {
+  if (score == null) return null;
+  if (score >= kWrBandNangDo) return 'Đang nâng đỡ';
+  if (score >= kWrBandChuaDeu) return 'Nâng đỡ chưa đều';
+  if (score >= kWrBandThatThuong) return 'Thất thường';
+  return 'Đang cản trở';
+}
 
 String get kTakeAwaySubtitle => tr(
   'Chọn điều bạn muốn thử. Không cần biến nó thành một mục tiêu lớn.',
@@ -434,109 +469,168 @@ String get kTakeAwaySave => tr('Lưu', 'Save');
 /// Một phép thử nhỏ (`rf-mentor-card`).
 typedef ReflectNextOption = ({String id, String title, String desc});
 
-/// Ba phép thử cho bước 4 (`reflectionNextOptions` của mockup v47).
+/// Lựa chọn cho bước 4 (`mockup-v586.html` `nextOpts` + `deep-reflection.json`).
 ///
-/// [practice] là bước thực hành của tình huống trong thư viện, dùng làm mô tả
-/// cho lựa chọn "Thử một bước nhỏ".
+/// - Nhóm `P` và `N`: TUYỆT ĐỐI không nhận lựa chọn hành động của các tiểu cấu
+///   phần SCA. Hiện hướng thực hành riêng của tình huống (nếu có), tối đa 2 lựa
+///   chọn đã duyệt của riêng nhóm `P`/`N`, và đường "chỉ ghi nhận" tương ứng.
+/// - Các tiểu cấu phần SCA khi có [approvedDimOptions]: hiện hướng thực hành
+///   riêng của tình huống (nếu có), tối đa 2 lựa chọn đã duyệt từ
+///   `content/options-cell1.json`, và "Chỉ ghi nhận hôm nay".
+/// - Khi caller cũ không truyền [dim] / [approvedDimOptions], giữ hành vi
+///   tương thích ngược cho màn chi tiết & dịch vụ cũ.
 List<ReflectNextOption> reflectionNextOptions({
   String? code,
   String? practice,
+  String? dim,
+  String? ptitle,
+  List<PracticeOption>? approvedDimOptions,
 }) {
-  final observe = (
-    id: 'observe',
-    title: tr('Quan sát thêm một lần', 'Observe one more time'),
-    desc: tr(
-      'Xem đây là một lần đơn lẻ hay đang trở thành một kiểu lặp lại.',
-      'See whether this is a one-off or turning into a pattern.',
-    ),
-  );
+  final effectiveDim = dim ?? _inferGroupFromCode(code);
   final p = practice?.trim();
-  final common = <ReflectNextOption>[
-    observe,
-    (
-      id: 'small',
-      title: tr('Thử một bước nhỏ', 'Try one small step'),
-      desc: (p != null && p.isNotEmpty)
-          ? p
-          : tr(
-              'Thử một cách nhỏ khác trong tình huống tương tự lần tới.',
-              'Try a small, different approach the next time this happens.',
+  final cleanPTitle = ptitle?.trim();
+
+  if (effectiveDim == 'P' || effectiveDim == 'N') {
+    final mine = (p != null && p.isNotEmpty)
+        ? <ReflectNextOption>[
+            (
+              id: 'practice',
+              title: (cleanPTitle != null && cleanPTitle.isNotEmpty)
+                  ? cleanPTitle
+                  : (effectiveDim == 'P'
+                        ? tr('Giữ lại điều này', 'Keep this')
+                        : tr('Để ngỏ câu hỏi này', 'Leave this open')),
+              desc: p,
             ),
-    ),
-    (
-      id: 'voice',
-      title: tr('Nói ra điều mình cần', 'Say what you need'),
-      desc: tr(
-        'Khi điều này quay lại, thử diễn đạt rõ phần bạn muốn người khác hiểu.',
-        'When this comes back, try putting into words what you want others '
-            'to understand.',
+          ]
+        : <ReflectNextOption>[];
+    final used = {for (final o in mine) o.title};
+    final baseOptions = (approvedDimOptions != null && approvedDimOptions.isNotEmpty)
+        ? approvedDimOptions
+        : _fallbackNonScaOptions(effectiveDim!);
+    final picked = <ReflectNextOption>[];
+    for (var i = 0; i < baseOptions.length && picked.length < 2; i++) {
+      final opt = baseOptions[i];
+      if (!used.add(opt.title)) continue;
+      final desc = opt.tradeoff.trim().isNotEmpty
+          ? '${opt.lead} (${tr('Đánh đổi', 'Trade-off')}: ${opt.tradeoff})'
+          : opt.lead;
+      picked.add((id: 'opt_$i', title: opt.title, desc: desc));
+    }
+    return [
+      ...mine,
+      ...picked,
+      (
+        id: 'none',
+        title: effectiveDim == 'P'
+            ? tr('Chỉ cần vậy là đủ', 'That is enough')
+            : tr('Chưa trả lời lúc này', 'Not answering yet'),
+        desc: tr('Chưa cần làm gì thêm.', 'Nothing else needed yet.'),
       ),
+    ];
+  }
+
+  if (approvedDimOptions != null && approvedDimOptions.isNotEmpty) {
+    final own = (p != null && p.isNotEmpty)
+        ? <ReflectNextOption>[
+            (
+              id: 'practice',
+              title: (cleanPTitle != null && cleanPTitle.isNotEmpty)
+                  ? cleanPTitle
+                  : tr('Thử một bước nhỏ', 'Try one small step'),
+              desc: p,
+            ),
+          ]
+        : <ReflectNextOption>[];
+    final taken = {for (final o in own) o.title};
+    final picked = <ReflectNextOption>[];
+    for (var i = 0; i < approvedDimOptions.length && picked.length < 2; i++) {
+      final opt = approvedDimOptions[i];
+      if (!taken.add(opt.title)) continue;
+      final desc = opt.tradeoff.trim().isNotEmpty
+          ? '${opt.lead} (${tr('Đánh đổi', 'Trade-off')}: ${opt.tradeoff})'
+          : opt.lead;
+      picked.add((id: 'opt_$i', title: opt.title, desc: desc));
+    }
+    return [
+      ...own,
+      ...picked,
+      (
+        id: 'none',
+        title: tr('Chỉ ghi nhận hôm nay', 'Just note it today'),
+        desc: tr('Chưa cần hành động gì thêm.', 'No action needed yet.'),
+      ),
+    ];
+  }
+
+  // Đường tương thích ngược cho caller cũ không truyền approvedDimOptions.
+  final own = (p != null && p.isNotEmpty)
+      ? <ReflectNextOption>[
+          (
+            id: 'small',
+            title: (cleanPTitle != null && cleanPTitle.isNotEmpty)
+                ? cleanPTitle
+                : tr('Thử một bước nhỏ', 'Try one small step'),
+            desc: p,
+          ),
+        ]
+      : <ReflectNextOption>[];
+  return [
+    ...own,
+    (
+      id: 'none',
+      title: tr('Chỉ ghi nhận hôm nay', 'Just note it today'),
+      desc: tr('Chưa cần hành động gì thêm.', 'No action needed yet.'),
     ),
   ];
-  return switch (code) {
-    'C2-04' => [
-      (
-        id: 'return',
-        title: tr('Nói tiếp một câu', 'Say one more sentence'),
-        desc: tr(
-          'Khi bị ngắt lời, quay lại ý của mình bằng một câu ngắn.',
-          'When interrupted, return to your point with one short sentence.',
-        ),
-      ),
-      (
-        id: 'ask',
-        title: tr('Đặt một câu hỏi', 'Ask a question'),
-        desc: tr(
-          'Dùng một câu hỏi để đưa cuộc trao đổi trở lại điều bạn muốn nói.',
-          'Use a question to bring the conversation back to your point.',
-        ),
-      ),
-      observe,
-    ],
-    'C2-03' => [
-      (
-        id: 'question',
-        title: tr('Hỏi trước khi đồng ý', 'Ask before agreeing'),
-        desc: tr(
-          'Đặt một câu hỏi làm rõ thay vì gật đầu ngay.',
-          'Ask a clarifying question instead of nodding right away.',
-        ),
-      ),
-      (
-        id: 'voice',
-        title: tr('Nói một góc nhìn', 'Share one view'),
-        desc: tr(
-          'Thử nói phần mình còn băn khoăn bằng một câu ngắn.',
-          'Try saying what still bothers you in one short sentence.',
-        ),
-      ),
-      observe,
-    ],
-    'C2-05' => [
-      (
-        id: 'specific',
-        title: tr(
-          'Góp ý một điều cụ thể',
-          'Give one specific piece of feedback',
-        ),
-        desc: tr(
-          'Nói về một hành vi và tác động của nó, thay vì đánh giá con người.',
-          'Talk about one behaviour and its effect, not about the person.',
-        ),
-      ),
-      (
-        id: 'ask',
-        title: tr('Hỏi trước, góp ý sau', 'Ask first, then give feedback'),
-        desc: tr(
-          'Tìm hiểu thêm hoàn cảnh của người kia trước khi đưa nhận xét.',
-          'Learn more about their situation before you comment.',
-        ),
-      ),
-      observe,
-    ],
-    _ => common,
-  };
 }
+
+String? _inferGroupFromCode(String? code) {
+  if (code == null || code.isEmpty || code == 'other') return null;
+  if (code.startsWith('P-')) return 'P';
+  if (code.startsWith('N-')) return 'N';
+  for (final d in const [
+    'S1',
+    'S2',
+    'S3',
+    'C1',
+    'C2',
+    'C3',
+    'A1',
+    'A2',
+    'A3',
+    'A4',
+  ]) {
+    if (code.startsWith('$d-')) return d;
+  }
+  return null;
+}
+
+List<PracticeOption> _fallbackNonScaOptions(String dim) => dim == 'P'
+    ? const [
+        PracticeOption(
+          title: 'Giữ lại điều này',
+          lead: 'Bạn muốn nhớ lại nó về sau.',
+          tradeoff: 'Không cần làm gì thêm.',
+        ),
+        PracticeOption(
+          title: 'Ghi điều đã giúp được',
+          lead: 'Bạn muốn lặp lại được lần sau.',
+          tradeoff: 'Mất thêm một phút để viết.',
+        ),
+      ]
+    : const [
+        PracticeOption(
+          title: 'Để ngỏ thêm một thời gian',
+          lead: 'Câu hỏi này cần thời gian mới rõ.',
+          tradeoff: 'Chưa có câu trả lời ngay.',
+        ),
+        PracticeOption(
+          title: 'Viết một câu hỏi muốn hiểu',
+          lead: 'Bạn muốn gọi tên điều đang băn khoăn.',
+          tradeoff: 'Phải nhìn vào phần chưa rõ.',
+        ),
+      ];
 
 // ---------------------------------------------------------------------------
 // Hoàn tất
