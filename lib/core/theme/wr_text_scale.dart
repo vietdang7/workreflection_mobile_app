@@ -2,23 +2,18 @@ import 'dart:ui' show clampDouble;
 
 import 'package:flutter/material.dart';
 
-/// Nới cỡ chữ toàn app theo đường cong, không nhân đều.
+/// Giữ đúng thang cỡ chữ của bản mẫu v586 (`11.5, 13, 15, 17, 20, 24`) khi
+/// máy ở mức chuẩn (`systemScale = 1.0`), đồng thời vẫn tôn trọng cỡ chữ hệ
+/// thống trong khoảng an toàn `[minSystemScale, maxSystemScale]` (0.85–1.3).
 ///
-/// Giao diện đang đặt phần lớn chữ ở 11–14px — vừa mắt trên máy thiết kế,
-/// nhỏ trên máy thật. Nếu nhân đều mọi cỡ (`TextScaler.linear(1.2)`) thì con số
-/// lớn ở Home (32–56px) phình theo và vỡ bố cục, trong khi chữ 11px vẫn chỉ
-/// nhích được hơn 2px.
-///
-/// Nên: chữ nhỏ được CỘNG thêm nhiều nhất (+3px ở cỡ ≤10), phần cộng giảm dần
-/// tới +1px ở cỡ 24, còn chữ tiêu đề lớn chỉ nhân nhẹ 1.04. Kết quả: 11→14,
-/// 13→15.6, 16→18.1, 32→33.3 — chữ thân bài dễ đọc hẳn mà khung số liệu và
-/// tiêu đề gần như giữ nguyên chiều cao.
+/// Đã bỏ đường cong cộng thêm cũ (+1px đến +3px ở chữ nhỏ) từ thời bản UI cũ
+/// còn đặt chữ 11–14px: trên các màn mới đã theo đúng thang v586, phần cộng cũ
+/// làm chữ thân bài bị phình to thêm 15–20% ngay cả khi máy để mặc định 1.0x.
 @immutable
 class WrTextScaler implements TextScaler {
   const WrTextScaler({this.systemScale = 1.0});
 
-  /// Hệ số cỡ chữ người dùng đặt trong Cài đặt hệ điều hành, đã được nhân
-  /// chồng lên đường cong ở [scale].
+  /// Hệ số cỡ chữ người dùng đặt trong Cài đặt hệ điều hành.
   final double systemScale;
 
   /// Chặn trên cho [systemScale]. Hệ điều hành cho kéo tới 2.0–3.0; ở mức đó
@@ -40,19 +35,8 @@ class WrTextScaler implements TextScaler {
   }
 
   @override
-  double scale(double fontSize) {
-    final double bonus;
-    if (fontSize <= 10) {
-      bonus = 3;
-    } else if (fontSize <= 24) {
-      // +3px ở cỡ 10, giảm tuyến tính xuống +1px ở cỡ 24.
-      bonus = 3 - 2 * (fontSize - 10) / 14;
-    } else {
-      bonus = fontSize * 0.04;
-    }
-    final scaled = fontSize + bonus;
-    return scaled * clampDouble(systemScale, minSystemScale, maxSystemScale);
-  }
+  double scale(double fontSize) =>
+      fontSize * clampDouble(systemScale, minSystemScale, maxSystemScale);
 
   @override
   // ignore: deprecated_member_use
