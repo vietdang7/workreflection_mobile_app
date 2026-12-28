@@ -86,4 +86,8 @@ void main() {
       expect(calmMoodFor('xin chào'), Mood.stressed);
     });
   });
+
+  test('WrChatAction.reflect trỏ tới /wr/flow/step', () {
+    expect(WrChatAction.reflect.route, '/wr/flow/step');
+  });
 }

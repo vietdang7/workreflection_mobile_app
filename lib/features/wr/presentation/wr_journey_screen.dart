@@ -568,10 +568,7 @@ List<JourneyEntry> buildJourneyEntries({
           label: eventTypeLabel(ev),
           title: isTheme
               ? (need != null
-                    ? tr(
-                        'Chủ đề mới xuất hiện: ${needSeekingLabel(need)}',
-                        'A new theme appeared: ${needSeekingLabel(need)}',
-                      )
+                    ? needSeekingLabel(need)
                     : tr('Một chủ đề mới xuất hiện', 'A new theme appeared'))
               // Script `CAREER_MEMORY_ENTRIES`: INSIGHT mang tên gọi cố định
               // "Pattern được nhận diện".
@@ -631,17 +628,23 @@ List<JourneyEntry> buildJourneyEntries({
         ? localizeFrozenMilestoneText(text, practiceLabels)
         : text;
 
-    // Mockup v47: một lần thử là "Thực hành: ‹việc›" + "Bạn đã thử: ‹việc›.".
-    // `reflection_text` mang "‹chủ đề› · ‹bước›", việc là phần sau nhãn giai
-    // đoạn của bước.
+    // Một lần thử: tiêu đề là ‹việc› (bỏ tiền tố "Thực hành: "), phụ đề là
+    // tên chủ đề nếu có và khác với tiêu đề — không lặp lại ‹việc›.
     if (ev.behavior == 'practice_step_done' && hasText) {
-      final action = practiceStepAction(shownText!.split(' · ').last);
+      final parts = shownText!.split(' · ');
+      final action = practiceStepAction(parts.last);
+      final themePart = parts.length > 1
+          ? parts.sublist(0, parts.length - 1).join(' · ').trim()
+          : null;
       entries.add(
         JourneyEntry(
           at: ev.createdAt,
           label: eventTypeLabel(ev),
-          title: tr('Thực hành: $action', 'Practice: $action'),
-          subtitle: tr('Bạn đã thử: $action.', 'You tried: $action.'),
+          title: action,
+          subtitle:
+              (themePart != null && themePart.isNotEmpty && themePart != action)
+              ? themePart
+              : null,
           color: eventColor(ev),
           learned: JourneyLearnedKind.tried,
         ),
@@ -992,10 +995,15 @@ List<JourneyMonthDetailed> groupJourneyByWeekAndDay(
 }
 
 String emotionLabel(String? emotion) => switch (emotion) {
-  'low' => tr('Mệt mỏi', 'Drained'),
+  'low' || 'tired' || 'can_pin' => tr('Mệt mỏi', 'Drained'),
   'ok' => tr('Ổn', 'Okay'),
-  'good' => 'Vui',
-  _ => emotion ?? tr('Ghi chú', 'Note'),
+  'good' => tr('Vui', 'Good'),
+  'stressed' || 'cang_thang' => tr('Căng thẳng', 'Tense'),
+  'foggy' || 'chenh_venh' => tr('Mơ hồ', 'Unclear'),
+  'outofsync' || 'lech_nhip' => tr('Lệch nhịp', 'Out of sync'),
+  'okay' || 'on_ap' => tr('Khá ổn', 'Doing okay'),
+  'happy' || 'hao_hung' => tr('Đang vui', 'Feeling good'),
+  _ => tr('Ghi chú', 'Note'),
 };
 
 /// Bốn nhãn của Career Memory — `TYPE_META` trong mockup v16, §8.1 changelog.

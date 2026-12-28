@@ -146,6 +146,10 @@ Widget _wrap(
         builder: (_, __) => const WrPatternsScreen(),
       ),
       GoRoute(
+        path: '/wr/insights',
+        builder: (_, __) => const WrInsightsScreen(),
+      ),
+      GoRoute(
         path: '/wr/self-check',
         builder: (_, __) => const Scaffold(body: Text('SELFCHECK')),
       ),

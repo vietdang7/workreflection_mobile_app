@@ -41,7 +41,6 @@ import '../../../core/widgets/wr_motif.dart';
 import '../../../core/widgets/wr_paragraph.dart';
 import '../../../core/widgets/wr_profile_avatar.dart';
 import '../../../core/widgets/wr_tile.dart';
-import 'wr_insights_screen.dart';
 import 'wr_sca_deep_dive_screen.dart' show openScaDeepDive;
 import '../insight_providers.dart';
 import '../label_providers.dart';
@@ -202,11 +201,7 @@ class WrDiscoverScreen extends ConsumerWidget {
                         ),
                         badgeCount: pendingInsightsCount,
                         badgeAlert: pendingInsightsCount > 0,
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const WrInsightsScreen(),
-                          ),
-                        ),
+                        onTap: () => context.push('/wr/insights'),
                       ),
                       WrTile(
                         icon: Icons.bar_chart_rounded,
