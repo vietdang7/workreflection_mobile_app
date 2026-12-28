@@ -542,11 +542,15 @@ void main() {
         expect(theme.intake?.goal, 'Nói rõ hơn mà không làm ai phòng thủ');
         // Bỏ trống "Đã thử" thì không ghi một chuỗi rỗng.
         expect(theme.intake?.tried, isNull);
-        expect(theme.mentorOptions.map((o) => o.id), [
-          'small',
-          'reframe',
-          'observe',
-        ]);
+        expect(theme.mentorOptions.map((o) => o.id), ['gen-1', 'gen-2']);
+        expect(
+          theme.mentorOptions.map((o) => o.titleVi),
+          isNot(contains('Thử một thay đổi nhỏ nhất')),
+        );
+        expect(
+          theme.mentorOptions.map((o) => o.titleVi),
+          isNot(contains('Đưa người khác vào cuộc')),
+        );
         final themeEv = content.insertMemoryEventCalls
             .where((e) => e.behavior == kThemeBehavior)
             .single;
@@ -607,22 +611,56 @@ void main() {
 
       final call = intel.createUserThemeCalls.single;
       expect(call.theme.intake?.tried, 'Đã thử nói thẳng');
-      // Họp khách 05/10: điều đã thử mà không có kết quả không được gợi ý lại.
-      // "nói" cùng hướng với "Đưa người khác vào cuộc" nên cách đó không có.
-      expect(call.theme.mentorOptions.map((o) => o.id), [
-        'reframe',
-        'small',
-        'observe',
-      ]);
+      // Không dùng bộ luật chung cũ; khi AI tắt/rỗng thì lưu bộ đã duyệt
+      // từ options-cell1.json (GEN khi chưa chọn trụ).
+      expect(call.theme.mentorOptions.map((o) => o.id), ['gen-1', 'gen-2']);
       expect(
-        call.theme.mentorOptions.first.fit,
-        contains('“Đã thử nói thẳng”'),
+        call.theme.mentorOptions.map((o) => o.titleVi),
+        isNot(contains('Đưa người khác vào cuộc')),
+      );
+      expect(
+        call.theme.mentorOptions.map((o) => o.titleVi),
+        isNot(contains('Thử một thay đổi nhỏ nhất')),
       );
       // Script `buildPracticeSteps`: mô tả bước 3 không nhắc lại điều đã thử —
       // ba cách gợi ý ở trên đã tránh nó.
       expect(call.steps[2].content, isNot(contains('đừng lặp lại')));
       expect(call.steps[2].content, startsWith('Mở phần gợi ý, chọn một cách'));
     });
+
+    testWidgets(
+      'chọn nhóm/trụ khi không có AI: lưu bộ options-cell1 theo trụ đầu tiên',
+      (tester) async {
+        final intel = FakeWrIntelligenceRepository();
+        await _pumpTall(
+          tester,
+          _wrap(_router('/wr/growth/add-theme'), intel: intel),
+        );
+
+        await tester.enterText(
+          find.byKey(const Key('wr_add_theme_name')),
+          'Phản hồi rõ ràng',
+        );
+        await tester.enterText(
+          find.byKey(const Key('wr_add_theme_situation')),
+          'Khó nói thẳng.',
+        );
+        await tester.enterText(
+          find.byKey(const Key('wr_add_theme_goal')),
+          'Nói ngắn gọn hơn',
+        );
+        await _tap(tester, find.byKey(const Key('wr_add_theme_pillar_C')));
+        await _tap(tester, find.byKey(const Key('wr_add_theme_create')));
+
+        final call = intel.createUserThemeCalls.single;
+        expect(call.theme.pillar, 'C');
+        expect(call.theme.mentorOptions.map((o) => o.id), [
+          'c1-1',
+          'c1-2',
+          'c1-3',
+        ]);
+      },
+    );
 
     Future<void> fillAndCreate(WidgetTester tester) async {
       await tester.enterText(find.byKey(const Key('wr_add_theme_name')), 'A');
@@ -683,7 +721,7 @@ void main() {
     );
 
     testWidgets(
-      'đã cho phép AI nhưng AI không trả gì: vẫn tạo bằng bộ luật',
+      'đã cho phép AI nhưng AI không trả gì: lưu bộ options-cell1 đã duyệt',
       skip: !kWrPracticeSuggestAiEnabled,
       (tester) async {
         final intel = FakeWrIntelligenceRepository();
@@ -703,9 +741,10 @@ void main() {
         final call = intel.createUserThemeCalls.single;
         expect(
           call.theme.mentorOptions.map((o) => o.id),
-          buildUserThemeMentorOptions(
-            'C',
-            tried: 'Im lặng chờ',
+          practiceOptionsFromCell1(
+            _practiceOptions,
+            dim: null,
+            pillar: null,
           ).map((o) => o.id),
         );
         expect(call.steps[3].content, isNot(contains('Gợi ý:')));

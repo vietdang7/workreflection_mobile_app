@@ -478,4 +478,45 @@ void main() {
     expect(find.text('✓ Đã ghi hôm nay'), findsOneWidget);
     expect(find.text('Ghi nhận một lần thử'), findsNothing);
   });
+
+  testWidgets(
+    'Nhật ký: mục practice_step_done không có ghi chú không lặp lại tên chủ đề',
+    (tester) async {
+      resetMaintainGuardsForTest();
+      final h = _H();
+      final built = buildStoryPracticeTheme(
+        themeId: 'u-dedup',
+        userId: 'u1',
+        episode: _ep('a', action: 'Chủ động nêu ý'),
+        situation: _sit,
+        options: const [],
+      );
+      await h.intel.createUserTheme(
+        userId: 'u1',
+        theme: built.theme,
+        steps: built.steps,
+      );
+      await h.content.insertMemoryEvent(
+        CareerMemoryEvent(
+          id: 'ev-step-1',
+          userId: 'u1',
+          behavior: 'practice_step_done',
+          themeId: 'u-dedup',
+          reflectionText:
+              '${built.theme.title} · Nhận diện: Quan sát lúc muốn im lặng',
+          createdAt: DateTime(2026, 12, 20),
+        ),
+      );
+      await _pump(tester, h.app('/test', home: const WrGrowthJourneyScreen()));
+      await tester.tap(find.text(built.theme.title).first);
+      await tester.pumpAndSettle();
+
+      // Dòng thử chỉ hiện phần hành động của bước, không lặp lại tên chủ đề.
+      expect(find.text('Quan sát lúc muốn im lặng'), findsOneWidget);
+      expect(
+        find.text('${built.theme.title} · Nhận diện: Quan sát lúc muốn im lặng'),
+        findsNothing,
+      );
+    },
+  );
 }

@@ -5,10 +5,11 @@
 // chủ đề + bốn bước (`buildUserPracticeSteps`) + ba cách, ghi danh luôn rồi mở
 // màn chủ đề vừa tạo.
 //
-// Ba cách theo mô hình Hybrid (20/10/2026): có quyền AI thì hỏi
-// `wr-practice-suggest` (chờ tối đa 12 giây), gợi ý đi qua
-// `mergeAiMentorOptions`; không có gì dùng được thì là bộ luật
-// `buildUserThemeMentorOptions`. Tạo chủ đề không bao giờ hỏng vì AI.
+// Ba cách theo mô hình Hybrid: có quyền AI và AI trả gợi ý thì đi qua
+// `mergeAiMentorOptions`; chưa có AI hoặc AI không trả gì thì lấy bộ lựa chọn
+// đã duyệt từ `options-cell1.json` qua `practiceOptionsFromCell1` (hoặc để rỗng
+// nếu chưa nạp xong asset để `step3OptionsFor`/`choicesOptionsFor` nạp lại).
+// Tạo chủ đề không bao giờ hỏng vì AI.
 
 import 'dart:math';
 
@@ -22,6 +23,7 @@ import '../../../core/data/wr_practice_suggest_repository.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_career_memory_rules.dart' show kThemeBehavior;
 import '../../../core/logic/wr_flow_error.dart';
+import '../../../core/logic/wr_gap_matrix.dart' show WrPracticeOptions;
 import '../../../core/logic/wr_practice_v47.dart';
 import '../../../core/logic/wr_story_practice.dart' show themeName;
 import '../../../core/logic/wr_ui_copy.dart' show kWrPillarNames;
@@ -142,6 +144,28 @@ class _WrAddPracticeThemeScreenState
     // Chủ đề người dùng tự đặt tên: để `scaDimension: null` có chủ đích, lưu
     // trụ tuỳ chọn để màn Lựa chọn lùi về tiểu cấu phần đầu tiên của trụ rồi
     // mới tới GEN (`display.json > choices_screen.option_source.dim_tu_dau`).
+    WrPracticeOptions? practiceOptions;
+    try {
+      practiceOptions =
+          ref.read(wrPracticeOptionsProvider).valueOrNull ??
+          await ref.read(wrPracticeOptionsProvider.future);
+    } catch (_) {
+      practiceOptions = null;
+    }
+    if (!mounted) return;
+    final mentorOptions = ai.options.isNotEmpty
+        ? mergeAiMentorOptions(
+            ai: ai.options,
+            goal: intake.goal,
+            tried: intake.tried,
+          )
+        : (practiceOptions == null
+              ? const <PracticeMentorOption>[]
+              : practiceOptionsFromCell1(
+                  practiceOptions,
+                  dim: null,
+                  pillar: _pillar,
+                ));
     final theme = PracticeTheme(
       themeId: themeId,
       title: title,
@@ -150,11 +174,7 @@ class _WrAddPracticeThemeScreenState
       source: PracticeThemeSource.user,
       ownerId: userId,
       intake: intake,
-      mentorOptions: mergeAiMentorOptions(
-        ai: ai.options,
-        goal: intake.goal,
-        tried: intake.tried,
-      ),
+      mentorOptions: mentorOptions,
     );
     try {
       await ref

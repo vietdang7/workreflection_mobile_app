@@ -245,7 +245,7 @@ void main() {
       );
     });
 
-    test('chủ đề tự thêm giữ các cách dựng riêng ở bước 3', () {
+    test('chủ đề tự thêm giữ các cách dựng riêng khi chưa nạp options-cell1', () {
       final mine = buildUserThemeMentorOptions('Nói rõ hơn');
       final opts = step3OptionsFor(
         PracticeTheme(
@@ -257,6 +257,115 @@ void main() {
         ),
       );
       expect(opts.map((o) => o.id), mine.map((o) => o.id));
+    });
+
+    test(
+      'chủ đề có bộ cách chung đời cũ (id hoặc tiêu đề) chuyển sang options-cell1',
+      () {
+        // Legacy IDs (small/reframe/observe/talk) với dim -> C2
+        final byLegacyId = step3OptionsFor(
+          PracticeTheme(
+            themeId: 'u-legacy-id',
+            title: 'Cũ theo id',
+            scaDimension: ScaDimension.c2,
+            source: PracticeThemeSource.user,
+            ownerId: 'u1',
+            mentorOptions: buildUserThemeMentorOptions(
+              'Nói rõ hơn',
+              tried: 'Quan sát thêm',
+            ),
+          ),
+          practiceOptions: _approvedOptions,
+        );
+        expect(byLegacyId.map((o) => o.id), ['c2-1', 'c2-2', 'c2-3']);
+        expect(
+          byLegacyId.map((o) => o.titleVi),
+          isNot(contains('Thử một thay đổi nhỏ nhất')),
+        );
+        expect(
+          byLegacyId.map((o) => o.titleVi),
+          isNot(contains('Quan sát thêm một lần')),
+        );
+        expect(
+          byLegacyId.map((o) => o.titleVi),
+          isNot(contains('Đưa người khác vào cuộc')),
+        );
+
+        // Legacy titles với id lạ và chỉ có pillar -> firstDimOfPillar (S1)
+        final byLegacyTitle = step3OptionsFor(
+          const PracticeTheme(
+            themeId: 'u-legacy-title',
+            title: 'Cũ theo tiêu đề',
+            pillar: 'S',
+            source: PracticeThemeSource.user,
+            ownerId: 'u1',
+            mentorOptions: [
+              PracticeMentorOption(
+                id: 'opt-1',
+                title: 'Thử một thay đổi nhỏ nhất',
+                fit: 'f',
+                tradeoff: 't',
+              ),
+              PracticeMentorOption(
+                id: 'opt-2',
+                title: 'Quan sát thêm một lần',
+                fit: 'f',
+                tradeoff: 't',
+              ),
+              PracticeMentorOption(
+                id: 'opt-3',
+                title: 'Đưa người khác vào cuộc',
+                fit: 'f',
+                tradeoff: 't',
+              ),
+            ],
+          ),
+          practiceOptions: _approvedOptions,
+        );
+        expect(byLegacyTitle.map((o) => o.id), ['s1-1', 's1-2', 's1-3']);
+
+        // Không có dim lẫn pillar -> GEN
+        final fallbackGen = step3OptionsFor(
+          PracticeTheme(
+            themeId: 'u-legacy-gen',
+            title: 'Cũ chung',
+            source: PracticeThemeSource.user,
+            ownerId: 'u1',
+            mentorOptions: buildUserThemeMentorOptions('Khác'),
+          ),
+          practiceOptions: _approvedOptions,
+        );
+        expect(fallbackGen.map((o) => o.id), ['gen-1', 'gen-2']);
+      },
+    );
+
+    test('chủ đề có cách AI riêng (không phải bộ chung cũ) được giữ nguyên', () {
+      const aiOpts = [
+        PracticeMentorOption(
+          id: 'ai-1',
+          title: 'Xin hai phút cuối họp',
+          fit: 'f',
+          tradeoff: 't',
+        ),
+        PracticeMentorOption(
+          id: 'ai-2',
+          title: 'Gửi ghi chú trước buổi',
+          fit: 'f',
+          tradeoff: 't',
+        ),
+      ];
+      final opts = step3OptionsFor(
+        const PracticeTheme(
+          themeId: 'u-ai',
+          title: 'Chủ đề AI',
+          scaDimension: ScaDimension.c2,
+          source: PracticeThemeSource.user,
+          ownerId: 'u1',
+          mentorOptions: aiOpts,
+        ),
+        practiceOptions: _approvedOptions,
+      );
+      expect(opts.map((o) => o.id), ['ai-1', 'ai-2']);
     });
 
     test('nhận ra cách đã lưu bằng id, tên tiếng Việt hoặc tiếng Anh', () {
