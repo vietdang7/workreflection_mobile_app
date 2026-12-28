@@ -19,6 +19,7 @@ import '../../../../core/widgets/wr_paragraph.dart';
 import '../../../../core/widgets/wr_sheet.dart';
 import '../../../../core/widgets/wr_step_bars.dart';
 import '../../episode_flow_controller.dart' show pendingMoodProvider;
+import '../../wr_providers.dart' show todayCheckinProvider;
 
 /// Dáng chữ của câu hỏi lớn trong luồng (`Lora` 19px).
 TextStyle get wrFlowTitleStyle => TextStyle(
@@ -104,8 +105,9 @@ class WrFlowScaffold extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Theo dõi mood để đảm bảo đồng bộ nếu cần trong luồng.
+    // Theo dõi mood đã check-in hôm nay để đồng bộ với màn Hôm nay.
     ref.watch(pendingMoodProvider);
+    ref.watch(todayCheckinProvider);
     final seg = _segment;
     final hasActions =
         primaryLabel != null ||
@@ -337,7 +339,7 @@ class WrFlowScaffold extends ConsumerWidget {
                 key: const Key('wr_flow_back'),
                 onPressed: busy ? null : onBack,
                 child: Text(
-                  wrKeepCompounds(tr('Quay lại', 'Back')),
+                  wrKeepCompounds(backLabel),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,

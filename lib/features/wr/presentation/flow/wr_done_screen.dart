@@ -216,6 +216,7 @@ class _WrDoneScreenState extends ConsumerState<WrDoneScreen> {
 
   Widget _doneBody({String? milestone, bool completion = false}) {
     final kept = _meaning?.trim();
+    final record = ref.read(episodeFlowProvider.notifier).lastCompletion;
     return Column(
       key: const Key('wr_done_body'),
       mainAxisSize: MainAxisSize.min,
@@ -260,6 +261,26 @@ class _WrDoneScreenState extends ConsumerState<WrDoneScreen> {
             height: 1.55,
           ),
         ),
+        if (record != null && record.createdTheme)
+          _MemoryNote(
+            key: const Key('wr_done_theme'),
+            eyebrow: tr(
+              'Dấu ấn hành trình · Chủ đề',
+              'Journey marks · Theme',
+            ),
+            child: WrParagraph(
+              tr(
+                'Chuyện này đã quay lại đủ nhiều để được gọi tên thành một chủ đề.',
+                'This situation has returned often enough to be named as a theme.',
+              ),
+              style: TextStyle(
+                fontSize: 14,
+                color: WrTokens.textTitle,
+                height: 1.45,
+              ),
+              textAlign: TextAlign.start,
+            ),
+          ),
         if (kept != null && kept.isNotEmpty)
           _MemoryNote(
             key: const Key('wr_done_kept'),

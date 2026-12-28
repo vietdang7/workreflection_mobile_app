@@ -43,6 +43,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/data/wr_commit_draft_store.dart';
 import '../../../../core/data/wr_repository.dart';
 import '../../../../core/l10n/wr_tr.dart';
 import '../../../../core/logic/wr_flow_error.dart';
@@ -81,37 +82,44 @@ class _WrStepScreenState extends ConsumerState<WrStepScreen> {
   /// này phải hiện lại danh sách để đổi tình huống, không tự chuyển tiếp nữa.
   bool _pickedHere = false;
 
-  /// Cảm xúc vừa chọn, chỉ để hiện chip ở đầu màn. Không dùng để lọc tình
-  /// huống (bộ tình huống 13/12/2026 không gắn với cảm xúc).
-  ///
-  /// Ưu tiên cảm xúc vừa chạm ở Home; chưa có thì đọc check-in hôm nay.
+  /// Cảm xúc đã check-in ở Home. Đọc lại từ `pendingMoodProvider` hoặc
+  /// `todayCheckinProvider`, không hỏi lần hai và không hiển thị khác Home.
   Mood? get _mood =>
       ref.read(pendingMoodProvider) ??
       ref.read(todayCheckinProvider).valueOrNull?.mood;
 
+  Mood? _watchMood() =>
+      ref.watch(pendingMoodProvider) ??
+      ref.watch(todayCheckinProvider).valueOrNull?.mood;
+
   List<String> get _recentIds =>
       ref.read(wrRecentSituationIdsProvider).valueOrNull ?? const [];
 
-  /// Năm tình huống cho bước Notice, lấy từ cả bộ tình huống và tránh lặp (§IV).
+  /// Năm tình huống cho bước 1, ưu tiên nhóm cảm xúc đã check-in ở Home theo
+  /// `docs/spec-13-12-2026/rules/mood-situations.json`.
   List<WrSituation> _situationChoices() {
-    // Đã chốt danh sách thì giữ nguyên, kể cả khi lịch sử xoay vòng đang tải
-    // lại sau một lần chọn (lùi từ bước 2 về phải thấy đúng danh sách cũ).
+    // Đã chốt danh sách thì giữ nguyên khi người dùng lùi từ bước 2 về.
     final cached = _choices;
     if (cached != null) return cached;
     final all = ref.watch(wrSituationsProvider).valueOrNull ?? const [];
     if (all.isEmpty) return const [];
 
-    // Phải ĐỢI lịch sử xoay vòng tải xong mới chốt danh sách. `_choices` chỉ
-    // tính đúng một lần (`??=`), nên nếu khung hình đầu chạy khi provider còn
-    // đang tải thì `recentIds` là rỗng và danh sách sai đó nằm lại vĩnh viễn:
-    // mất ô neo, mất luôn cả cơ chế chống lặp. Chờ một khung hình rẻ hơn nhiều
-    // so với việc người dùng không bao giờ chạm lại được điều mình đang gặp.
     final recent = ref.watch(wrRecentSituationIdsProvider);
-    if (recent.isLoading) return const [];
+    final history = ref.watch(wrEpisodeHistoryProvider);
+    final pendingMood = ref.watch(pendingMoodProvider);
+    final checkin = ref.watch(todayCheckinProvider);
+    if (recent.isLoading ||
+        history.isLoading ||
+        (pendingMood == null && checkin.isLoading)) {
+      return const [];
+    }
 
+    final mood = pendingMood ?? checkin.valueOrNull?.mood;
     return _choices ??= pickSituationChoices(
       all: all,
       recentIds: recent.valueOrNull ?? const [],
+      moodCode: specMoodCodeFor(mood),
+      recentEpisodes: history.valueOrNull,
     );
   }
 
@@ -175,6 +183,7 @@ class _WrStepScreenState extends ConsumerState<WrStepScreen> {
           energy: energy,
           moment: momentForMood(mood),
           mood: mood,
+          checkinId: ref.read(todayCheckinProvider).valueOrNull?.id,
         );
       }
 
@@ -232,7 +241,7 @@ class _WrStepScreenState extends ConsumerState<WrStepScreen> {
     }
 
     final choices = _situationChoices();
-    final mood = _mood;
+    final mood = _watchMood();
 
     WrSituation? selectedSituation;
     for (final sit in choices) {
@@ -311,7 +320,10 @@ class _WrStepScreenState extends ConsumerState<WrStepScreen> {
           // mình như thể không có gì để chọn.
           if (choices.isEmpty &&
               (ref.watch(wrSituationsProvider).isLoading ||
-                  ref.watch(wrRecentSituationIdsProvider).isLoading)) ...[
+                  ref.watch(wrRecentSituationIdsProvider).isLoading ||
+                  ref.watch(wrEpisodeHistoryProvider).isLoading ||
+                  (ref.watch(pendingMoodProvider) == null &&
+                      ref.watch(todayCheckinProvider).isLoading))) ...[
             const Padding(
               key: Key('wr_situation_loading'),
               padding: EdgeInsets.symmetric(vertical: 24),
@@ -361,6 +373,16 @@ class _WrStepScreenState extends ConsumerState<WrStepScreen> {
   });
 
   Future<void> _leave() async {
+    final userId = ref.read(currentUserIdProvider);
+    await WrFlowDraftStore.save(
+      WrFlowDraft(
+        step: 0,
+        episodeId: ref.read(episodeFlowProvider)?.id,
+        situationCode: _selectedCode,
+        moodCode: specMoodCodeFor(_mood),
+      ),
+      userId,
+    );
     await ref.read(episodeFlowProvider.notifier).pause();
     if (mounted) {
       if (ref.read(isGuestProvider)) {

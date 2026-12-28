@@ -70,3 +70,85 @@ class WrCommitDraftStore {
 
   static Future<void> clear(String episodeId) => save(episodeId, null);
 }
+
+/// Bản nháp đầy đủ của luồng Chiêm nghiệm sâu 4 bước (`S.draft`), dùng để mở
+/// lại đúng bước và trạng thái từ mục "Tiếp tục" ở màn Hôm nay.
+class WrFlowDraft {
+  const WrFlowDraft({
+    required this.step,
+    this.episodeId,
+    this.situationCode,
+    this.detailText,
+    this.ahaFeedback,
+    this.customAha,
+    this.moodCode,
+  });
+
+  final int step;
+  final String? episodeId;
+  final String? situationCode;
+  final String? detailText;
+
+  /// `'yes'` ("Gần với tôi"), `'no'` ("Chưa đúng lắm"), hoặc null.
+  final String? ahaFeedback;
+  final String? customAha;
+  final String? moodCode;
+
+  Map<String, dynamic> toJson() => {
+    'step': step,
+    if (episodeId != null) 'episodeId': episodeId,
+    if (situationCode != null) 'situationCode': situationCode,
+    if (detailText != null) 'detailText': detailText,
+    if (ahaFeedback != null) 'ahaFeedback': ahaFeedback,
+    if (customAha != null) 'customAha': customAha,
+    if (moodCode != null) 'moodCode': moodCode,
+  };
+
+  factory WrFlowDraft.fromJson(Map<String, dynamic> json) => WrFlowDraft(
+    step: (json['step'] as num?)?.toInt() ?? 0,
+    episodeId: json['episodeId'] as String?,
+    situationCode: json['situationCode'] as String?,
+    detailText: json['detailText'] as String?,
+    ahaFeedback: json['ahaFeedback'] as String?,
+    customAha: json['customAha'] as String?,
+    moodCode: json['moodCode'] as String?,
+  );
+}
+
+class WrFlowDraftStore {
+  const WrFlowDraftStore._();
+
+  static const String _key = 'wr_deep_reflection_draft_v1';
+
+  static String keyForUser(String? userId) =>
+      (userId == null || userId.isEmpty) ? _key : '${_key}_$userId';
+
+  static Future<WrFlowDraft?> load([String? userId]) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(keyForUser(userId));
+      if (raw == null || raw.isEmpty) return null;
+      final m = jsonDecode(raw);
+      if (m is! Map) return null;
+      return WrFlowDraft.fromJson(Map<String, dynamic>.from(m));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> save(WrFlowDraft? draft, [String? userId]) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = keyForUser(userId);
+      if (draft == null) {
+        await prefs.remove(key);
+        return;
+      }
+      await prefs.setString(key, jsonEncode(draft.toJson()));
+    } catch (_) {
+      // Best-effort: lỗi lưu cục bộ không chặn luồng chiêm nghiệm.
+    }
+  }
+
+  static Future<void> clear([String? userId]) => save(null, userId);
+}
