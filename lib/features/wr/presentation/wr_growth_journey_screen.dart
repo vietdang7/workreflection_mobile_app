@@ -438,6 +438,17 @@ class _TryTimelineItem extends StatelessWidget {
         : '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
     final text = event.reflectionText?.trim() ?? '';
     final (head: _, :result, :note) = splitPracticeTry(text);
+    final rawFallback = text.isNotEmpty
+        ? (event.behavior == 'practice_step_done'
+              ? practiceStepAction(text.split(' · ').last)
+              : text)
+        : '';
+    final displayText =
+        note ??
+        stepNote ??
+        (rawFallback.isNotEmpty
+            ? rawFallback
+            : tr('Đã thử trong công việc', 'Tried in real work'));
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -470,16 +481,7 @@ class _TryTimelineItem extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  wrKeepCompounds(
-                    note ??
-                        stepNote ??
-                        (text.isNotEmpty
-                            ? text
-                            : tr(
-                                'Đã thử trong công việc',
-                                'Tried in real work',
-                              )),
-                  ),
+                  wrKeepCompounds(displayText),
                   style: TextStyle(
                     fontSize: 14.5,
                     color: WrTokens.textPrimary,

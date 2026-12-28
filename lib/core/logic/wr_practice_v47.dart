@@ -585,23 +585,43 @@ String practiceThemeSourceLabel(PracticeTheme theme, DateTime? startedAt) {
   ),
 };
 
+const Set<String> _kLegacyGenericOptionTitles = {
+  'Thử một thay đổi nhỏ nhất',
+  'Quan sát thêm một lần',
+  'Đưa người khác vào cuộc',
+};
+
+const Set<String> _kLegacyGenericOptionIds = {
+  'small',
+  'reframe',
+  'observe',
+  'talk',
+};
+
+bool _isLegacyGenericOptions(List<PracticeMentorOption> options) => options.any(
+  (o) =>
+      _kLegacyGenericOptionTitles.contains(o.titleVi) ||
+      _kLegacyGenericOptionIds.contains(o.id),
+);
+
 /// Các lựa chọn ở bước "Chọn một cách" cho một chủ đề (`OPT-1`, `OPT-2`).
 ///
-/// Chủ đề đã có [PracticeTheme.mentorOptions] riêng (người dùng tự thêm, sinh
-/// từ ghi nhận, hoặc sinh từ ô 1 / ô 2) giữ nguyên danh sách đó. Không có thì
-/// tra `options-cell1.json` qua [practiceOptionsFromCell1] theo thứ tự lùi:
-/// `dim -> firstDimOfPillar -> GEN`. Không còn bộ ba lựa chọn chung viết cứng.
+/// Chủ đề đã có [PracticeTheme.mentorOptions] riêng (AI gợi ý, sinh từ ghi
+/// nhận, hoặc sinh từ ô 1 / ô 2) giữ nguyên danh sách đó. Chủ đề chưa có hoặc
+/// còn mang bộ ba chung đời cũ (`small`/`reframe`/`observe`/`talk`, hoặc tiêu
+/// đề chung cũ) sẽ tra qua [choicesOptionsFor] (`options-cell1/2.json` theo
+/// `dim -> firstDimOfPillar -> GEN`) khi [practiceOptions] đã sẵn sàng.
 List<PracticeMentorOption> step3OptionsFor(
   PracticeTheme theme, {
   WrPracticeOptions? practiceOptions,
 }) {
+  if (practiceOptions != null &&
+      (theme.mentorOptions.isEmpty ||
+          _isLegacyGenericOptions(theme.mentorOptions))) {
+    return choicesOptionsFor(theme, practiceOptions);
+  }
   if (theme.mentorOptions.isNotEmpty) return theme.mentorOptions;
-  if (practiceOptions == null) return const [];
-  return practiceOptionsFromCell1(
-    practiceOptions,
-    dim: theme.scaDimension,
-    pillar: theme.pillar,
-  );
+  return const [];
 }
 
 /// Cách đã chọn, tra từ giá trị lưu ở `pending_choice`.

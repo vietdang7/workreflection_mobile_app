@@ -1032,5 +1032,57 @@ void main() {
       await _pumpLarge(tester, _wrap(const WrStepOptionsScreen(), intel: intel6));
       expect(find.byKey(const Key('wr_choices_search')), findsOneWidget);
     });
+
+    testWidgets(
+      'bước 3 của chủ đề cũ có bộ chung đời cũ hiện options-cell1.json',
+      (tester) async {
+        final intel = FakeWrIntelligenceRepository()
+          ..seedPracticeThemes([
+            const PracticeTheme(
+              themeId: 'u-legacy',
+              title: 'Chủ đề cũ',
+              scaDimension: ScaDimension.c2,
+              source: PracticeThemeSource.user,
+              ownerId: 'u1',
+              mentorOptions: [
+                PracticeMentorOption(
+                  id: 'small',
+                  title: 'Thử một thay đổi nhỏ nhất',
+                  fit: 'f',
+                  tradeoff: 't',
+                ),
+                PracticeMentorOption(
+                  id: 'observe',
+                  title: 'Quan sát thêm một lần',
+                  fit: 'f',
+                  tradeoff: 't',
+                ),
+                PracticeMentorOption(
+                  id: 'talk',
+                  title: 'Đưa người khác vào cuộc',
+                  fit: 'f',
+                  tradeoff: 't',
+                ),
+              ],
+            ),
+          ])
+          ..seedEnrollments([_enroll('u-legacy')]);
+
+        await _pumpLarge(
+          tester,
+          _wrap(
+            const WrStepOptionsScreen(themeId: 'u-legacy'),
+            intel: intel,
+          ),
+        );
+
+        expect(find.text('Nêu một ý đã chuẩn bị'), findsOneWidget);
+        expect(find.text('Gửi ý qua kênh riêng'), findsOneWidget);
+        expect(find.text('Chưa nói lần này'), findsOneWidget);
+        expect(find.text('Thử một thay đổi nhỏ nhất'), findsNothing);
+        expect(find.text('Quan sát thêm một lần'), findsNothing);
+        expect(find.text('Đưa người khác vào cuộc'), findsNothing);
+      },
+    );
   });
 }
