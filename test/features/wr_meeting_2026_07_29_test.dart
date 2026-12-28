@@ -173,7 +173,7 @@ Widget _wrap(
       ),
       // Đích của nút hành động dưới bong bóng trả lời (mục 5 và mục 8).
       GoRoute(
-        path: '/wr/flow/energy',
+        path: '/wr/flow/step',
         builder: (_, __) => const Scaffold(body: Text('LUỒNG REFLECTION')),
       ),
       for (final p in [
