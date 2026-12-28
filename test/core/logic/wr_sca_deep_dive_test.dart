@@ -119,7 +119,7 @@ void main() {
           status: ScaPillarStatus.needsAttention,
           counts: counts,
         ),
-        startsWith('Bạn tự đánh giá phần này nâng đỡ chưa đều, nhưng'),
+        startsWith('Bạn tự đánh giá phần này chưa hỗ trợ nhất quán, nhưng'),
       );
       expect(
         scaScriptPatternText(
@@ -166,7 +166,7 @@ void main() {
         expect(s.inlineLabel.contains(','), isFalse, reason: s.name);
         expect(s.inlineLabel, s.inlineLabel.toLowerCase(), reason: s.name);
       }
-      expect(ScaPillarStatus.needsAttention.inlineLabel, 'nâng đỡ chưa đều');
+      expect(ScaPillarStatus.needsAttention.inlineLabel, 'chưa hỗ trợ nhất quán');
     });
 
     // "Ổn, còn dư địa" không phải lời tự nhận là ổn — gộp nó vào nhóm ổn thì

@@ -37,10 +37,11 @@ const int kSystemNoticeThreshold = kWrNeedMin;
 List<String> noticeWindowSituationIds(
   List<ReflectionEpisode> episodes, {
   required DateTime now,
+  Set<String> rejectedIds = const {},
 }) {
   final inWindow = [
     for (final e in episodesInRepeatWindow(episodes, now: now))
-      if (!isRejectedLabelEpisode(e)) e,
+      if (!isRejectedLabelEpisode(e, rejectedIds: rejectedIds)) e,
   ];
   return recentSituationIds(inWindow, window: inWindow.length);
 }

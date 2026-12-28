@@ -1797,7 +1797,7 @@ class _StartHereCard extends StatelessWidget {
         const SizedBox(height: 6),
         WrParagraph(
           '${top.cell!.blurb} ${tr('Bạn đã nhìn lại ${top.need} lần quanh điều '
-              'này, và điều kiện ở đây đang ${_band(top.condition!)}.', 'You have '
+              'này, và điều kiện ở đây ${_band(top.condition!)}.', 'You have '
               'looked back ${top.need} times around this, and the conditions '
               'here are ${_band(top.condition!)}.')}$detail',
           key: const Key('wr_exp_overview_start_reason'),

@@ -350,9 +350,10 @@ void main() {
     expect(find.byType(WrStepScreen, skipOffstage: false), findsOneWidget);
     expect(find.byType(WrStepScreen), findsNothing);
 
-    // Mockup v47: Insight hiện NGAY sau bước kể, một chạm "Ừ, tôi cũng thấy
-    // vậy" là giữ câu đó.
+    // Mockup v586: Insight hiện ngay sau bước kể; chọn "Gần với tôi" rồi tiếp.
     expect(find.byKey(const Key('wr_meaning_aha')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('wr_meaning_agree')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('wr_flow_primary')));
     await tester.pumpAndSettle();
 
@@ -455,7 +456,9 @@ void main() {
     await tester.pumpAndSettle();
     await _walkToMeaning(tester);
 
-    // Giữ Insight — v47 chỉ còn một chạm ở bước này.
+    // Giữ Insight — chọn "Gần với tôi" rồi bấm Tiếp tục.
+    await tester.tap(find.byKey(const Key('wr_meaning_agree')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('wr_flow_primary')));
     await tester.pumpAndSettle();
 

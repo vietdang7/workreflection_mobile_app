@@ -981,6 +981,14 @@ void main() {
     );
 
     test('nhận diện các khoá đánh dấu nhãn bị từ chối', () {
+      expect(
+        isRejectedLabelEpisode(epWith({'quick_label_status': 'rejected'})),
+        isTrue,
+      );
+      expect(
+        isRejectedLabelEpisode(epWith(const {}), rejectedIds: const {'rej'}),
+        isTrue,
+      );
       expect(isRejectedLabelEpisode(epWith({'label_rejected': 'true'})), isTrue);
       expect(isRejectedLabelEpisode(epWith({'label_rejected': '1'})), isTrue);
       expect(
@@ -995,6 +1003,10 @@ void main() {
 
     test('ghi nhận bình thường hoặc đã xác nhận không bị loại', () {
       expect(isRejectedLabelEpisode(epWith(const {})), isFalse);
+      expect(
+        isRejectedLabelEpisode(epWith({'quick_label_status': 'confirmed'})),
+        isFalse,
+      );
       expect(
         isRejectedLabelEpisode(epWith({'label_rejected': 'false'})),
         isFalse,

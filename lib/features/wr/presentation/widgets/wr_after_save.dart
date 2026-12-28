@@ -19,6 +19,7 @@ import '../../../../core/widgets/wr_paragraph.dart';
 import '../../../../core/widgets/wr_small_button.dart';
 import '../../carry_provider.dart';
 import '../../episode_flow_controller.dart';
+import '../../label_providers.dart';
 import '../../story_practice_service.dart';
 import '../../wr_providers.dart';
 
@@ -123,6 +124,7 @@ class _WrAfterSaveState extends ConsumerState<WrAfterSave> {
     final code = e.situationCode;
     final action = e.tinyAction?.trim() ?? '';
     final history = ref.watch(wrEpisodeHistoryProvider).valueOrNull ?? const [];
+    final rejectedIds = ref.watch(wrLabelStateProvider).rejectedIds;
     // Lịch sử có thể chưa kịp tải lại bản vừa lưu.
     final all = [
       e,
@@ -133,7 +135,9 @@ class _WrAfterSaveState extends ConsumerState<WrAfterSave> {
         ? 0
         : episodesInRepeatWindow(all, now: DateTime.now())
               .where(
-                (x) => x.situationCode == code && !isRejectedLabelEpisode(x),
+                (x) =>
+                    x.situationCode == code &&
+                    !isRejectedLabelEpisode(x, rejectedIds: rejectedIds),
               )
               .length;
 
@@ -221,7 +225,7 @@ class _WrAfterSaveState extends ConsumerState<WrAfterSave> {
           key: const Key('wr_after_save_insight'),
           kind: WrSmallButtonKind.ghost,
           label: tr('Xem điều nhận ra', 'See insights'),
-          onTap: _busy ? null : () => _go('/wr/experience-interpret'),
+          onTap: _busy ? null : () => _go('/wr/insights'),
         ),
         const SizedBox(height: 10),
         WrSmallButton(

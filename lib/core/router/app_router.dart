@@ -129,12 +129,12 @@ import '../../features/wr/presentation/wr_sca_deep_dive_screen.dart';
 import '../../features/wr/presentation/wr_work_info_screen.dart';
 import '../../features/wr/presentation/flow/wr_commit_screen.dart';
 import '../../features/wr/presentation/flow/wr_done_screen.dart';
-import '../../features/wr/presentation/flow/wr_energy_screen.dart';
 import '../../features/wr/presentation/flow/wr_detail_screen.dart';
 import '../../features/wr/presentation/flow/wr_meaning_screen.dart';
-import '../../features/wr/presentation/flow/wr_moment_screen.dart';
 import '../../features/wr/presentation/flow/wr_step_screen.dart';
 import '../../features/wr/presentation/wr_experience_interpret_screen.dart';
+import '../../features/wr/presentation/wr_insights_screen.dart';
+import '../../features/wr/presentation/widgets/wr_fix_reading.dart';
 import '../../features/wr/presentation/wr_chapters_screen.dart';
 import '../../features/wr/presentation/wr_step_options_screen.dart';
 import '../../features/wr/presentation/wr_timeline_read_screen.dart';
@@ -520,13 +520,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // check-in, và cũng dẫn về `step`.
       wrRoute(
         path: '/wr/flow/energy',
-        sheet: true,
-        builder: (context, state) => WrEnergyScreen(),
+        redirect: (_, _) => '/wr/flow/step',
       ),
       wrRoute(
         path: '/wr/flow/moment',
-        sheet: true,
-        builder: (context, state) => WrMomentScreen(),
+        redirect: (_, _) => '/wr/flow/step',
       ),
       wrRoute(
         path: '/wr/flow/step',
@@ -880,8 +878,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       wrRoute(
+        path: '/wr/insights',
+        builder: (context, state) => WrInsightsScreen(),
+      ),
+      wrRoute(
         path: '/wr/chapters',
-        builder: (context, state) => WrChaptersScreen(),
+        builder: (context, state) => WrChaptersScreen(
+          onFixRequested: () => showWrFixReadingSheet(context, kind: 'timeline'),
+        ),
       ),
       wrRoute(
         path: '/wr/practice-options',

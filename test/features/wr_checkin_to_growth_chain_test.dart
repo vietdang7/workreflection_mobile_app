@@ -247,7 +247,9 @@ Future<void> _finishReflection(WidgetTester tester, Finder situation) async {
   await tester.tap(find.byKey(const Key('wr_flow_primary')));
   await tester.pumpAndSettle();
 
-  // Bước 3/4 — Insight hiện ngay; "Ừ, tôi cũng thấy vậy".
+  // Bước 3/4 — Insight hiện ngay; chọn "Gần với tôi" rồi bấm Tiếp tục.
+  await tester.tap(find.byKey(const Key('wr_meaning_agree')));
+  await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('wr_flow_primary')));
   await tester.pumpAndSettle();
 

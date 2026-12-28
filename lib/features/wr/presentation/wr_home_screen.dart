@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/data/wr_commit_draft_store.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/vn_date.dart';
 import '../../../core/logic/wr_display_name.dart';
@@ -970,10 +971,20 @@ class WrUnfinishedReflectionCard extends ConsumerWidget {
 
     Future<void> resume() async {
       final router = GoRouter.of(context);
+      final userId = ref.read(currentUserIdProvider);
       await ref.read(episodeFlowProvider.notifier).resume(open);
+      final saved = await WrFlowDraftStore.load(userId);
+      final route = (saved != null && saved.episodeId == open.id)
+          ? switch (saved.step) {
+              1 => '/wr/flow/detail',
+              2 => '/wr/flow/meaning',
+              3 => '/wr/flow/commit',
+              _ => '/wr/flow/step',
+            }
+          : '/wr/flow/step';
       if (!context.mounted) return;
       _closeMoreSheet(context);
-      router.push('/wr/flow/step');
+      router.push(route);
     }
 
     return GestureDetector(
