@@ -24,6 +24,7 @@ content/                       nội dung đã duyệt. Trích từ bản dựng
   survey-conditions.json       20 câu khảo sát điều kiện làm việc, 2 câu mỗi tiểu cấu phần
   survey-org.json              13 câu khảo sát tổ chức, tuỳ chọn, ngoài ma trận
   options-cell1.json           36 lựa chọn phép thử cho ô 1
+  ui-copy.json                 câu chữ hệ thống sinh ra lúc chạy, trước đây chỉ nằm trong mockup
   options-cell2.json           21 lựa chọn cho ô 2, 7 tiểu cấu phần × 3 nhánh
   insight-templates.json       22 mẫu câu Điều nhận ra · CHƯA VIẾT
   practice-steps.json          bốn bước của một chủ đề thực hành
@@ -32,12 +33,12 @@ content/                       nội dung đã duyệt. Trích từ bản dựng
 voice/style.json               bốn nhịp văn phong và danh sách chặn, dạng máy đọc được
 defects/known-defects.json     lỗi trong bản mẫu, không được mang sang
 checks/verify.py               bộ kiểm toàn vẹn gói
-reference/mockup-v568.html     bản mẫu tương tác · CHỈ để nhìn giao diện
+reference/mockup-v586.html     bản mẫu tương tác · CHỈ để nhìn giao diện
 ```
 
 ## Bản mẫu không phải nguồn đúng
 
-`reference/mockup-v568.html` là để nhìn giao diện và luồng màn hình. **Code bên trong nó vẫn còn nguyên các lỗi trong `defects/known-defects.json`**, trong đó có hai lỗi chặn: ghi nhận tự do không gắn tình huống, và hai ngưỡng lặp lại khác nhau ở hai chỗ. Đọc code của bản mẫu như nguồn đúng sẽ chép luôn cả lỗi sang hệ thống chính thức.
+`reference/mockup-v586.html` là để nhìn giao diện và luồng màn hình. **Code bên trong nó vẫn còn nguyên các lỗi trong `defects/known-defects.json`**, trong đó có hai lỗi chặn: ghi nhận tự do không gắn tình huống, và hai ngưỡng lặp lại khác nhau ở hai chỗ. Đọc code của bản mẫu như nguồn đúng sẽ chép luôn cả lỗi sang hệ thống chính thức.
 
 Nội dung trong `content/` thì trích từ chính bản mẫu này nên khớp tuyệt đối. Luật trong `rules/` thì không: nó nói hệ thống phải chạy ra sao, còn bản mẫu là nơi các lỗi được tìm ra.
 

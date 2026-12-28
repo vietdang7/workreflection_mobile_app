@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workreflection_mobile/core/data/wr_canonical_catalog.dart';
 import 'package:workreflection_mobile/core/logic/wr_situation_picker.dart';
 import 'package:workreflection_mobile/core/models/wr_content.dart';
+import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
 import 'package:workreflection_mobile/core/l10n/wr_tr.dart';
 
 void main() {
@@ -12,11 +13,34 @@ void main() {
     catalog = await loadWrCanonicalCatalog();
   });
 
-  test('loads the 80 real situations, custom option, and 80 stories', () {
-    expect(catalog.realSituations, hasLength(80));
-    expect(catalog.situations, hasLength(81));
-    expect(catalog.stories, hasLength(80));
+  test('loads the 89 real situations, custom option, and 89 stories', () {
+    expect(catalog.realSituations, hasLength(89));
+    expect(catalog.situations, hasLength(90));
+    expect(catalog.stories, hasLength(89));
     expect(catalog.situationFor('other')!.isCustom, isTrue);
+  });
+
+  test('WrSituation exposes ptitle and boundary from seed catalog', () {
+    final s2n1 = catalog.situationFor('S2-N1')!;
+    expect(s2n1.groupCode, 'S2');
+    expect(s2n1.ptitle, 'Hỏi điểm bàn giao');
+    expect(s2n1.boundary, contains('(S1-01)'));
+    expect(catalog.situationFor('S2-N4')!.groupCode, 'A4');
+  });
+
+  test('PracticeTheme supports nullable scaDimension with optional pillar', () {
+    final userTheme = PracticeTheme.fromJson({
+      'theme_id': 'ut-1',
+      'title': 'Chủ đề tự thêm',
+      'source': 'user',
+      'owner_id': 'u1',
+      'sca_dimension': null,
+      'pillar': 'C',
+    });
+    expect(userTheme.scaDimension, isNull);
+    expect(userTheme.pillar, 'C');
+    expect(userTheme.isUserAdded, isTrue);
+    expect(userTheme.toUserInsert().containsKey('sca_dimension'), isFalse);
   });
 
   test('canonical situation wins over stale remote text and axes', () {

@@ -1,72 +1,73 @@
 {
-  "_doc": "Khung SCA. Ma tieu cau phan la metadata noi bo, KHONG BAO GIO hien ra giao dien.",
-  "groups": {
-    "S": [
-      "S1",
-      "S2",
-      "S3"
-    ],
-    "C": [
-      "C1",
-      "C2",
-      "C3"
-    ],
-    "A": [
-      "A1",
-      "A2",
-      "A3",
-      "A4"
-    ]
-  },
-  "dimensions": [
-    "S1",
-    "S2",
-    "S3",
-    "C1",
-    "C2",
-    "C3",
-    "A1",
-    "A2",
-    "A3",
-    "A4"
+ "_doc": "Khung SCA. Ma tieu cau phan la metadata noi bo, KHONG BAO GIO hien ra giao dien.",
+ "groups": {
+  "S": [
+   "S1",
+   "S2",
+   "S3"
   ],
-  "labels": {
-    "S1": "Ai làm gì, đến đâu thì xong?",
-    "S2": "Việc phối hợp diễn ra theo cách nào?",
-    "S3": "Thông tin đến đúng người, đúng lúc không?",
-    "C1": "Bạn có thể tin người làm cùng không?",
-    "C2": "Bạn có được là chính mình ở đây không?",
-    "C3": "Mọi người có thực sự nói chuyện được với nhau không?",
-    "A1": "Bạn có đang đi đúng hướng không?",
-    "A2": "Nhịp làm việc của bạn có ổn định không?",
-    "A3": "Bạn có đang học từ những gì đã trải qua không?",
-    "A4": "Bạn có đang làm tốt hơn theo thời gian không?"
+  "C": [
+   "C1",
+   "C2",
+   "C3"
+  ],
+  "A": [
+   "A1",
+   "A2",
+   "A3",
+   "A4"
+  ]
+ },
+ "dimensions": [
+  "S1",
+  "S2",
+  "S3",
+  "C1",
+  "C2",
+  "C3",
+  "A1",
+  "A2",
+  "A3",
+  "A4"
+ ],
+ "labels": {
+  "S1": "Ai làm gì, đến đâu thì xong?",
+  "S2": "Việc phối hợp diễn ra theo cách nào?",
+  "S3": "Thông tin đến đúng người, đúng lúc không?",
+  "C1": "Bạn có thể tin người làm cùng không?",
+  "C2": "Bạn có được là chính mình ở đây không?",
+  "C3": "Mọi người có thực sự nói chuyện được với nhau không?",
+  "A1": "Bạn có đang đi đúng hướng không?",
+  "A2": "Nhịp làm việc của bạn có ổn định không?",
+  "A3": "Bạn có đang học từ những gì đã trải qua không?",
+  "A4": "Bạn có đang làm tốt hơn theo thời gian không?"
+ },
+ "pillar_names_vi": {
+  "S": "Cấu trúc",
+  "C": "Văn hoá",
+  "A": "Hoạt động"
+ },
+ "outside_framework": {
+  "P": {
+   "name": "Trang thai tich cuc",
+   "rule": "chi ghi nhan, khong de xuat giai phap, khong tham gia dem nhu cau, khong vao ma tran"
   },
-  "pillar_names_vi": {
-    "S": "Cấu trúc",
-    "C": "Văn hoá",
-    "A": "Hoạt động"
-  },
-  "outside_framework": {
-    "P": {
-      "name": "Trang thai tich cuc",
-      "rule": "chi ghi nhan, khong de xuat giai phap, khong tham gia dem nhu cau, khong vao ma tran"
-    },
-    "N": {
-      "name": "Dinh huong nghe nghiep ca nhan",
-      "rule": "khong co cau khao sat nao doi chieu duoc, khong tham gia doc khoang trong; chi thuoc Hanh trinh va Chiem nghiem sau"
-    }
-  },
-  "aau_scope": {
-    "dimensions": [
-      "S1",
-      "S2",
-      "S3",
-      "A1",
-      "A2",
-      "A3",
-      "A4"
-    ],
-    "_doc": "Ba chieu chi co nghia o 7 tieu cau phan nay. Van hoa khong co hien vat co the ton tai ma khong duoc dung."
+  "N": {
+   "name": "Dinh huong nghe nghiep ca nhan",
+   "rule": "khong co cau khao sat nao doi chieu duoc, khong tham gia doc khoang trong; chi thuoc Hanh trinh va Chiem nghiem sau"
   }
+ },
+ "aau_scope": {
+  "dimensions": [
+   "S1",
+   "S2",
+   "S3",
+   "A1",
+   "A2",
+   "A3",
+   "A4"
+  ],
+  "_doc": "Ba chieu chi co nghia o 7 tieu cau phan nay. Van hoa khong co hien vat co the ton tai ma khong duoc dung."
+ },
+ "_labels_doc": "Nhan hien ra giao dien. Viet lai 18/12/2026: ban cu de he thong xung 'toi' o sau nhan va dung 'chung ta' gop nhom o hai nhan. Phai khop voi DIMLABEL trong ban mau."
 }

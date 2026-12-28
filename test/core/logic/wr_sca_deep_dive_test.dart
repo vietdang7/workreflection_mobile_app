@@ -4,12 +4,17 @@
 //
 // Run: flutter test test/core/logic/wr_sca_deep_dive_test.dart
 
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workreflection_mobile/core/logic/wr_sca_deep_dive.dart';
 import 'package:workreflection_mobile/core/logic/wr_self_check_questions.dart';
+import 'package:workreflection_mobile/core/logic/wr_ui_copy.dart';
 import 'package:workreflection_mobile/core/models/wr_content.dart';
 import 'package:workreflection_mobile/core/models/wr_episode.dart';
 import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
+import 'package:workreflection_mobile/core/widgets/wr_paragraph.dart';
 
 final _now = DateTime(2026, 8, 25, 10);
 
@@ -519,6 +524,86 @@ void main() {
         ),
         isNull,
       );
+    });
+  });
+
+  group('đồng bộ đặc tả 25/12/2026', () {
+    test('kWrScaDimLabels khớp rules/sca.json và không xưng tôi/chúng ta', () {
+      final sca =
+          jsonDecode(
+                File('docs/spec-13-12-2026/rules/sca.json').readAsStringSync(),
+              )
+              as Map<String, dynamic>;
+      final labels = Map<String, String>.from(sca['labels'] as Map);
+      expect(kWrScaDimLabels, labels);
+      final toi = RegExp(r'(?<![\p{L}])tôi(?![\p{L}])', unicode: true);
+      final chungTa = RegExp(
+        r'(?<![\p{L}])chúng ta(?![\p{L}])',
+        unicode: true,
+      );
+      for (final entry in kWrScaDimLabels.entries) {
+        final lower = entry.value.toLowerCase();
+        expect(toi.hasMatch(lower), isFalse, reason: entry.key);
+        expect(chungTa.hasMatch(lower), isFalse, reason: entry.key);
+      }
+    });
+
+    test('wr_ui_copy.dart khớp content/ui-copy.json', () {
+      final uiCopy =
+          jsonDecode(
+                File(
+                  'docs/spec-13-12-2026/content/ui-copy.json',
+                ).readAsStringSync(),
+              )
+              as Map<String, dynamic>;
+      Map<String, dynamic> items(String key) =>
+          Map<String, dynamic>.from((uiCopy[key] as Map)['items'] as Map);
+
+      final pd = items('PILLAR_DIFFICULTY');
+      expect(kWrPillarDifficulty.keys.toSet(), pd.keys.toSet());
+      for (final e in pd.entries) {
+        final m = Map<String, dynamic>.from(e.value as Map);
+        expect(kWrPillarDifficulty[e.key]!.shape, m['shape']);
+        expect(kWrPillarDifficulty[e.key]!.detail, m['detail']);
+      }
+      expect(kWrCondShape, Map<String, String>.from(items('COND_SHAPE')));
+      expect(kWrDimNoun, Map<String, String>.from(items('DIMNOUN')));
+      expect(kWrGrpLead, Map<String, String>.from(items('GRP_LEAD')));
+      expect(kWrPillarNames, Map<String, String>.from(items('PILLARS')));
+      final fw = items('FIXWHAT');
+      expect(kWrFixWhat.keys.toSet(), fw.keys.toSet());
+      for (final e in fw.entries) {
+        final pair = List<String>.from(e.value as List);
+        expect(kWrFixWhat[e.key]!.title, pair[0]);
+        expect(kWrFixWhat[e.key]!.detail, pair[1]);
+      }
+    });
+
+    test('kWrNoBreakPairs khớp đủ 75 cặp voice/no-break-pairs.json', () {
+      final nb =
+          jsonDecode(
+                File(
+                  'docs/spec-13-12-2026/voice/no-break-pairs.json',
+                ).readAsStringSync(),
+              )
+              as Map<String, dynamic>;
+      final pairs = List<String>.from(nb['pairs'] as List);
+      expect(pairs, hasLength(75));
+      expect(kWrNoBreakPairs, pairs.toSet());
+
+      final saved = wrParagraphKeepsTail;
+      wrParagraphKeepsTail = true;
+      addTearDown(() => wrParagraphKeepsTail = saved);
+      for (final p in const [
+        'nhìn lại',
+        'làm rõ',
+        'ghi lại',
+        'gặp mặt',
+        'văn hóa',
+        'đội nhóm',
+      ]) {
+        expect(wrKeepCompounds('một $p nữa'), contains(p.replaceAll(' ', nbsp)));
+      }
     });
   });
 }

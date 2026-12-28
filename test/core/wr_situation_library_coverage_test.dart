@@ -1,5 +1,5 @@
 // Coverage contract for the canonical catalog generated from the client's
-// 81 situations (scripts/import_situations_spec_13_12.js). Run with:
+// 90 situations (scripts/import_situations_spec_13_12.js). Run with:
 //   flutter test test/core/wr_situation_library_coverage_test.dart
 
 import 'dart:convert';
@@ -37,9 +37,9 @@ void main() {
   });
 
   group('canonical v2 catalog', () {
-    test('contains exactly 80 real rows plus client custom option', () {
-      expect(raw, hasLength(81));
-      expect(real, hasLength(80));
+    test('contains exactly 89 real rows plus client custom option', () {
+      expect(raw, hasLength(90));
+      expect(real, hasLength(89));
       expect(raw.where((row) => row['custom'] == true), hasLength(1));
       expect(parsed['other']!.isCustom, isTrue);
     });
@@ -93,12 +93,32 @@ void main() {
       );
     });
 
-    test('valence split is 67 challenge and 13 positive', () {
+    test('valence split is 76 challenge and 13 positive', () {
       expect(
         real.where((row) => row['valence'] == 'thach-thuc'),
-        hasLength(67),
+        hasLength(76),
       );
       expect(real.where((row) => row['valence'] == 'tich-cuc'), hasLength(13));
+    });
+
+    test('9 new situations (24/12/2026) carry ptitle and boundary', () {
+      const added = [
+        'S2-N1',
+        'S2-N2',
+        'S2-N3',
+        'C3-N3',
+        'C3-N4',
+        'C3-N5',
+        'A4-N1',
+        'A4-N2',
+        'A4-N4',
+      ];
+      for (final id in added) {
+        final sit = parsed[id];
+        expect(sit, isNotNull, reason: id);
+        expect(sit!.ptitle?.trim(), isNotEmpty, reason: '$id.ptitle');
+        expect(sit.boundary?.trim(), isNotEmpty, reason: '$id.boundary');
+      }
     });
 
     test('sca_dimension follows dim inside the SCA framework', () {

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Sinh assets/seed/wr_situations.json và wr_stories.json từ bộ 81 tình huống
+ * Sinh assets/seed/wr_situations.json và wr_stories.json từ bộ 90 tình huống
  * của khách (docs/spec-13-12-2026/content/situations.json).
  *
  * Bảng tình huống → tiểu cấu phần là bảng cứng của khách (trường `dim`).
@@ -30,10 +30,17 @@ const STORIES_OUT = path.join(ROOT, 'assets/seed/wr_stories.json');
 
 // Bộ mới dùng lại 3 mã đã nghỉ cho câu KHÁC NGHĨA. Giữ mã cũ cho câu cũ (ghi
 // nhận cũ không đổi nghĩa), câu mới nhận mã mới. Chốt với Duy ngày 16/12/2026.
+// Cập nhật 25/12/2026: khách thêm tình huống mới mã S2-N1 (dim S2), nên câu
+// S2-09 (dim A4) đổi từ mã tạm S2-N1 sang S2-N4 để không đè nhau.
 const RENAMED_CODES = Object.freeze({
   'S1-06': 'S1-N1',
   'S1-09': 'S1-N2',
-  'S2-09': 'S2-N1',
+  'S2-09': 'S2-N4',
+});
+
+// Ánh xạ mã tạm cũ (trước 25/12/2026) để kế thừa wave/tag khi chạy lại lần đầu.
+const LEGACY_LOCAL_ALIAS = Object.freeze({
+  'S2-N4': 'S2-N1',
 });
 
 const SCA_DIMS = new Set(['S1', 'S2', 'S3', 'C1', 'C2', 'C3', 'A1', 'A2', 'A3', 'A4']);
@@ -129,8 +136,18 @@ function build() {
     seen.add(code);
 
     // Mã đổi tên là câu mới: không kế thừa gì từ dòng cũ cùng mã gốc.
-    const prev = prevSituations.get(code);
-    const prevStory = prevStories.get(code);
+    // Riêng S2-N1 trước 25/12/2026 từng là mã tạm của S2-09 (dim A4), nên nếu
+    // asset cũ có S2-N1 mang dim A4 thì bỏ qua; còn S2-N4 kế thừa tag từ mã tạm đó.
+    const lookupKey =
+      !prevSituations.has(code) && LEGACY_LOCAL_ALIAS[code]
+        ? LEGACY_LOCAL_ALIAS[code]
+        : code;
+    const rawPrev = prevSituations.get(lookupKey);
+    const rawPrevStory = prevStories.get(lookupKey);
+    const isOldAlias =
+      rawPrev != null && item.id === code && rawPrev.dim !== item.dim;
+    const prev = isOldAlias ? undefined : rawPrev;
+    const prevStory = isOldAlias ? undefined : rawPrevStory;
     const axes = legacyAxes(item, prev);
 
     situations.push({
@@ -143,6 +160,7 @@ function build() {
       need: item.need,
       title: item.title,
       ptitle: item.ptitle,
+      ...(item.boundary ? { boundary: item.boundary } : {}),
       story: item.story,
       reflection: item.reflection,
       selfReflection: item.selfReflection,

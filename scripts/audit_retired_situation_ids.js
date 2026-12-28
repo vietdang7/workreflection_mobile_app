@@ -21,10 +21,12 @@ const ROOT = path.resolve(__dirname, '..');
 const SITUATIONS_ASSET = path.join(ROOT, 'assets/seed/wr_situations.json');
 
 // Explicit retirement audit. Keep these values readable for release review.
-// Bộ 81 tình huống ngày 13/12/2026 mở lại C1-08, C2-08, C2-09, A1-06, A1-08,
-// A3-07, A3-10 (câu chữ trùng bản cũ). S1-06, S1-09, S2-09 vẫn nghỉ: bộ mới
-// dùng lại mã cho câu khác nghĩa nên câu mới nhận mã S1-N1, S1-N2, S2-N1
-// (scripts/import_situations_spec_13_12.js). P-12..P-23 không còn trong bộ mới.
+// Bộ 90 tình huống (13/12/2026 + 9 bổ sung 24/12/2026) mở lại C1-08, C2-08,
+// C2-09, A1-06, A1-08, A3-07, A3-10 (câu chữ trùng bản cũ). S1-06, S1-09, S2-09
+// vẫn nghỉ: bộ mới dùng lại mã cho câu khác nghĩa nên câu mới nhận mã S1-N1,
+// S1-N2, S2-N4 (scripts/import_situations_spec_13_12.js; S2-N4 đổi từ tên tạm
+// S2-N1 để nhường mã S2-N1 cho tình huống S2 mới của khách ngày 24/12/2026).
+// P-12..P-23 không còn trong bộ mới.
 const RETIRED_SITUATION_CODES = Object.freeze([
   'S1-06',
   'S1-09',
@@ -43,8 +45,8 @@ const RETIRED_SITUATION_CODES = Object.freeze([
   'P-23',
 ]);
 
-// Số tình huống thật (không tính ô "Điều khác") của bộ 13/12/2026.
-const EXPECTED_ACTIVE_COUNT = 80;
+// Số tình huống thật (không tính ô "Điều khác") của bộ 90 (25/12/2026).
+const EXPECTED_ACTIVE_COUNT = 89;
 
 function readRows(assetPath = SITUATIONS_ASSET) {
   const value = JSON.parse(fs.readFileSync(assetPath, 'utf8'));
