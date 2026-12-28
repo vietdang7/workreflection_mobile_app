@@ -24,6 +24,7 @@
 import '../models/wr_content.dart';
 import '../models/wr_episode.dart';
 import '../models/wr_jd_flag.dart';
+import 'wr_quick_capture.dart' show isLabelRejected;
 import 'wr_self_check_questions.dart' show conditionScoreOf;
 import 'wr_thresholds.dart';
 
@@ -138,17 +139,20 @@ class GapReading {
 
 /// Số ghi nhận hợp lệ của từng tiểu cấu phần trong [windowDays] ngày tính tới
 /// [now]. Chỉ đếm tình huống của bộ hiện hành, qua bảng tình huống → tiểu cấu
-/// phần ([WrSituation.needDimension]); nhóm P, N và "Điều khác" không đếm.
+/// phần ([WrSituation.needDimension]); nhóm P, N, "Điều khác" và ghi nhận đã bị
+/// người dùng từ chối nhãn ([isLabelRejected]) không đếm.
 Map<ScaDimension, int> needCounts({
   required List<ReflectionEpisode> episodes,
   required List<WrSituation> situations,
   required DateTime now,
   int windowDays = kWrRepeatWindowDays,
+  Set<String> rejectedIds = const {},
 }) {
   final byCode = {for (final s in situations) s.code: s};
   final from = now.subtract(Duration(days: windowDays));
   final out = <ScaDimension, int>{};
   for (final e in episodes) {
+    if (isLabelRejected(e, rejectedIds: rejectedIds)) continue;
     final at = e.openedAt;
     if (at == null || at.isBefore(from) || at.isAfter(now)) continue;
     final s = byCode[e.situationCode];
@@ -168,8 +172,14 @@ List<GapReading> readGapMatrix({
   required Map<String, dynamic>? surveyAnswers,
   required DateTime now,
   Map<ScaDimension, JdFlag> jdFlags = const {},
+  Set<String> rejectedIds = const {},
 }) {
-  final need = needCounts(episodes: episodes, situations: situations, now: now);
+  final need = needCounts(
+    episodes: episodes,
+    situations: situations,
+    now: now,
+    rejectedIds: rejectedIds,
+  );
   return [
     for (final d in kWrMatrixDimensions)
       GapReading(

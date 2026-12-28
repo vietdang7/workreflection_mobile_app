@@ -20,6 +20,7 @@ import '../../../core/widgets/wr_list_more.dart';
 import '../../../core/widgets/wr_paragraph.dart';
 import '../../../core/widgets/wr_pill_back.dart';
 import '../../../core/widgets/wr_profile_avatar.dart';
+import '../label_providers.dart';
 import '../wr_providers.dart';
 import 'wr_discover_screen.dart' show situationLabelFor;
 
@@ -28,8 +29,7 @@ class WrPatternsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final episodes =
-        ref.watch(wrEpisodeHistoryProvider).valueOrNull ?? const [];
+    final episodes = ref.watch(wrValidNeedEpisodesProvider);
     final situations = ref.watch(wrSituationsProvider).valueOrNull ?? const [];
     final sitMap = {for (final s in situations) s.code: s.text};
     final sitObjMap = {for (final s in situations) s.code: s};

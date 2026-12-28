@@ -25,6 +25,18 @@ String get kQuickCaptureTextKey => ReflectionPattern.explore.dbValue;
 /// Số gợi ý hiện mỗi lần.
 const int kQuickSuggestionCount = 3;
 
+/// Khoá đánh dấu trạng thái gắn nhãn tầng 1 trên `episode.notes`.
+const String kQuickLabelStatusKey = 'quick_label_status';
+
+/// Khoá ứng viên đứng đầu đang chờ xác nhận (nếu ở nhánh hàng chờ).
+const String kQuickLabelCandidateKey = 'quick_label_candidate';
+
+/// Khoá độ chắc (0..1) của ứng viên đứng đầu.
+const String kQuickLabelConfidenceKey = 'quick_label_confidence';
+
+/// Giá trị của [kQuickLabelStatusKey].
+enum QuickLabelStatus { pending, confirmed, rejected, unlabeled }
+
 /// Các chip của tấm trượt Ghi nhanh. Lưu mã, không lưu nhãn đã dịch.
 enum QuickTag { meeting, deadline, people, goal, win }
 
@@ -32,13 +44,89 @@ enum QuickTag { meeting, deadline, people, goal, win }
 bool isQuickCapture(ReflectionEpisode e) =>
     e.notes.containsKey(kQuickCaptureNoteKey);
 
+/// Trạng thái gắn nhãn tầng 1 của [e]. Kết hợp `episode.notes` với bộ trạng
+/// thái lưu trên máy ([rejectedIds] / [pendingIds]) vì repository remote chỉ
+/// vá `situation_code`.
+QuickLabelStatus? quickLabelStatusOf(
+  ReflectionEpisode e, {
+  Set<String> rejectedIds = const {},
+  Set<String> pendingIds = const {},
+}) {
+  final id = e.id;
+  if (id != null && rejectedIds.contains(id)) return QuickLabelStatus.rejected;
+  final raw = e.notes[kQuickLabelStatusKey]?.trim();
+  if (raw == QuickLabelStatus.rejected.name) return QuickLabelStatus.rejected;
+  if (raw == QuickLabelStatus.confirmed.name) return QuickLabelStatus.confirmed;
+  if (id != null && pendingIds.contains(id)) return QuickLabelStatus.pending;
+  if (raw == QuickLabelStatus.pending.name) return QuickLabelStatus.pending;
+  if (raw == QuickLabelStatus.unlabeled.name) return QuickLabelStatus.unlabeled;
+  return null;
+}
+
+/// Người dùng đã bấm "Không phải điều nào ở trên" cho ghi nhận này.
+///
+/// Bản ghi vẫn giữ trong lịch sử, nhưng bị loại khỏi:
+///   - phép đếm nhu cầu của ma trận 4 ô
+///   - Điểm lặp lại
+///   - hàng chờ xác nhận nhãn
+bool isLabelRejected(
+  ReflectionEpisode e, {
+  Set<String> rejectedIds = const {},
+}) => quickLabelStatusOf(e, rejectedIds: rejectedIds) == QuickLabelStatus.rejected;
+
+/// Ghi nhận đang chờ xác nhận nhãn tình huống (nhánh `0.60..0.85` hoặc chưa
+/// phân loại). Ghi nhận đã từ chối nhãn KHÔNG tính là đang chờ.
+bool isLabelPending(
+  ReflectionEpisode e, {
+  Set<String> rejectedIds = const {},
+  Set<String> pendingIds = const {},
+}) {
+  if (isLabelRejected(e, rejectedIds: rejectedIds)) return false;
+  final status = quickLabelStatusOf(
+    e,
+    rejectedIds: rejectedIds,
+    pendingIds: pendingIds,
+  );
+  if (status == QuickLabelStatus.pending) return true;
+  if (status == QuickLabelStatus.confirmed) return false;
+  if (status == QuickLabelStatus.unlabeled) return false;
+  return isQuickCapture(e) && (e.situationCode?.isEmpty ?? true);
+}
+
+/// Còn bất kỳ ghi nhận nào đang chờ xác nhận nhãn hoặc check-in chưa phân
+/// loại không. Dùng để chặn sinh nhận định Ô 3 (`insight-templates.json` →
+/// `_khong_sinh_khi`).
+bool hasPendingLabelQueue(
+  List<ReflectionEpisode> episodes, {
+  Set<String> rejectedIds = const {},
+  Set<String> pendingIds = const {},
+}) => episodes.any(
+  (e) => isLabelPending(e, rejectedIds: rejectedIds, pendingIds: pendingIds),
+);
+
+/// Ghi nhận hợp lệ cho phép đếm nhu cầu và Điểm lặp lại (đã loại bỏ nhãn bị
+/// người dùng từ chối).
+bool isEpisodeValidForNeed(
+  ReflectionEpisode e, {
+  Set<String> rejectedIds = const {},
+}) =>
+    !isLabelRejected(e, rejectedIds: rejectedIds) &&
+    (e.situationCode?.isNotEmpty ?? false);
+
 /// Ghi nhanh chưa gắn tình huống, mới nhất đứng đầu.
+///
+/// Đã loại bỏ các ghi nhận người dùng đã bấm "Không phải điều nào ở trên"
+/// ([isLabelRejected]) để chúng không quay lại hàng chờ.
 List<ReflectionEpisode> unlabeledQuickCaptures(
-  List<ReflectionEpisode> episodes,
-) {
+  List<ReflectionEpisode> episodes, {
+  Set<String> rejectedIds = const {},
+}) {
   final list = [
     for (final e in episodes)
-      if (isQuickCapture(e) && (e.situationCode?.isEmpty ?? true)) e,
+      if (isQuickCapture(e) &&
+          (e.situationCode?.isEmpty ?? true) &&
+          !isLabelRejected(e, rejectedIds: rejectedIds))
+        e,
   ];
   DateTime at(ReflectionEpisode e) =>
       e.closedAt ?? e.openedAt ?? e.updatedAt ?? DateTime(0);
@@ -61,9 +149,20 @@ List<QuickTag> quickCaptureTags(ReflectionEpisode e) {
 }
 
 /// Notes để lưu một ghi nhanh.
-Map<String, String> quickCaptureNotes(String text, Iterable<QuickTag> tags) => {
+Map<String, String> quickCaptureNotes(
+  String text,
+  Iterable<QuickTag> tags, {
+  QuickLabelStatus? labelStatus,
+  String? candidateSituationId,
+  double? confidence,
+}) => {
   kQuickCaptureTextKey: text.trim(),
   kQuickCaptureNoteKey: tags.map((t) => t.name).join(','),
+  if (labelStatus != null) kQuickLabelStatusKey: labelStatus.name,
+  if (candidateSituationId != null && candidateSituationId.isNotEmpty)
+    kQuickLabelCandidateKey: candidateSituationId,
+  if (confidence != null)
+    kQuickLabelConfidenceKey: confidence.toStringAsFixed(4),
 };
 
 const Map<QuickTag, List<String>> _tagWords = {

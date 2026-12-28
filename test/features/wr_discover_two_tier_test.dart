@@ -15,6 +15,9 @@
 //
 // Run: flutter test test/features/wr_discover_two_tier_test.dart
 
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +27,7 @@ import 'package:workreflection_mobile/core/data/wr_content_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_episode_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_intelligence_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_reading_feedback_repository.dart';
+import 'package:workreflection_mobile/core/logic/wr_insight_rules.dart';
 import 'package:workreflection_mobile/core/logic/wr_thresholds.dart';
 import 'package:workreflection_mobile/core/logic/wr_sca_deep_dive.dart';
 import 'package:workreflection_mobile/core/models/wr_content.dart';
@@ -32,7 +36,9 @@ import 'package:workreflection_mobile/core/logic/wr_self_check_questions.dart';
 import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
 import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
 import 'package:workreflection_mobile/core/theme/wr_tokens.dart';
+import 'package:workreflection_mobile/features/wr/insight_providers.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_discover_screen.dart';
+import 'package:workreflection_mobile/features/wr/presentation/wr_insights_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_pattern_detail_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_patterns_screen.dart';
 import 'package:workreflection_mobile/features/wr/wr_providers.dart';
@@ -178,6 +184,14 @@ Widget _wrap(
       ),
       wrEpisodeRepositoryProvider.overrideWithValue(
         episodes ?? FakeWrEpisodeRepository(),
+      ),
+      wrInsightTemplatesProvider.overrideWith(
+        (_) async => WrInsightTemplateSet.fromJson(
+          jsonDecode(
+                File('assets/spec/insight-templates.json').readAsStringSync(),
+              )
+              as Map<String, dynamic>,
+        ),
       ),
       currentUserIdProvider.overrideWithValue('u1'),
     ],
@@ -1023,7 +1037,7 @@ void main() {
     });
 
     for (final premium in [false, true]) {
-      testWidgets('ô Điều nhận ra luôn dẫn sang màn Diễn giải '
+      testWidgets('ô Điều nhận ra luôn dẫn sang màn Điều nhận ra miễn phí '
           '(${premium ? 'premium' : 'free'})', (tester) async {
         final intel = FakeWrIntelligenceRepository();
         if (premium) {
@@ -1049,7 +1063,7 @@ void main() {
         );
 
         await _tapText(tester, '2 · Điều nhận ra');
-        expect(find.text('EXPERIENCE'), findsOneWidget);
+        expect(find.byType(WrInsightsScreen), findsOneWidget);
         expect(find.textContaining('PAYWALL'), findsNothing);
       });
     }

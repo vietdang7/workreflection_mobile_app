@@ -28,8 +28,10 @@ import '../../../core/widgets/wr_paragraph.dart';
 import '../../../core/widgets/wr_pill_back.dart';
 import '../../../core/widgets/wr_premium_lock.dart';
 import '../../../core/widgets/wr_profile_avatar.dart';
+import '../label_providers.dart';
 import '../story_practice_service.dart';
 import '../wr_providers.dart';
+import 'widgets/wr_fix_reading.dart';
 import 'wr_discover_screen.dart' show kInsightThreshold, situationLabel;
 
 String? _dayOf(ReflectionEpisode e) {
@@ -62,8 +64,7 @@ class WrPatternDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final situations = ref.watch(wrSituationsProvider).valueOrNull ?? const [];
-    final episodes =
-        ref.watch(wrEpisodeHistoryProvider).valueOrNull ?? const [];
+    final episodes = ref.watch(wrValidNeedEpisodesProvider);
     final entitlement =
         ref.watch(wrEntitlementProvider).valueOrNull ??
         WrEntitlement(plan: WrPlan.free);
@@ -513,15 +514,41 @@ class _PatternConfirmBlockState extends ConsumerState<_PatternConfirmBlock> {
       return WrCard(
         key: const Key('wr_pattern_disagreed'),
         color: WrTokens.bgSubtle,
-        child: WrParagraph(
-          tr(
-            'Đã ghi nhận góc nhìn của bạn. Quan sát này sẽ được đọc lại sau '
-                '$kWrRereadAfterDisagree lần nhìn lại nữa.',
-            'Your view has been noted. This observation will be revisited '
-                'after $kWrRereadAfterDisagree more look-backs.',
-          ),
-          textAlign: TextAlign.start,
-          style: body,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            WrParagraph(
+              tr(
+                'Đã ghi nhận góc nhìn của bạn. Quan sát này sẽ được đọc lại sau '
+                    '$kWrRereadAfterDisagree lần nhìn lại nữa.',
+                'Your view has been noted. This observation will be revisited '
+                    'after $kWrRereadAfterDisagree more look-backs.',
+              ),
+              textAlign: TextAlign.start,
+              style: body,
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                key: const Key('wr_pattern_fix_reading'),
+                onPressed: () => showWrFixReadingSheet(
+                  context,
+                  kind: patternReadingKind(widget.situationCode),
+                ),
+                child: Text(
+                  wrKeepCompounds(
+                    tr('Nói rõ chỗ chưa đúng', 'Say what felt off'),
+                  ),
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                    color: WrTokens.accentNavy,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       );
     }
