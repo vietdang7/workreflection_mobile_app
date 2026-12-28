@@ -27,6 +27,7 @@ import 'package:workreflection_mobile/features/wr/presentation/wr_growth_journey
 import 'package:workreflection_mobile/features/wr/presentation/wr_growth_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_learning_library_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_practice_theme_screen.dart';
+import 'package:workreflection_mobile/features/wr/presentation/wr_stance_card.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_tra_chieu_screen.dart';
 import 'package:workreflection_mobile/features/wr/wr_providers.dart';
 import 'package:workreflection_mobile/l10n/app_localizations.dart';
@@ -607,6 +608,28 @@ void main() {
       expect(find.byKey(const Key('wr_keep_row_pt-c1')), findsOneWidget);
       expect(find.textContaining('Xem thêm'), findsNothing);
       expect(find.text('Ghi nhận'), findsNWidgets(2));
+    });
+
+    testWidgets('onFixRequested được gọi khi bấm Chưa đúng lắm', (
+      tester,
+    ) async {
+      var fixed = false;
+      final intel = withNotes();
+      final content = enoughData();
+      await _pump(
+        tester,
+        _wrap(
+          Scaffold(
+            body: WrStanceCard(onFixRequested: () => fixed = true),
+          ),
+          intel: intel,
+          content: content,
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('wr_stance_not_quite')));
+      await tester.pumpAndSettle();
+      expect(fixed, isTrue);
     });
   });
 

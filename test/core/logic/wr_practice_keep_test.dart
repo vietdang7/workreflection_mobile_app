@@ -3,12 +3,25 @@
 //
 // Run: flutter test test/core/logic/wr_practice_keep_test.dart
 
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:workreflection_mobile/core/logic/wr_gap_matrix.dart';
 import 'package:workreflection_mobile/core/logic/wr_practice_v47.dart';
 import 'package:workreflection_mobile/core/logic/wr_skill_formation.dart';
 import 'package:workreflection_mobile/core/models/wr_content.dart';
 import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
 import 'package:workreflection_mobile/core/models/wr_mood_content.dart';
+
+final _approvedOptions = WrPracticeOptions.fromJson(
+  cell1Json:
+      jsonDecode(File('assets/spec/options-cell1.json').readAsStringSync())
+          as Map<String, dynamic>,
+  cell2Json:
+      jsonDecode(File('assets/spec/options-cell2.json').readAsStringSync())
+          as Map<String, dynamic>,
+);
 
 CareerMemoryEvent _ev(
   String themeId,
@@ -107,35 +120,132 @@ void main() {
     expect(keepLastLabel(DateTime(2026, 6, 1), now), '4 tháng trước');
   });
 
-  group('ba cách ở bước 3 (STEP3_OPTIONS)', () {
-    test('thư viện: Dám lên tiếng dùng bộ t1, không có Đánh đổi', () {
-      final opts = step3OptionsFor(
-        const PracticeTheme(themeId: 'pt-c2', title: 'Dám lên tiếng'),
+  group('lựa chọn bước 3 theo tiểu cấu phần (OPT-1, OPT-2, OPT-3)', () {
+    test('đúng dim dùng bộ options-cell1.json tương ứng, không bộ ba chung', () {
+      final c2 = step3OptionsFor(
+        const PracticeTheme(
+          themeId: 'pt-c2',
+          title: 'Dám lên tiếng',
+          scaDimension: ScaDimension.c2,
+        ),
+        practiceOptions: _approvedOptions,
       );
-      expect(opts.map((o) => o.title), [
-        'Đặt một câu hỏi nhỏ trước',
-        'Quan sát thêm một lần',
-        'Nói trước với một người',
+      expect(c2.map((o) => o.title), [
+        'Nêu một ý đã chuẩn bị',
+        'Gửi ý qua kênh riêng',
+        'Chưa nói lần này',
       ]);
-      expect(opts.every((o) => o.tradeoff.isEmpty), isTrue);
+      expect(c2.map((o) => o.id), ['c2-1', 'c2-2', 'c2-3']);
+
+      final c3 = step3OptionsFor(
+        const PracticeTheme(
+          themeId: 'pt-c3',
+          title: 'Phản hồi',
+          scaDimension: ScaDimension.c3,
+        ),
+        practiceOptions: _approvedOptions,
+      );
+      expect(c3.map((o) => o.title), [
+        'Hỏi lại cho rõ trước',
+        'Kể lại điều mình quan sát',
+        'Xin thời gian cho một ý',
+      ]);
+
+      final p = step3OptionsFor(
+        const PracticeTheme(
+          themeId: 'pt-p',
+          title: 'Tích cực',
+          scaDimension: ScaDimension.pAchieve,
+        ),
+        practiceOptions: _approvedOptions,
+      );
+      expect(p.map((o) => o.title), [
+        'Giữ lại điều này',
+        'Ghi điều đã giúp được',
+      ]);
     });
 
-    test('thư viện: chủ đề phản hồi dùng bộ t2, còn lại bộ chung', () {
+    test('thứ tự lùi: dim -> tiểu cấu phần đầu tiên của trụ -> GEN', () {
       expect(
-        step3OptionsFor(
-          const PracticeTheme(themeId: 'pt-c3', title: 'Phản hồi'),
-        ).map((o) => o.id),
-        ['ask', 'watch', 'time'],
+        practiceOptionSetKey(_approvedOptions, dim: ScaDimension.s3, pillar: 'A'),
+        'S3',
       );
       expect(
-        step3OptionsFor(
-          const PracticeTheme(themeId: 'pt-a1', title: 'Khác'),
-        ).first.title,
-        'Thử một thay đổi nhỏ nhất',
+        practiceOptionSetKey(_approvedOptions, dim: null, pillar: 'S'),
+        'S1',
+      );
+      expect(
+        practiceOptionSetKey(_approvedOptions, dim: null, pillar: 'C'),
+        'C1',
+      );
+      expect(
+        practiceOptionSetKey(_approvedOptions, dim: null, pillar: 'A'),
+        'A1',
+      );
+      expect(
+        practiceOptionSetKey(_approvedOptions, dim: null, pillar: null),
+        'GEN',
+      );
+
+      final gen = choicesOptionsFor(
+        const PracticeTheme(themeId: 'u-gen', title: 'Chủ đề chung'),
+        _approvedOptions,
+      );
+      expect(gen.map((o) => o.title), [
+        'Quan sát thêm một lần',
+        'Hỏi lại cho rõ trước',
+      ]);
+      expect(gen.map((o) => o.title), isNot(contains('Thử một thay đổi nhỏ nhất')));
+      expect(gen.map((o) => o.title), isNot(contains('Đưa người khác vào cuộc')));
+    });
+
+    test('OPT-3: không trường fit nào mở bằng "Hợp khi" và không bịa fallback', () {
+      for (final entry in _approvedOptions.cell1.entries) {
+        for (final opt in entry.value) {
+          expect(
+            opt.lead.toLowerCase().startsWith('hợp khi'),
+            isFalse,
+            reason: '${entry.key}: ${opt.lead}',
+          );
+        }
+      }
+      for (final entry in _approvedOptions.cell2.entries) {
+        for (final opt in entry.value.values) {
+          expect(
+            opt.lead.toLowerCase().startsWith('hợp khi'),
+            isFalse,
+            reason: '${entry.key}: ${opt.lead}',
+          );
+        }
+      }
+      expect(
+        step3OptionsFor(const PracticeTheme(themeId: 'pt-a1', title: 'Khác')),
+        isEmpty,
+      );
+      expect(fallbackMentorOptions(), isEmpty);
+    });
+
+    test('chủ đề ô 2 giữ đúng lựa chọn đã duyệt từ options-cell2.json', () {
+      final cell2Opts = cell2MentorOptionsFor(
+        _approvedOptions,
+        dim: ScaDimension.s1,
+      );
+      expect(cell2Opts, hasLength(3));
+      final theme = PracticeTheme(
+        themeId: 'u-gap2',
+        title: 'Xin quyền xem phân công',
+        scaDimension: ScaDimension.s1,
+        source: PracticeThemeSource.user,
+        ownerId: 'u1',
+        mentorOptions: [cell2Opts[1]],
+      );
+      expect(
+        choicesOptionsFor(theme, _approvedOptions).map((o) => o.title),
+        ['Xin quyền xem phân công'],
       );
     });
 
-    test('chủ đề tự thêm giữ ba cách dựng từ lời người dùng', () {
+    test('chủ đề tự thêm giữ các cách dựng riêng ở bước 3', () {
       final mine = buildUserThemeMentorOptions('Nói rõ hơn');
       final opts = step3OptionsFor(
         PracticeTheme(
@@ -150,17 +260,14 @@ void main() {
     });
 
     test('nhận ra cách đã lưu bằng id, tên tiếng Việt hoặc tiếng Anh', () {
-      expect(findPracticeOption(kStep3OptionsVoice, 'ally')?.id, 'ally');
-      expect(
-        findPracticeOption(kStep3OptionsVoice, 'Nói trước với một người')?.id,
-        'ally',
+      final c2 = practiceOptionsFromCell1(
+        _approvedOptions,
+        dim: ScaDimension.c2,
       );
-      expect(
-        findPracticeOption(kStep3OptionsVoice, 'Tell one person first')?.id,
-        'ally',
-      );
-      expect(findPracticeOption(kStep3OptionsVoice, 'khác'), isNull);
-      expect(findPracticeOption(kStep3OptionsVoice, null), isNull);
+      expect(findPracticeOption(c2, 'c2-2')?.id, 'c2-2');
+      expect(findPracticeOption(c2, 'Gửi ý qua kênh riêng')?.id, 'c2-2');
+      expect(findPracticeOption(c2, 'khác'), isNull);
+      expect(findPracticeOption(c2, null), isNull);
     });
   });
 

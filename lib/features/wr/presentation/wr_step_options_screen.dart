@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/data/wr_intelligence_repository.dart';
 import '../../../core/l10n/wr_tr.dart';
+import '../../../core/logic/wr_gap_matrix.dart' show WrPracticeOptions;
 import '../../../core/logic/wr_practice_v47.dart';
 import '../../../core/models/wr_intelligence.dart';
 import '../../../core/theme/wr_tokens.dart';
@@ -130,10 +131,11 @@ class _WrStepOptionsScreenState extends ConsumerState<WrStepOptionsScreen> {
     final themes = ref.watch(practiceThemesProvider).valueOrNull ?? const [];
     final enrollments =
         ref.watch(practiceEnrollmentsProvider).valueOrNull ?? const [];
+    final practiceOptions = ref.watch(wrPracticeOptionsProvider).valueOrNull;
 
     // Chế độ Bước 3 của một chủ đề cụ thể
     if (widget.themeId.isNotEmpty) {
-      return _buildSingleTheme(context, themes, enrollments);
+      return _buildSingleTheme(context, themes, enrollments, practiceOptions);
     }
 
     // Chế độ Lựa chọn từ tab Phát triển (ảnh 18, 19, 42)
@@ -267,7 +269,7 @@ class _WrStepOptionsScreenState extends ConsumerState<WrStepOptionsScreen> {
                     enrollment.completedSteps.length >= kPracticeStageCount ||
                     enrollment.completedAt != null;
                 final open = _openThemeId == theme.themeId;
-                final options = step3OptionsFor(theme);
+                final options = choicesOptionsFor(theme, practiceOptions);
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -394,6 +396,7 @@ class _WrStepOptionsScreenState extends ConsumerState<WrStepOptionsScreen> {
     BuildContext context,
     List<PracticeTheme> themes,
     List<PracticeEnrollment> enrollments,
+    WrPracticeOptions? practiceOptions,
   ) {
     final theme = themes.where((t) => t.themeId == widget.themeId).firstOrNull;
     final enrollment = enrollments
@@ -413,7 +416,7 @@ class _WrStepOptionsScreenState extends ConsumerState<WrStepOptionsScreen> {
       );
     }
 
-    final options = step3OptionsFor(theme);
+    final options = step3OptionsFor(theme, practiceOptions: practiceOptions);
     final chosen = findPracticeOption(options, enrollment?.pendingChoice);
     final steps =
         ref.watch(practiceStepsProvider(widget.themeId)).valueOrNull ??
@@ -611,12 +614,7 @@ class _AccordionOptionTile extends StatelessWidget {
                   if (option.fit.trim().isNotEmpty) ...[
                     const SizedBox(height: 4),
                     Text(
-                      wrKeepCompounds(
-                        tr(
-                          'Hợp khi ${_lcFirst(option.fit.trim())}',
-                          'Fits when ${_lcFirst(option.fit.trim())}',
-                        ),
-                      ),
+                      wrKeepCompounds(option.fit.trim()),
                       style: TextStyle(
                         fontSize: 13.5,
                         color: WrTokens.textSecondary,
@@ -672,9 +670,6 @@ class _AccordionOptionTile extends StatelessWidget {
     );
   }
 }
-
-String _lcFirst(String s) =>
-    s.isEmpty ? s : s[0].toLowerCase() + s.substring(1);
 
 /// Một cách ở Bước 3.
 class _OptionCard extends StatelessWidget {

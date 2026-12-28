@@ -182,10 +182,11 @@ class _WrPracticeThemeScreenState extends ConsumerState<WrPracticeThemeScreen> {
 
     final steps = (stepsAsync.valueOrNull ?? const <PracticeStep>[]).toList()
       ..sort((a, b) => a.stepOrder.compareTo(b.stepOrder));
+    final practiceOptions = ref.watch(wrPracticeOptionsProvider).valueOrNull;
     final completed = enrollment?.completedSteps ?? const <String>[];
     final doneCount = steps.where((s) => completed.contains(s.stepId)).length;
     final current = steps.indexWhere((s) => !completed.contains(s.stepId));
-    final options = step3OptionsFor(theme);
+    final options = step3OptionsFor(theme, practiceOptions: practiceOptions);
     final step3 = steps.where((s) => s.stepOrder == 3).firstOrNull;
     final chosen =
         findPracticeOption(options, enrollment?.pendingChoice) ??

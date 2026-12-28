@@ -265,7 +265,8 @@ class _LogThemeCard extends ConsumerWidget {
     final done4 =
         enrollment.completedSteps.length >= kPracticeStageCount ||
         enrollment.completedAt != null;
-    final options = step3OptionsFor(theme);
+    final practiceOptions = ref.watch(wrPracticeOptionsProvider).valueOrNull;
+    final options = step3OptionsFor(theme, practiceOptions: practiceOptions);
     final chosen = findPracticeOption(options, enrollment.pendingChoice);
     final notes = ref.watch(practiceStepNotesProvider).valueOrNull ?? const {};
     final steps = (ref.watch(allPracticeStepsProvider).valueOrNull ?? const [])
