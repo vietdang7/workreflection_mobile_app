@@ -35,7 +35,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../support/fake_wr_content_repository.dart';
 import '../support/fake_wr_episode_repository.dart';
 import '../support/fake_wr_intelligence_repository.dart';
-import 'package:workreflection_mobile/core/logic/wr_chapters.dart';
 
 const _situations = <WrSituation>[
   WrSituation(
@@ -296,39 +295,48 @@ void main() {
     view.resetPhysicalSize();
   });
 
-  group('Diễn giải trải nghiệm — mục lục', () {
-    testWidgets('chưa có chặng thì ẩn dòng chặng; Premium không thấy nhãn', (
+  group('Góc nhìn tổng thể', () {
+    testWidgets('chưa có gì: ba thẻ như v586, phần đọc đứng cuối', (
       tester,
     ) async {
-      final h = _Harness(premium: true);
+      final h = _Harness(premium: false);
       await tester.pumpWidget(h.app('/wr/experience-interpret'));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('wr_exp_menu_chapter')), findsNothing);
-      expect(find.textContaining('chặng 3'), findsNothing);
-      expect(find.text('Premium'), findsNothing);
+      expect(find.text('Góc nhìn tổng thể'), findsOneWidget);
+      expect(find.text('Chưa có lần nhìn lại nào để đọc.'), findsOneWidget);
+      expect(find.text('20 câu hỏi nhanh, khoảng 4 phút.'), findsOneWidget);
+      expect(find.text('Bắt đầu ngay'), findsOneWidget);
+      expect(find.textContaining('Bạn đã làm 0/20 câu.'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byKey(const Key('wr_overall_both_sides'))).dy,
+        greaterThan(
+          tester.getTopLeft(find.byKey(const Key('wr_overall_conditions'))).dy,
+        ),
+      );
     });
 
-    // Khách chốt 15/12/2026: bật lại chặng. Test này giữ để ghi lại lịch sử,
-    // chỉ chạy khi chặng bị ẩn lần nữa.
-    testWidgets(
-      'đã khép chặng mà dòng chặng vẫn ẩn (họp khách 14/10)',
-      skip: kWrChaptersVisible,
-      (tester) async {
-        final h = _Harness(
-          premium: false,
-          episodes: _twoChapters(DateTime.now()),
-        );
-        await tester.pumpWidget(h.app('/wr/experience-interpret'));
-        await tester.pumpAndSettle();
+    testWidgets('đếm theo nhóm, nhóm chưa có chuyện thì nói ở dòng cuối', (
+      tester,
+    ) async {
+      final now = DateTime.now();
+      final h = _Harness(
+        premium: false,
+        episodes: [
+          for (var i = 0; i < 2; i++)
+            _ep('C2-01', now.subtract(Duration(days: i))),
+          _ep('S1-01', now),
+        ],
+      );
+      await tester.pumpWidget(h.app('/wr/experience-interpret'));
+      await tester.pumpAndSettle();
 
-        expect(kWrChaptersVisible, isFalse);
-        expect(find.byKey(const Key('wr_exp_menu_chapter')), findsNothing);
-        expect(find.text('Nhìn lại chặng 2'), findsNothing);
-        // Chỉ còn dòng tổng hợp mang nhãn Premium.
-        expect(find.text('Premium'), findsOneWidget);
-      },
-    );
+      expect(find.textContaining('2 trên 3 lần nhìn lại.'), findsOneWidget);
+      expect(find.text('2 / 3 ›'), findsOneWidget);
+      expect(find.text('1 / 3 ›'), findsOneWidget);
+      expect(find.byKey(const Key('wr_overall_row_a')), findsNothing);
+      expect(find.textContaining('Chưa có câu chuyện nào ở'), findsOneWidget);
+    });
 
     testWidgets('màn con không lặp tên ở nút quay lại và nhãn (NT-3)', (
       tester,
@@ -338,7 +346,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('TRẢI NGHIỆM CỦA BẠN'), findsNothing);
-      expect(find.text('Trải nghiệm của bạn'), findsOneWidget);
+      expect(find.text('Góc nhìn tổng thể'), findsOneWidget);
       expect(find.text('Từ những lần bạn nhìn lại'), findsOneWidget);
     });
 
@@ -356,7 +364,9 @@ void main() {
       expect(find.byKey(const Key('wr_exp_pillar_source')), findsOneWidget);
     });
 
-    testWidgets('dòng khảo sát đếm số điều cản trở / nâng đỡ', (tester) async {
+    testWidgets('đã làm bộ 15 câu cũ: giữ kết quả và mời làm bộ 20 câu', (
+      tester,
+    ) async {
       final h = _Harness(
         premium: false,
         history: [_check(DateTime(2026, 9, 20, 10), answers: _demoAnswers)],
@@ -364,8 +374,10 @@ void main() {
       await tester.pumpWidget(h.app('/wr/experience-interpret'));
       await tester.pumpAndSettle();
 
+      expect(find.textContaining('Bạn đã trả lời đủ 15 câu'), findsOneWidget);
+      expect(find.text('Làm khảo sát 20 câu'), findsOneWidget);
       expect(
-        find.text('3 điều đang cản trở, 3 điều đang nâng đỡ bạn.'),
+        find.byKey(const Key('wr_overall_conditions_open')),
         findsOneWidget,
       );
     });
@@ -870,8 +882,13 @@ void main() {
 
   group('Chặng', () {
     // Khách chốt 22/12/2026: "Nhìn lại dòng thời gian" là Premium.
-    testWidgets('bản miễn phí gặp thẻ khoá, không thấy chỗ đổi', (tester) async {
-      final h = _Harness(premium: false, episodes: _twoChapters(DateTime.now()));
+    testWidgets('bản miễn phí gặp thẻ khoá, không thấy chỗ đổi', (
+      tester,
+    ) async {
+      final h = _Harness(
+        premium: false,
+        episodes: _twoChapters(DateTime.now()),
+      );
       await tester.pumpWidget(h.app('/wr/chapters'));
       await tester.pumpAndSettle();
 

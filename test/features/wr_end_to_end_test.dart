@@ -370,10 +370,7 @@ void main() {
     // v47: `draft_meaning` là ĐÚNG câu Insight người dùng vừa đồng ý — dựng
     // từ tình huống đã chọn và câu họ kể. Thư viện ở đây không có Story nên
     // câu đó là câu chung của `reflectionAhaFor`.
-    expect(
-      saved.draftMeaning,
-      reflectionAhaFor(code: saved.situationCode, detail: 'điều tôi viết thêm'),
-    );
+    expect(saved.draftMeaning, reflectionAhaFor(code: saved.situationCode));
     expect(saved.tinyAction, isNotNull);
     // Đúng một STORY cho một phiên. Mảnh sinh thêm (Cột mốc · Chủ đề ·
     // Insight, changelog 24/08 §8.2) là LỚP DIỄN GIẢI trên STORY, không phải

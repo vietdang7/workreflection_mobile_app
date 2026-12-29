@@ -18,6 +18,7 @@ class WrDetailScaffold extends StatelessWidget {
     required this.children,
     this.art,
     this.backLabel,
+    this.trailing,
     this.onRefresh,
   });
 
@@ -31,6 +32,9 @@ class WrDetailScaffold extends StatelessWidget {
 
   /// Nhãn trên nút quay lại viên thuốc; mặc định "Quay lại".
   final String? backLabel;
+
+  /// Góc phải hàng nút quay lại (ảnh đại diện); null thì để trống.
+  final Widget? trailing;
 
   /// Có thì kéo xuống để đọc lại dữ liệu.
   final Future<void> Function()? onRefresh;
@@ -61,13 +65,17 @@ class WrDetailScaffold extends StatelessWidget {
         titleSpacing: 16,
         title: Row(
           children: [
-            Flexible(
-              child: WrPillBack(
-                key: const Key('wr_detail_back'),
-                label: backLabel ?? tr('Quay lại', 'Back'),
-                onTap: () => context.pop(),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: WrPillBack(
+                  key: const Key('wr_detail_back'),
+                  label: backLabel ?? tr('Quay lại', 'Back'),
+                  onTap: () => context.pop(),
+                ),
               ),
             ),
+            if (trailing != null) ...[const SizedBox(width: 12), trailing!],
           ],
         ),
       ),

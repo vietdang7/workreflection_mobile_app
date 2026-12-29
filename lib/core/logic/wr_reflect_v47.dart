@@ -61,9 +61,6 @@ String get kPickStoryTitle => tr(
   'What is most like your day today?',
 );
 
-String get kPickStorySubtitle =>
-    tr('Chọn điều gần đúng nhất với bạn', 'Pick the one closest to you');
-
 // ---------------------------------------------------------------------------
 // Bước 2 · Một khoảnh khắc cụ thể
 // ---------------------------------------------------------------------------
@@ -71,11 +68,6 @@ String get kPickStorySubtitle =>
 String get kMomentTitle => tr(
   'Điều gì xuất hiện trong khoảnh khắc đó làm bạn suy nghĩ?',
   'What came up in that moment that made you think?',
-);
-
-String get kMomentSubtitle => tr(
-  'Kể lại khoảnh khắc mà bạn vẫn còn nhớ rõ',
-  'Describe the moment you still remember clearly',
 );
 
 String get kMomentHint => tr(
@@ -101,15 +93,8 @@ String get kMomentDone => tr('Tôi đã kể xong', 'I am done telling it');
 // Bước 3 · Nhìn lại cùng nhau
 // ---------------------------------------------------------------------------
 
-String get kInsightTitle => tr(
-  'Một góc nhìn để bạn thử soi lại',
-  'A perspective to look back with',
-);
-
-String get kInsightNote => tr(
-  'Bạn không cần đồng ý. Hãy xem điều này có đúng với bạn không.',
-  'You do not have to agree. See whether this is true for you.',
-);
+String get kInsightTitle =>
+    tr('Một góc nhìn để bạn thử soi lại', 'A perspective to look back with');
 
 String get kInsightAgree => tr('Gần với tôi', 'Close to me');
 
@@ -131,146 +116,26 @@ String get kCorrectionHint =>
 String get kCorrectionKeep =>
     tr('Giữ lại cách hiểu của tôi', 'Keep my understanding');
 
-bool _has(String text, String pattern) => RegExp(pattern).hasMatch(text);
-
-/// Câu Insight hiện ở bước 3 (`reflectionAhaFor` của mockup v47).
+/// Câu Insight hiện ở bước 3 (`ahaFor` của mockup v586, `deep-reflection.json` →
+/// buoc_3: câu aha của chính tình huống).
 ///
 /// [code] là mã tình huống (`C2-04`…), [title] là câu tình huống người dùng
-/// chọn, [detail] là câu họ vừa kể, [situationAha] là câu aha của tình huống
-/// trong thư viện. Không bao giờ trả chuỗi rỗng.
-String reflectionAhaFor({
-  String? code,
-  String? title,
-  String? detail,
-  String? situationAha,
-}) {
-  final t = (detail ?? '').toLowerCase();
-
-  switch (code) {
-    case 'C2-03':
-      return _has(t, 'không muốn|sợ|ngại|phản đối|khác biệt|duy nhất')
-          ? tr(
-              'Có thể điều khiến bạn gật đầu không chỉ là bạn đồng ý. Bạn đang '
-                  'cân nhắc sự an toàn của việc khác biệt trước khi cân nhắc '
-                  'chất lượng của ý kiến.',
-              'Maybe what made you nod was not only agreement. You are weighing '
-                  'how safe it is to differ before weighing how good the idea '
-                  'is.',
-            )
-          : tr(
-              'Có thể điều khiến bạn gật đầu không chỉ là bạn đồng ý. Bạn đang '
-                  'ưu tiên giữ sự đồng thuận trước khi biết mình có thực sự '
-                  'đồng ý hay không.',
-              'Maybe what made you nod was not only agreement. You are putting '
-                  'consensus first, before knowing whether you really agree.',
-            );
-    case 'C2-04':
-      return _has(t, 'im|dừng|không nói|chuyển sang|không quay lại')
-          ? tr(
-              'Có thể điều làm bạn dừng lại không chỉ là bị ngắt lời. Sau '
-                  'khoảnh khắc đó, bạn đã tự kết luận rằng nói tiếp cũng không '
-                  'còn ý nghĩa.',
-              'Maybe what stopped you was not only being interrupted. After '
-                  'that moment, you concluded that going on was no longer '
-                  'worth it.',
-            )
-          : tr(
-              'Có thể điều làm bạn dừng lại không chỉ là bị ngắt lời. Điểm đáng '
-                  'chú ý là điều xảy ra với cách bạn tham gia sau khoảnh khắc '
-                  'bị ngắt lời.',
-              'Maybe what stopped you was not only being interrupted. What is '
-                  'worth noticing is what happened to how you took part after '
-                  'that moment.',
-            );
-    case 'C2-05':
-      return _has(t, 'sợ|ngại|mất lòng|hiểu sai|quan hệ')
-          ? tr(
-              'Có thể việc bạn giữ lại góp ý không phải vì bạn không muốn giúp. '
-                  'Bạn đang bảo vệ mối quan hệ trước khi thử tìm một cách góp '
-                  'ý đủ an toàn.',
-              'Maybe you held back your feedback not because you did not want '
-                  'to help. You are protecting the relationship before looking '
-                  'for a safe enough way to say it.',
-            )
-          : tr(
-              'Có thể việc bạn giữ lại góp ý không phải vì bạn không muốn giúp. '
-                  'Bạn đang cân bằng giữa mong muốn nói điều hữu ích và mong '
-                  'muốn giữ sự dễ chịu trong mối quan hệ.',
-              'Maybe you held back your feedback not because you did not want '
-                  'to help. You are balancing saying something useful with '
-                  'keeping the relationship comfortable.',
-            );
-    case 'S1-04':
-      return _has(t, 'chờ|không biết|ai|sếp|quyết')
-          ? tr(
-              'Có thể điều làm bạn chậm lại không phải vì bạn thiếu quyết đoán. '
-                  'Bạn đang thiếu một ranh giới đủ rõ để biết mình nên tự quyết '
-                  'hay chờ người khác chốt.',
-              'Maybe what slowed you down was not a lack of decisiveness. You '
-                  'are missing a clear enough line to know whether to decide '
-                  'yourself or wait for someone else.',
-            )
-          : tr(
-              'Có thể điều làm bạn chậm lại không phải vì bạn thiếu quyết đoán. '
-                  'Bạn đang phải tự đoán quyền quyết định của mình trước khi '
-                  'hành động.',
-              'Maybe what slowed you down was not a lack of decisiveness. You '
-                  'are having to guess how much you may decide before you act.',
-            );
-    case 'S2-04':
-      return _has(t, 'muộn|bất ngờ|xảy ra|chuẩn bị|góp ý')
-          ? tr(
-              'Có thể điều khó chịu nhất không chỉ là biết muộn. Bạn mất cơ hội '
-                  'tham gia vào quá trình trước khi kết quả đã được quyết định.',
-              'Maybe the hardest part was not only finding out late. You lost '
-                  'the chance to take part before the outcome was decided.',
-            )
-          : tr(
-              'Có thể điều khó chịu nhất không chỉ là biết muộn. Việc biết sau '
-                  'cùng có thể khiến bạn cảm thấy mình đứng ngoài một quyết định '
-                  'có liên quan đến mình.',
-              'Maybe the hardest part was not only finding out late. Being the '
-                  'last to know can make you feel left out of a decision that '
-                  'concerns you.',
-            );
-    case 'A3-03':
-      return _has(t, 'nhớ|lần trước|từng|quen|giống')
-          ? tr(
-              'Có thể điều đang được chạm tới không chỉ là email, lời góp ý hay '
-                  'cuộc họp hôm nay. Một trải nghiệm cũ có thể đang làm ý nghĩa '
-                  'của chuyện hiện tại lớn hơn chính sự việc.',
-              'Maybe what is being touched is not only today’s email, feedback '
-                  'or meeting. An old experience may be making this one feel '
-                  'bigger than it is.',
-            )
-          : tr(
-              'Có thể điều đang được chạm tới không chỉ là email, lời góp ý hay '
-                  'cuộc họp hôm nay. Điều quan trọng có thể nằm ở ý nghĩa bạn '
-                  'gắn cho sự việc, không chỉ ở sự việc.',
-              'Maybe what is being touched is not only today’s email, feedback '
-                  'or meeting. What matters may be the meaning you give it, not '
-                  'only the event.',
-            );
-  }
-
+/// chọn, [situationAha] là câu aha của tình huống trong thư viện. Không bao giờ
+/// trả chuỗi rỗng.
+String reflectionAhaFor({String? code, String? title, String? situationAha}) {
   if (code == null || code == 'other') {
-    // Nhánh "Điều khác": script Sprint 2 dùng đúng khuôn chung bên dưới với
-    // title "Điều khác, để tôi tự mô tả" và aha riêng của mục `other`.
+    // Nhánh "Điều khác": câu aha của mục `other` trong `situations.json`.
     return tr(
-      'Điều bạn vừa kể có thể không chỉ là “Điều khác, để tôi tự mô tả”.\n\n'
-          'Có thể phần đáng nhìn thêm là: Dừng lại để gọi tên một trải nghiệm '
-          'cụ thể đã là bước phản chiếu quan trọng nhất, dù tôi chưa chắc chắn '
-          'về ý nghĩa của nó.',
-      'What you just described may be about more than “Something else, let '
-          'me describe it”.\n\n'
-          'What may be worth a closer look: Stopping to name one specific '
-          'experience is already the most important step of reflection, even '
-          'if I am not yet sure what it means.',
+      'Dừng lại để gọi tên được trải nghiệm vừa qua đã là bước nhìn lại quan '
+          'trọng nhất rồi, ngay cả khi bạn chưa gọi ra hết ý nghĩa của nó.',
+      'Stopping to name what you just went through is already the most '
+          'important step of looking back, even if you have not put its full '
+          'meaning into words yet.',
     );
   }
 
   final aha = situationAha?.trim();
-  final name = title?.trim().replaceFirst(RegExp(r'^Tôi\s+'), '');
+  final name = title?.trim().replaceFirst(RegExp(r'^Tôi\s+(vừa\s+)?'), '');
   if (name == null || name.isEmpty || aha == null || aha.isEmpty) {
     // Tình huống có mã nhưng thiếu Story (dữ liệu chưa nạp đủ): không bịa aha.
     return tr(
@@ -282,31 +147,21 @@ String reflectionAhaFor({
     );
   }
   return tr(
-    'Điều bạn vừa kể có thể không chỉ là “$name”.\n\n'
-        'Có thể phần đáng nhìn thêm là: $aha',
-    'What you just described may be about more than “$name”.\n\n'
-        'What may be worth a closer look: $aha',
+    'Có thể điều bạn vừa kể không chỉ là “$name”. $aha',
+    'What you just described may not be only about “$name”. $aha',
   );
 }
 
 /// Ý chính của một câu Insight đã giữ, để nhắc lại ở chỗ khác (Home, thẻ
 /// "Điều bạn từng viết" ở Phát triển).
 ///
-/// Câu mẫu của [reflectionAhaFor] có hai đoạn: "Điều bạn vừa kể có thể không
-/// chỉ là “…”." rồi "Có thể phần đáng nhìn thêm là: ‹aha›". Chép nguyên hai đoạn
-/// vào giữa một câu khác thì đọc lủng củng; phần đáng nhắc là ‹aha›. Câu người
-/// dùng tự viết thì giữ nguyên, chỉ gộp xuống dòng thành dấu cách.
+/// Câu mẫu của [reflectionAhaFor] mở bằng một câu dẫn nhắc tên tình huống; phần
+/// đáng nhắc là câu aha sau đó. Câu người dùng tự viết thì giữ nguyên, chỉ gộp
+/// xuống dòng thành dấu cách.
 String insightGist(String text) {
   final t = text.trim();
-  for (final marker in const [
-    'Có thể phần đáng nhìn thêm là: ',
-    'What may be worth a closer look: ',
-  ]) {
-    final i = t.indexOf(marker);
-    if (i < 0) continue;
-    final rest = t.substring(i + marker.length).trim();
-    if (rest.isNotEmpty) return rest;
-  }
+  final aha = _kGenericInsightShape.firstMatch(t)?.group(1)?.trim();
+  if (aha != null && aha.isNotEmpty) return aha;
   return t.replaceAll(RegExp(r'\s*\n+\s*'), ' ');
 }
 
@@ -358,7 +213,6 @@ String? rebuildEpisodeInsight(
   String build() => reflectionAhaFor(
     code: code,
     title: situation?.text ?? episode.notes[ReflectionPattern.notice.dbValue],
-    detail: episode.notes[ReflectionPattern.explore.dbValue],
     situationAha: story?.ahaMessage,
   );
 
@@ -378,8 +232,11 @@ String? rebuildEpisodeInsight(
   // app dựng theo khuôn chung, không phải lời người dùng, nên dựng lại theo dữ
   // liệu hiện tại thay vì để nguyên tiếng của lúc lưu (máy thật 16/10: thẻ Home
   // hiện câu tiếng Việt khi đang bật tiếng Anh).
+  // Lượt "Điều khác" không có câu dẫn nên nhận theo mã.
   if (_kGenericInsightShape.hasMatch(s) &&
-      _kGenericInsightShape.hasMatch(current.trim())) {
+      (code == null ||
+          code == 'other' ||
+          _kGenericInsightShape.hasMatch(current.trim()))) {
     return current;
   }
   // Lượt nhìn lại trước v47 lưu `draft_meaning` là đúng câu aha của một Story
@@ -393,9 +250,15 @@ String? rebuildEpisodeInsight(
   return null;
 }
 
-/// Khuôn chung của [reflectionAhaFor], cả hai ngôn ngữ.
+/// Khuôn chung của [reflectionAhaFor], cả hai ngôn ngữ; nhóm 1 là câu aha.
+///
+/// Hai dòng sau là khuôn trước v586, còn nằm trong các lượt đã lưu.
 final _kGenericInsightShape = RegExp(
-  r'^(?:Điều bạn vừa kể có thể không chỉ là|What you just described may be about more than) “.+”\.\n\n(?:Có thể phần đáng nhìn thêm là|What may be worth a closer look): .+$',
+  r'^(?:Có thể điều bạn vừa kể không chỉ là “.+?”\. '
+  r'|What you just described may not be only about “.+?”\. '
+  r'|Điều bạn vừa kể có thể không chỉ là “.+?”\.\n\nCó thể phần đáng nhìn thêm là: '
+  r'|What you just described may be about more than “.+?”\.\n\nWhat may be worth a closer look: '
+  r')(.+)$',
   dotAll: true,
 );
 
@@ -452,19 +315,7 @@ String? conditionBandLabel(double? score) {
   return 'Đang cản trở';
 }
 
-String get kTakeAwaySubtitle => tr(
-  'Chọn điều bạn muốn thử. Không cần biến nó thành một mục tiêu lớn.',
-  'Pick what you want to try. It does not need to become a big goal.',
-);
-
-String get kTakeAwaySeen => tr('Điều bạn vừa nhìn thấy', 'What you just saw');
-
-String get kTakeAwayWriteOwn => tr('Tự viết', 'Write my own');
-
-String get kTakeAwayHint =>
-    tr('Lần tới, tôi sẽ thử…', 'Next time, I will try…');
-
-String get kTakeAwaySave => tr('Lưu', 'Save');
+String get kTakeAwaySave => tr('Hoàn tất', 'Finish');
 
 /// Một phép thử nhỏ (`rf-mentor-card`).
 typedef ReflectNextOption = ({String id, String title, String desc});
@@ -505,7 +356,8 @@ List<ReflectNextOption> reflectionNextOptions({
           ]
         : <ReflectNextOption>[];
     final used = {for (final o in mine) o.title};
-    final baseOptions = (approvedDimOptions != null && approvedDimOptions.isNotEmpty)
+    final baseOptions =
+        (approvedDimOptions != null && approvedDimOptions.isNotEmpty)
         ? approvedDimOptions
         : _fallbackNonScaOptions(effectiveDim!);
     final picked = <ReflectNextOption>[];
@@ -513,7 +365,7 @@ List<ReflectNextOption> reflectionNextOptions({
       final opt = baseOptions[i];
       if (!used.add(opt.title)) continue;
       final desc = opt.tradeoff.trim().isNotEmpty
-          ? '${opt.lead} (${tr('Đánh đổi', 'Trade-off')}: ${opt.tradeoff})'
+          ? '${opt.lead}\n${tr('Đánh đổi', 'Trade-off')}: ${opt.tradeoff}'
           : opt.lead;
       picked.add((id: 'opt_$i', title: opt.title, desc: desc));
     }
@@ -548,7 +400,7 @@ List<ReflectNextOption> reflectionNextOptions({
       final opt = approvedDimOptions[i];
       if (!taken.add(opt.title)) continue;
       final desc = opt.tradeoff.trim().isNotEmpty
-          ? '${opt.lead} (${tr('Đánh đổi', 'Trade-off')}: ${opt.tradeoff})'
+          ? '${opt.lead}\n${tr('Đánh đổi', 'Trade-off')}: ${opt.tradeoff}'
           : opt.lead;
       picked.add((id: 'opt_$i', title: opt.title, desc: desc));
     }

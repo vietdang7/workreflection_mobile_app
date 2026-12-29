@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_insight_rules.dart';
+import '../../../core/logic/wr_self_check_questions.dart';
 import '../../../core/logic/wr_thresholds.dart';
 import '../../../core/theme/wr_text.dart';
 import '../../../core/theme/wr_tokens.dart';
@@ -16,9 +17,12 @@ import '../../../core/widgets/wr_card.dart';
 import '../../../core/widgets/wr_detail_scaffold.dart';
 import '../../../core/widgets/wr_hero_header.dart';
 import '../../../core/widgets/wr_list_more.dart';
+import '../../../core/widgets/wr_motif.dart';
 import '../../../core/widgets/wr_paragraph.dart';
+import '../../../core/widgets/wr_profile_avatar.dart';
 import '../../../core/widgets/wr_sheet.dart';
 import '../insight_providers.dart';
+import '../wr_providers.dart' show wrSelfCheckHistoryProvider;
 import 'widgets/wr_fix_reading.dart';
 
 class WrInsightsScreen extends ConsumerWidget {
@@ -34,6 +38,7 @@ class WrInsightsScreen extends ConsumerWidget {
       backLabel: tr('Hiểu mình', 'Understand'),
       eyebrow: tr('Hiểu mình', 'Understand'),
       title: tr('Điều nhận ra', 'Insights'),
+      trailing: const WrProfileAvatar(),
       children: [
         Text(
           wrKeepCompounds(
@@ -68,7 +73,13 @@ class WrInsightsScreen extends ConsumerWidget {
           ),
           data: (result) {
             if (result.insights.isEmpty) {
-              return _EmptyInsightsCard(result: result);
+              final checks =
+                  ref.watch(wrSelfCheckHistoryProvider).valueOrNull ?? const [];
+              return _EmptyInsightsCard(
+                result: result,
+                legacySurvey:
+                    checks.isNotEmpty && isLegacySurvey(checks.first.answers),
+              );
             }
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -183,11 +194,9 @@ class WrInsightsScreen extends ConsumerWidget {
       builder: (sheetCtx) => _InsightDetailBody(
         item: item,
         initialStatus: currentStatus,
-        onStatusChanged: (status) =>
-            ref.read(wrInsightStatusesProvider.notifier).setStatus(
-              item.id,
-              status,
-            ),
+        onStatusChanged: (status) => ref
+            .read(wrInsightStatusesProvider.notifier)
+            .setStatus(item.id, status),
         onFix: () {
           Navigator.of(sheetCtx).pop();
           showWrFixReadingSheet(context, kind: 'insight:${item.id}');
@@ -198,67 +207,87 @@ class WrInsightsScreen extends ConsumerWidget {
 }
 
 class _EmptyInsightsCard extends StatelessWidget {
-  const _EmptyInsightsCard({required this.result});
+  const _EmptyInsightsCard({required this.result, required this.legacySurvey});
 
   final WrInsightGenerationResult result;
+
+  /// Đã làm bộ 15 câu cũ: nói đúng lý do, đừng báo là chưa có khảo sát.
+  final bool legacySurvey;
 
   @override
   Widget build(BuildContext context) {
     final needSurvey = result.surveyMissing || result.surveyStale;
     return WrCard(
       key: const Key('wr_insights_empty'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      padding: EdgeInsets.zero,
+      child: Stack(
         children: [
-          WrEyebrow(
-            tr('Chưa nói được gì ở đây', 'Nothing to say here yet'),
+          const WrMotif(kind: WrMotifKind.arcs, small: true),
+          Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                WrEyebrow(
+                  tr('Chưa nói được gì ở đây', 'Nothing to say here yet'),
+                ),
+                const SizedBox(height: 8),
+                // Chừa chỗ cho vòng cung góc phải, không để chạm vào chữ.
+                Padding(
+                  padding: const EdgeInsets.only(right: 44),
+                  child: WrParagraph(
+                    legacySurvey
+                        ? '${tr('Phần này đọc từ hai nguồn cùng lúc: những lần bạn nhìn lại, và khảo sát điều kiện làm việc.', 'This part reads from two sources together: your look-backs and the conditions survey.')} $kSurveySetChangedNote'
+                        : tr(
+                            'Phần này đọc từ hai nguồn cùng lúc: những lần bạn nhìn lại, và '
+                                'khảo sát điều kiện làm việc. Hiện ${result.emptyStateReason}.',
+                            'This part reads from two sources together: your look-backs and '
+                                'the conditions survey. Right now: ${result.emptyStateReason}.',
+                          ),
+                    textAlign: TextAlign.start,
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: WrTokens.textSecondary,
+                      height: 1.55,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  wrKeepCompounds(
+                    tr(
+                      'Những ghi nhận của bạn vẫn được giữ đầy đủ. Khi đủ dữ liệu thì '
+                          'phần này tự hiện ra.',
+                      'All your notes are kept safely. This will appear once there '
+                          'is enough data.',
+                    ),
+                  ),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: WrTokens.textMuted,
+                    height: 1.5,
+                  ),
+                ),
+                if (needSurvey) ...[
+                  const SizedBox(height: 14),
+                  WrPillButton(
+                    key: const Key('wr_insights_take_survey'),
+                    variant: WrPillVariant.coral,
+                    label: legacySurvey
+                        ? kSurveyTakeNewSet
+                        : tr(
+                            'Làm khảo sát điều kiện',
+                            'Take the conditions survey',
+                          ),
+                    onPressed: () {
+                      final router = GoRouter.maybeOf(context);
+                      router?.push('/wr/self-check');
+                    },
+                  ),
+                ],
+              ],
+            ),
           ),
-          const SizedBox(height: 8),
-          WrParagraph(
-            tr(
-              'Phần này đọc từ hai nguồn cùng lúc: những lần bạn nhìn lại, và '
-                  'khảo sát điều kiện làm việc. Hiện ${result.emptyStateReason}.',
-              'This part reads from two sources together: your look-backs and '
-                  'the conditions survey. Right now: ${result.emptyStateReason}.',
-            ),
-            textAlign: TextAlign.start,
-            style: TextStyle(
-              fontSize: 15,
-              color: WrTokens.textSecondary,
-              height: 1.55,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            wrKeepCompounds(
-              tr(
-                'Những ghi nhận của bạn vẫn được giữ đầy đủ. Khi đủ dữ liệu thì '
-                    'phần này tự hiện ra.',
-                'All your notes are kept safely. This will appear once there '
-                    'is enough data.',
-              ),
-            ),
-            style: TextStyle(
-              fontSize: 13,
-              color: WrTokens.textMuted,
-              height: 1.5,
-            ),
-          ),
-          if (needSurvey) ...[
-            const SizedBox(height: 14),
-            WrPillButton(
-              key: const Key('wr_insights_take_survey'),
-              variant: WrPillVariant.coral,
-              label: tr(
-                'Làm khảo sát điều kiện',
-                'Take the conditions survey',
-              ),
-              onPressed: () {
-                final router = GoRouter.maybeOf(context);
-                router?.push('/wr/self-check');
-              },
-            ),
-          ],
         ],
       ),
     );

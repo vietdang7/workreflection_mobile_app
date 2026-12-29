@@ -10,9 +10,7 @@ import 'package:workreflection_mobile/features/wr/wr_providers.dart';
 /// Câu kể mặc định khi phiên được nạp lại chưa có chữ ở bước 2/4.
 ///
 /// Mockup v47 bắt buộc ô kể ("Tôi đã kể xong" khoá khi trống), nên phiên nào
-/// chưa có `notes['explore']` thì phải gõ một câu mới qua được bước này. Câu
-/// được chọn để KHÔNG chứa từ khoá nào của `reflectionAhaFor` (im, sợ, chờ…),
-/// tránh lặng lẽ đổi biến thể Insight của các test phía sau.
+/// chưa có `notes['explore']` thì phải gõ một câu mới qua được bước này.
 const kResumeDefaultDetail = 'Một khoảnh khắc trong buổi làm việc hôm nay';
 
 Future<void> resumeOpenEpisode(

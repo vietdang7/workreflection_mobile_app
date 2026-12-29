@@ -9,10 +9,12 @@ import 'package:workreflection_mobile/core/data/wr_intelligence_repository.dart'
 import 'package:workreflection_mobile/core/data/wr_reading_feedback_repository.dart';
 import 'package:workreflection_mobile/core/logic/wr_gap_matrix.dart';
 import 'package:workreflection_mobile/core/logic/wr_insight_rules.dart';
+import 'package:workreflection_mobile/core/logic/wr_self_check_questions.dart';
 import 'package:workreflection_mobile/core/logic/wr_thresholds.dart';
 import 'package:workreflection_mobile/core/logic/wr_ui_copy.dart';
 import 'package:workreflection_mobile/core/models/wr_content.dart';
 import 'package:workreflection_mobile/core/models/wr_episode.dart';
+import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
 import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
 import 'package:workreflection_mobile/core/theme/wr_tokens.dart';
 import 'package:workreflection_mobile/features/wr/insight_providers.dart';
@@ -155,67 +157,111 @@ void main() {
     expect(find.byKey(const Key('wr_insights_take_survey')), findsOneWidget);
   });
 
-  testWidgets('WrFixReadingSheet đủ 3 đường sửa kWrFixWhat và lưu missing note', (
+  testWidgets('đã làm bộ 15 câu cũ: không báo là chưa có khảo sát', (
     tester,
   ) async {
-    final feedback = FakeReadingFeedbackRepository();
-    WrFixReadingResult? result;
+    const emptyResult = WrInsightGenerationResult(
+      insights: [],
+      skipped: [
+        WrInsightSkip(
+          dim: ScaDimension.s1,
+          reason: 'chưa có kết quả khảo sát điều kiện',
+          isMissingSurvey: true,
+        ),
+      ],
+      newLogEntries: [],
+      surveyMissing: true,
+    );
+    final old = ScaSelfCheckResponse(
+      userId: 'u1',
+      answers: {for (final q in kLegacySelfCheckQuestions) q.id: 4},
+      structureScore: 4,
+      cultureScore: 4,
+      activityScore: 4,
+      takenAt: DateTime(2026, 10, 10),
+    );
 
     await _pump(
       tester,
       _wrap(
-        Builder(
-          builder: (context) => Scaffold(
-            body: Center(
-              child: ElevatedButton(
-                key: const Key('open_fix'),
-                onPressed: () async {
-                  result = await showWrFixReadingSheet(
-                    context,
-                    kind: kReadingKindOverview,
-                  );
-                },
-                child: const Text('Mở'),
-              ),
-            ),
-          ),
-        ),
-        feedback: feedback,
+        const WrInsightsScreen(),
+        extraOverrides: [
+          wrInsightsProvider.overrideWith((ref) async => emptyResult),
+          wrSelfCheckHistoryProvider.overrideWith((ref) async => [old]),
+        ],
       ),
     );
 
-    await tester.tap(find.byKey(const Key('open_fix')));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('wr_fix_sheet_menu')), findsOneWidget);
-    for (final entry in kWrFixWhat.entries) {
-      expect(find.text(entry.value.title), findsOneWidget);
-    }
+    expect(find.textContaining('chưa có kết quả khảo sát'), findsNothing);
     expect(
-      find.textContaining('$kWrRereadAfterDisagree lần nhìn lại nữa'),
+      find.textContaining('Bộ khảo sát điều kiện đã đổi sang 20 câu.'),
       findsOneWidget,
     );
-
-    // Chọn nhánh "missing", kiểm validate rỗng rồi lưu ghi chú.
-    await tester.tap(find.byKey(const Key('wr_fix_path_missing')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('wr_fix_missing_save')));
-    await tester.pumpAndSettle();
-    expect(find.text('Viết một dòng ngắn là đủ.'), findsOneWidget);
-
-    await tester.enterText(
-      find.byKey(const Key('wr_fix_missing_field')),
-      'Bối cảnh nhóm vừa đổi lãnh đạo',
-    );
-    await tester.tap(find.byKey(const Key('wr_fix_missing_save')));
-    await tester.pumpAndSettle();
-
-    expect(result?.path, 'missing');
-    expect(result?.note, 'Bối cảnh nhóm vừa đổi lãnh đạo');
-    expect(feedback.rows, hasLength(1));
-    expect(feedback.rows.single.kind, 'fix:overview');
-    expect(feedback.rows.single.fb.readingKey, 'missing');
+    expect(find.text('Làm khảo sát 20 câu'), findsOneWidget);
   });
+
+  testWidgets(
+    'WrFixReadingSheet đủ 3 đường sửa kWrFixWhat và lưu missing note',
+    (tester) async {
+      final feedback = FakeReadingFeedbackRepository();
+      WrFixReadingResult? result;
+
+      await _pump(
+        tester,
+        _wrap(
+          Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  key: const Key('open_fix'),
+                  onPressed: () async {
+                    result = await showWrFixReadingSheet(
+                      context,
+                      kind: kReadingKindOverview,
+                    );
+                  },
+                  child: const Text('Mở'),
+                ),
+              ),
+            ),
+          ),
+          feedback: feedback,
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('open_fix')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('wr_fix_sheet_menu')), findsOneWidget);
+      for (final entry in kWrFixWhat.entries) {
+        expect(find.text(entry.value.title), findsOneWidget);
+      }
+      expect(
+        find.textContaining('$kWrRereadAfterDisagree lần nhìn lại nữa'),
+        findsOneWidget,
+      );
+
+      // Chọn nhánh "missing", kiểm validate rỗng rồi lưu ghi chú.
+      await tester.tap(find.byKey(const Key('wr_fix_path_missing')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('wr_fix_missing_save')));
+      await tester.pumpAndSettle();
+      expect(find.text('Viết một dòng ngắn là đủ.'), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const Key('wr_fix_missing_field')),
+        'Bối cảnh nhóm vừa đổi lãnh đạo',
+      );
+      await tester.tap(find.byKey(const Key('wr_fix_missing_save')));
+      await tester.pumpAndSettle();
+
+      expect(result?.path, 'missing');
+      expect(result?.note, 'Bối cảnh nhóm vừa đổi lãnh đạo');
+      expect(feedback.rows, hasLength(1));
+      expect(feedback.rows.single.kind, 'fix:overview');
+      expect(feedback.rows.single.fb.readingKey, 'missing');
+    },
+  );
 
   testWidgets('WrPatternDetailScreen mở sheet sửa sau khi bấm Chưa hẳn vậy', (
     tester,

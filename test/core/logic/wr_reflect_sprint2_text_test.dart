@@ -19,19 +19,14 @@ void main() {
     expect(reflectStepEyebrow(3), 'Bước 4/4 · Thử lại lần tới');
   });
 
-  test(
-    'aha của "Điều khác" theo khuôn chung với title và aha của mục other',
-    () {
-      expect(
-        reflectionAhaFor(detail: 'bất kỳ'),
-        'Điều bạn vừa kể có thể không chỉ là “Điều khác, để tôi tự mô tả”.\n\n'
-        'Có thể phần đáng nhìn thêm là: Dừng lại để gọi tên một trải nghiệm cụ '
-        'thể đã là bước phản chiếu quan trọng nhất, dù tôi chưa chắc chắn về ý '
-        'nghĩa của nó.',
-      );
-      expect(reflectionAhaFor(code: 'other'), reflectionAhaFor());
-    },
-  );
+  test('aha của "Điều khác" là câu của mục other trong situations.json', () {
+    expect(
+      reflectionAhaFor(),
+      'Dừng lại để gọi tên được trải nghiệm vừa qua đã là bước nhìn lại quan '
+      'trọng nhất rồi, ngay cả khi bạn chưa gọi ra hết ý nghĩa của nó.',
+    );
+    expect(reflectionAhaFor(code: 'other'), reflectionAhaFor());
+  });
 
   test('câu phụ màn hoàn tất nguyên văn script', () {
     expect(
@@ -62,7 +57,10 @@ void main() {
     });
 
     test('bước 4 có biến thể tiêu đề riêng cho P và N', () {
-      expect(takeAwayTitleForDim('C2'), 'Nếu chỉ chọn một phép thử cho lần sau?');
+      expect(
+        takeAwayTitleForDim('C2'),
+        'Nếu chỉ chọn một phép thử cho lần sau?',
+      );
       expect(takeAwayTitleForDim('P'), 'Điều đáng giữ lại từ lần này?');
       expect(takeAwayTitleForDim('N'), 'Bạn muốn làm gì với câu hỏi này?');
     });
@@ -77,10 +75,7 @@ void main() {
       );
       expect(pOpts.first.title, 'Ghi lại việc đã làm tốt');
       expect(pOpts.last.title, 'Chỉ cần vậy là đủ');
-      expect(
-        pOpts.any((o) => o.title == 'Quan sát thêm một lần'),
-        isFalse,
-      );
+      expect(pOpts.any((o) => o.title == 'Quan sát thêm một lần'), isFalse);
       expect(pOpts.length, lessThanOrEqualTo(4));
 
       final nOpts = reflectionNextOptions(
@@ -89,18 +84,23 @@ void main() {
         practice: 'Để câu hỏi đó nằm yên thêm vài ngày.',
       );
       expect(nOpts.last.title, 'Chưa trả lời lúc này');
-      expect(
-        nOpts.any((o) => o.title == 'Quan sát thêm một lần'),
-        isFalse,
-      );
+      expect(nOpts.any((o) => o.title == 'Quan sát thêm một lần'), isFalse);
       expect(nOpts.length, lessThanOrEqualTo(4));
     });
 
     test('bước 4 với approvedDimOptions dùng tối đa 2 lựa chọn đã duyệt và '
         '"Chỉ ghi nhận hôm nay"', () {
       const approved = [
-        PracticeOption(title: 'Nêu một ý đã chuẩn bị', lead: 'f1', tradeoff: 'x1'),
-        PracticeOption(title: 'Gửi ý qua kênh riêng', lead: 'f2', tradeoff: 'x2'),
+        PracticeOption(
+          title: 'Nêu một ý đã chuẩn bị',
+          lead: 'f1',
+          tradeoff: 'x1',
+        ),
+        PracticeOption(
+          title: 'Gửi ý qua kênh riêng',
+          lead: 'f2',
+          tradeoff: 'x2',
+        ),
         PracticeOption(title: 'Chưa nói lần này', lead: 'f3', tradeoff: 'x3'),
       ];
       final opts = reflectionNextOptions(

@@ -236,6 +236,17 @@ bool isLegacySurvey(Map<String, dynamic> answers) =>
 List<WrSelfCheckQuestion> surveyQuestionsOf(Map<String, dynamic> answers) =>
     isLegacySurvey(answers) ? kLegacySelfCheckQuestions : kSelfCheckQuestions;
 
+/// Người đã làm bộ 15 câu cũ: kết quả vẫn giữ, nhưng phần đọc mới cần bộ này.
+String get kSurveySetChangedNote => tr(
+  'Bộ khảo sát điều kiện đã đổi sang ${kSelfCheckQuestions.length} câu.',
+  'The conditions survey now has ${kSelfCheckQuestions.length} questions.',
+);
+
+String get kSurveyTakeNewSet => tr(
+  'Làm khảo sát ${kSelfCheckQuestions.length} câu',
+  'Take the ${kSelfCheckQuestions.length}-question survey',
+);
+
 /// Đã trả lời đủ mọi câu của chính bộ mình làm (15 với bộ cũ, 20 với bộ mới).
 bool surveyIsComplete(Map<String, dynamic> answers) =>
     surveyQuestionsOf(answers).every((q) => answers[q.id] != null);

@@ -63,7 +63,6 @@ class _WrMeaningScreenState extends ConsumerState<WrMeaningScreen> {
     return reflectionAhaFor(
       code: code,
       title: title,
-      detail: episode.notes[ReflectionPattern.explore.dbValue],
       situationAha: ref.watch(wrEpisodeStoryProvider)?.ahaMessage,
     );
   }
@@ -129,8 +128,7 @@ class _WrMeaningScreenState extends ConsumerState<WrMeaningScreen> {
 
     final canAdvance =
         !loading &&
-        (_fb == 'yes' ||
-            (_fb == 'no' && _controller.text.trim().isNotEmpty));
+        (_fb == 'yes' || (_fb == 'no' && _controller.text.trim().isNotEmpty));
 
     return WrFlowScaffold(
       eyebrow: reflectStepEyebrow(2),
@@ -166,12 +164,13 @@ class _WrMeaningScreenState extends ConsumerState<WrMeaningScreen> {
               key: const Key('wr_meaning_aha'),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
-                color: WrTokens.accentAquaSoft,
+                color: WrTokens.bgSubtle,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: WrTokens.borderControl),
               ),
               child: WrParagraph(
-                '“$insight”',
+                // Một đoạn liền như v586; câu lưu xuống vẫn giữ nguyên dạng cũ.
+                insight.replaceAll(RegExp(r'\s*\n\s*'), ' '),
                 style: WrText.serifQuote(
                   fontSize: 16.5,
                   color: WrTokens.textTitle,
@@ -233,18 +232,6 @@ class _WrMeaningScreenState extends ConsumerState<WrMeaningScreen> {
               minLines: 4,
               maxLines: 6,
               onChanged: () => setState(() {}),
-            ),
-          ] else ...[
-            const SizedBox(height: 14),
-            WrParagraph(
-              kInsightNote,
-              key: const Key('wr_meaning_note'),
-              style: TextStyle(
-                fontSize: 14.5,
-                color: WrTokens.textSecondary,
-                height: 1.55,
-              ),
-              textAlign: TextAlign.center,
             ),
           ],
           ..._errorText(),

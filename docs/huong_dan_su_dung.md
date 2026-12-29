@@ -73,8 +73,7 @@ viết chi tiết của riêng bạn.
 
 ### Bước 5 — Một bước nhỏ
 Bốn lựa chọn để chạm, không phải ô trống bắt gõ. Lựa chọn đầu tiên gắn nhãn
-**"Gợi ý"** — nó riêng cho tình huống bạn vừa nhìn lại. Muốn tự viết thì bấm
-"Tự viết".
+**"Gợi ý"** — nó riêng cho tình huống bạn vừa nhìn lại.
 
 **Bước này bỏ qua được.** Một lần nhìn lại kết thúc khi bạn đủ hiểu, không phải
 khi bạn hứa xong điều gì.

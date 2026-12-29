@@ -1,8 +1,8 @@
 // Bước cuối Chiêm nghiệm sâu ("Mang theo") làm dở, lưu trên máy.
 //
 // Nút "Lưu nháp" (bản mẫu v568) giữ lượt chiêm nghiệm bằng cách cho nó ngủ
-// (`pause`). Ở bước cuối, trước 17/12/2026, câu người dùng đang tự gõ hoặc thẻ
-// đang chọn KHÔNG đi theo: mở lại là ô trống.
+// (`pause`). Ở bước cuối, trước 17/12/2026, thẻ đang chọn KHÔNG đi theo: mở lại
+// là chưa chọn gì.
 //
 // Không ghi vào lượt chiêm nghiệm trên database: `tiny_action` là điều ĐÃ cam
 // kết, còn ghi qua `recordPattern(commit)` sẽ đánh dấu bước "Mang theo" là đã
@@ -12,13 +12,11 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Thẻ đang chọn, hoặc câu đang tự viết. Chỉ một trong hai.
+/// Thẻ đang chọn ở bước 4.
 class WrCommitDraft {
-  const WrCommitDraft.picked(String this.pickedId) : text = null;
-  const WrCommitDraft.text(String this.text) : pickedId = null;
+  const WrCommitDraft.picked(this.pickedId);
 
-  final String? pickedId;
-  final String? text;
+  final String pickedId;
 }
 
 class WrCommitDraftStore {
@@ -34,10 +32,6 @@ class WrCommitDraftStore {
       if (raw == null || raw.isEmpty) return null;
       final m = jsonDecode(raw);
       if (m is! Map) return null;
-      final text = m['text'];
-      if (text is String && text.trim().isNotEmpty) {
-        return WrCommitDraft.text(text);
-      }
       final picked = m['picked'];
       if (picked is String && picked.isNotEmpty) {
         return WrCommitDraft.picked(picked);
@@ -58,10 +52,7 @@ class WrCommitDraftStore {
       }
       await prefs.setString(
         keyFor(episodeId),
-        jsonEncode({
-          if (draft.text != null) 'text': draft.text,
-          if (draft.pickedId != null) 'picked': draft.pickedId,
-        }),
+        jsonEncode({'picked': draft.pickedId}),
       );
     } catch (_) {
       // Không lưu được trên máy thì lượt chiêm nghiệm vẫn được giữ như cũ.

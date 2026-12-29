@@ -1059,7 +1059,7 @@ void main() {
         await snap(
           t,
           '12_goc-nhin-tong-the_chua-khao-sat',
-          '/wr/sca-deep-dive',
+          '/wr/experience-interpret',
           premium: true,
         );
       });
@@ -1082,7 +1082,7 @@ void main() {
         await snap(
           t,
           '14_goc-nhin-tong-the_da-khao-sat',
-          '/wr/sca-deep-dive',
+          '/wr/experience-interpret',
           premium: true,
           seed: (s) => s.intel.seedSelfCheckHistory([
             ScaSelfCheckResponse(

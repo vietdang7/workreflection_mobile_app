@@ -265,13 +265,17 @@ void main() {
       expect(
         _primary(tester).onPressed,
         isNull,
-        reason: '${option.id}: phải chặn đi tiếp khi chưa chọn một trong hai nút',
+        reason:
+            '${option.id}: phải chặn đi tiếp khi chưa chọn một trong hai nút',
       );
       expect(
         find.descendant(
           of: find.byKey(const Key('wr_meaning_aha')),
           matching: _para(
-            '“${reflectionAhaFor(code: shown.code, title: shown.text, detail: told)}”',
+            reflectionAhaFor(
+              code: shown.code,
+              title: shown.text,
+            ).replaceAll(RegExp(r'\s*\n\s*'), ' '),
           ),
         ),
         findsOneWidget,
@@ -376,7 +380,9 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(const Key('wr_meaning_aha')),
-        matching: _para('“${reflectionAhaFor(detail: told)}”'),
+        matching: _para(
+          reflectionAhaFor().replaceAll(RegExp(r'\s*\n\s*'), ' '),
+        ),
       ),
       findsOneWidget,
     );

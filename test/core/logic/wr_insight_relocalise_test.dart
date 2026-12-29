@@ -50,7 +50,6 @@ String _buildIn(bool english) {
     return reflectionAhaFor(
       code: 'X1-01',
       title: _situations.first.text,
-      detail: 'Sếp giao việc mà không nói cần gì',
       situationAha: _stories.first.ahaMessage,
     );
   } finally {
@@ -64,7 +63,10 @@ void main() {
   test('lưu tiếng Anh, đang bật tiếng Việt → câu tiếng Việt', () {
     final savedEn = _buildIn(true);
     final savedVi = _buildIn(false);
-    expect(savedEn, contains('What may be worth a closer look'));
+    expect(
+      savedEn,
+      startsWith('What you just described may not be only about'),
+    );
     final out = relocaliseEpisodeInsight(
       savedEn,
       episode: _episode(savedEn),
@@ -126,13 +128,7 @@ void main() {
       stories: _stories,
     );
     expect(out, reflectionAhaFor());
-    // Script Sprint 2: khuôn chung với title của mục "Điều khác".
-    expect(
-      out,
-      startsWith(
-        'What you just described may be about more than “Something else',
-      ),
-    );
+    expect(out, startsWith('Stopping to name what you just went through'));
   });
 
   test('Insight ở Home tìm đúng lượt nhìn lại theo nguyên văn', () {
