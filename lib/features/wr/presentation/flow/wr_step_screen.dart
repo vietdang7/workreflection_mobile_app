@@ -89,10 +89,6 @@ class _WrStepScreenState extends ConsumerState<WrStepScreen> {
       ref.read(pendingMoodProvider) ??
       ref.read(todayCheckinProvider).valueOrNull?.mood;
 
-  Mood? _watchMood() =>
-      ref.watch(pendingMoodProvider) ??
-      ref.watch(todayCheckinProvider).valueOrNull?.mood;
-
   List<String> get _recentIds =>
       ref.read(wrRecentSituationIdsProvider).valueOrNull ?? const [];
 
@@ -244,7 +240,6 @@ class _WrStepScreenState extends ConsumerState<WrStepScreen> {
     }
 
     final choices = _situationChoices();
-    final mood = _watchMood();
 
     WrSituation? selectedSituation;
     for (final sit in choices) {
@@ -254,12 +249,7 @@ class _WrStepScreenState extends ConsumerState<WrStepScreen> {
 
     return WrFlowScaffold(
       eyebrow: reflectStepEyebrow(0),
-      // Chip cảm xúc vừa chọn ở Home (`.mood-chip`).
-      eyebrowTrailing: mood != null
-          ? WrMoodChip(key: const Key('wr_step_mood_chip'), mood: mood)
-          : null,
       title: kPickStoryTitle,
-      subtitle: kPickStorySubtitle,
       step: 0,
       onBack: () => context.pop(),
       onClose: _leave,
@@ -350,12 +340,11 @@ class _WrStepScreenState extends ConsumerState<WrStepScreen> {
             ),
             const SizedBox(height: 8),
           ],
-          // §III: "Điều khác" LUÔN có mặt, viền nét đứt + bút như mockup.
+          // §III: "Điều khác" LUÔN có mặt, cùng kiểu ô với các tình huống (v586).
           WrRadioOption(
             key: const Key('wr_situation_other'),
             label: kOtherSituationLabel,
             selected: _selectedCode == 'other',
-            custom: true,
             onTap: _busy ? null : () => _select('other'),
           ),
           if (_error != null) ...[

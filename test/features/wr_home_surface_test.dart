@@ -109,11 +109,15 @@ Widget _wrap({
   FakeWrRepository? repo,
   FakeWrEpisodeRepository? episodes,
   FakeWrUserActionRepository? userActions,
+  DateTime Function() today = todayVn,
 }) {
   final router = GoRouter(
     initialLocation: '/home',
     routes: [
-      GoRoute(path: '/home', builder: (_, __) => const WrHomeScreen()),
+      GoRoute(
+        path: '/home',
+        builder: (_, __) => WrHomeScreen(today: today),
+      ),
       GoRoute(
         path: '/wr/pattern/:code',
         builder: (_, s) =>
@@ -557,6 +561,36 @@ void main() {
       expect(find.text('Bài thứ hai'), findsNothing);
     });
 
+    testWidgets('mở lại app sang ngày mới thì cảm xúc hôm qua không còn', (
+      tester,
+    ) async {
+      var day = DateTime(2026, 12, 28);
+      final repo = FakeWrRepository();
+      await _pump(tester, _wrap(repo: repo, today: () => day));
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(WrHomeScreen)),
+      );
+      void resume() {
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.inactive,
+        );
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+      }
+
+      container.read(pendingMoodProvider.notifier).state = Mood.stressed;
+      resume();
+      await tester.pumpAndSettle();
+      // Cùng ngày thì giữ nguyên.
+      expect(container.read(pendingMoodProvider), Mood.stressed);
+
+      day = DateTime(2026, 12, 29);
+      resume();
+      await tester.pumpAndSettle();
+      expect(container.read(pendingMoodProvider), isNull);
+    });
+
     testWidgets('nhãn thẻ đổi theo từng cảm xúc', (tester) async {
       // Người vừa chọn "đang vui" mà thấy "Dành cho lúc Căng thẳng" thì thẻ mất
       // hết ý nghĩa.
@@ -783,173 +817,177 @@ void main() {
 
         await _pump(tester, _wrap(userActions: actionsRepo));
 
-      expect(find.byKey(const Key('wr_home_user_action_card')), findsNothing);
+        expect(find.byKey(const Key('wr_home_user_action_card')), findsNothing);
       },
     );
 
-    test('noticeWindowSituationIds dùng cửa sổ 30 ngày và loại nhãn bị từ chối', () {
-      expect(kSystemNoticeThreshold, kWrNeedMin);
-      final now = DateTime(2026, 12, 28, 10);
-      final eps = [
-        ReflectionEpisode(
-          id: 'ok1',
-          userId: 'u1',
-          humanMoment: HumanMoment.confusion,
-          situationCode: 'C2-01',
-          openedAt: now.subtract(const Duration(days: 5)),
-        ),
-        ReflectionEpisode(
-          id: 'rej',
-          userId: 'u1',
-          humanMoment: HumanMoment.confusion,
-          situationCode: 'C2-01',
-          notes: const {'label_rejected': 'true'},
-          openedAt: now.subtract(const Duration(days: 3)),
-        ),
-        ReflectionEpisode(
-          id: 'old',
-          userId: 'u1',
-          humanMoment: HumanMoment.confusion,
-          situationCode: 'C2-01',
-          openedAt: now.subtract(const Duration(days: kWrRepeatWindowDays + 2)),
-        ),
-      ];
-      expect(noticeWindowSituationIds(eps, now: now), ['C2-01']);
-    });
+    test(
+      'noticeWindowSituationIds dùng cửa sổ 30 ngày và loại nhãn bị từ chối',
+      () {
+        expect(kSystemNoticeThreshold, kWrNeedMin);
+        final now = DateTime(2026, 12, 28, 10);
+        final eps = [
+          ReflectionEpisode(
+            id: 'ok1',
+            userId: 'u1',
+            humanMoment: HumanMoment.confusion,
+            situationCode: 'C2-01',
+            openedAt: now.subtract(const Duration(days: 5)),
+          ),
+          ReflectionEpisode(
+            id: 'rej',
+            userId: 'u1',
+            humanMoment: HumanMoment.confusion,
+            situationCode: 'C2-01',
+            notes: const {'label_rejected': 'true'},
+            openedAt: now.subtract(const Duration(days: 3)),
+          ),
+          ReflectionEpisode(
+            id: 'old',
+            userId: 'u1',
+            humanMoment: HumanMoment.confusion,
+            situationCode: 'C2-01',
+            openedAt: now.subtract(
+              const Duration(days: kWrRepeatWindowDays + 2),
+            ),
+          ),
+        ];
+        expect(noticeWindowSituationIds(eps, now: now), ['C2-01']);
+      },
+    );
 
-    testWidgets('Chiêm nghiệm sâu từ Hôm nay truyền mood và bỏ qua màn năng lượng', (
+    testWidgets(
+      'Chiêm nghiệm sâu từ Hôm nay truyền mood và bỏ qua màn năng lượng',
+      (tester) async {
+        final repo = FakeWrRepository()
+          ..seedTodayCheckin(
+            Checkin(
+              id: 'ck-1',
+              userId: 'u1',
+              energy: CheckinEnergy.low,
+              mood: Mood.stressed,
+              checkinDate: DateTime(2026, 12, 28),
+              createdAt: DateTime(2026, 12, 28),
+            ),
+          );
+        final container = ProviderContainer(
+          overrides: [
+            wrRepositoryProvider.overrideWithValue(repo),
+            currentUserIdProvider.overrideWithValue('u1'),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final router = GoRouter(
+          initialLocation: '/home',
+          routes: [
+            GoRoute(path: '/home', builder: (_, __) => const WrHomeScreen()),
+            GoRoute(
+              path: '/wr/flow/step',
+              builder: (_, __) => const Scaffold(body: Text('STEP_1')),
+            ),
+            GoRoute(
+              path: '/wr/flow/energy',
+              builder: (_, __) => const Scaffold(body: Text('ENERGY')),
+            ),
+          ],
+        );
+
+        await _pump(
+          tester,
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp.router(
+              builder: wrTextScaleBuilder,
+              routerConfig: router,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              locale: const Locale('vi'),
+            ),
+          ),
+        );
+
+        await tester.tap(find.byKey(const Key('wr_home_deep_reflect')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('STEP_1'), findsOneWidget);
+        expect(find.text('ENERGY'), findsNothing);
+        expect(container.read(pendingMoodProvider), Mood.stressed);
+        expect(container.read(pendingEnergyProvider), CheckinEnergy.low);
+        expect(container.read(wrAppMoodProvider), 'stress');
+      },
+    );
+
+    testWidgets('Thử để ý hôm nay ẩn khi lần lặp thứ 2 bị từ chối nhãn', (
       tester,
     ) async {
+      final now = DateTime.now();
+      final content = FakeWrContentRepository()
+        ..seedSituations([_sit('C2-01', 'Bị ngắt lời khi họp')]);
       final repo = FakeWrRepository()
-        ..seedTodayCheckin(
-          Checkin(
-            id: 'ck-1',
+        ..seedTodayCheckin(_checkin(Mood.stressed));
+
+      final rejectedEpisodes = FakeWrEpisodeRepository()
+        ..seed([
+          ReflectionEpisode(
+            id: 'a',
             userId: 'u1',
-            energy: CheckinEnergy.low,
-            mood: Mood.stressed,
-            checkinDate: DateTime(2026, 12, 28),
-            createdAt: DateTime(2026, 12, 28),
+            humanMoment: HumanMoment.confusion,
+            state: ExperienceState.integrated,
+            situationCode: 'C2-01',
+            openedAt: now.subtract(const Duration(days: 2)),
           ),
-        );
-      final container = ProviderContainer(
-        overrides: [
-          wrRepositoryProvider.overrideWithValue(repo),
-          currentUserIdProvider.overrideWithValue('u1'),
-        ],
-      );
-      addTearDown(container.dispose);
-
-      final router = GoRouter(
-        initialLocation: '/home',
-        routes: [
-          GoRoute(path: '/home', builder: (_, __) => const WrHomeScreen()),
-          GoRoute(
-            path: '/wr/flow/step',
-            builder: (_, __) => const Scaffold(body: Text('STEP_1')),
+          ReflectionEpisode(
+            id: 'b',
+            userId: 'u1',
+            humanMoment: HumanMoment.confusion,
+            state: ExperienceState.integrated,
+            situationCode: 'C2-01',
+            notes: const {'label_rejected': 'true'},
+            openedAt: now.subtract(const Duration(days: 1)),
           ),
-          GoRoute(
-            path: '/wr/flow/energy',
-            builder: (_, __) => const Scaffold(body: Text('ENERGY')),
-          ),
-        ],
-      );
-
+        ]);
       await _pump(
         tester,
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp.router(
-            builder: wrTextScaleBuilder,
-            routerConfig: router,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            locale: const Locale('vi'),
-          ),
-        ),
+        _wrap(content: content, repo: repo, episodes: rejectedEpisodes),
       );
-
-      await tester.tap(find.byKey(const Key('wr_home_deep_reflect')));
-      await tester.pumpAndSettle();
-
-      expect(find.text('STEP_1'), findsOneWidget);
-      expect(find.text('ENERGY'), findsNothing);
-      expect(container.read(pendingMoodProvider), Mood.stressed);
-      expect(container.read(pendingEnergyProvider), CheckinEnergy.low);
-      expect(container.read(wrAppMoodProvider), 'stress');
+      expect(find.byKey(const Key('wr_home_system_notice')), findsNothing);
     });
 
-    testWidgets(
-      'Thử để ý hôm nay ẩn khi lần lặp thứ 2 bị từ chối nhãn',
-      (tester) async {
-        final now = DateTime.now();
-        final content = FakeWrContentRepository()
-          ..seedSituations([_sit('C2-01', 'Bị ngắt lời khi họp')]);
-        final repo = FakeWrRepository()
-          ..seedTodayCheckin(_checkin(Mood.stressed));
+    testWidgets('Thử để ý hôm nay hiện khi đủ 2 lần hợp lệ trong 30 ngày', (
+      tester,
+    ) async {
+      final now = DateTime.now();
+      final content = FakeWrContentRepository()
+        ..seedSituations([_sit('C2-01', 'Bị ngắt lời khi họp')]);
+      final repo = FakeWrRepository()
+        ..seedTodayCheckin(_checkin(Mood.stressed));
 
-        final rejectedEpisodes = FakeWrEpisodeRepository()
-          ..seed([
-            ReflectionEpisode(
-              id: 'a',
-              userId: 'u1',
-              humanMoment: HumanMoment.confusion,
-              state: ExperienceState.integrated,
-              situationCode: 'C2-01',
-              openedAt: now.subtract(const Duration(days: 2)),
-            ),
-            ReflectionEpisode(
-              id: 'b',
-              userId: 'u1',
-              humanMoment: HumanMoment.confusion,
-              state: ExperienceState.integrated,
-              situationCode: 'C2-01',
-              notes: const {'label_rejected': 'true'},
-              openedAt: now.subtract(const Duration(days: 1)),
-            ),
-          ]);
-        await _pump(
-          tester,
-          _wrap(content: content, repo: repo, episodes: rejectedEpisodes),
-        );
-        expect(find.byKey(const Key('wr_home_system_notice')), findsNothing);
-      },
-    );
-
-    testWidgets(
-      'Thử để ý hôm nay hiện khi đủ 2 lần hợp lệ trong 30 ngày',
-      (tester) async {
-        final now = DateTime.now();
-        final content = FakeWrContentRepository()
-          ..seedSituations([_sit('C2-01', 'Bị ngắt lời khi họp')]);
-        final repo = FakeWrRepository()
-          ..seedTodayCheckin(_checkin(Mood.stressed));
-
-        final validEpisodes = FakeWrEpisodeRepository()
-          ..seed([
-            ReflectionEpisode(
-              id: 'a',
-              userId: 'u1',
-              humanMoment: HumanMoment.confusion,
-              state: ExperienceState.integrated,
-              situationCode: 'C2-01',
-              openedAt: now.subtract(const Duration(days: 2)),
-            ),
-            ReflectionEpisode(
-              id: 'b',
-              userId: 'u1',
-              humanMoment: HumanMoment.confusion,
-              state: ExperienceState.integrated,
-              situationCode: 'C2-01',
-              openedAt: now.subtract(const Duration(days: 1)),
-            ),
-          ]);
-        await _pump(
-          tester,
-          _wrap(content: content, repo: repo, episodes: validEpisodes),
-        );
-        expect(find.byKey(const Key('wr_home_system_notice')), findsOneWidget);
-      },
-    );
+      final validEpisodes = FakeWrEpisodeRepository()
+        ..seed([
+          ReflectionEpisode(
+            id: 'a',
+            userId: 'u1',
+            humanMoment: HumanMoment.confusion,
+            state: ExperienceState.integrated,
+            situationCode: 'C2-01',
+            openedAt: now.subtract(const Duration(days: 2)),
+          ),
+          ReflectionEpisode(
+            id: 'b',
+            userId: 'u1',
+            humanMoment: HumanMoment.confusion,
+            state: ExperienceState.integrated,
+            situationCode: 'C2-01',
+            openedAt: now.subtract(const Duration(days: 1)),
+          ),
+        ]);
+      await _pump(
+        tester,
+        _wrap(content: content, repo: repo, episodes: validEpisodes),
+      );
+      expect(find.byKey(const Key('wr_home_system_notice')), findsOneWidget);
+    });
 
     testWidgets(
       'WrAfterSave dọn thẻ Mang về Hôm nay sau phản chiếu và có đủ liên kết không tiền tố cấm',

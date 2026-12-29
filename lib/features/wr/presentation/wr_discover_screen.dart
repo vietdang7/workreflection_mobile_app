@@ -214,7 +214,7 @@ class WrDiscoverScreen extends ConsumerWidget {
                           'From your experience and your environment',
                         ),
                         wide: true,
-                        onTap: () => context.push('/wr/sca-deep-dive'),
+                        onTap: () => context.push('/wr/experience-interpret'),
                       ),
                     ],
                   ),
@@ -937,6 +937,9 @@ class _SelfCheckInviteCard extends StatelessWidget {
     final total = isComplete
         ? surveyQuestionsOf(latestAnswers).length
         : kSelfCheckQuestions.length;
+    // Khách chốt 15/12/2026: giữ kết quả 15 câu cũ. Điều nhận ra và Tổng quan
+    // chỉ đọc được bộ 20 câu, nên phải mời làm bộ mới ngay tại đây.
+    final inviteNewSet = legacy && isComplete;
     final dateText = takenAt == null ? null : selfCheckDateLabel(takenAt!);
     final progressValue = total == 0 ? 0.0 : (answered / total).clamp(0.0, 1.0);
 
@@ -1029,7 +1032,24 @@ class _SelfCheckInviteCard extends StatelessWidget {
                     ),
                   ),
                 const SizedBox(height: 14),
-                if (isComplete)
+                if (inviteNewSet) ...[
+                  Text(
+                    wrKeepCompounds(kSurveySetChangedNote),
+                    key: const Key('wr_discover_self_check_new_set'),
+                    style: TextStyle(
+                      fontSize: 15,
+                      height: 1.55,
+                      color: WrTokens.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  WrPillButton(
+                    key: const Key('wr_discover_self_check_start'),
+                    variant: WrPillVariant.coral,
+                    label: kSurveyTakeNewSet,
+                    onPressed: onStart,
+                  ),
+                ] else if (isComplete)
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton(

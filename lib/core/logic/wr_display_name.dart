@@ -64,6 +64,17 @@ String? wrGreetingName({
 }
 
 /// Câu chào đầu màn Hôm nay.
-String wrGreeting(String? name) => name == null
-    ? tr('Chào bạn', 'Hello there')
-    : tr('Chào $name', 'Hello $name');
+///
+/// [now] là giờ Việt Nam; mốc giờ theo `greet()` của mockup v586.
+String wrGreeting(String? name, {required DateTime now}) {
+  if (name == null) return tr('Chào bạn', 'Hello there');
+  final h = now.hour;
+  final hello = h < 11
+      ? tr('Chào buổi sáng', 'Good morning')
+      : h < 14
+      ? tr('Chào buổi trưa', 'Good afternoon')
+      : h < 18
+      ? tr('Chào buổi chiều', 'Good afternoon')
+      : tr('Chào buổi tối', 'Good evening');
+  return '$hello, $name';
+}

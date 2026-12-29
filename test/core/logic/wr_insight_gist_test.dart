@@ -19,7 +19,12 @@ void main() {
           'Khi con người sợ bị phán xét, họ thường chọn bảo vệ '
           'hình ảnh hơn là chia sẻ sự thật.',
     );
-    expect(full, contains('\n\n'));
+    expect(
+      full,
+      startsWith(
+        'Có thể điều bạn vừa kể không chỉ là “nhận lỗi thay vì giải thích”. ',
+      ),
+    );
     expect(
       insightGist(full),
       'Khi con người sợ bị phán xét, họ thường chọn bảo vệ hình ảnh hơn là '
@@ -37,6 +42,16 @@ void main() {
     expect(
       insightGist(full),
       'When people fear judgement, they protect the image.',
+    );
+  });
+
+  test('câu mẫu đã lưu theo khuôn trước v586 vẫn tách được', () {
+    expect(
+      insightGist(
+        'Điều bạn vừa kể có thể không chỉ là “bị ngắt lời”.\n\n'
+        'Có thể phần đáng nhìn thêm là: Câu aha cũ.',
+      ),
+      'Câu aha cũ.',
     );
   });
 

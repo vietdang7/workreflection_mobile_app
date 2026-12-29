@@ -46,6 +46,7 @@
 
 import 'dart:ui' show ImageFilter;
 
+import 'package:flutter/material.dart' show Colors;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -230,6 +231,9 @@ final authChangeNotifierProvider = Provider<AuthChangeNotifier>((ref) {
 ///
 /// Route chỉ để chuyển hướng (`redirect` mà không có `builder`) đi qua đây
 /// nguyên vẹn: không có màn nào để dựng thì không có gì để bọc.
+///
+/// [stepSheet]: tấm trượt là một bước trong luồng nhiều bước. Bước sau mở lên
+/// thì bước trước ẩn đi, để chỉ có MỘT tấm và một lớp nền tối như mockup v586.
 GoRoute wrRoute({
   required String path,
   String? name,
@@ -239,6 +243,7 @@ GoRoute wrRoute({
   ExitCallback? onExit,
   List<RouteBase> routes = const <RouteBase>[],
   bool sheet = false,
+  bool stepSheet = false,
 }) {
   return GoRoute(
     path: path,
@@ -255,18 +260,21 @@ GoRoute wrRoute({
             key: state.pageKey,
             opaque: false,
             barrierDismissible: true,
-            barrierColor: WrTokens.sheetBarrier,
+            // Bước của luồng tự vẽ nền tối bên dưới, để ẩn được khi bị che.
+            barrierColor: stepSheet
+                ? Colors.transparent
+                : WrTokens.sheetBarrier,
             barrierLabel: 'Đóng',
             transitionDuration: const Duration(milliseconds: 280),
             reverseTransitionDuration: const Duration(milliseconds: 220),
             child: wrLocaleAware(context, builder(context, state)),
-            transitionsBuilder: (context, animation, _, child) {
+            transitionsBuilder: (context, animation, covered, child) {
               final curved = CurvedAnimation(
                 parent: animation,
                 curve: const Cubic(0.22, 1, 0.36, 1),
                 reverseCurve: Curves.easeIn,
               );
-              return Stack(
+              final layers = Stack(
                 children: [
                   Positioned.fill(
                     child: IgnorePointer(
@@ -274,7 +282,12 @@ GoRoute wrRoute({
                         opacity: animation,
                         child: BackdropFilter(
                           filter: ImageFilter.blur(sigmaX: 3, sigmaY: 3),
-                          child: const SizedBox.expand(),
+                          child: stepSheet
+                              ? ColoredBox(
+                                  color: WrTokens.sheetBarrier,
+                                  child: const SizedBox.expand(),
+                                )
+                              : const SizedBox.expand(),
                         ),
                       ),
                     ),
@@ -287,6 +300,11 @@ GoRoute wrRoute({
                     child: child,
                   ),
                 ],
+              );
+              if (!stepSheet) return layers;
+              return FadeTransition(
+                opacity: ReverseAnimation(covered),
+                child: layers,
               );
             },
           )
@@ -518,37 +536,36 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // Hai route `energy` và `moment` KHÔNG nằm trong luồng của §V. Home đi
       // thẳng vào `step`; chúng chỉ còn là lối vào phụ cho phiên mở ngoài
       // check-in, và cũng dẫn về `step`.
-      wrRoute(
-        path: '/wr/flow/energy',
-        redirect: (_, _) => '/wr/flow/step',
-      ),
-      wrRoute(
-        path: '/wr/flow/moment',
-        redirect: (_, _) => '/wr/flow/step',
-      ),
+      wrRoute(path: '/wr/flow/energy', redirect: (_, _) => '/wr/flow/step'),
+      wrRoute(path: '/wr/flow/moment', redirect: (_, _) => '/wr/flow/step'),
       wrRoute(
         path: '/wr/flow/step',
         sheet: true,
+        stepSheet: true,
         builder: (context, state) => WrStepScreen(),
       ),
       wrRoute(
         path: '/wr/flow/detail',
         sheet: true,
+        stepSheet: true,
         builder: (context, state) => WrDetailScreen(),
       ),
       wrRoute(
         path: '/wr/flow/meaning',
         sheet: true,
+        stepSheet: true,
         builder: (context, state) => WrMeaningScreen(),
       ),
       wrRoute(
         path: '/wr/flow/commit',
         sheet: true,
+        stepSheet: true,
         builder: (context, state) => WrCommitScreen(),
       ),
       wrRoute(
         path: '/wr/flow/done',
         sheet: true,
+        stepSheet: true,
         builder: (context, state) => WrDoneScreen(),
       ),
 
@@ -884,7 +901,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       wrRoute(
         path: '/wr/chapters',
         builder: (context, state) => WrChaptersScreen(
-          onFixRequested: () => showWrFixReadingSheet(context, kind: 'timeline'),
+          onFixRequested: () =>
+              showWrFixReadingSheet(context, kind: 'timeline'),
         ),
       ),
       wrRoute(

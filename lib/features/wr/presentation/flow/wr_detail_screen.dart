@@ -2,9 +2,8 @@
 //
 // v47 bỏ phần đọc Story và câu Reflection riêng của tình huống. Màn chỉ còn:
 // câu hỏi cố định "Điều gì xuất hiện trong khoảnh khắc đó làm bạn suy nghĩ?",
-// thẻ "Bạn chọn" nhắc lại tình huống vừa chọn, và MỘT ô kể. Ô này BẮT BUỘC —
-// câu kể là nguyên liệu của Insight ở bước sau (`reflectionAhaFor` đọc từ khoá
-// trong đó), nên "Tôi đã kể xong" khoá cho tới khi có chữ.
+// thẻ nhắc lại tình huống vừa chọn, và MỘT ô kể. Ô này BẮT BUỘC, nên "Tôi đã
+// kể xong" khoá cho tới khi có chữ.
 //
 // Nhánh "Điều khác" KHÔNG hỏi thêm gì (khách 06/10, "build theo script"):
 // trước đây màn này bày thêm ba chip "Gần nhất với điều nào?" để Episode tự
@@ -23,7 +22,6 @@ import '../../../../core/logic/wr_reflect_v47.dart';
 import '../../../../core/logic/wr_situation_picker.dart' show specMoodCodeFor;
 import '../../../../core/models/wr_episode.dart';
 import '../../../../core/theme/wr_tokens.dart';
-import '../../../../core/widgets/eyebrow.dart';
 import '../../../../core/widgets/wr_voice_field.dart';
 import '../../episode_flow_controller.dart';
 import '../../wr_providers.dart';
@@ -114,7 +112,6 @@ class _WrDetailScreenState extends ConsumerState<WrDetailScreen> {
     return WrFlowScaffold(
       eyebrow: reflectStepEyebrow(1),
       title: promptTitle,
-      subtitle: kMomentSubtitle,
       step: 1,
       centerContent: true,
       onBack: () => context.pop(),
@@ -134,23 +131,15 @@ class _WrDetailScreenState extends ConsumerState<WrDetailScreen> {
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: WrTokens.borderControl),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                WrEyebrow(tr('Bạn chọn', 'You picked')),
-                const SizedBox(height: 6),
-                WrParagraph(
-                  _chosenTitle(episode) ??
-                      tr('Điều bạn vừa chọn', 'What you just picked'),
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: WrTokens.textTitle,
-                    height: 1.45,
-                  ),
-                  textAlign: TextAlign.start,
-                ),
-              ],
+            child: WrParagraph(
+              _chosenTitle(episode) ??
+                  tr('Điều bạn vừa chọn', 'What you just picked'),
+              style: TextStyle(
+                fontSize: 15,
+                color: WrTokens.textSecondary,
+                height: 1.45,
+              ),
+              textAlign: TextAlign.start,
             ),
           ),
           const SizedBox(height: 12),

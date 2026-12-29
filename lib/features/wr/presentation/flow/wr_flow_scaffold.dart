@@ -8,13 +8,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/l10n/wr_tr.dart';
-import '../../../../core/logic/wr_reflect_flow.dart' show moodCheckinLabel;
 import '../../../../core/logic/wr_reflect_v47.dart';
-import '../../../../core/models/checkin.dart';
 import '../../../../core/theme/wr_text.dart';
 import '../../../../core/theme/wr_tokens.dart';
-import '../../../../core/widgets/wr_card.dart' show WrDashedRRectPainter;
-import '../../../../core/widgets/wr_hero_header.dart';
 import '../../../../core/widgets/wr_paragraph.dart';
 import '../../../../core/widgets/wr_sheet.dart';
 import '../../../../core/widgets/wr_step_bars.dart';
@@ -41,7 +37,6 @@ class WrFlowScaffold extends ConsumerWidget {
     required this.child,
     this.eyebrow,
     this.eyebrowNote,
-    this.eyebrowTrailing,
     this.subtitle,
     this.progress,
     this.step,
@@ -65,9 +60,6 @@ class WrFlowScaffold extends ConsumerWidget {
 
   /// Một đoạn chữ nhỏ ngay dưới nhãn bước.
   final String? eyebrowNote;
-
-  /// Thứ đứng cạnh nhãn bước (bước 1: chip cảm xúc vừa chọn).
-  final Widget? eyebrowTrailing;
 
   final String? subtitle;
 
@@ -191,10 +183,6 @@ class WrFlowScaffold extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (eyebrowTrailing != null) ...[
-                      eyebrowTrailing!,
-                      const SizedBox(height: 10),
-                    ],
                     if (eyebrowNote != null) ...[
                       WrParagraph(
                         eyebrowNote!,
@@ -329,7 +317,8 @@ class WrFlowScaffold extends ConsumerWidget {
       children: [
         if (aboveActions != null) aboveActions!,
         if (secondaryBtn != null) ...[
-          if (primaryBtn != null) SizedBox(width: double.infinity, child: primaryBtn),
+          if (primaryBtn != null)
+            SizedBox(width: double.infinity, child: primaryBtn),
           const SizedBox(height: 8),
           SizedBox(width: double.infinity, child: secondaryBtn),
           if (backBtn != null) ...[
@@ -485,13 +474,11 @@ class WrRadioOption extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
-    this.custom = false,
   });
 
   final String label;
   final bool selected;
   final VoidCallback? onTap;
-  final bool custom;
 
   @override
   Widget build(BuildContext context) {
@@ -506,16 +493,6 @@ class WrRadioOption extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
       child: Row(
         children: [
-          if (custom) ...[
-            Icon(
-              Icons.edit_outlined,
-              size: 18,
-              color: selected
-                  ? WrTokens.accentAquaText
-                  : WrTokens.textSecondary,
-            ),
-            const SizedBox(width: 10),
-          ],
           Expanded(
             child: WrParagraph(
               label,
@@ -540,72 +517,15 @@ class WrRadioOption extends StatelessWidget {
     return Semantics(
       selected: selected,
       button: true,
-      child: custom && !selected
-          ? CustomPaint(
-              foregroundPainter: WrDashedRRectPainter(
-                color: WrTokens.borderControl,
-                radius: 14,
-              ),
-              child: ClipRRect(
-                borderRadius: radius,
-                child: ColoredBox(color: bg, child: body),
-              ),
-            )
-          : AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: bg,
-                borderRadius: radius,
-                border: Border.all(
-                  color: borderColor,
-                  width: selected ? 1.5 : 1,
-                ),
-              ),
-              child: body,
-            ),
-    );
-  }
-}
-
-/// Chip cảm xúc vừa chọn (`.mood-chip`): chấm màu theo `RF_PAL` + tên.
-class WrMoodChip extends StatelessWidget {
-  const WrMoodChip({super.key, required this.mood});
-
-  final Mood mood;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-      decoration: BoxDecoration(
-        color: WrTokens.bgSubtle,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: WrTokens.borderControl),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: WrMoodPalette.dot(moodBandId(mood)),
-            ),
-          ),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              wrKeepCompounds(moodCheckinLabel(mood)),
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: WrTokens.textTitle,
-              ),
-            ),
-          ),
-        ],
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: radius,
+          border: Border.all(color: borderColor, width: selected ? 1.5 : 1),
+        ),
+        child: body,
       ),
     );
   }

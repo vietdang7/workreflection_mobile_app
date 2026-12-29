@@ -77,20 +77,52 @@ class _Harness {
   final WrPracticeOptions practiceOptions = const WrPracticeOptions(
     cell1: {
       'C2': [
-        PracticeOption(title: 'Nêu một ý đã chuẩn bị', lead: 'f1', tradeoff: 'x1'),
-        PracticeOption(title: 'Gửi ý qua kênh riêng', lead: 'f2', tradeoff: 'x2'),
+        PracticeOption(
+          title: 'Nêu một ý đã chuẩn bị',
+          lead: 'f1',
+          tradeoff: 'x1',
+        ),
+        PracticeOption(
+          title: 'Gửi ý qua kênh riêng',
+          lead: 'f2',
+          tradeoff: 'x2',
+        ),
       ],
       'P': [
-        PracticeOption(title: 'Giữ lại điều này', lead: 'Bạn muốn nhớ lại nó về sau.', tradeoff: 'Không cần làm gì thêm.'),
-        PracticeOption(title: 'Ghi điều đã giúp được', lead: 'Bạn muốn lặp lại được lần sau.', tradeoff: 'Mất thêm một phút để viết.'),
+        PracticeOption(
+          title: 'Giữ lại điều này',
+          lead: 'Bạn muốn nhớ lại nó về sau.',
+          tradeoff: 'Không cần làm gì thêm.',
+        ),
+        PracticeOption(
+          title: 'Ghi điều đã giúp được',
+          lead: 'Bạn muốn lặp lại được lần sau.',
+          tradeoff: 'Mất thêm một phút để viết.',
+        ),
       ],
       'N': [
-        PracticeOption(title: 'Để ngỏ thêm một thời gian', lead: 'Câu hỏi này cần thời gian mới rõ.', tradeoff: 'Chưa có câu trả lời ngay.'),
-        PracticeOption(title: 'Viết một câu hỏi muốn hiểu', lead: 'Bạn muốn gọi tên điều đang băn khoăn.', tradeoff: 'Phải nhìn vào phần chưa rõ.'),
+        PracticeOption(
+          title: 'Để ngỏ thêm một thời gian',
+          lead: 'Câu hỏi này cần thời gian mới rõ.',
+          tradeoff: 'Chưa có câu trả lời ngay.',
+        ),
+        PracticeOption(
+          title: 'Viết một câu hỏi muốn hiểu',
+          lead: 'Bạn muốn gọi tên điều đang băn khoăn.',
+          tradeoff: 'Phải nhìn vào phần chưa rõ.',
+        ),
       ],
       'GEN': [
-        PracticeOption(title: 'Hỏi lại cho rõ trước', lead: 'Bạn chưa chắc đã hiểu đúng tình hình.', tradeoff: 'Cuộc trao đổi dài thêm.'),
-        PracticeOption(title: 'Quan sát thêm một lần', lead: 'Chưa chắc đây là mẫu hình lặp lại.', tradeoff: 'Sự mơ hồ còn kéo dài thêm.'),
+        PracticeOption(
+          title: 'Hỏi lại cho rõ trước',
+          lead: 'Bạn chưa chắc đã hiểu đúng tình hình.',
+          tradeoff: 'Cuộc trao đổi dài thêm.',
+        ),
+        PracticeOption(
+          title: 'Quan sát thêm một lần',
+          lead: 'Chưa chắc đây là mẫu hình lặp lại.',
+          tradeoff: 'Sự mơ hồ còn kéo dài thêm.',
+        ),
       ],
     },
     cell2: {},
@@ -275,7 +307,7 @@ void main() {
       expect(find.textContaining('Không lưu được'), findsNothing);
       expect(
         h.episodes.episodes.single.draftMeaning,
-        reflectionAhaFor(title: 'cố lên', detail: detail),
+        reflectionAhaFor(title: 'cố lên'),
       );
     });
   });
@@ -431,13 +463,13 @@ void main() {
       await tester.tap(deep);
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('wr_step_mood_chip')), findsOneWidget);
+      expect(find.byKey(const Key('wr_step_mood_chip')), findsNothing);
       // Bộ tình huống 13/12 không lọc theo cảm xúc nên không còn gì để "xem
       // tất cả"; chỉ còn "Xem tình huống khác".
       expect(find.byKey(const Key('wr_step_show_all')), findsNothing);
       await tester.tap(find.byKey(const Key('wr_step_reshuffle')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('wr_step_mood_chip')), findsOneWidget);
+      expect(find.byKey(const Key('wr_step_mood_chip')), findsNothing);
     });
 
     testWidgets('check-in lần hai luôn mở phiên mới, kể cả khi còn phiên dở', (
@@ -701,7 +733,9 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(const Key('wr_meaning_aha')),
-          matching: _para('“${reflectionAhaFor(detail: told)}”'),
+          matching: _para(
+            reflectionAhaFor().replaceAll(RegExp(r'\s*\n\s*'), ' '),
+          ),
         ),
         findsOneWidget,
       );
@@ -745,7 +779,7 @@ void main() {
       await tester.tap(find.byKey(const Key('wr_flow_primary')));
       await tester.pumpAndSettle();
 
-      final proposed = _proposedFor(h);
+      final proposed = _proposed();
       expect(h.episodes.confirmMeaningCalls, hasLength(1));
       expect(h.intel.insertInsightCalls, hasLength(1));
       expect(h.intel.insertInsightCalls.first.content, proposed);
@@ -788,7 +822,7 @@ void main() {
       tester,
     ) async {
       final h = await _atInsight(tester);
-      final proposed = _proposedFor(h);
+      final proposed = _proposed();
 
       await _retell(tester, 'mình chưa nói ra điều đó');
 
@@ -1092,7 +1126,7 @@ void main() {
           .where((e) => e.behavior == 'reflection_episode')
           .toList();
       expect(stories, hasLength(1));
-      expect(stories.single.reflectionText, reflectionAhaFor(detail: told));
+      expect(stories.single.reflectionText, reflectionAhaFor());
       expect(
         h.content.insertMemoryEventCalls.first.behavior,
         'reflection_episode',
@@ -1171,35 +1205,6 @@ void main() {
         expect(find.byType(WrCommitScreen), findsOneWidget);
       }
 
-      testWidgets('đang tự gõ thì mở lại còn nguyên câu, phiên chưa khép', (
-        tester,
-      ) async {
-        final h = await atCommit(tester);
-        final own = find.byKey(const Key('wr_commit_write_own'));
-        await tester.ensureVisible(own);
-        await tester.pumpAndSettle();
-        await tester.tap(own);
-        await tester.pumpAndSettle();
-        await tester.enterText(
-          find.byKey(const Key('wr_commit_field')),
-          'Mai tôi hỏi lại anh trưởng nhóm',
-        );
-        await tester.pumpAndSettle();
-
-        await leaveAndReopen(tester, h);
-
-        expect(h.episodes.integrateCalls, isEmpty);
-        expect(
-          h.episodes.episodes.single.state,
-          isNot(ExperienceState.integrated),
-        );
-        final field = tester.widget<TextField>(
-          find.byKey(const Key('wr_commit_field')),
-        );
-        expect(field.controller!.text, 'Mai tôi hỏi lại anh trưởng nhóm');
-        expect(_primary(tester).onPressed, isNotNull);
-      });
-
       testWidgets('đang chọn thẻ thì mở lại vẫn chọn đúng thẻ đó', (
         tester,
       ) async {
@@ -1217,16 +1222,7 @@ void main() {
 
       testWidgets('lưu thật thì bản nháp trên máy bị xoá', (tester) async {
         final h = await atCommit(tester);
-        final own = find.byKey(const Key('wr_commit_write_own'));
-        await tester.ensureVisible(own);
-        await tester.pumpAndSettle();
-        await tester.tap(own);
-        await tester.pumpAndSettle();
-        await tester.enterText(
-          find.byKey(const Key('wr_commit_field')),
-          'Một bước nhỏ',
-        );
-        await tester.pumpAndSettle();
+        await _tapCard(tester, 1);
         await leaveAndReopen(tester, h);
 
         await tester.tap(find.byKey(const Key('wr_flow_primary')));
@@ -1269,7 +1265,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(const Key('wr_done_kept')),
-          matching: _para('“${reflectionAhaFor(detail: told)}”'),
+          matching: _para('“${reflectionAhaFor()}”'),
         ),
         findsOneWidget,
       );
@@ -1469,7 +1465,7 @@ void main() {
   //
   // Bản trước lấy bốn câu từ bể `wr_choice_pool` (Hai Lớp v1.6 §VI), có nhãn
   // "Gợi ý" cho Practice và ô tự viết làm đường lùi khi bể trống/tải muộn. v47
-  // thay bằng ba thẻ cố định theo luật (`reflectionNextOptions`) + "Tự viết",
+  // thay bằng ba thẻ cố định theo luật (`reflectionNextOptions`),
   // nên các test về bể trả về muộn và nhãn "Gợi ý" đã bỏ: không còn bể để chờ,
   // không còn nhãn để khoá.
   // -------------------------------------------------------------------------
@@ -1527,7 +1523,7 @@ void main() {
       expect(find.byKey(const Key('wr_choice_1')), findsOneWidget);
       expect(find.byKey(const Key('wr_choice_2')), findsOneWidget);
       expect(find.byKey(const Key('wr_choice_3')), findsOneWidget);
-      expect(find.byKey(const Key('wr_commit_write_own')), findsOneWidget);
+      expect(find.byKey(const Key('wr_commit_write_own')), findsNothing);
 
       // Practice riêng của tình huống đứng đầu.
       final small = find.byKey(const Key('wr_choice_0'));
@@ -1537,26 +1533,8 @@ void main() {
       );
       expect(find.text('Gợi ý'), findsNothing);
 
-      // Mockup `.rf-mentor-pick`: chỉ thẻ đang chọn mới nói "Đã chọn".
-      expect(find.text('Đã chọn · lưu lại'), findsNothing);
-      await tester.ensureVisible(small);
-      await tester.tap(small);
-      await tester.pumpAndSettle();
-      expect(
-        find.descendant(of: small, matching: find.text('Đã chọn · lưu lại')),
-        findsOneWidget,
-      );
-      expect(find.text('Đã chọn · lưu lại'), findsOneWidget);
-
-      // Thẻ coral nhắc lại Insight vừa giữ, để phép thử bám đúng điều đó.
-      final seen = h.episodes.episodes.single.draftMeaning!;
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('wr_commit_seen')),
-          matching: _para('“$seen”'),
-        ),
-        findsOneWidget,
-      );
+      // v586 không nhắc lại Insight ở bước này.
+      expect(find.byKey(const Key('wr_commit_seen')), findsNothing);
     });
 
     testWidgets('không có tình huống thì vẫn đủ ba thẻ chung, không hiện màn '
@@ -1592,13 +1570,11 @@ void main() {
           reason: 'thẻ $i phải là "$title"',
         );
       }
-      // Ô tự viết chỉ mở khi người dùng chọn "Tự viết".
       expect(find.byKey(const Key('wr_commit_field')), findsNothing);
     });
 
     testWidgets('chạm thẻ chỉ là chọn, bấm Lưu mới ghi', (tester) async {
-      // Khách 06/10: "chọn hoặc tự gõ, rồi Lưu". Mockup chạm là lưu luôn; app
-      // để người dùng còn đổi ý hoặc chuyển sang tự viết.
+      // Chạm chỉ là chọn để người dùng còn đổi ý; nút Hoàn tất mới ghi.
       final h = await _toChoiceStep(tester);
 
       expect(_primary(tester).onPressed, isNull);
@@ -1667,7 +1643,7 @@ void main() {
       expect(_primary(tester).onPressed, isNotNull);
     });
 
-    testWidgets('mở lại phiên tự viết thì câu cũ nằm trong ô Tự viết', (
+    testWidgets('mở lại phiên tự viết từ bản cũ thì chưa thẻ nào được chọn', (
       tester,
     ) async {
       const saved = 'Mình sẽ nói trước khi cuộc họp kết thúc';
@@ -1687,17 +1663,15 @@ void main() {
           .resume(h.episodes.episodes.single);
       await tester.pumpAndSettle();
 
-      final field = tester.widget<TextField>(
-        find.byKey(const Key('wr_commit_field')),
-      );
-      expect(field.controller!.text, saved);
       for (var i = 0; i < 3; i++) {
         expect(
           tester.widget<WrMentorCard>(find.byKey(Key('wr_choice_$i'))).selected,
           isFalse,
         );
       }
-      expect(_primary(tester).onPressed, isNotNull);
+      expect(_primary(tester).onPressed, isNull);
+      // Câu cũ vẫn còn nguyên trong dữ liệu.
+      expect(h.episodes.episodes.single.tinyAction, saved);
     });
 
     testWidgets('đổi episode trong cùng màn: phiên tự viết không mang thẻ của '
@@ -1740,56 +1714,12 @@ void main() {
       // The same mounted route now observes another episode id.
       await container.read(episodeFlowProvider.notifier).resume(second);
       await tester.pumpAndSettle();
-      final field = tester.widget<TextField>(
-        find.byKey(const Key('wr_commit_field')),
-      );
-      expect(field.controller!.text, secondAction);
       expect(
         tester
             .widget<WrMentorCard>(find.byKey(const Key('wr_choice_0')))
             .selected,
         isFalse,
       );
-    });
-
-    testWidgets('đổi episode trong cùng màn: phiên chọn thẻ không mang chữ tự '
-        'viết của phiên trước', (tester) async {
-      // Chiều ngược của test trên: trước đây `_restore` không xoá lựa chọn
-      // cũ, nên bấm Lưu sẽ ghi chữ của phiên trước vào phiên sau.
-      final first = const ReflectionEpisode(
-        id: 'ep-first',
-        userId: 'u1',
-        humanMoment: HumanMoment.recovery,
-        state: ExperienceState.integrated,
-        tinyAction: 'Chữ tự viết của phiên trước',
-      );
-      final second = const ReflectionEpisode(
-        id: 'ep-second',
-        userId: 'u1',
-        humanMoment: HumanMoment.celebration,
-        state: ExperienceState.integrated,
-      );
-      final h = _Harness();
-      h.episodes.seed([first]);
-
-      await _pump(tester, h.app(initialLocation: '/wr/flow/commit'));
-      final container = ProviderScope.containerOf(
-        tester.element(find.byType(MaterialApp)),
-      );
-      await container.read(episodeFlowProvider.notifier).resume(first);
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('wr_commit_field')), findsOneWidget);
-
-      await container.read(episodeFlowProvider.notifier).resume(second);
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('wr_commit_field')), findsNothing);
-      for (var i = 0; i < 3; i++) {
-        expect(
-          tester.widget<WrMentorCard>(find.byKey(Key('wr_choice_$i'))).selected,
-          isFalse,
-        );
-      }
-      expect(_primary(tester).onPressed, isNull);
     });
   });
 
@@ -1831,42 +1761,6 @@ void main() {
       // Action vẫn còn: câu đó vừa là lựa chọn, vừa là điều đã cam kết.
       expect(actionSteps, hasLength(1));
       expect(actionSteps.single.content, picked);
-    });
-
-    testWidgets('tự viết thì có bước action nhưng KHÔNG có bước choice', (
-      tester,
-    ) async {
-      // Người dùng bỏ qua ba thẻ để tự viết — ghi một dòng 'choice' lúc này là
-      // bịa ra một lựa chọn họ không hề chạm.
-      final h = await _toChoiceStep(tester);
-
-      final writeOwn = find.byKey(const Key('wr_commit_write_own'));
-      await tester.ensureVisible(writeOwn);
-      await tester.tap(writeOwn);
-      await tester.pumpAndSettle();
-      // Mở ô rồi mà chưa gõ thì chưa lưu được.
-      expect(_primary(tester).onPressed, isNull);
-
-      await tester.enterText(
-        find.byKey(const Key('wr_commit_field')),
-        'Tuần này tôi sẽ nói ra sớm hơn.',
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('wr_flow_primary')));
-      await tester.pumpAndSettle();
-
-      expect(h.episodes.episodes.single.reflectChoice, isNull);
-      expect(
-        h.episodes.episodes.single.tinyAction,
-        'Tuần này tôi sẽ nói ra sớm hơn.',
-      );
-
-      final steps = h.intel.insertReflectionStepCalls;
-      expect(steps.where((s) => s.step == ReflectionStepType.choice), isEmpty);
-      expect(
-        steps.where((s) => s.step == ReflectionStepType.action).single.content,
-        'Tuần này tôi sẽ nói ra sớm hơn.',
-      );
     });
   });
 
@@ -1929,7 +1823,6 @@ void main() {
       final expected = reflectionAhaFor(
         code: 'C2-sit-01',
         title: 'Không dám lên tiếng',
-        detail: told,
         situationAha: 'Nhiều tổ chức không thiếu ý tưởng.',
       );
       expect(expected, contains('Không dám lên tiếng'));
@@ -1937,7 +1830,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(const Key('wr_meaning_aha')),
-          matching: _para('“$expected”'),
+          matching: _para(expected.replaceAll(RegExp(r'\s*\n\s*'), ' ')),
         ),
         findsOneWidget,
       );
@@ -1975,7 +1868,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(const Key('wr_meaning_aha')),
-          matching: _para('“chữ của chính tôi”'),
+          matching: _para('chữ của chính tôi'),
         ),
         findsOneWidget,
       );
@@ -2030,7 +1923,12 @@ void main() {
         'chọn SCA', (tester) async {
       for (final (code, group, expectedTitle, noneTitle) in const [
         ('P-02', 'P', 'Điều đáng giữ lại từ lần này?', 'Chỉ cần vậy là đủ'),
-        ('N-01', 'N', 'Bạn muốn làm gì với câu hỏi này?', 'Chưa trả lời lúc này'),
+        (
+          'N-01',
+          'N',
+          'Bạn muốn làm gì với câu hỏi này?',
+          'Chưa trả lời lúc này',
+        ),
       ]) {
         final h = _Harness();
         h.content
@@ -2351,8 +2249,8 @@ Future<void> _pickSituation(WidgetTester tester, String code) async {
   await tester.pumpAndSettle();
 }
 
-/// Đưa màn tới thẻ Insight của bước 3/4, với phiên mang mã `S1-01` (mã không
-/// có luật riêng trong `reflectionAhaFor`, thư viện để trống).
+/// Đưa màn tới thẻ Insight của bước 3/4, với phiên mang mã `S1-01` (thư viện để
+/// trống).
 Future<_Harness> _atInsight(WidgetTester tester) async {
   final h = _Harness();
   h.seedOpenEpisode(
@@ -2369,10 +2267,7 @@ Future<_Harness> _atInsight(WidgetTester tester) async {
 }
 
 /// Câu Insight hệ thống đề xuất cho phiên của [_atInsight].
-String _proposedFor(_Harness h) => reflectionAhaFor(
-  code: 'S1-01',
-  detail: h.episodes.episodes.single.notes['explore'],
-);
+String _proposed() => reflectionAhaFor(code: 'S1-01');
 
 /// "Chưa đúng lắm" → viết [text] → "Tiếp tục".
 Future<void> _retell(WidgetTester tester, String text) async {

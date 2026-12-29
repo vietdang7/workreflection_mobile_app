@@ -93,45 +93,51 @@ String _shortMoodTileLabel(String id) => switch (id) {
   _ => '',
 };
 
-class WrHomeScreen extends ConsumerWidget {
-  const WrHomeScreen({super.key});
+class WrHomeScreen extends ConsumerStatefulWidget {
+  const WrHomeScreen({super.key, this.today = todayVn});
 
-  static List<String> get _weekdays => [
-    tr('Thứ Hai', 'Monday'),
-    tr('Thứ Ba', 'Tuesday'),
-    tr('Thứ Tư', 'Wednesday'),
-    tr('Thứ Năm', 'Thursday'),
-    tr('Thứ Sáu', 'Friday'),
-    tr('Thứ Bảy', 'Saturday'),
-    tr('Chủ Nhật', 'Sunday'),
-  ];
+  /// Hôm nay theo giờ Việt Nam; test thay để giả lập qua ngày.
+  final DateTime Function() today;
 
-  static const _monthsEn = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
+  @override
+  ConsumerState<WrHomeScreen> createState() => _WrHomeScreenState();
+}
 
-  String _dateLabel() {
-    final now = todayVn();
-    final day = _weekdays[now.weekday - 1];
-    return tr(
-      '$day, ${now.day} tháng ${now.month}',
-      '$day, ${_monthsEn[now.month - 1]} ${now.day}',
-    );
+class _WrHomeScreenState extends ConsumerState<WrHomeScreen> {
+  late final AppLifecycleListener _lifecycle;
+
+  /// Ngày (giờ Việt Nam) của dữ liệu đang hiện.
+  late DateTime _day = widget.today();
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _onResume);
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  /// App để mở qua đêm: lời chào và cảm xúc hôm qua không được đứng lại như của
+  /// hôm nay. Đang dở một lượt chiêm nghiệm thì chờ lần mở sau, kẻo mất cảm xúc
+  /// của chính lượt đó.
+  void _onResume() {
+    if (!mounted) return;
+    final today = widget.today();
+    if (today != _day && ref.read(episodeFlowProvider) == null) {
+      _day = today;
+      ref.read(pendingMoodProvider.notifier).state = null;
+      ref.read(pendingEnergyProvider.notifier).state = null;
+      ref.invalidate(todayCheckinProvider);
+    }
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final greetingName = ref.watch(greetingNameProvider);
     final displayName = greetingName ?? '';
     final todayCheckin = ref.watch(todayCheckinProvider).valueOrNull;
@@ -144,8 +150,7 @@ class WrHomeScreen extends ConsumerWidget {
         children: [
           WrHeroHeader.home(
             key: const Key('wr_home_hero'),
-            overline: _dateLabel(),
-            title: wrGreeting(greetingName),
+            title: wrGreeting(greetingName, now: nowVn()),
             subtitle: tr(
               'Dừng lại một chút, lắng nghe trạng thái của bạn hôm nay.',
               'Pause for a moment, listen to how you feel today.',

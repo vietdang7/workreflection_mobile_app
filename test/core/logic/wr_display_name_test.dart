@@ -99,12 +99,17 @@ void main() {
   });
 
   group('wrGreeting', () {
-    test('có tên thì gọi tên', () {
-      expect(wrGreeting('Thông'), 'Chào Thông');
+    DateTime at(int h) => DateTime(2026, 12, 29, h);
+
+    test('có tên thì chào theo giờ', () {
+      expect(wrGreeting('Thông', now: at(8)), 'Chào buổi sáng, Thông');
+      expect(wrGreeting('Thông', now: at(11)), 'Chào buổi trưa, Thông');
+      expect(wrGreeting('Thông', now: at(14)), 'Chào buổi chiều, Thông');
+      expect(wrGreeting('Thông', now: at(18)), 'Chào buổi tối, Thông');
     });
 
     test('không có tên thì "Chào bạn"', () {
-      expect(wrGreeting(null), 'Chào bạn');
+      expect(wrGreeting(null, now: at(8)), 'Chào bạn');
     });
   });
 }

@@ -912,7 +912,7 @@ void main() {
     });
 
     testWidgets(
-      'đã làm đủ 15 câu cũ thì vẫn giữ, đổi thành lời mời cập nhật khảo sát',
+      'đã làm đủ 15 câu cũ thì vẫn giữ kết quả, kèm lời mời làm bộ 20 câu',
       (tester) async {
         final intel = FakeWrIntelligenceRepository()
           ..seedSelfCheckHistory([
@@ -936,8 +936,13 @@ void main() {
         );
 
         expect(find.textContaining('Đã trả lời đủ 15 câu'), findsOneWidget);
-        expect(find.text('Cập nhật khảo sát'), findsOneWidget);
-        expect(find.text('Bắt đầu ngay'), findsNothing);
+        // Giữ kết quả cũ, nhưng nói rõ bộ đã đổi và mời làm bộ 20 câu.
+        expect(
+          find.byKey(const Key('wr_discover_self_check_new_set')),
+          findsOneWidget,
+        );
+        expect(find.text('Làm khảo sát 20 câu'), findsOneWidget);
+        expect(find.text('Cập nhật khảo sát'), findsNothing);
       },
     );
 
