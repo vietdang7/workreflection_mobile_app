@@ -99,5 +99,37 @@
     "nhan_loai_tren_the": "Danh sach DA LOC theo mot loai (Cau chuyen, Cot moc, Chu de da goi ten, Dieu da giu lai) thi KHONG nhac lai ten loai tren tung the: man hinh da mang dung ten do o tieu de. Chi giu ngay. Danh sach TRON nhieu loai (Ky uc nghe nghiep, muc trong mot chang) thi VAN hien nhan loai, vi khong co cach nao khac de biet moi the thuoc loai gi.",
     "tieu_de_muc": "Tieu de muc la cau cua chinh no, KHONG tien to. Cam cac tien to 'Lần nhìn lại: ', 'Lần đầu thử một cách khác: ', 'Bắt đầu thực hành: ', 'Thử khác đi: '. Ban app dang them hai tien to dau tien; chung khong ton tai o bat ky dau trong mockup. Cung loai loi voi tien to ten chu de da go o muc theme_name_rule.",
     "dang_duy_tri": "CO CHU DICH, khong phai loi. Chu de du 4 buoc mang nhan trang thai 'Đang duy trì' tren the o man Chu de thuc hanh, VA xuat hien trong khoi 'Đang duy trì' o Nhat ky thuc hanh. Hai cho phuc vu hai viec khac nhau: mot ben la trang thai cua chu de, mot ben la danh sach de ghi nhan mot lan dung lai."
+  },
+  "profile_fields": {
+    "_doc": "Chot 30/12/2026 sau khi doi chieu ban app voi ban mau.",
+    "nguyen_tac": "Chi hoi va chi giu nhung gi co CHO DUNG cu the. Moi truong du lieu thua deu phai khai bao voi kho ung dung va deu lay di mot chut long tin.",
+    "thong_tin_cua_ban": {
+      "muc_dich": "Dat ket qua cua nguoi dung canh mat bang chung cua nhung nguoi cung nganh, cung cap bac.",
+      "truong": [
+        "Họ và tên",
+        "Thành phố",
+        "Ngành nghề (chon danh sach)",
+        "Chức danh / cấp bậc",
+        "Quy mô công ty",
+        "Số năm đi làm"
+      ],
+      "da_bo": {
+        "Năm sinh": "khong phai truc so sanh nao",
+        "Giới tính": "khong phai truc so sanh nao"
+      },
+      "da_them": {
+        "Thành phố": "Tra chieu la buoi gap ngoai doi that, can biet nguoi dung o dau"
+      },
+      "nganh_nghe": "Chon danh sach, khong go tu do: go tu do thi 'IT', 'CNTT' va 'Cong nghe thong tin' thanh ba nganh, khong con so sanh duoc.",
+      "bat_buoc_giu": "Cau cam ket khong chia se voi noi lam viec. Ca san pham song nho nguoi ta dam viet that.",
+      "KHONG_gop_voi": "Boi canh cong viec la man RIENG, 7 truong, va luu lich su moi lan sua."
+    },
+    "bat_buoc_kho_ung_dung": [
+      "Chinh sach bao mat. Bat buoc o ca App Store lan Google Play voi app co thu thap du lieu.",
+      "Xoa tai khoan.",
+      "Khoi phuc giao dich da mua, cung thong tin tu dong gia han."
+    ],
+    "tai_jd": "Giu cach cua ban app: o go ten cong ty de he thong TU XOA truoc khi AI doc. Cach do an toan hon ban mau (chi nhac nguoi dung tu xoa), vi nguoi dung thuong quen. Khong nhan anh chup: phai chay OCR, ton them chi phi va them mot duong ro du lieu.",
+    "goc_nhin_tong_the_khong_co_nut_phan_hoi": "Cap nut 'Chua dung lam' va 'Khop voi toi' chi dung cho BAN DOC, la cho he thong dien giai. Goc nhin tong the la DU LIEU: vi tri tren ma tran. Hoi nguoi dung co khop khong ve mot con so la hoi sai cho. Thay sai thi sua DAU VAO, duong do da co o tam 'Chua dung lam' cua cac ban doc."
   }
 }

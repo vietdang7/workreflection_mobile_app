@@ -94,19 +94,19 @@ final streakProvider = FutureProvider<int>((ref) async {
   return computeStreak(dates, todayVn());
 });
 
-/// Số ngày người dùng đã nhìn lại — con số ở màn Hồ sơ (yêu cầu 05/08).
+/// Số lần nhìn lại đã xong, cho ô đầu ở màn Hồ sơ (mockup v588 "Lần nhìn lại").
 ///
 /// Đọc TOÀN BỘ Episode, không đặt `limit`: đây là một phép đếm tích luỹ, cắt
-/// bớt là báo một con số thấp hơn sự thật cho đúng những người dùng lâu năm
-/// nhất. [wrEpisodeHistoryProvider] có giới hạn 50 nên không dùng lại được.
-final reflectionDayCountProvider = FutureProvider<int>((ref) async {
+/// bớt là báo thiếu cho đúng những người dùng lâu năm nhất.
+/// [wrEpisodeHistoryProvider] có giới hạn 50 nên không dùng lại được.
+final lookBackCountProvider = FutureProvider<int>((ref) async {
   final userId = ref.watch(currentUserIdProvider);
   if (userId == null) return 0;
   try {
     final episodes = await ref
         .watch(wrEpisodeRepositoryProvider)
         .fetchEpisodes(userId);
-    return reflectionDayCount(episodes);
+    return lookBackCount(episodes);
   } catch (_) {
     return 0;
   }
@@ -199,6 +199,12 @@ class MyInfoSaveNotifier extends AsyncNotifier<void> {
       switch (field.store) {
         case MyInfoStore.ccProfile:
           await repo.updateCcProfile({field.column: value});
+          // Tên nằm ở hai bảng và nơi khác đọc cả hai: ghi một bên là hai màn
+          // gọi người dùng bằng hai cái tên.
+          if (field.column == kMyInfoNameColumn) {
+            await repo.updateDisplayName(value);
+            ref.invalidate(mobileProfileProvider);
+          }
           ref.invalidate(ccProfileProvider);
         case MyInfoStore.mobileProfile:
           // Chỉ gửi đúng một khoá: `saveMyInfo` ghi đè mọi khoá nó nhận được,
@@ -254,25 +260,31 @@ final profileNudgeDismissedProvider =
       (ref) => ProfileNudgeDismissedNotifier(),
     );
 
-/// Số trường đã điền / tổng số, cho dòng "n/7" ở màn Hồ sơ.
+/// Giá trị đang lưu của một trường ở màn "Thông tin của bạn".
 ///
-/// Đọc từ CẢ hai bảng, vì bảy trường đó nằm ở hai nơi. Đây cũng là con số quyết
-/// định thẻ nhắc ở màn Hôm nay có hiện hay không.
+/// Tên đọc qua [greetingNameProvider]: ô tên trong DB có hàng đang chứa email.
+final myInfoValueProvider = Provider.family<String?, String>((ref, column) {
+  switch (column) {
+    case kMyInfoNameColumn:
+      return ref.watch(greetingNameProvider);
+    case 'city':
+      return ref.watch(mobileProfileProvider).valueOrNull?.city;
+    case 'org_industry':
+      return ref.watch(mobileProfileProvider).valueOrNull?.orgIndustry;
+    default:
+      return ref.watch(ccProfileProvider).valueOrNull?[column] as String?;
+  }
+});
+
+/// Số trường đã điền / tổng số, cho dòng "n/6" ở màn Hồ sơ.
 final myInfoStatusProvider =
     Provider.family<({int filled, int total}), AppLocalizations>((ref, l10n) {
       final fields = myInfoFields(l10n);
-      final cc = ref.watch(ccProfileProvider).valueOrNull ?? const {};
-      final profile = ref.watch(mobileProfileProvider).valueOrNull;
-
-      String? read(MyInfoField f) => switch (f.store) {
-        MyInfoStore.ccProfile => cc[f.column] as String?,
-        MyInfoStore.mobileProfile => switch (f.column) {
-          'city' => profile?.city,
-          'org_industry' => profile?.orgIndustry,
-          'org_company_type' => profile?.orgCompanyType,
-          _ => null,
-        },
-      };
-
-      return (filled: myInfoFilledCount(fields, read), total: fields.length);
+      return (
+        filled: myInfoFilledCount(
+          fields,
+          (f) => ref.watch(myInfoValueProvider(f.column)),
+        ),
+        total: fields.length,
+      );
     });

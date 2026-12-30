@@ -70,32 +70,6 @@ void main() {
   });
 
   // ---------------------------------------------------------------------------
-  // Level 2: Content gating
-  // ---------------------------------------------------------------------------
-  group('Level 2 - canAccessPracticeStep', () {
-    test('free user can access non-premium steps', () {
-      expect(freePlan().canAccessPracticeStep(isPremiumStep: false), isTrue);
-    });
-
-    test('free user cannot access premium steps', () {
-      expect(freePlan().canAccessPracticeStep(isPremiumStep: true), isFalse);
-    });
-
-    test('premium user can access all steps', () {
-      final e = activePremium();
-      expect(e.canAccessPracticeStep(isPremiumStep: false), isTrue);
-      expect(e.canAccessPracticeStep(isPremiumStep: true), isTrue);
-    });
-
-    test('expired premium cannot access premium steps', () {
-      expect(
-        expiredPremium().canAccessPracticeStep(isPremiumStep: true),
-        isFalse,
-      );
-    });
-  });
-
-  // ---------------------------------------------------------------------------
   // Level 3: Quota gating — practice themes
   // ---------------------------------------------------------------------------
   group('Level 3 - practice theme quota', () {

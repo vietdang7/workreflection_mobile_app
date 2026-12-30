@@ -558,7 +558,10 @@ void main() {
       expect(find.text(wrKeepCompounds('TIẾP TỤC HÔM NAY')), findsOneWidget);
       expect(find.text('Dám lên tiếng'), findsOneWidget);
       expect(find.text('Bước 2 / 4'), findsOneWidget);
-      expect(find.text('Bước số 2 của t1'), findsOneWidget);
+      expect(
+        find.text('Điều gì thuộc quyền quyết định của bạn, điều gì thì chưa?'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('nút "Mở bước này": coral, chữ navy, nhỏ, căn trái', (
@@ -616,7 +619,7 @@ void main() {
       expect(find.byKey(const Key('wr_home_continue_today')), findsNothing);
     });
 
-    testWidgets('bước kế tiếp bị khoá Premium thì không mời tiếp tục', (
+    testWidgets('bản miễn phí: bước gắn cờ Premium vẫn mời tiếp tục', (
       tester,
     ) async {
       await _pump(
@@ -630,7 +633,7 @@ void main() {
         ),
       );
 
-      expect(find.byKey(const Key('wr_home_continue_today')), findsNothing);
+      expect(find.text('Bước 3 / 4'), findsOneWidget);
     });
 
     testWidgets('chưa ghi danh chủ đề nào thì ẩn, không có thẻ mời chọn', (
@@ -640,39 +643,6 @@ void main() {
 
       expect(find.byKey(const Key('wr_home_continue_today')), findsNothing);
       expect(find.textContaining('Chưa có chủ đề nào đang theo'), findsNothing);
-    });
-
-    testWidgets('chủ đề gần đích bí vì bước Premium thì lấy chủ đề đang dở '
-        'khác còn mở được', (tester) async {
-      final intel = FakeWrIntelligenceRepository()
-        ..seedPracticeThemes([
-          const PracticeTheme(themeId: 't1', title: 'Nhịp làm việc ổn định'),
-          const PracticeTheme(themeId: 't2', title: 'Phản hồi hiệu quả'),
-        ])
-        ..seedPracticeSteps('t1', fourSteps('t1', premiumFrom3: true))
-        ..seedPracticeSteps('t2', fourSteps('t2', premiumFrom3: true))
-        ..seedEnrollments([
-          PracticeEnrollment(
-            userId: 'u1',
-            themeId: 't1',
-            startedAt: DateTime(2026, 7, 20),
-            completedSteps: const ['t1-s1', 't1-s2'],
-          ),
-          PracticeEnrollment(
-            userId: 'u1',
-            themeId: 't2',
-            startedAt: DateTime(2026, 7, 28),
-            completedSteps: const ['t2-s1'],
-          ),
-        ]);
-
-      await _pump(tester, _wrap(const WrHomeScreen(), intel: intel));
-
-      expect(find.text('Phản hồi hiệu quả'), findsOneWidget);
-      expect(find.text('Bước 2 / 4'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('wr_home_continue_today_card')));
-      await tester.pumpAndSettle();
-      expect(find.text('THEME t2'), findsOneWidget);
     });
 
     testWidgets('nhiều chủ đề đang dở thì lấy chủ đề gần đích nhất', (

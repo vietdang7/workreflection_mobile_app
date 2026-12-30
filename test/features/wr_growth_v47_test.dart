@@ -1,6 +1,6 @@
 // Tab Phát triển, màn chủ đề và hai màn mới theo mockup v47 (06/10/2026):
-// thẻ cầu nối "Điều bạn từng viết", "Tự thêm" một chủ đề, "Ghi nhận một
-// điều", và luồng chọn cách → lưu → "Tôi đã thử" → ghi chú ở màn chủ đề.
+// "Tự thêm" một chủ đề, "Ghi nhận một điều", và tấm Thực hành 4 bước theo bản
+// mẫu v586 (30/12/2026).
 //
 // Run: flutter test test/features/wr_growth_v47_test.dart
 
@@ -11,15 +11,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:workreflection_mobile/core/data/wr_ai_consent_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_content_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_episode_repository.dart';
 import 'package:workreflection_mobile/core/data/wr_intelligence_repository.dart';
-import 'package:workreflection_mobile/core/data/wr_practice_suggest_repository.dart';
-import 'package:workreflection_mobile/core/logic/wr_ai_disclosure.dart';
 import 'package:workreflection_mobile/core/logic/wr_career_memory_rules.dart';
 import 'package:workreflection_mobile/core/logic/wr_gap_matrix.dart';
-import 'package:workreflection_mobile/core/logic/wr_practice_v47.dart';
 import 'package:workreflection_mobile/core/models/wr_content.dart';
 import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
 import 'package:workreflection_mobile/core/theme/wr_text_scale.dart';
@@ -30,13 +26,13 @@ import 'package:workreflection_mobile/features/wr/presentation/wr_growth_themes_
 import 'package:workreflection_mobile/features/wr/presentation/wr_learning_capture_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_practice_theme_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_step_options_screen.dart';
-import 'package:workreflection_mobile/features/wr/ai_consent_providers.dart';
 import 'package:workreflection_mobile/features/wr/wr_providers.dart';
 import 'package:workreflection_mobile/l10n/app_localizations.dart';
 
 import '../support/fake_wr_content_repository.dart';
 import '../support/fake_wr_episode_repository.dart';
 import '../support/fake_wr_intelligence_repository.dart';
+import '../support/legacy_mentor_options.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Khung test
@@ -104,35 +100,13 @@ GoRouter _router(String initial) => GoRouter(
       path: '/wr/self-check',
       builder: (_, __) => const Scaffold(body: Text('SELF_CHECK')),
     ),
+    GoRoute(
+      path: '/wr/career-memory',
+      builder: (_, state) => Scaffold(
+        body: Text('MEMORY ${state.uri.queryParameters['type'] ?? '-'}'),
+      ),
+    ),
   ],
-);
-
-/// Gợi ý AI giả: trả đúng [result], ghi lại mỗi lần được gọi.
-class _FakeSuggest implements WrPracticeSuggestRepository {
-  _FakeSuggest([this.result = const PracticeAiSuggestion.none()]);
-
-  final PracticeAiSuggestion result;
-  final calls = <PracticeIntake>[];
-
-  @override
-  Future<PracticeAiSuggestion> suggest({
-    required String title,
-    required PracticeIntake intake,
-  }) async {
-    calls.add(intake);
-    return result;
-  }
-}
-
-/// Mặc định: người dùng đã TỪ CHỐI AI — tạo chủ đề đi đường bộ luật, đúng như
-/// trước khi có lớp AI.
-final _declined = WrAiConsent(
-  version: kWrAiDisclosureVersion,
-  revokedAt: DateTime(2026, 10, 1),
-);
-final _granted = WrAiConsent(
-  version: kWrAiDisclosureVersion,
-  grantedAt: DateTime(2026, 10, 1),
 );
 
 final _practiceOptions = WrPracticeOptions.fromJson(
@@ -149,15 +123,9 @@ Widget _wrap(
   FakeWrIntelligenceRepository? intel,
   FakeWrContentRepository? content,
   FakeWrEpisodeRepository? episodes,
-  WrAiConsent? consent,
-  WrPracticeSuggestRepository? suggest,
 }) {
   return ProviderScope(
     overrides: [
-      wrAiConsentProvider.overrideWith((ref) async => consent ?? _declined),
-      wrPracticeSuggestRepositoryProvider.overrideWithValue(
-        suggest ?? _FakeSuggest(),
-      ),
       wrPracticeOptionsProvider.overrideWith((ref) async => _practiceOptions),
       wrIntelligenceRepositoryProvider.overrideWithValue(
         intel ?? FakeWrIntelligenceRepository(),
@@ -418,10 +386,13 @@ void main() {
   // ───────────────────────────────────────────────────────────────────────────
 
   group('WrAddPracticeThemeScreen', () {
-    FilledButton createButton(WidgetTester tester) => tester
-        .widget<FilledButton>(find.byKey(const Key('wr_add_theme_create')));
+    Future<void> create(WidgetTester tester, String name, String pillar) async {
+      await tester.enterText(find.byKey(const Key('wr_add_theme_name')), name);
+      await tester.pump();
+      await _tap(tester, find.byKey(Key('wr_add_theme_pillar_$pillar')));
+    }
 
-    testWidgets('nút Tạo chủ đề chỉ bật khi đủ ba câu bắt buộc', (
+    testWidgets('một ô tên, ba nhóm; chưa đặt tên thì nhắc và không tạo', (
       tester,
     ) async {
       final intel = FakeWrIntelligenceRepository();
@@ -430,41 +401,15 @@ void main() {
         _wrap(_router('/wr/growth/add-theme'), intel: intel),
       );
 
-      expect(createButton(tester).onPressed, isNull);
+      expect(find.text('Bạn muốn điều gì khác đi?'), findsOneWidget);
+      expect(find.byType(TextField), findsOneWidget);
+      for (final p in ['S', 'C', 'A']) {
+        expect(find.byKey(Key('wr_add_theme_pillar_$p')), findsOneWidget);
+      }
 
-      await tester.enterText(
-        find.byKey(const Key('wr_add_theme_name')),
-        'Phản hồi hiệu quả',
-      );
-      await tester.pump();
-      expect(createButton(tester).onPressed, isNull);
-
-      await tester.enterText(
-        find.byKey(const Key('wr_add_theme_situation')),
-        'Mỗi khi góp ý, tôi vòng vo.',
-      );
-      await tester.pump();
-      expect(createButton(tester).onPressed, isNull);
-
-      // "Đã thử" không bắt buộc: điền nó cũng chưa đủ.
-      await tester.enterText(
-        find.byKey(const Key('wr_add_theme_tried')),
-        'Góp ý ngay trong họp.',
-      );
-      await tester.pump();
-      expect(createButton(tester).onPressed, isNull);
-
-      // Toàn khoảng trắng không tính là đã trả lời.
-      await tester.enterText(find.byKey(const Key('wr_add_theme_goal')), '   ');
-      await tester.pump();
-      expect(createButton(tester).onPressed, isNull);
-
-      await tester.enterText(
-        find.byKey(const Key('wr_add_theme_goal')),
-        'Nói rõ hơn',
-      );
-      await tester.pump();
-      expect(createButton(tester).onPressed, isNotNull);
+      // Toàn khoảng trắng không tính là đã đặt tên.
+      await create(tester, '   ', 'C');
+      expect(find.text('Đặt tên chủ đề trước nhé'), findsOneWidget);
       expect(intel.createUserThemeCalls, isEmpty);
     });
 
@@ -482,283 +427,54 @@ void main() {
       router.push('/wr/growth/add-theme');
       await tester.pumpAndSettle();
 
-      await tester.enterText(
-        find.byKey(const Key('wr_add_theme_name')),
-        'Phản hồi hiệu quả',
-      );
-      await tester.enterText(
-        find.byKey(const Key('wr_add_theme_situation')),
-        'Mỗi khi góp ý, tôi vòng vo.',
-      );
-      await tester.enterText(
-        find.byKey(const Key('wr_add_theme_goal')),
-        'Nói rõ hơn',
-      );
-      await tester.pump();
-      await _tap(tester, find.byKey(const Key('wr_add_theme_create')));
+      await create(tester, 'Phản hồi hiệu quả', 'S');
 
       expect(find.text('PAYWALL practice_limit'), findsOneWidget);
       expect(intel.createUserThemeCalls, isEmpty);
     });
 
-    testWidgets(
-      'Tạo chủ đề ghi chủ đề + 4 bước + 3 cách rồi mở màn chủ đề vừa tạo',
-      (tester) async {
-        final intel = FakeWrIntelligenceRepository();
-        final content = FakeWrContentRepository();
-        final router = _router('/base');
-        await _pumpTall(tester, _wrap(router, intel: intel, content: content));
-        router.push('/wr/growth/add-theme');
-        await tester.pumpAndSettle();
-
-        await tester.enterText(
-          find.byKey(const Key('wr_add_theme_name')),
-          '  Phản hồi hiệu quả ',
-        );
-        await tester.enterText(
-          find.byKey(const Key('wr_add_theme_situation')),
-          'Mỗi khi góp ý, tôi vòng vo.',
-        );
-        await tester.enterText(
-          find.byKey(const Key('wr_add_theme_goal')),
-          'Nói rõ hơn mà không làm ai phòng thủ',
-        );
-        await tester.pump();
-        await _tap(tester, find.byKey(const Key('wr_add_theme_create')));
-
-        expect(intel.createUserThemeCalls, hasLength(1));
-        final call = intel.createUserThemeCalls.single;
-        final theme = call.theme;
-        final id = theme.themeId;
-        expect(id, startsWith('u-'));
-        expect(theme.title, 'Phản hồi hiệu quả');
-        expect(theme.title, isNot(startsWith('Thử khác đi: ')));
-        expect(theme.title, isNot(startsWith('Bắt đầu thực hành: ')));
-        expect(theme.scaDimension, isNull);
-        expect(theme.source, PracticeThemeSource.user);
-        expect(theme.isUserAdded, isTrue);
-        expect(theme.ownerId, 'u1');
-        expect(theme.intake?.situation, 'Mỗi khi góp ý, tôi vòng vo.');
-        expect(theme.intake?.goal, 'Nói rõ hơn mà không làm ai phòng thủ');
-        // Bỏ trống "Đã thử" thì không ghi một chuỗi rỗng.
-        expect(theme.intake?.tried, isNull);
-        expect(theme.mentorOptions.map((o) => o.id), ['gen-1', 'gen-2']);
-        expect(
-          theme.mentorOptions.map((o) => o.titleVi),
-          isNot(contains('Thử một thay đổi nhỏ nhất')),
-        );
-        expect(
-          theme.mentorOptions.map((o) => o.titleVi),
-          isNot(contains('Đưa người khác vào cuộc')),
-        );
-        final themeEv = content.insertMemoryEventCalls
-            .where((e) => e.behavior == kThemeBehavior)
-            .single;
-        expect(themeEv.themeId, id);
-        expect(themeEv.scaDimension, isNull);
-        expect(themeEv.reflectionText, 'Bắt đầu thực hành · Chủ đề bạn tự thêm');
-
-        expect(call.steps.map((s) => s.stepId), [
-          '$id-1',
-          '$id-2',
-          '$id-3',
-          '$id-4',
-        ]);
-        expect(call.steps.map((s) => s.stepOrder), [1, 2, 3, 4]);
-        expect(call.steps.every((s) => s.themeId == id), isTrue);
-        // Chỉ bước "Câu hỏi cho lần sau" là Premium, như bộ 4 bước của thư viện.
-        expect(call.steps.map((s) => s.isPremium), [false, false, false, true]);
-
-        // pushReplacement: mở màn chủ đề, form không còn trong ngăn xếp.
-        expect(router.state.uri.path, '/wr/growth/theme/$id');
-        expect(find.byType(WrPracticeThemeScreen), findsOneWidget);
-        expect(find.byType(WrAddPracticeThemeScreen), findsNothing);
-        expect(find.text('Phản hồi hiệu quả'), findsOneWidget);
-        // Script `practiceDetail`: chủ đề tự thêm trích lại câu tình huống.
-        expect(find.text('TỰ THÊM'), findsOneWidget);
-        expect(
-          find.descendant(
-            of: find.byKey(const Key('wr_practice_written')),
-            matching: find.text('“Mỗi khi góp ý, tôi vòng vo.”'),
-          ),
-          findsOneWidget,
-        );
-
-        await _tap(tester, find.byKey(const Key('wr_sheet_close')));
-        expect(find.text('BASE'), findsOneWidget);
-      },
-    );
-
-    testWidgets('điền cả "Đã thử" thì nó đi theo vào intake', (tester) async {
+    testWidgets('chạm một nhóm: ghi chủ đề, 4 bước, bộ cách rồi mở chủ đề', (
+      tester,
+    ) async {
       final intel = FakeWrIntelligenceRepository();
-      await _pumpTall(
-        tester,
-        _wrap(_router('/wr/growth/add-theme'), intel: intel),
-      );
+      final content = FakeWrContentRepository();
+      final router = _router('/base');
+      await _pumpTall(tester, _wrap(router, intel: intel, content: content));
+      router.push('/wr/growth/add-theme');
+      await tester.pumpAndSettle();
 
-      await tester.enterText(find.byKey(const Key('wr_add_theme_name')), 'A');
-      await tester.enterText(
-        find.byKey(const Key('wr_add_theme_situation')),
-        'B',
-      );
-      await tester.enterText(find.byKey(const Key('wr_add_theme_goal')), 'C');
-      await tester.enterText(
-        find.byKey(const Key('wr_add_theme_tried')),
-        'Đã thử nói thẳng',
-      );
-      await tester.pump();
-      await _tap(tester, find.byKey(const Key('wr_add_theme_create')));
+      await create(tester, '  Phản hồi hiệu quả ', 'C');
 
       final call = intel.createUserThemeCalls.single;
-      expect(call.theme.intake?.tried, 'Đã thử nói thẳng');
-      // Không dùng bộ luật chung cũ; khi AI tắt/rỗng thì lưu bộ đã duyệt
-      // từ options-cell1.json (GEN khi chưa chọn trụ).
-      expect(call.theme.mentorOptions.map((o) => o.id), ['gen-1', 'gen-2']);
-      expect(
-        call.theme.mentorOptions.map((o) => o.titleVi),
-        isNot(contains('Đưa người khác vào cuộc')),
-      );
-      expect(
-        call.theme.mentorOptions.map((o) => o.titleVi),
-        isNot(contains('Thử một thay đổi nhỏ nhất')),
-      );
-      // Script `buildPracticeSteps`: mô tả bước 3 không nhắc lại điều đã thử —
-      // ba cách gợi ý ở trên đã tránh nó.
-      expect(call.steps[2].content, isNot(contains('đừng lặp lại')));
-      expect(call.steps[2].content, startsWith('Mở phần gợi ý, chọn một cách'));
-    });
+      final theme = call.theme;
+      final id = theme.themeId;
+      expect(id, startsWith('u-'));
+      expect(theme.title, 'Phản hồi hiệu quả');
+      expect(theme.scaDimension, isNull);
+      expect(theme.pillar, 'C');
+      expect(theme.isUserAdded, isTrue);
+      expect(theme.ownerId, 'u1');
+      // Bộ đã duyệt của tiểu cấu phần đầu tiên trong nhóm.
+      expect(theme.mentorOptions.map((o) => o.id), ['c1-1', 'c1-2', 'c1-3']);
+      final themeEv = content.insertMemoryEventCalls
+          .where((e) => e.behavior == kThemeBehavior)
+          .single;
+      expect(themeEv.themeId, id);
+      expect(themeEv.reflectionText, 'Bắt đầu thực hành · Chủ đề bạn tự thêm');
+      expect(call.steps.map((s) => s.stepId), [
+        '$id-1',
+        '$id-2',
+        '$id-3',
+        '$id-4',
+      ]);
+      expect(call.steps.any((s) => s.isPremium), isFalse);
 
-    testWidgets(
-      'chọn nhóm/trụ khi không có AI: lưu bộ options-cell1 theo trụ đầu tiên',
-      (tester) async {
-        final intel = FakeWrIntelligenceRepository();
-        await _pumpTall(
-          tester,
-          _wrap(_router('/wr/growth/add-theme'), intel: intel),
-        );
-
-        await tester.enterText(
-          find.byKey(const Key('wr_add_theme_name')),
-          'Phản hồi rõ ràng',
-        );
-        await tester.enterText(
-          find.byKey(const Key('wr_add_theme_situation')),
-          'Khó nói thẳng.',
-        );
-        await tester.enterText(
-          find.byKey(const Key('wr_add_theme_goal')),
-          'Nói ngắn gọn hơn',
-        );
-        await _tap(tester, find.byKey(const Key('wr_add_theme_pillar_C')));
-        await _tap(tester, find.byKey(const Key('wr_add_theme_create')));
-
-        final call = intel.createUserThemeCalls.single;
-        expect(call.theme.pillar, 'C');
-        expect(call.theme.mentorOptions.map((o) => o.id), [
-          'c1-1',
-          'c1-2',
-          'c1-3',
-        ]);
-      },
-    );
-
-    Future<void> fillAndCreate(WidgetTester tester) async {
-      await tester.enterText(find.byKey(const Key('wr_add_theme_name')), 'A');
-      await tester.enterText(
-        find.byKey(const Key('wr_add_theme_situation')),
-        'B',
-      );
-      await tester.enterText(find.byKey(const Key('wr_add_theme_goal')), 'C');
-      await tester.enterText(
-        find.byKey(const Key('wr_add_theme_tried')),
-        'Im lặng chờ',
-      );
-      await tester.pump();
-      await _tap(tester, find.byKey(const Key('wr_add_theme_create')));
-    }
-
-    testWidgets(
-      'đã cho phép AI: ba cách AI qua đối soát + câu hỏi vào bước 4',
-      skip: !kWrPracticeSuggestAiEnabled,
-      (tester) async {
-        final intel = FakeWrIntelligenceRepository();
-        final suggest = _FakeSuggest(
-          PracticeAiSuggestion.fromJson({
-            'generated': true,
-            'locale': 'vi',
-            'options': [
-              {
-                'title': 'Im lặng chờ thêm lần nữa',
-                'fit': 'f',
-                'tradeoff': 't',
-              },
-              {'title': 'Xin hai phút cuối họp', 'fit': 'f', 'tradeoff': 't'},
-              {'title': 'Gửi ghi chú trước', 'fit': 'f', 'tradeoff': 't'},
-            ],
-            'question': 'Điều gì giúp bạn nói trọn ý?',
-          }),
-        );
-        await _pumpTall(
-          tester,
-          _wrap(
-            _router('/wr/growth/add-theme'),
-            intel: intel,
-            consent: _granted,
-            suggest: suggest,
-          ),
-        );
-        await fillAndCreate(tester);
-
-        expect(suggest.calls.single.tried, 'Im lặng chờ');
-        final call = intel.createUserThemeCalls.single;
-        final titles = call.theme.mentorOptions.map((o) => o.titleVi).toList();
-        // Cách lặp lại điều đã thử bị loại; chỗ trống lấy từ bộ luật.
-        expect(titles, hasLength(3));
-        expect(titles.take(2), ['Xin hai phút cuối họp', 'Gửi ghi chú trước']);
-        expect(titles, isNot(contains('Im lặng chờ thêm lần nữa')));
-        expect(call.steps[3].content, contains('Điều gì giúp bạn nói trọn ý?'));
-      },
-    );
-
-    testWidgets(
-      'đã cho phép AI nhưng AI không trả gì: lưu bộ options-cell1 đã duyệt',
-      skip: !kWrPracticeSuggestAiEnabled,
-      (tester) async {
-        final intel = FakeWrIntelligenceRepository();
-        final suggest = _FakeSuggest();
-        await _pumpTall(
-          tester,
-          _wrap(
-            _router('/wr/growth/add-theme'),
-            intel: intel,
-            consent: _granted,
-            suggest: suggest,
-          ),
-        );
-        await fillAndCreate(tester);
-
-        expect(suggest.calls, hasLength(1));
-        final call = intel.createUserThemeCalls.single;
-        expect(
-          call.theme.mentorOptions.map((o) => o.id),
-          practiceOptionsFromCell1(
-            _practiceOptions,
-            dim: null,
-            pillar: null,
-          ).map((o) => o.id),
-        );
-        expect(call.steps[3].content, isNot(contains('Gợi ý:')));
-      },
-    );
-
-    testWidgets('đã từ chối AI: không gọi AI', (tester) async {
-      final suggest = _FakeSuggest();
-      await _pumpTall(
-        tester,
-        _wrap(_router('/wr/growth/add-theme'), suggest: suggest),
-      );
-      await fillAndCreate(tester);
-      expect(suggest.calls, isEmpty);
+      // pushReplacement: mở màn chủ đề, form không còn trong ngăn xếp.
+      expect(router.state.uri.path, '/wr/growth/theme/$id');
+      expect(find.byType(WrAddPracticeThemeScreen), findsNothing);
+      expect(find.text('Phản hồi hiệu quả'), findsOneWidget);
+      await _tap(tester, find.byKey(const Key('wr_sheet_close')));
+      expect(find.text('BASE'), findsOneWidget);
     });
   });
 
@@ -839,7 +555,12 @@ void main() {
         ),
       ]);
 
-    testWidgets('đầu màn: Đang thực hành, Điều bạn từng viết, 0 / 4', (
+    Finder inStep(String id, String text) => find.descendant(
+      of: find.byKey(Key('wr_practice_step_$id')),
+      matching: find.text(text),
+    );
+
+    testWidgets('bốn thẻ bước: chỉ bước đang làm mở câu hỏi và ô ghi', (
       tester,
     ) async {
       await _pumpTall(
@@ -847,25 +568,22 @@ void main() {
         _wrap(_router('/wr/growth/theme/pt-c2'), intel: library()),
       );
 
-      expect(find.text('ĐANG THỰC HÀNH'), findsOneWidget);
-      expect(find.text('0 / 4'), findsOneWidget);
+      expect(find.text('Dám lên tiếng'), findsOneWidget);
+      expect(inStep('pt-c2-1', '1. Nhận diện'), findsOneWidget);
       expect(
-        find.descendant(
-          of: find.byKey(const Key('wr_practice_written')),
-          matching: find.text('Bạn từng im lặng trong cuộc họp.'),
-        ),
+        inStep('pt-c2-1', 'Quan sát một tình huống thật. Bạn để ý thấy gì?'),
         findsOneWidget,
       );
-      // Các khối v47 script không có.
-      expect(find.text('BƯỚC TIẾP THEO'), findsNothing);
-      expect(find.byKey(const Key('wr_practice_intake')), findsNothing);
-      expect(find.byKey(const Key('wr_practice_notice')), findsNothing);
-      // Ba cách không xổ tại chỗ.
+      expect(inStep('pt-c2-2', '2. Phần của tôi'), findsOneWidget);
+      expect(inStep('pt-c2-3', '3. Chọn một cách'), findsOneWidget);
+      expect(inStep('pt-c2-4', '4. Câu hỏi cho lần sau'), findsOneWidget);
+      expect(find.byKey(const Key('wr_practice_note_field')), findsOneWidget);
+      expect(find.text('Mình đã thử bước này'), findsOneWidget);
+      // Bước chưa tới chỉ có tên.
       expect(find.byKey(const Key('wr_practice_choice')), findsNothing);
-      expect(find.text('Đặt một câu hỏi nhỏ trước'), findsNothing);
     });
 
-    testWidgets('bước đầu: ghi chú → Cột mốc lần đầu, hậu tố đã thử', (
+    testWidgets('ghi chú hiện lại ở bước đã xong; để trống thì "Đã thử"', (
       tester,
     ) async {
       final intel = library();
@@ -879,80 +597,35 @@ void main() {
         ),
       );
 
+      await tester.enterText(
+        find.byKey(const Key('wr_practice_note_field')),
+        'Đã thấy rõ lúc muốn nói.',
+      );
+      await tester.pump();
       await _tap(
         tester,
         find.byKey(const Key('wr_practice_step_done_pt-c2-1')),
       );
-      expect(
-        find.byKey(const Key('wr_practice_writer_pt-c2-1')),
-        findsOneWidget,
-      );
-      expect(find.text('Bạn để ý thấy gì?'), findsOneWidget);
-      // Ô trống thì "Lưu lại" tắt.
-      expect(
-        tester
-            .widget<FilledButton>(
-              find.descendant(
-                of: find.byKey(const Key('wr_practice_note_save')),
-                matching: find.byType(FilledButton),
-              ),
-            )
-            .onPressed,
-        isNull,
-      );
-      await tester.enterText(
-        find.byKey(const Key('wr_practice_note_field')),
-        'Mình ngồi im nhưng đã thấy rõ lúc muốn nói.',
-      );
-      await tester.pump();
-      await _tap(tester, find.byKey(const Key('wr_practice_note_save')));
 
       expect(intel.updateEnrollmentStepsCalls.single.completedSteps, [
         'pt-c2-1',
       ]);
-      final row1 = find.byKey(const Key('wr_practice_step_pt-c2-1'));
-      expect(
-        find.descendant(of: row1, matching: find.text('NHẬN DIỆN · ĐÃ THỬ')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: row1,
-          matching: find.text('“Mình ngồi im nhưng đã thấy rõ lúc muốn nói.”'),
-        ),
-        findsOneWidget,
-      );
-      final milestones = content.insertMemoryEventCalls
-          .where((e) => e.behavior == kMilestoneBehavior)
-          .toList();
-      expect(milestones, hasLength(1));
-      expect(milestones.single.themeId, 'pt-c2');
-      expect(milestones.single.reflectionText, 'Dám lên tiếng');
-      expect(find.text('1 / 4'), findsOneWidget);
+      expect(inStep('pt-c2-1', '1. Nhận diện ✓'), findsOneWidget);
+      expect(inStep('pt-c2-1', 'Đã thấy rõ lúc muốn nói.'), findsOneWidget);
+      Iterable<CareerMemoryEvent> milestones() => content.insertMemoryEventCalls
+          .where((e) => e.behavior == kMilestoneBehavior);
+      expect(milestones().single.themeId, 'pt-c2');
 
-      // Bước hai, chỉ đánh dấu: không thêm Cột mốc.
-      expect(
-        find.text('Điều gì thuộc quyền quyết định của bạn?'),
-        findsNothing,
-      );
+      // Bước hai, chỉ đánh dấu: ô ghi đã trống lại, không thêm Cột mốc.
       await _tap(
         tester,
         find.byKey(const Key('wr_practice_step_done_pt-c2-2')),
       );
-      expect(
-        find.text('Điều gì thuộc quyền quyết định của bạn?'),
-        findsOneWidget,
-      );
-      await _tap(tester, find.byKey(const Key('wr_practice_note_skip')));
-      expect(
-        content.insertMemoryEventCalls.where(
-          (e) => e.behavior == kMilestoneBehavior,
-        ),
-        hasLength(1),
-      );
+      expect(inStep('pt-c2-2', 'Đã thử'), findsOneWidget);
+      expect(milestones(), hasLength(1));
     });
 
-    testWidgets('bước 3: Xem ba cách gợi ý → chọn → về màn chủ đề', (
+    testWidgets('bước 3: Xem lựa chọn → chọn → cách đã chọn hiện ở bước', (
       tester,
     ) async {
       final intel = library(done: ['pt-c2-1', 'pt-c2-2']);
@@ -960,37 +633,15 @@ void main() {
         tester,
         _wrap(_router('/wr/growth/theme/pt-c2'), intel: intel),
       );
+      expect(inStep('pt-c2-3', 'Cách đã chọn: chưa chọn · '), findsOneWidget);
 
       await _tap(tester, find.byKey(const Key('wr_practice_open_options')));
       expect(find.byType(WrStepOptionsScreen), findsOneWidget);
-      // Bộ lựa chọn C2 đã duyệt trong options-cell1.json.
-      for (final t in [
-        'Nêu một ý đã chuẩn bị',
-        'Gửi ý qua kênh riêng',
-        'Chưa nói lần này',
-      ]) {
-        expect(find.text(t), findsOneWidget, reason: t);
-      }
-      expect(find.textContaining('Đánh đổi'), findsNothing);
-      expect(find.text('Đang chọn'), findsNothing);
-      // Chân trang là mô tả bước 3.
-      expect(find.byKey(const Key('wr_step_options_footer')), findsOneWidget);
-
       await _tap(tester, find.byKey(const Key('wr_step_option_c2-2')));
 
       expect((await _enrollmentOf(intel, 'pt-c2')).pendingChoice, 'c2-2');
-      expect(find.byType(WrPracticeThemeScreen), findsOneWidget);
-      final choice = find.byKey(const Key('wr_practice_choice'));
       expect(
-        find.descendant(
-          of: choice,
-          matching: find.text('Gửi ý qua kênh riêng'),
-        ),
-        findsOneWidget,
-      );
-      expect(find.text('Tôi đã thử cách này'), findsOneWidget);
-      expect(
-        find.byKey(const Key('wr_practice_change_option')),
+        inStep('pt-c2-3', 'Cách đã chọn: Gửi ý qua kênh riêng · '),
         findsOneWidget,
       );
     });
@@ -1008,70 +659,68 @@ void main() {
           ),
         ),
       );
-
       expect(
-        find.descendant(
-          of: find.byKey(const Key('wr_practice_choice')),
-          matching: find.text('Chưa nói lần này'),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const Key('wr_practice_step_done_pt-c2-3')),
+        inStep('pt-c2-3', 'Cách đã chọn: Chưa nói lần này · '),
         findsOneWidget,
       );
     });
 
     testWidgets(
-      'chủ đề tự thêm: Tự thêm, trích câu tình huống, ba cách riêng',
+      'miễn phí làm được bước 4; xong thì sang duy trì và có cột mốc',
       (tester) async {
-        const intake = PracticeIntake(
-          situation: 'Mỗi khi góp ý, tôi vòng vo.',
-          goal: 'Nói rõ hơn',
-          tried: 'Góp ý ngay trong họp',
+        final intel = library(done: ['pt-c2-1', 'pt-c2-2', 'pt-c2-3']);
+        final content = FakeWrContentRepository();
+        await _pumpTall(
+          tester,
+          _wrap(
+            _router('/wr/growth/theme/pt-c2'),
+            intel: intel,
+            content: content,
+          ),
         );
+
+        await _tap(
+          tester,
+          find.byKey(const Key('wr_practice_step_done_pt-c2-4')),
+        );
+
+        expect((await _enrollmentOf(intel, 'pt-c2')).completedAt, isNotNull);
+        expect(
+          content.insertMemoryEventCalls.map((e) => e.reflectionText),
+          contains('Đi hết bốn bước: Dám lên tiếng'),
+        );
+        expect(find.text('Một cột mốc mới'), findsOneWidget);
+        await _tap(tester, find.byKey(const Key('wr_practice_open_milestone')));
+        expect(find.text('MEMORY milestone'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'chủ đề tự thêm của bản cũ (bước 4 lưu Premium) không bị khoá',
+      (tester) async {
         final intel = FakeWrIntelligenceRepository()
-          ..seedPracticeThemes([
+          ..seedPracticeThemes(const [
             PracticeTheme(
               themeId: 'u-1',
               title: 'Phản hồi hiệu quả',
               source: PracticeThemeSource.user,
               ownerId: 'u1',
-              intake: intake,
-              mentorOptions: buildUserThemeMentorOptions('Nói rõ hơn'),
+              mentorOptions: kLegacyMentorOptions,
             ),
           ])
-          ..seedPracticeSteps(
-            'u-1',
-            buildUserPracticeSteps(themeId: 'u-1', intake: intake),
-          )
+          ..seedPracticeSteps('u-1', _libSteps('u-1'))
           ..seedEnrollments([
-            _enroll(
-              'u-1',
-              done: ['u-1-1', 'u-1-2', 'u-1-3'],
-              startedAt: DateTime(2026, 6, 8),
-            ),
+            _enroll('u-1', done: ['u-1-1', 'u-1-2', 'u-1-3']),
           ]);
-
         await _pumpTall(
           tester,
           _wrap(_router('/wr/growth/theme/u-1'), intel: intel),
         );
-
-        expect(find.text('TỰ THÊM'), findsOneWidget);
         expect(
-          find.descendant(
-            of: find.byKey(const Key('wr_practice_written')),
-            matching: find.text('“Mỗi khi góp ý, tôi vòng vo.”'),
-          ),
+          find.byKey(const Key('wr_practice_step_done_u-1-4')),
           findsOneWidget,
         );
-        // Bước "Câu hỏi cho lần sau" Premium khoá với bản miễn phí.
-        expect(
-          find.byKey(const Key('wr_practice_step_unlock_u-1-4')),
-          findsOneWidget,
-        );
-        expect(find.text('Điều bạn muốn hỏi lần tới'), findsOneWidget);
+        expect(find.textContaining('Premium'), findsNothing);
       },
     );
   });

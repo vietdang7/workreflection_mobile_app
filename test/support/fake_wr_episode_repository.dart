@@ -49,6 +49,12 @@ class FakeWrEpisodeRepository implements WrEpisodeRepository {
   }
 
   @override
+  Future<void> deleteEpisode(ReflectionEpisode episode) async {
+    _maybeThrow();
+    episodes.removeWhere((e) => e.id == episode.id);
+  }
+
+  @override
   Future<ReflectionEpisode?> fetchOpenEpisode(String userId) async {
     _maybeThrow();
     for (final e in episodes.reversed) {

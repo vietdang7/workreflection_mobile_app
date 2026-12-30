@@ -51,25 +51,6 @@ List<CareerMemoryEvent> _sameDayEvents(int n) => [
     ),
 ];
 
-List<CareerMemoryEvent> _mixedEvents() => [
-  for (var i = 1; i <= 5; i++)
-    CareerMemoryEvent(
-      id: 'i$i',
-      userId: 'u1',
-      behavior: 'insight',
-      reflectionText: 'Nhận ra $i',
-      createdAt: DateTime(2026, 7, 1).add(Duration(days: i)),
-    ),
-  for (var i = 1; i <= 2; i++)
-    CareerMemoryEvent(
-      id: 'd$i',
-      userId: 'u1',
-      behavior: 'decision',
-      reflectionText: 'Quyết định $i',
-      createdAt: DateTime(2026, 7, 10).add(Duration(days: i)),
-    ),
-];
-
 Widget _wrap({
   required Widget home,
   required List<CareerMemoryEvent> events,
@@ -207,11 +188,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Bạn đã để lại 21 ghi nhận trên hành trình sự nghiệp.'),
-        findsOneWidget,
-        reason: 'phép cộng phải khớp dữ liệu thật của khách',
-      );
-      expect(
         find.byKey(const Key('wr_journey_memory_breakdown')),
         findsNothing,
       );
@@ -278,10 +254,7 @@ void main() {
       await tester.tap(find.byKey(const Key('wr_journey_tile_memory')));
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('Bạn đã để lại 38 ghi nhận trên hành trình sự nghiệp.'),
-        findsOneWidget,
-      );
+      expect(find.byType(WrCareerMemoryScreen), findsOneWidget);
     });
 
     testWidgets('bản miễn phí: tab vẫn mở sang màn Ký ức nghề nghiệp', (
@@ -337,174 +310,88 @@ void main() {
       expect(find.byType(WrListMoreButton), findsNothing);
     });
 
-    testWidgets('mỗi tuần một tiêu đề, rồi tới ngày', (tester) async {
-      await _pumpTall(
-        tester,
-        _wrap(home: const WrCareerMemoryScreen(), events: _events(10)),
-      );
+    List<CareerMemoryEvent> daysAgo(List<int> days) => [
+      for (final d in days)
+        CareerMemoryEvent(
+          id: 'a$d',
+          userId: 'u1',
+          behavior: 'decision',
+          reflectionText: 'Cách đây $d ngày',
+          createdAt: DateTime.now().subtract(Duration(days: d)),
+        ),
+    ];
 
-      expect(find.text('THÁNG 7, 2026'), findsNothing);
-      expect(find.textContaining('TUẦN 1 · '), findsOneWidget);
-      expect(find.textContaining('TUẦN 2 · '), findsOneWidget);
-      expect(find.text('Thứ Năm, 02/07'), findsOneWidget);
-      expect(find.text('Thứ Bảy, 11/07'), findsOneWidget);
-    });
-
-    testWidgets('ngày không bị in lại trên từng dòng dưới tiêu đề ngày', (
-      tester,
-    ) async {
-      await _pumpTall(
-        tester,
-        _wrap(home: const WrCareerMemoryScreen(), events: _events(1)),
-      );
-
-      expect(find.text('Thứ Năm, 02/07'), findsOneWidget);
-      expect(find.text('02/07'), findsNothing);
-    });
-
-    testWidgets('hàng chip dựng từ loại thật có trong dữ liệu, nhiều trước', (
-      tester,
-    ) async {
-      await _pumpTall(
-        tester,
-        _wrap(home: const WrCareerMemoryScreen(), events: _mixedEvents()),
-      );
-
-      expect(
-        find.byKey(const Key('wr_career_memory_filter_bar')),
-        findsOneWidget,
-      );
-      // Tìm trong hàng chip: tiêu đề mẫu cũng là "Nhận ra 5".
-      Finder chip(String text) => find.descendant(
-        of: find.byKey(const Key('wr_career_memory_filter_bar')),
-        matching: find.text(text),
-      );
-      expect(chip('Tất cả 7'), findsOneWidget);
-      expect(chip('Nhận ra 5'), findsOneWidget);
-      expect(chip('Quyết định 2'), findsOneWidget);
-      expect(find.textContaining('KỸ NĂNG'), findsNothing);
-    });
-
-    testWidgets('chọn một loại thì chỉ còn mục thuộc loại đó', (tester) async {
-      await _pumpTall(
-        tester,
-        _wrap(home: const WrCareerMemoryScreen(), events: _mixedEvents()),
-      );
-
-      await tester.tap(
-        find.byKey(const Key('wr_career_memory_filter_QUYẾT ĐỊNH')),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Quyết định 1'), findsOneWidget);
-      expect(find.text('Nhận ra 1'), findsNothing);
-      expect(find.text('2 ghi nhận · quyết định'), findsOneWidget);
-    });
-
-    testWidgets('mọi chip vẫn còn sau khi lọc — luôn có đường quay lại', (
-      tester,
-    ) async {
-      await _pumpTall(
-        tester,
-        _wrap(home: const WrCareerMemoryScreen(), events: _mixedEvents()),
-      );
-
-      await tester.tap(
-        find.byKey(const Key('wr_career_memory_filter_QUYẾT ĐỊNH')),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Nhận ra 5'), findsOneWidget);
-      expect(find.text('Tất cả 7'), findsOneWidget);
-    });
-
-    testWidgets('bấm lại chip đang chọn thì bỏ lọc', (tester) async {
-      await _pumpTall(
-        tester,
-        _wrap(home: const WrCareerMemoryScreen(), events: _mixedEvents()),
-      );
-
-      final chip = find.byKey(const Key('wr_career_memory_filter_QUYẾT ĐỊNH'));
-      await tester.tap(chip);
-      await tester.pumpAndSettle();
-      await tester.tap(chip);
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text('Bạn đã để lại 7 ghi nhận trên hành trình sự nghiệp.'),
-        findsOneWidget,
-      );
-      expect(find.text('Nhận ra 1'), findsOneWidget);
-    });
-
-    testWidgets('chỉ một loại thì không dựng hàng chip', (tester) async {
-      await _pumpTall(
-        tester,
-        _wrap(home: const WrCareerMemoryScreen(), events: _events(6)),
-      );
-
-      expect(
-        find.byKey(const Key('wr_career_memory_filter_bar')),
-        findsNothing,
-      );
-    });
-
-    testWidgets('bản miễn phí: tuần cũ gom vào thẻ khoá, vẫn giữ tổng số', (
+    testWidgets('Premium: "7 ngày gần đây" và "Trước đó", mỗi nhóm tối đa 5', (
       tester,
     ) async {
       await _pumpTall(
         tester,
         _wrap(
           home: const WrCareerMemoryScreen(),
-          events: _events(38),
+          events: daysAgo([0, 1, 7, 8, 9, 10, 11, 12, 13]),
+        ),
+      );
+
+      expect(find.text('7 ngày gần đây'), findsOneWidget);
+      expect(find.text('Trước đó'), findsOneWidget);
+      final recent = find.byKey(const Key('wr_career_memory_recent'));
+      final older = find.byKey(const Key('wr_career_memory_older'));
+      Finder inside(Finder box, String text) =>
+          find.descendant(of: box, matching: find.text(text));
+      expect(inside(recent, 'Cách đây 7 ngày'), findsOneWidget);
+      expect(inside(recent, 'Hôm qua'), findsOneWidget);
+      expect(inside(older, 'Cách đây 8 ngày'), findsOneWidget);
+      expect(inside(older, 'Cách đây 13 ngày'), findsNothing);
+      expect(inside(older, 'Xem thêm 1 ghi nhận nữa'), findsOneWidget);
+      expect(find.byKey(const Key('wr_career_memory_lock')), findsNothing);
+      // Bản mẫu không có hàng lọc theo loại.
+      expect(find.textContaining('Tất cả'), findsNothing);
+    });
+
+    testWidgets('Free: phần gần đây đọc đủ, "Trước đó" gom vào thẻ khoá', (
+      tester,
+    ) async {
+      await _pumpTall(
+        tester,
+        _wrap(
+          home: const WrCareerMemoryScreen(),
+          events: daysAgo([0, 3, 8, 20, 40]),
           premium: false,
         ),
       );
 
-      expect(find.byKey(const Key('wr_career_memory_lock')), findsOneWidget);
-      expect(find.byKey(const Key('wr_career_memory_unlock')), findsOneWidget);
-      expect(
-        find.textContaining('ghi nhận trước đó trong hành trình của bạn.'),
-        findsOneWidget,
-      );
-      expect(find.textContaining('Bản đầy đủ mở lại'), findsNothing);
-      expect(
-        find.text('Bạn đã để lại 38 ghi nhận trên hành trình sự nghiệp.'),
-        findsOneWidget,
-      );
-
+      expect(find.text('Cách đây 3 ngày'), findsOneWidget);
+      expect(find.text('Cách đây 8 ngày'), findsNothing);
+      expect(find.textContaining('Còn 3 ghi nhận trước đó'), findsOneWidget);
       await tester.tap(find.byKey(const Key('wr_career_memory_unlock')));
       await tester.pumpAndSettle();
       expect(find.text('PaywallScreen'), findsOneWidget);
     });
 
-    testWidgets('bản miễn phí: INSIGHT tuần này vẫn khoá, có nhãn Premium', (
+    testWidgets('Free: ô riêng lẻ (Cột mốc) xem đủ, kể cả mục cũ', (
       tester,
     ) async {
       await _pumpTall(
         tester,
         _wrap(
-          home: const WrCareerMemoryScreen(),
+          home: const WrCareerMemoryScreen(initialType: 'milestone'),
           premium: false,
           events: [
-            CareerMemoryEvent(
-              id: 'ci1',
-              userId: 'u1',
-              behavior: kInsightBehavior,
-              reflectionText: 'Câu insight bí mật',
-              createdAt: DateTime.now(),
-            ),
+            for (final d in [1, 60])
+              CareerMemoryEvent(
+                id: 'm$d',
+                userId: 'u1',
+                behavior: kLearningBehavior,
+                reflectionText: 'Cột mốc $d',
+                createdAt: DateTime.now().subtract(Duration(days: d)),
+              ),
           ],
         ),
       );
 
-      expect(find.textContaining('Câu insight bí mật'), findsNothing);
-      expect(find.text('Nội dung đã khoá'), findsOneWidget);
-      expect(
-        find.byKey(const Key('wr_journey_insight_premium_tag')),
-        findsOneWidget,
-      );
-      expect(find.byKey(const Key('wr_career_memory_lock')), findsOneWidget);
+      expect(find.text('Cột mốc 1'), findsOneWidget);
+      expect(find.text('Cột mốc 60'), findsOneWidget);
+      expect(find.byKey(const Key('wr_career_memory_lock')), findsNothing);
     });
 
     testWidgets('chưa có mảnh nào thì nói rõ, không để trang trắng', (
@@ -612,23 +499,17 @@ void main() {
     testWidgets(
       'hai nhóm thời gian giữ trạng thái mở rộng độc lập (list_max = 5)',
       (tester) async {
+        CareerMemoryEvent at(String name, int i, Duration ago) =>
+            CareerMemoryEvent(
+              id: '$name$i',
+              userId: 'u1',
+              behavior: 'insight',
+              reflectionText: 'Ngày $name $i',
+              createdAt: DateTime.now().subtract(ago - Duration(minutes: i)),
+            );
         final events = [
-          for (var i = 1; i <= 6; i++)
-            CareerMemoryEvent(
-              id: 'a$i',
-              userId: 'u1',
-              behavior: 'insight',
-              reflectionText: 'Ngày A $i',
-              createdAt: DateTime(2026, 7, 20, 9, i),
-            ),
-          for (var i = 1; i <= 7; i++)
-            CareerMemoryEvent(
-              id: 'b$i',
-              userId: 'u1',
-              behavior: 'insight',
-              reflectionText: 'Ngày B $i',
-              createdAt: DateTime(2026, 7, 10, 9, i),
-            ),
+          for (var i = 1; i <= 6; i++) at('A', i, const Duration(days: 2)),
+          for (var i = 1; i <= 7; i++) at('B', i, const Duration(days: 20)),
         ];
 
         await _pumpTall(

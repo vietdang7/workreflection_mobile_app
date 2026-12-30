@@ -1,7 +1,5 @@
-// Bản đọc Tổng quan ở mức 10 tiểu cấu phần, kèm phần lưu để giữ lại bản cũ
-// sau "Chưa đúng lắm" (`rules/thresholds.json` → reread_after_disagree, áp
-// dụng cho mọi bản đọc của hệ thống) và khối kết luận hợp nhất theo
-// `mockup-v586.html` (`uSca`, `pillarNext`) cùng `wr_ui_copy.dart`.
+// Bản đọc Tổng quan ở mức 10 tiểu cấu phần và khối kết luận hợp nhất theo
+// `mockup-v588.html` (`uSca`, `pillarNext`) cùng `wr_ui_copy.dart`.
 
 import '../models/wr_content.dart';
 import 'wr_gap_matrix.dart';
@@ -22,53 +20,9 @@ class OverviewReading {
 
   final List<GapReading> gaps;
   final Map<String, dynamic> answers;
-
-  /// Khoá nhận diện: tiểu cấu phần đứng đầu và ô của nó. Null khi chưa đọc
-  /// được chỗ nào.
-  String? get key => gaps.isEmpty
-      ? null
-      : 'gap:${gaps.first.dimension.dbValue}:${gaps.first.cell!.number}';
-
-  Map<String, dynamic> toJson() => {
-    'gaps': [
-      for (final g in gaps)
-        {'dim': g.dimension.dbValue, 'need': g.need, 'condition': g.condition},
-    ],
-    'answers': answers,
-  };
-
-  /// Null khi không dựng lại được, gồm cả phản hồi cũ ở mức 3 trụ.
-  static OverviewReading? fromJson(Map<String, dynamic> json) {
-    final raw = json['gaps'];
-    final answers = json['answers'];
-    if (raw is! List || answers is! Map) return null;
-    final gaps = <GapReading>[];
-    for (final g in raw) {
-      if (g is! Map) return null;
-      final dim = kWrMatrixDimensions
-          .where((d) => d.dbValue == g['dim'])
-          .firstOrNull;
-      final need = g['need'];
-      final condition = g['condition'];
-      if (dim == null || need is! num || condition is! num) return null;
-      final r = GapReading(
-        dimension: dim,
-        need: need.toInt(),
-        condition: condition.toDouble(),
-      );
-      if (!(r.cell?.generatesPractice ?? false)) return null;
-      gaps.add(r);
-    }
-    return gaps.isEmpty
-        ? null
-        : OverviewReading(
-            gaps: gaps,
-            answers: Map<String, dynamic>.from(answers),
-          );
-  }
 }
 
-/// Kết luận Tổng quan chạy ở mức 10 tiểu cấu phần (`mockup-v586.html > uSca`).
+/// Kết luận Tổng quan chạy ở mức 10 tiểu cấu phần (`mockup-v588.html > uSca`).
 /// Dùng [kWrDimNoun] trong câu trần thuật, KHÔNG nhét câu hỏi `DIMLABEL` vào
 /// giữa câu.
 class OverviewConclusion {
@@ -133,7 +87,7 @@ OverviewConclusion? buildOverviewConclusion(
   );
 }
 
-/// Khối "Đọc hai phía lại thành một" ở màn chi tiết trụ (`mockup-v586.html >
+/// Khối "Đọc hai phía lại thành một" ở màn chi tiết trụ (`mockup-v588.html >
 /// pillarNext`).
 class PillarCombinedReading {
   const PillarCombinedReading({

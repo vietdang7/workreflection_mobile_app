@@ -435,10 +435,6 @@ void main() {
 
       await _pumpLarge(tester, _wrapJourney(content: content, premium: true));
 
-      expect(
-        find.text('Bạn đã để lại 2 ghi nhận trên hành trình sự nghiệp.'),
-        findsOneWidget,
-      );
       expect(find.text('Một'), findsOneWidget);
       expect(find.text('Hai'), findsOneWidget);
       expect(find.text('THÁNG 7, 2026'), findsNothing);
@@ -557,10 +553,7 @@ void main() {
     });
   });
 
-  // Career Memory gom ba tầng: tháng → tuần trong tháng → ngày trong tuần
-  // (yêu cầu khách 2026-08-01). `now` truyền vào để nhãn "Hôm nay"/"Hôm qua"
-  // kiểm được mà không phụ thuộc lúc chạy test.
-  group('groupJourneyByWeekAndDay', () {
+  group('splitJourneyByRecency', () {
     JourneyEntry entry(String title, DateTime? at) => JourneyEntry(
       at: at,
       label: 'PHẢN TƯ',
@@ -568,92 +561,21 @@ void main() {
       color: Colors.black,
     );
 
-    final now = DateTime(2026, 8, 1);
+    test(
+      'tới hết 7 ngày là gần đây; cũ hơn hoặc không rõ ngày là trước đó',
+      () {
+        final groups = splitJourneyByRecency([
+          entry('hôm nay', DateTime(2026, 8, 20, 8)),
+          // Đủ 7 ngày lịch dù đã quá 7 x 24 giờ.
+          entry('7 ngày', DateTime(2026, 8, 13, 1)),
+          entry('8 ngày', DateTime(2026, 8, 12, 23)),
+          entry('không rõ', null),
+        ], now: DateTime(2026, 8, 20, 21));
 
-    test('gom các mục cùng tháng vào một cụm, giữ thứ tự đã sắp', () {
-      final months = groupJourneyByWeekAndDay([
-        entry('a', DateTime(2026, 7, 20)),
-        entry('b', DateTime(2026, 7, 2)),
-        entry('c', DateTime(2026, 6, 30)),
-      ], now: now);
-
-      expect(months.map((m) => m.label).toList(), [
-        'THÁNG 7, 2026',
-        'THÁNG 6, 2026',
-      ]);
-    });
-
-    test('cùng tháng khác năm không bị gộp', () {
-      final months = groupJourneyByWeekAndDay([
-        entry('a', DateTime(2026, 7, 1)),
-        entry('b', DateTime(2025, 7, 1)),
-      ], now: now);
-
-      expect(months.length, 2);
-    });
-
-    test('mục không có thời gian dồn xuống cuối', () {
-      final months = groupJourneyByWeekAndDay([
-        entry('a', DateTime(2026, 7, 1)),
-        entry('b', null),
-      ], now: now);
-
-      expect(months.last.label, 'CHƯA RÕ THỜI GIAN');
-      expect(months.last.weeks.single.days.single.entries.single.title, 'b');
-    });
-
-    test('đánh số tuần từ đầu tháng, dù danh sách đang mới-trước', () {
-      // 03/08 là Thứ Hai tuần 2; 01/08 là Thứ Bảy tuần 1.
-      final months = groupJourneyByWeekAndDay([
-        entry('mới', DateTime(2026, 8, 3)),
-        entry('cũ', DateTime(2026, 8, 1)),
-      ], now: DateTime(2026, 8, 20));
-
-      final weeks = months.single.weeks;
-      expect(weeks.first.label, startsWith('TUẦN 2'));
-      expect(weeks.last.label, startsWith('TUẦN 1'));
-    });
-
-    test('khoảng ngày của tuần bị cắt theo biên tháng', () {
-      // Tuần chứa 01/08/2026 bắt đầu từ Thứ Hai 27/07 — nhưng nhãn phải nói
-      // 01–02/08, không lôi ngày của tháng trước vào.
-      final months = groupJourneyByWeekAndDay([
-        entry('a', DateTime(2026, 8, 1)),
-      ], now: DateTime(2026, 8, 20));
-
-      expect(months.single.weeks.single.label, 'TUẦN 1 · 01–02/08');
-    });
-
-    test('ngày mang tên thứ trong tuần', () {
-      final months = groupJourneyByWeekAndDay(
-        [entry('a', DateTime(2026, 8, 5))], // Thứ Tư
-        now: DateTime(2026, 8, 20),
-      );
-
-      expect(months.single.weeks.single.days.single.label, 'Thứ Tư, 05/08');
-    });
-
-    test('hôm nay và hôm qua gọi thẳng tên, không đọc ra ngày', () {
-      final today = DateTime(2026, 8, 20, 9);
-      final months = groupJourneyByWeekAndDay([
-        entry('a', DateTime(2026, 8, 20, 8)),
-        entry('b', DateTime(2026, 8, 19, 8)),
-      ], now: today);
-
-      final days = months.single.weeks.single.days;
-      expect(days.map((d) => d.label).toList(), ['Hôm nay', 'Hôm qua']);
-    });
-
-    test('nhiều mục cùng ngày gom về một tiêu đề ngày', () {
-      final months = groupJourneyByWeekAndDay([
-        entry('a', DateTime(2026, 8, 5, 18)),
-        entry('b', DateTime(2026, 8, 5, 9)),
-      ], now: DateTime(2026, 8, 20));
-
-      final days = months.single.weeks.single.days;
-      expect(days.length, 1);
-      expect(days.single.entries.map((e) => e.title).toList(), ['a', 'b']);
-    });
+        expect(groups.recent.map((e) => e.title), ['hôm nay', '7 ngày']);
+        expect(groups.older.map((e) => e.title), ['8 ngày', 'không rõ']);
+      },
+    );
   });
 
   // ─────────────────────────────────────────────────────────────────────────────

@@ -108,6 +108,36 @@ Future<void> _toMoodStep(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('xem lại từ Hồ sơ: bốn bước, không đăng nhập, xong thì quay về', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const OnboardingScreen(replay: true),
+                ),
+              ),
+              child: const Text('HỒ SƠ'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('HỒ SƠ'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('onboarding_sign_in')), findsNothing);
+    for (var i = 0; i < 4; i++) {
+      await _next(tester);
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('HỒ SƠ'), findsOneWidget);
+    expect(find.byType(OnboardingScreen), findsNothing);
+  });
+
   setUp(() {
     wrEnglish = false;
     SharedPreferences.setMockInitialValues({});

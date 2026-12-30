@@ -28,8 +28,9 @@ import '../../../core/widgets/wr_detail_scaffold.dart';
 import '../../../core/widgets/wr_empty_card.dart';
 import '../../../core/widgets/wr_hero_header.dart';
 import '../../../core/widgets/wr_list_more.dart';
+import '../../../core/widgets/wr_motif.dart';
 import '../../../core/widgets/wr_paragraph.dart';
-import '../../../core/widgets/wr_premium_lock.dart';
+import '../../../core/widgets/wr_premium_lock.dart' show WrPremiumBadge;
 import '../../../core/widgets/wr_small_button.dart';
 import '../label_providers.dart';
 import '../wr_providers.dart';
@@ -85,19 +86,7 @@ class WrChaptersScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 18),
         if (locked) ...[
-          WrPremiumLock(
-            key: const Key('wr_chapters_locked'),
-            title: tr(
-              'Mở khoá bản đọc theo chặng',
-              'Unlock the chapter reading',
-            ),
-            description: tr(
-              'Phần này chia hành trình của bạn thành từng chặng, chỉ ra điều mới nổi lên và điều đã thôi quay lại giữa các chặng, rồi đọc cả chặng thành một đoạn liền mạch.',
-              'This splits your journey into chapters, points out what has surfaced and what has stopped coming back between chapters, and reads each chapter as a single thread.',
-            ),
-            ctaLabel: tr('Mở khoá', 'Unlock'),
-            paywallTrigger: 'sca_deep',
-          ),
+          const _LockedCard(key: Key('wr_chapters_locked')),
         ] else if (premium && chapters.isNotEmpty) ...[
           Text(
             wrKeepCompounds(
@@ -181,6 +170,76 @@ TextStyle get _para =>
 
 TextStyle get _tiny =>
     TextStyle(fontSize: 13, color: WrTokens.textMuted, height: 1.55);
+
+/// Bản miễn phí: nói phần này làm gì và lối mở khoá (bản mẫu v586
+/// `chapterBody`).
+class _LockedCard extends StatelessWidget {
+  const _LockedCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(18);
+    return Container(
+      decoration: BoxDecoration(
+        color: WrTokens.bgCard,
+        borderRadius: radius,
+        border: Border.all(color: WrTokens.borderControl),
+        boxShadow: WrTokens.shadowCard,
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Stack(
+          children: [
+            const WrMotif(small: true),
+            Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: WrEyebrow(tr('Chưa mở khoá', 'Locked'))),
+                      const WrPremiumBadge(),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 56),
+                    child: Text(
+                      wrKeepCompounds(
+                        tr(
+                          'Phần này chia hành trình của bạn thành từng chặng, chỉ ra điều mới nổi lên và điều đã thôi quay lại giữa các chặng, rồi đọc cả chặng thành một đoạn liền mạch.',
+                          'This splits your journey into chapters, points out what has surfaced and what has stopped coming back between chapters, and reads each chapter as a single thread.',
+                        ),
+                      ),
+                      style: _para,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    wrKeepCompounds(
+                      tr(
+                        'Những ghi nhận của bạn vẫn được giữ đầy đủ. Mở khoá lúc nào thì đọc được từ ghi nhận đầu tiên.',
+                        'Your entries are all kept. Whenever you unlock, you can read from the very first one.',
+                      ),
+                    ),
+                    style: _tiny,
+                  ),
+                  const SizedBox(height: 14),
+                  WrSmallButton(
+                    key: const Key('wr_chapters_unlock'),
+                    label: tr('Mở khoá Premium', 'Unlock Premium'),
+                    onTap: () => context.push('/wr/paywall?trigger=sca_deep'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 /// Đang tích luỹ: hai thanh tiến độ, cần đủ cả hai.
 class _AccumulatingCard extends StatelessWidget {
@@ -268,8 +327,8 @@ class _AccumulatingCard extends StatelessWidget {
             weeks,
             kChapterMinWeeks,
             tr(
-              '$weeks trên $kChapterMinWeeks tuần',
-              '$weeks of $kChapterMinWeeks weeks',
+              '$weeks tuần trên $kChapterMinWeeks tuần',
+              '$weeks weeks of $kChapterMinWeeks weeks',
             ),
           ),
           if (needE > 0 || needW > 0) ...[

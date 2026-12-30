@@ -236,12 +236,45 @@ class _WrStanceCardState extends ConsumerState<WrStanceCard> {
       notes: notes.values.toList(),
       themeTitles: {for (final t in themes) t.themeId: t.title},
     );
-    return _buildStanceCard(_feedback == 'no' ? (_keptText ?? stance) : stance);
+    return _buildStanceCard(
+      _feedback == 'no' ? (_keptText ?? stance) : stance,
+      themeTitles: {for (final t in themes) t.title},
+    );
   }
 
   Widget _eyebrow(String text) => WrEyebrow(text, color: WrTokens.accentCoral);
 
-  Widget _buildStanceCard(String? stance) {
+  /// Bản mẫu in đậm câu trích và tên chủ đề trong câu tâm thế.
+  List<TextSpan> _boldParts(String stance, Set<String> themeTitles) {
+    final names = [
+      for (final t in themeTitles)
+        if (t.trim().isNotEmpty) RegExp.escape(t),
+    ]..sort((a, b) => b.length.compareTo(a.length));
+    final parts = RegExp(['“[^”]*”', ...names].join('|'));
+    final spans = <TextSpan>[];
+    stance.splitMapJoin(
+      parts,
+      onMatch: (m) {
+        spans.add(
+          TextSpan(
+            text: wrKeepCompounds(m[0]!),
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        );
+        return '';
+      },
+      onNonMatch: (s) {
+        spans.add(TextSpan(text: wrKeepCompounds(s)));
+        return '';
+      },
+    );
+    return spans;
+  }
+
+  Widget _buildStanceCard(
+    String? stance, {
+    Set<String> themeTitles = const {},
+  }) {
     if (_ownText != null) {
       return WrCard(
         key: const Key('wr_stance_own'),
@@ -406,8 +439,8 @@ class _WrStanceCardState extends ConsumerState<WrStanceCard> {
         children: [
           _eyebrow(tr('Tâm thế đang hình thành', 'A stance taking shape')),
           const SizedBox(height: 9),
-          Text(
-            wrKeepCompounds(stance),
+          Text.rich(
+            TextSpan(children: _boldParts(stance, themeTitles)),
             key: const Key('wr_stance_text'),
             style: TextStyle(
               fontSize: 15,

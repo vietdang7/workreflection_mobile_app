@@ -85,19 +85,6 @@ class WrEntitlement {
   bool canUseFeature(WrPremiumFeature f) => isPremium;
 
   // -------------------------------------------------------------------------
-  // Level 2 — Content gating
-  // -------------------------------------------------------------------------
-
-  /// Returns true if this entitlement can access a practice step.
-  /// [isPremiumStep] = PracticeStep.isPremium from DB.
-  /// Free users: only non-premium steps (isPremiumStep == false).
-  /// Premium users: all steps.
-  bool canAccessPracticeStep({required bool isPremiumStep}) {
-    if (!isPremiumStep) return true;
-    return isPremium;
-  }
-
-  // -------------------------------------------------------------------------
   // Level 3 — Quota gating
   // -------------------------------------------------------------------------
 

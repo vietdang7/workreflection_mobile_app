@@ -16,8 +16,6 @@ import 'package:workreflection_mobile/core/data/wr_intelligence_repository.dart'
 import 'package:workreflection_mobile/core/data/wr_reading_feedback_repository.dart';
 import 'package:workreflection_mobile/core/logic/wr_experience_reading.dart';
 import 'package:workreflection_mobile/core/logic/wr_self_check_questions.dart';
-import 'package:workreflection_mobile/core/logic/wr_gap_matrix.dart';
-import 'package:workreflection_mobile/core/logic/wr_overview_reading.dart';
 import 'package:workreflection_mobile/core/models/wr_content.dart';
 import 'package:workreflection_mobile/core/models/wr_episode.dart';
 import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
@@ -706,7 +704,6 @@ void main() {
         find.byKey(const Key('wr_exp_overview_start_empty')),
         findsOneWidget,
       );
-      expect(find.byKey(const Key('wr_exp_synthesis_trend')), findsOneWidget);
       expect(h.feedback.inserted, isEmpty);
     });
 
@@ -736,7 +733,7 @@ void main() {
       );
       expect(
         _textOf(tester, 'wr_exp_overview_start_pillar'),
-        'chỗ để bạn là chính mình',
+        'Bạn có được là chính mình ở đây không?',
       );
       expect(
         _textOf(tester, 'wr_exp_overview_start_reason'),
@@ -747,80 +744,33 @@ void main() {
       expect(find.textContaining('C2'), findsNothing);
     });
 
-    // Mọi bản đọc của hệ thống đều phản hồi được (thresholds.json →
-    // reread_after_disagree). Bản đọc ở đây là chỗ đứng đầu ma trận.
-    Map<String, int> survey(ScaDimension weak) => {
-      for (final q in kSelfCheckQuestions) q.id: q.dim == weak ? 1 : 4,
-    };
-
-    testWidgets('"Chưa đúng lắm": ghi nhật ký, giữ bản cũ', (tester) async {
+    // `display.json > goc_nhin_tong_the_khong_co_nut_phan_hoi` (30/12/2026):
+    // màn này là dữ liệu, không hỏi "có khớp không", không có khối xu hướng.
+    testWidgets('không có cặp nút phản hồi, không có "Xem xu hướng"', (
+      tester,
+    ) async {
       final now = DateTime.now();
       final h = _Harness(
         premium: true,
         episodes: _cHeavy(now),
-        history: [_check(now, answers: survey(ScaDimension.c2))],
+        history: [
+          _check(
+            now,
+            answers: {
+              for (final q in kSelfCheckQuestions)
+                q.id: q.dim == ScaDimension.c2 ? 1 : 4,
+            },
+          ),
+        ],
       );
       await tester.pumpWidget(h.app('/wr/experience-interpret?tab=3'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const Key('wr_exp_overview_off')));
-      await tester.tap(find.byKey(const Key('wr_exp_overview_off')));
-      await tester.pumpAndSettle();
 
-      final row = h.feedback.inserted.single;
-      expect(row.match, isFalse);
-      expect(row.readingKey, 'gap:C2:1');
-      expect(OverviewReading.fromJson(row.reading)!.key, 'gap:C2:1');
-      expect(find.byKey(const Key('wr_exp_overview_held')), findsOneWidget);
-      expect(find.textContaining('đọc lại sau 3 lần'), findsOneWidget);
-    });
-
-    for (final (extra, held) in [(1, true), (3, false)]) {
-      testWidgets(
-        'thêm $extra lần nhìn lại: ${held ? 'giữ bản cũ' : 'đọc lại, hỏi lại'}',
-        (tester) async {
-          final now = DateTime.now();
-          final h = _Harness(
-            premium: true,
-            episodes: [
-              ..._cHeavy(now.subtract(const Duration(days: 2))),
-              for (var i = 0; i < extra; i++) _ep('C2-01', now),
-            ],
-            // Khảo sát mới: C2 hết yếu, chuyển sang ô 2.
-            history: [_check(now, answers: survey(ScaDimension.a1))],
-          );
-          h.feedback.latest = ReadingFeedback(
-            match: false,
-            readingKey: 'gap:C2:1',
-            reading: OverviewReading(
-              gaps: const [
-                GapReading(dimension: ScaDimension.c2, need: 15, condition: 1),
-              ],
-              answers: survey(ScaDimension.c2),
-            ).toJson(),
-            createdAt: now.subtract(const Duration(days: 1)),
-          );
-          await tester.pumpWidget(h.app('/wr/experience-interpret?tab=3'));
-          await tester.pumpAndSettle();
-
-          expect(
-            find.textContaining(
-              held ? 'KHOẢNG TRỐNG THỰC SỰ' : 'KHOẢNG TRỐNG KHAI THÁC',
-            ),
-            findsOneWidget,
-          );
-          expect(
-            find.byKey(const Key('wr_exp_overview_off')),
-            held ? findsNothing : findsOneWidget,
-          );
-          if (held) {
-            expect(find.textContaining('đọc lại sau 2 lần'), findsOneWidget);
-          }
-        },
-      );
-    }
-
-    test('phản hồi cũ ở mức 3 trụ không dựng lại được thì bỏ qua', () {
-      expect(OverviewReading.fromJson({'dom': 'c', 'answers': {}}), isNull);
+      expect(find.byKey(const Key('wr_exp_overview_start')), findsOneWidget);
+      for (final text in ['Khớp với tôi', 'Chưa đúng lắm', 'Xem xu hướng']) {
+        expect(find.text(text), findsNothing, reason: text);
+      }
+      expect(find.textContaining('ĐÃ ĐỔI RA SAO'), findsNothing);
     });
 
     testWidgets('chưa khảo sát: mời "Làm khảo sát"', (tester) async {
@@ -864,7 +814,15 @@ void main() {
       final h = _Harness(
         premium: true,
         episodes: [_ep('C2-01', now), _ep('C2-01', now)],
-        history: [_check(now, answers: survey(ScaDimension.c2))],
+        history: [
+          _check(
+            now,
+            answers: {
+              for (final q in kSelfCheckQuestions)
+                q.id: q.dim == ScaDimension.c2 ? 1 : 4,
+            },
+          ),
+        ],
       );
       await tester.pumpWidget(h.app('/wr/experience-interpret?tab=3'));
       await tester.pumpAndSettle();
@@ -875,7 +833,7 @@ void main() {
       );
       expect(
         _textOf(tester, 'wr_exp_overview_start_pillar'),
-        'chỗ để bạn là chính mình',
+        'Bạn có được là chính mình ở đây không?',
       );
     });
   });

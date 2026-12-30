@@ -320,7 +320,7 @@ String get kTakeAwaySave => tr('Hoàn tất', 'Finish');
 /// Một phép thử nhỏ (`rf-mentor-card`).
 typedef ReflectNextOption = ({String id, String title, String desc});
 
-/// Lựa chọn cho bước 4 (`mockup-v586.html` `nextOpts` + `deep-reflection.json`).
+/// Lựa chọn cho bước 4 (`mockup-v588.html` `nextOpts` + `deep-reflection.json`).
 ///
 /// - Nhóm `P` và `N`: TUYỆT ĐỐI không nhận lựa chọn hành động của các tiểu cấu
 ///   phần SCA. Hiện hướng thực hành riêng của tình huống (nếu có), tối đa 2 lựa

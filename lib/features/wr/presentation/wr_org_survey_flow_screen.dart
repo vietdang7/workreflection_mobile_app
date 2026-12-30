@@ -38,7 +38,7 @@ class _WrOrgSurveyFlowScreenState extends ConsumerState<WrOrgSurveyFlowScreen> {
 
   String? get _profileIndustry {
     final v = ref.read(mobileProfileProvider).valueOrNull?.orgIndustry;
-    return myInfoIndustryOptions().any((o) => o.value == v) ? v : null;
+    return orgSurveyIndustryOptions().any((o) => o.value == v) ? v : null;
   }
 
   String? get _industry => _pickedIndustry ?? _profileIndustry;
@@ -365,7 +365,7 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-/// Bước 0: lĩnh vực làm việc, 8 mã của `myInfoIndustryOptions()`.
+/// Bước 0: lĩnh vực làm việc, 8 mã của `orgSurveyIndustryOptions()`.
 class _IndustryStep extends StatelessWidget {
   const _IndustryStep({
     required this.selected,
@@ -426,7 +426,7 @@ class _IndustryStep extends StatelessWidget {
               ),
             ),
             items: [
-              for (final o in myInfoIndustryOptions())
+              for (final o in orgSurveyIndustryOptions())
                 DropdownMenuItem(
                   value: o.value,
                   child: Text(wrKeepCompounds(o.label)),

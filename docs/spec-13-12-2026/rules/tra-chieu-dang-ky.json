@@ -1,0 +1,30 @@
+{
+  "_doc": "Dang ky buoi Tra chieu tu trong app, sang web app cua Cloud & Coral, KHONG bat dang nhap lai. Chot 30/12/2026.",
+  "van_de": "Duong dan cu mo thang web app, nen nguoi dung phai dang nhap lai. Hai he thong co hai phien dang nhap rieng, va WebView trong app khong dung chung cookie voi trinh duyet.",
+  "cach_chon": {
+    "ten": "Ma chuyen phien dung mot lan (one-time login transfer token)",
+    "vi_sao": "Nhe nhat cho truong hop mot app va mot web app. Khong phai dung ca he thong dinh danh rieng.",
+    "cac_buoc": [
+      "1. Nguoi dung bam 'Dang ky buoi nay'. App goi backend cua chinh no xin mot ma.",
+      "2. Backend sinh ma ngau nhien, luu kem: id nguoi dung, ma buoi tra chieu, han dung (30 den 60 giay), va co da_dung = false.",
+      "3. App mo TRINH DUYET HE THONG toi https://<web-app>/tra-chieu/<ma-buoi>?t=<ma>.",
+      "4. Web app nhan ma, goi server-to-server sang backend app de doi. Backend kiem han, kiem chua dung, danh dau da_dung, tra ve id nguoi dung.",
+      "5. Web app tao phien dang nhap cua no cho nguoi dung do, roi CHUYEN TIEP sang dung trang dang ky, bo ma khoi duong dan."
+    ]
+  },
+  "bat_buoc": [
+    "Ma chi dung duoc MOT lan va het han trong 30 den 60 giay. Xin ma luc bam, khong sinh truoc.",
+    "Ma gan voi ca nguoi dung VA buoi tra chieu, de no khong dung duoc cho viec khac.",
+    "Doi ma phai la goi server-to-server. Khong bao gio de web app tu tin vao ma trong duong dan.",
+    "Sau khi doi xong phai chuyen tiep va go ma khoi thanh dia chi, de nguoi dung khong vo tinh gui di.",
+    "Mo bang trinh duyet he thong hoac tab trong app (SFSafariViewController tren iOS, Custom Tabs tren Android). WKWebView tran khong dung chung cookie nen phien se mat.",
+    "Nguoi dung chua dang nhap trong app thi lui ve dang nhap binh thuong tren web."
+  ],
+  "khong_lam": [
+    "Khong truyen token dang nhap that cua app qua duong dan.",
+    "Khong dung ma khong han, hoac dung duoc nhieu lan.",
+    "Khong luu mat khau cua nguoi dung o web app de tu dang nhap ho."
+  ],
+  "ghi_chu_kho_ung_dung": "Tra chieu la buoi gap ngoai doi that, 219.000d gom tra va banh. Day la dich vu ngoai ung dung, nen KHONG thuoc dien phai thanh toan qua IAP cua Apple hay Google. Thu tien tren web la hop le. Khac voi Premium cua app, cai do bat buoc phai qua IAP.",
+  "nang_len_sau": "Neu ve sau co them nhieu trang web khac (thu vien hoc lieu, Workclaros), luc do moi nen chuyen sang OIDC voi backend cua app lam nha cung cap dinh danh. Chua can bay gio."
+}

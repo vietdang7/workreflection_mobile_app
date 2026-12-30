@@ -4,14 +4,8 @@
 // Mockup: "Mỗi chủ đề, dù đến từ thư viện hay do người dùng tự thêm, đều dùng
 // đúng bộ 4 bước này" — Nhận diện → Phần của tôi → Chọn một cách → Mang về.
 // Thư viện đã chuyển sang 4 bước bằng migration 20261006120000; file này lo
-// phần chủ đề người dùng tự thêm (`buildPracticeSteps`,
-// `buildUserThemeMentorOptions`) và bộ cách dự phòng (`getMentorOptions`).
-//
-// Mô hình Hybrid (PLAN_BAO_MAT_VA_AI_DEEPSEEK, 20/10/2026):
-//   • Lớp 1 — khung 4 bước bất biến (`buildUserPracticeSteps`).
-//   • Lớp 2 — bộ cách theo luật (`buildUserThemeMentorOptions`), luôn chạy được.
-//   • Lớp 3 — AI gợi ý (`wr-practice-suggest`) đi qua [mergeAiMentorOptions]:
-//     cách nào lặp lại điều đã thử thì bị loại, thiếu thì lấy từ lớp 2.
+// phần chủ đề người dùng tự thêm (`buildUserPracticeSteps`) và các cách ở bước
+// 3 (`practiceOptionsFromCell1`, `getMentorOptions`).
 //
 // Pure Dart → test được trực tiếp.
 
@@ -22,39 +16,20 @@ import '../models/wr_content.dart' show CareerMemoryEvent, ScaDimension;
 import '../models/wr_intelligence.dart';
 import '../models/wr_mood_content.dart' show PracticeStepNote;
 import 'wr_skill_formation.dart'
-    show kPracticeBehaviors, kPracticeMaintainedBehavior, maintainedToday;
+    show
+        kPracticeBehaviors,
+        kPracticeMaintainedBehavior,
+        maintainedToday,
+        splitPracticeTry;
 
 /// Số bước của mọi chủ đề.
 const int kPracticeStageCount = 4;
 
-/// Phần hành động của tiêu đề bước, bỏ nhãn giai đoạn ở đầu.
-///
-/// Tiêu đề trong DB có dạng "Nhận diện: Quan sát lúc muốn im lặng"; nhãn giai
-/// đoạn hiện riêng (`practiceStageTag`), nên phần còn lại mới là việc cần làm.
-String practiceStepAction(String title) {
-  final i = title.indexOf(':');
-  if (i < 0) return title.trim();
-  final rest = title.substring(i + 1).trim();
-  return rest.isEmpty ? title.trim() : rest;
-}
-
 /// Bốn bước cho một chủ đề người dùng tự thêm (`buildPracticeSteps`).
-///
-/// Có câu "đã thử" thì bước "Chọn một cách" dặn thêm đừng lặp lại đúng điều đó
-/// (họp khách 05/10: không gợi ý lại cách đã thử mà không có kết quả).
-///
-/// [aiQuestion] là câu hỏi AI gợi ý (lớp 3); có thì bước 4 kèm nó làm gợi ý,
-/// không thì giữ câu mặc định.
 List<PracticeStep> buildUserPracticeSteps({
   required String themeId,
   required PracticeIntake intake,
-  String? aiQuestion,
 }) {
-  final q = aiQuestion?.trim();
-  final hasQ = q != null && q.isNotEmpty;
-  // Script Sprint 2 `buildPracticeSteps`. Điều người dùng "đã thử" không nằm
-  // trong mô tả bước nữa: ba cách gợi ý (`buildUserThemeMentorOptions`) đã
-  // tránh lặp lại nó.
   final g = intake.goal.trim().toLowerCase().replaceAll(RegExp(r'\.$'), '');
   final what = g.isEmpty ? 'điều bạn muốn khác đi' : g;
   final whatEn = g.isEmpty ? 'what you want to change' : g;
@@ -106,291 +81,10 @@ List<PracticeStep> buildUserPracticeSteps({
       stepOrder: 4,
       title: 'Câu hỏi cho lần sau: Điều bạn muốn hỏi lần tới',
       titleEn: 'A question for next time: What you want to ask next time',
-      content: hasQ
-          ? 'Sau khi thử, bạn muốn mang theo câu hỏi nào cho lần sau? '
-                'Gợi ý: “$q”'
-          : 'Sau khi thử, bạn muốn mang theo câu hỏi nào cho lần sau?',
-      contentEn: hasQ
-          ? 'After trying, what question do you want to carry into next '
-                'time? A suggestion: “$q”'
-          : 'After trying, what question do you want to carry into next time?',
-      isPremium: true,
-    ),
-  ];
-}
-
-/// Ba cách cho chủ đề người dùng tự thêm (`buildUserThemeMentorOptions`).
-///
-/// Không có [tried]: đúng ba cách của mockup (nhỏ nhất · đổi cách · quan sát).
-///
-/// Có [tried] (câu "đã thử rồi mà không có kết quả", họp khách 05/10): cách
-/// nào cùng hướng với điều đã thử thì bị loại, chỗ trống lấy "Đưa người khác
-/// vào cuộc"; "Đổi cách tiếp cận" lên đầu và nhắc lại đúng điều đã thử. Luật
-/// theo từ khoá, không đoán: không khớp từ nào thì giữ cả ba.
-List<PracticeMentorOption> buildUserThemeMentorOptions(
-  String goal, {
-  String? tried,
-}) {
-  final base = _baseUserThemeOptions(goal);
-  final quote = _triedQuote(tried);
-  if (quote == null) return base;
-
-  final reframe = PracticeMentorOption(
-    id: 'reframe',
-    title: 'Đổi cách tiếp cận',
-    titleEn: 'Change the approach',
-    fit:
-        'Bạn đã thử “$quote” mà chưa có kết quả. Cách này là để hướng đó lại '
-        'và thử một hướng khác hẳn.',
-    fitEn:
-        'You tried “$quote” and it did not work. This is about leaving that '
-        'direction and trying a different one.',
-    tradeoff: base[1].tradeoff,
-    tradeoffEn: base[1].tradeoffEn,
-  );
-  final pool = [reframe, base[0], base[2], _talkOption];
-  final kept = [
-    for (final o in pool)
-      if (!triedMatchesOption(tried!, o.id)) o,
-  ].take(3).toList();
-  // Điều đã thử chạm cả ba hướng kia (hiếm) thì vẫn đủ ba thẻ: thà một hướng
-  // gần giống còn hơn để trống chỗ chọn.
-  for (final o in pool) {
-    if (kept.length >= 3) break;
-    if (!kept.contains(o)) kept.add(o);
-  }
-  return kept;
-}
-
-/// Gợi ý AI cho một chủ đề tự thêm (Edge Function `wr-practice-suggest`).
-class PracticeAiSuggestion {
-  const PracticeAiSuggestion({required this.options, this.question});
-
-  /// Chưa có gợi ý: hết lượt, tắt quyền AI, mất mạng, quá 12 giây...
-  const PracticeAiSuggestion.none() : options = const [], question = null;
-
-  final List<PracticeMentorOption> options;
-  final String? question;
-
-  bool get isEmpty => options.isEmpty;
-
-  /// Đọc câu trả lời của hàm. `generated: false` hay sai dạng đều thành
-  /// [PracticeAiSuggestion.none] — lớp 2 lo phần còn lại.
-  factory PracticeAiSuggestion.fromJson(Map<String, dynamic> json) {
-    if (json['generated'] != true) return const PracticeAiSuggestion.none();
-    final en = json['locale'] == 'en';
-    final raw = json['options'];
-    final options = <PracticeMentorOption>[];
-    if (raw is List) {
-      for (final o in raw) {
-        if (o is! Map) continue;
-        final title = (o['title'] as String?)?.trim() ?? '';
-        final fit = (o['fit'] as String?)?.trim() ?? '';
-        final tradeoff = (o['tradeoff'] as String?)?.trim() ?? '';
-        if (title.isEmpty || fit.isEmpty || tradeoff.isEmpty) continue;
-        // AI viết đúng một ngôn ngữ. Bản tiếng Anh ghi vào cả ô Việt để
-        // `trDb` luôn có chữ; bản tiếng Việt để trống ô Anh như chữ người dùng
-        // tự gõ.
-        options.add(
-          PracticeMentorOption(
-            id: 'ai-${options.length + 1}',
-            title: title,
-            titleEn: en ? title : null,
-            fit: fit,
-            fitEn: en ? fit : null,
-            tradeoff: tradeoff,
-            tradeoffEn: en ? tradeoff : null,
-          ),
-        );
-      }
-    }
-    final q = (json['question'] as String?)?.trim();
-    return PracticeAiSuggestion(
-      options: options,
-      question: (q == null || q.isEmpty) ? null : q,
-    );
-  }
-}
-
-/// Lớp 3 của mô hình Hybrid: đối soát gợi ý AI với điều đã thử.
-///
-/// Máy chủ đã dặn model "không gợi ý lại điều đã thử", nhưng lời dặn không phải
-/// lời hứa. Ở đây loại mọi cách AI đưa ra nhắc lại gần nguyên văn điều đã thử
-/// (≥ 70% chữ có nghĩa của điều đã thử có mặt trong TÊN cách). Không so phần
-/// "Phù hợp khi…": câu đó hay kể lại chính tình huống, so vào là loại nhầm.
-///
-/// KHÔNG dùng bộ hướng [kTriedOptionKeywords] như lớp 2: hướng "talk" bắt cả
-/// chữ "nói", nên đã thử "nói thẳng trong họp" sẽ loại oan cách "nói ý chính
-/// ngay câu đầu" — đúng loại gợi ý cụ thể mà người ta cần AI để có.
-///
-/// Còn thiếu thì bù bằng bộ cách theo luật (lớp 2), vẫn đủ ba thẻ. AI không có
-/// gì dùng được thì trả nguyên lớp 2.
-List<PracticeMentorOption> mergeAiMentorOptions({
-  required List<PracticeMentorOption> ai,
-  required String goal,
-  String? tried,
-}) {
-  final rules = buildUserThemeMentorOptions(goal, tried: tried);
-  final t = tried?.trim() ?? '';
-  final kept = <PracticeMentorOption>[
-    for (final o in ai)
-      if (t.isEmpty || !_aiRepeatsTried(o, t)) o,
-  ].take(3).toList();
-  for (final o in rules) {
-    if (kept.length >= 3) break;
-    kept.add(o);
-  }
-  return kept;
-}
-
-bool _aiRepeatsTried(PracticeMentorOption o, String tried) {
-  final norm = _normWords(tried);
-  if (norm.length < 2) return false;
-  final have = _normWords(o.titleVi).toSet();
-  final hits = norm.where(have.contains).length;
-  return hits / norm.length >= 0.7;
-}
-
-List<String> _normWords(String s) => s
-    .toLowerCase()
-    .replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), ' ')
-    .split(' ')
-    .where((w) => w.length > 1)
-    .toList();
-
-const _talkOption = PracticeMentorOption(
-  id: 'talk',
-  title: 'Đưa người khác vào cuộc',
-  titleEn: 'Bring someone else in',
-  fit: 'Phù hợp khi tình huống phụ thuộc vào ai đó hoặc cần thêm một góc nhìn.',
-  fitEn:
-      'Fits when the situation depends on someone else or needs another view.',
-  tradeoff:
-      'Bạn phải mở lời và chấp nhận có thể nhận phản hồi không như mong đợi.',
-  tradeoffEn: 'You have to speak up and may hear something you did not expect.',
-);
-
-/// Từ khoá cho biết điều đã thử cùng hướng với một cách. "Đổi cách tiếp cận"
-/// không có từ khoá: điều đã thử không có kết quả chính là lý do để đổi cách.
-const Map<String, List<String>> kTriedOptionKeywords = {
-  'small': [
-    'từng chút',
-    'từng bước',
-    'bước nhỏ',
-    'từ từ',
-    'little by little',
-    'small step',
-    'step by step',
-  ],
-  'observe': [
-    'quan sát',
-    'để ý',
-    'theo dõi',
-    'ghi lại',
-    'ghi chép',
-    'chờ',
-    'đợi',
-    'im lặng',
-    'observe',
-    'observed',
-    'notice',
-    'noticed',
-    'watch',
-    'watched',
-    'wait',
-    'waited',
-    'track',
-    'tracked',
-  ],
-  'talk': [
-    'nói',
-    'trao đổi',
-    'hỏi',
-    'nhờ',
-    'góp ý',
-    'chia sẻ',
-    'gặp',
-    'đề xuất',
-    'phản hồi',
-    'xin ý kiến',
-    'talk',
-    'talked',
-    'ask',
-    'asked',
-    'tell',
-    'told',
-    'discuss',
-    'discussed',
-    'feedback',
-    'speak',
-    'spoke',
-  ],
-};
-
-/// Điều đã thử có cùng hướng với cách [optionId] không. Khớp nguyên từ, không
-/// khớp nửa chữ ("chờ" không dính "chờn").
-bool triedMatchesOption(String tried, String optionId) {
-  final words = kTriedOptionKeywords[optionId];
-  if (words == null) return false;
-  final t =
-      ' ${tried.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), ' ')} ';
-  return words.any((w) => t.contains(' $w '));
-}
-
-/// Câu "đã thử" gọn để chèn vào chữ, hoặc null khi bỏ trống.
-String? _triedQuote(String? tried) {
-  final t = tried?.trim().replaceAll(RegExp(r'\s+'), ' ');
-  if (t == null || t.isEmpty) return null;
-  final s = t.replaceAll(RegExp(r'[.!?…]+$'), '');
-  return s.length <= 80 ? s : '${s.substring(0, 79).trimRight()}…';
-}
-
-List<PracticeMentorOption> _baseUserThemeOptions(String goal) {
-  final g = goal.trim().isEmpty ? 'cải thiện điều này' : goal.trim();
-  final gEn = goal.trim().isEmpty ? 'improve this' : goal.trim();
-  return [
-    PracticeMentorOption(
-      id: 'small',
-      title: 'Thử cách nhỏ nhất',
-      titleEn: 'Try the smallest way',
-      fit:
-          'Phù hợp khi bạn đã biết mình muốn ${g.toLowerCase()} nhưng chưa muốn '
-          'thay đổi quá nhiều cùng lúc.',
-      fitEn:
-          'Fits when you know you want to ${gEn.toLowerCase()} but do not want '
-          'to change too much at once.',
-      tradeoff:
-          'Bạn có thêm dữ liệu thật, nhưng thay đổi ban đầu có thể khá nhỏ.',
-      tradeoffEn:
-          'You get real information, but the first change may be small.',
-    ),
-    const PracticeMentorOption(
-      id: 'reframe',
-      title: 'Đổi cách tiếp cận',
-      titleEn: 'Change the approach',
-      fit:
-          'Phù hợp khi cách bạn đang làm chưa đưa đến điều bạn muốn, dù bạn đã '
-          'thử một vài lần.',
-      fitEn:
-          'Fits when your current way has not led where you want, even after a '
-          'few tries.',
-      tradeoff:
-          'Bạn phải chấp nhận rời khỏi cách quen thuộc và có thể chưa biết kết '
-          'quả sẽ ra sao.',
-      tradeoffEn:
-          'You have to step away from the familiar way without knowing how it '
-          'will turn out.',
-    ),
-    const PracticeMentorOption(
-      id: 'observe',
-      title: 'Quan sát thêm một lần',
-      titleEn: 'Observe one more time',
-      fit:
-          'Phù hợp khi bạn chưa đủ thông tin để biết chính xác điều gì cần thay '
-          'đổi.',
-      fitEn: 'Fits when you do not yet know exactly what needs to change.',
-      tradeoff: 'Bạn có thêm dữ liệu, nhưng vấn đề có thể chưa thay đổi ngay.',
-      tradeoffEn: 'You learn more, but the problem may not change right away.',
+      content: 'Sau khi thử, bạn muốn mang theo câu hỏi nào cho lần sau?',
+      contentEn:
+          'After trying, what question do you want to carry into next time?',
+      isPremium: false,
     ),
   ];
 }
@@ -398,12 +92,13 @@ List<PracticeMentorOption> _baseUserThemeOptions(String goal) {
 /// Tiểu cấu phần đầu tiên của trụ (`S -> S1`, `C -> C1`, `A -> A1`).
 /// Dùng làm bước lùi thứ hai khi chủ đề chỉ có [pillar] mà chưa có [dim]
 /// (ví dụ chủ đề người dùng tự thêm, `display.json > choices_screen.option_source`).
-String firstDimOfPillar(String? pillar) => switch (pillar?.trim().toUpperCase()) {
-  'S' => 'S1',
-  'C' => 'C1',
-  'A' => 'A1',
-  _ => 'GEN',
-};
+String firstDimOfPillar(String? pillar) =>
+    switch (pillar?.trim().toUpperCase()) {
+      'S' => 'S1',
+      'C' => 'C1',
+      'A' => 'A1',
+      _ => 'GEN',
+    };
 
 /// Khoá tra bộ lựa chọn trong `options-cell1.json` theo đúng thứ tự lùi:
 /// 1. Tiểu cấu phần của chủ đề (`dim`, nhóm tích cực P-* quy về `'P'`).
@@ -538,52 +233,50 @@ String practiceThemeSourceLabel(PracticeTheme theme, DateTime? startedAt) {
 // Script Sprint 2 — màn chủ đề, phần duy trì, câu tâm thế.
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Câu hỏi + chữ mờ khi bấm "Tôi đã thử bước này" (script `STEP_PROMPTS`).
+/// Tên của bước thứ [stepOrder] (`content/practice-steps.json`), null khi không
+/// thuộc bốn bước.
 ///
-/// Mỗi bước một câu riêng, vì mỗi bước hỏi một thứ khác nhau. Tra theo THỨ TỰ
-/// bước chứ không theo nhãn: nhãn đổi theo ngôn ngữ, thứ tự thì không.
-({String q, String ph}) practiceStepPrompt(
-  int stepOrder,
-) => switch (stepOrder) {
-  1 => (
-    q: tr('Bạn để ý thấy gì?', 'What did you notice?'),
-    ph: tr(
-      'Ví dụ: Chiều thứ Năm nào mình cũng thấy đuối, thường sau cuộc họp dài.',
-      'For example: Every Thursday afternoon I feel drained, usually after a '
-          'long meeting.',
-    ),
-  ),
-  2 => (
-    q: tr(
-      'Điều gì thuộc quyền quyết định của bạn?',
-      'What is yours to decide?',
-    ),
-    ph: tr(
-      'Ví dụ: Mình chọn được giờ họp, nhưng không chọn được số lượng họp.',
-      'For example: I can choose when we meet, but not how many meetings '
-          'there are.',
-    ),
-  ),
-  4 => (
-    q: tr(
-      'Câu hỏi bạn muốn mang theo cho lần sau?',
-      'What question do you want to carry into next time?',
-    ),
-    ph: tr(
-      'Ví dụ: Lần tới mình có cần chờ đến lúc chắc chắn mới nói không?',
-      'For example: Next time, do I really need to wait until I am sure before '
-          'I speak?',
-    ),
-  ),
-  _ => (
-    q: tr('Bạn đã thử như thế nào?', 'How did you try it?'),
-    ph: tr(
-      'Ví dụ: Mình dời một cuộc họp sang sáng hôm sau, và buổi chiều nhẹ hẳn.',
-      'For example: I moved one meeting to the next morning, and the afternoon '
-          'felt much lighter.',
-    ),
-  ),
+/// Bốn bước giống nhau ở mọi chủ đề, nên tên lấy theo THỨ TỰ chứ không đọc
+/// tiêu đề riêng của từng chủ đề trong DB.
+String? practiceStageLabel(int stepOrder) => switch (stepOrder) {
+  1 => tr('Nhận diện', 'Notice'),
+  2 => tr('Phần của tôi', 'Your part'),
+  3 => tr('Chọn một cách', 'Pick one way'),
+  4 => tr('Câu hỏi cho lần sau', 'A question for next time'),
+  _ => null,
 };
+
+/// Câu hỏi của bước thứ [stepOrder], nguyên văn `content/practice-steps.json`.
+String? practiceStepQuestion(int stepOrder) => switch (stepOrder) {
+  1 => tr(
+    'Quan sát một tình huống thật. Bạn để ý thấy gì?',
+    'Watch one real situation. What do you notice?',
+  ),
+  2 => tr(
+    'Điều gì thuộc quyền quyết định của bạn, điều gì thì chưa?',
+    'What is yours to decide, and what is not yet?',
+  ),
+  3 => tr(
+    'Bạn đã thử cách nào, và điều gì xảy ra sau đó?',
+    'Which way did you try, and what happened next?',
+  ),
+  4 => tr(
+    'Điều gì đã khác đi, và lần tới bạn muốn điều chỉnh gì?',
+    'What was different, and what do you want to adjust next time?',
+  ),
+  _ => null,
+};
+
+/// Phần hành động của tiêu đề bước, bỏ nhãn giai đoạn ở đầu.
+///
+/// Tiêu đề trong DB có dạng "Nhận diện: Quan sát lúc muốn im lặng"; nhãn giai
+/// đoạn hiện riêng (`practiceStageTag`), nên phần còn lại mới là việc cần làm.
+String practiceStepAction(String title) {
+  final i = title.indexOf(':');
+  if (i < 0) return title.trim();
+  final rest = title.substring(i + 1).trim();
+  return rest.isEmpty ? title.trim() : rest;
+}
 
 const Set<String> _kLegacyGenericOptionTitles = {
   'Thử một thay đổi nhỏ nhất',
@@ -763,70 +456,98 @@ bool stanceHasEnoughData(List<CareerMemoryEvent> events) {
   return count >= kStanceMinPractices && themeIds.length >= kStanceMinThemes;
 }
 
-/// Câu tâm thế dựng từ dữ liệu thật, hoặc null khi chưa đủ để gọi tên.
+/// Câu tâm thế, đúng khuôn của bản mẫu v586 `stanceText` (NK-1, 25/12/2026):
+/// chủ đề được thử nhiều nhất, lời ghi gần nhất ở đó, rồi một chủ đề khác cũng
+/// có lần thử. Null khi chưa đủ dữ liệu ([stanceHasEnoughData]) hoặc người dùng
+/// chưa viết chữ nào.
 ///
-/// Chưa có lớp AI đọc ghi chú, nên câu dựng theo bốn nhịp của script ở mức tối
-/// thiểu và LẤY LẠI ĐÚNG CHỮ người dùng đã viết:
-///   a. nhịp cũ    : ghi chú đầu tiên
-///   b. nhịp mới   : ghi chú gần nhất
-///   c. tích luỹ   : "xuất hiện nhiều hơn trước, không còn là một lần"
-///   d. để mở      : "chưa thành phản xạ, vẫn đang hình thành"
-/// Không số lần, không tính từ chỉ con người, không tự xưng. Cần ít nhất hai ghi
-/// chú khác nhau: không có chữ của chính họ thì câu chỉ còn là một lời khen
-/// trống, đúng điều script dặn tránh, nên để trống.
+/// Lời ghi lấy ở cả hai chỗ người dùng viết được: ghi chú của một bước, và
+/// "Ghi nhận một lần thử" trong Nhật ký thực hành.
 String? buildStanceObservation({
   required List<CareerMemoryEvent> events,
   required List<PracticeStepNote> notes,
-  Map<String, String> themeTitles = const {},
+  required Map<String, String> themeTitles,
 }) {
   if (!stanceHasEnoughData(events)) return null;
-  final written = [
-    for (final n in notes)
-      if (n.note.trim().isNotEmpty) n,
-  ];
-  if (written.length < 2) return null;
-  written.sort((a, b) {
-    final ca = a.createdAt;
-    final cb = b.createdAt;
-    if (ca == null && cb == null) return 0;
-    if (ca == null) return 1;
-    if (cb == null) return -1;
-    return ca.compareTo(cb);
-  });
-  final first = _stanceQuote(written.first.note);
-  final last = _stanceQuote(written.last.note);
-  if (first.toLowerCase() == last.toLowerCase()) return null;
-  // Tên chủ đề thật của người dùng (CT-2, 18/12/2026). Không tra được tên thì
-  // câu vẫn đứng được, chỉ bớt phần "ở …".
-  String at(PracticeStepNote n) {
-    final t = _themeTitleOfStep(n.stepId, themeTitles);
-    return t == null ? '' : tr(' ở $t', ' in $t');
-  }
 
+  final tries = <String, int>{};
+  for (final e in events) {
+    final id = e.themeId;
+    if (!kPracticeBehaviors.contains(e.behavior) ||
+        id == null ||
+        !themeTitles.containsKey(id)) {
+      continue;
+    }
+    tries[id] = (tries[id] ?? 0) + 1;
+  }
+  final written = <({String themeId, String text, DateTime? at})>[
+    for (final n in notes)
+      if (_themeIdOfStep(n.stepId, themeTitles) case final id?)
+        if (n.note.trim().isNotEmpty)
+          (themeId: id, text: n.note.trim(), at: n.createdAt),
+    for (final e in events)
+      if (e.behavior == kPracticeMaintainedBehavior &&
+          themeTitles.containsKey(e.themeId))
+        if (splitPracticeTry(e.reflectionText ?? '').note?.trim()
+            case final note? when note.isNotEmpty)
+          (themeId: e.themeId!, text: note, at: e.createdAt),
+  ];
+
+  // Nhiều lần thử nhất trước; bằng nhau thì theo mã chủ đề, để cùng dữ liệu ra
+  // cùng một câu.
+  final ranked = tries.keys.toList()
+    ..sort((a, b) {
+      final byCount = tries[b]!.compareTo(tries[a]!);
+      return byCount != 0 ? byCount : a.compareTo(b);
+    });
+  final main = ranked
+      .where((id) => written.any((w) => w.themeId == id))
+      .firstOrNull;
+  if (main == null) return null;
+  final other = ranked
+      .where((id) => themeTitles[id] != themeTitles[main])
+      .firstOrNull;
+  if (other == null) return null;
+
+  final latest =
+      [
+        for (final w in written)
+          if (w.themeId == main) w,
+      ]..sort((a, b) {
+        if (a.at == null && b.at == null) return 0;
+        if (a.at == null) return 1;
+        if (b.at == null) return -1;
+        return b.at!.compareTo(a.at!);
+      });
+  final quote = _stanceQuote(latest.first.text);
+  final a = themeTitles[main]!;
+  final b = themeTitles[other]!;
   return tr(
-    'Những ghi chú đầu tiên của bạn${at(written.first)} nói nhiều về '
-        '“$first”. Mấy lần thử gần đây${at(written.last)} có thêm một nhịp '
-        'khác: “$last”. Nhịp này đang dần hình thành, chưa thành phản xạ.',
-    'Your earliest notes${at(written.first)} talk a lot about “$first”. Your '
-        'recent tries${at(written.last)} add a different beat: “$last”. This '
-        'beat is taking shape. It is not a reflex yet.',
+    'Những ghi chép đầu ở $a phần nhiều dừng ở chỗ nhận ra rồi để đó. Gần đây '
+        'bạn viết “$quote”, và cách đó đã quay lại ở cả $b, không chỉ một lần. '
+        'Nó đang nghiêng về hướng đó, chưa thành phản xạ.',
+    'Your first notes in $a mostly stopped at noticing and leaving it there. '
+        'Lately you wrote “$quote”, and that way has come back in $b too, more '
+        'than once. It is leaning in that direction, not yet a reflex.',
   );
 }
 
-/// Tên chủ đề của một bước: mã bước là mã chủ đề cộng hậu tố (`pt-voice-1`).
-String? _themeTitleOfStep(String stepId, Map<String, String> titles) {
+/// Chủ đề của một bước: mã bước là mã chủ đề cộng hậu tố (`pt-voice-1`).
+String? _themeIdOfStep(String stepId, Map<String, String> titles) {
   String? best;
   for (final id in titles.keys) {
     if (stepId.startsWith('$id-') && id.length > (best?.length ?? 0)) best = id;
   }
-  return best == null ? null : titles[best];
+  return best;
 }
 
+/// Trích lời người dùng như bản mẫu: bỏ dấu chấm cuối, dài quá chín chữ thì
+/// dừng ở dấu phẩy đầu, và viết thường chữ đầu.
 String _stanceQuote(String note) {
-  final t = note.trim().replaceAll(RegExp(r'\s+'), ' ');
-  final s = t.replaceAll(RegExp(r'[.!?…]+$'), '');
-  if (s.length <= 90) return s;
-  final cut = s.substring(0, 90);
-  final sp = cut.lastIndexOf(' ');
-  return '${(sp > 40 ? cut.substring(0, sp) : cut).trimRight()}…';
+  var t = note
+      .trim()
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .replaceFirst(RegExp(r'\.$'), '');
+  if (t.split(' ').length > 9) t = t.split(',').first.trim();
+  return t.isEmpty ? t : '${t[0].toLowerCase()}${t.substring(1)}';
 }

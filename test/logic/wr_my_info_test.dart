@@ -1,10 +1,12 @@
-// Bộ mô tả bảy trường của màn "Thông tin của bạn".
+// Bộ mô tả sáu trường của màn "Thông tin của bạn".
 //
 // Điều đáng canh nhất ở đây KHÔNG phải nhãn hay thứ tự, mà là bản đồ cột: trường
 // nào nằm ở bảng nào. Ghi nhầm bảng thì màn này và màn Sửa hồ sơ hiện hai giá
 // trị khác nhau cho cùng một câu hỏi, và không test giao diện nào bắt được.
 //
 // Run: flutter test test/logic/wr_my_info_test.dart
+
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workreflection_mobile/core/logic/wr_my_info.dart';
@@ -15,33 +17,54 @@ void main() {
   final AppLocalizations l10n = AppLocalizationsVi();
 
   group('myInfoFields', () {
-    test('có đúng bảy trường, đúng thứ tự của mockup', () {
-      final fields = myInfoFields(l10n);
-      expect(fields.length, 7);
-      expect(fields.map((f) => f.column).toList(), [
-        'total_work_experience',
+    test('có đúng sáu trường, đúng thứ tự của mockup v588', () {
+      expect(myInfoFields(l10n).map((f) => f.column).toList(), [
+        'full_name',
         'city',
         'org_industry',
-        'company_size',
-        'org_company_type',
-        'department',
         'position',
+        'company_size',
+        'total_work_experience',
       ]);
     });
 
-    test('bốn trường dùng chung cột với web đi về cc_profiles', () {
+    test('mỗi trường đi về đúng bảng của nó', () {
       final byColumn = {for (final f in myInfoFields(l10n)) f.column: f.store};
-      expect(byColumn['total_work_experience'], MyInfoStore.ccProfile);
-      expect(byColumn['company_size'], MyInfoStore.ccProfile);
-      expect(byColumn['department'], MyInfoStore.ccProfile);
-      expect(byColumn['position'], MyInfoStore.ccProfile);
+      for (final c in [
+        'full_name',
+        'position',
+        'company_size',
+        'total_work_experience',
+      ]) {
+        expect(byColumn[c], MyInfoStore.ccProfile, reason: c);
+      }
+      for (final c in ['city', 'org_industry']) {
+        expect(byColumn[c], MyInfoStore.mobileProfile, reason: c);
+      }
     });
 
-    test('ba trường riêng của app đi về wr_mobile_profiles', () {
-      final byColumn = {for (final f in myInfoFields(l10n)) f.column: f.store};
-      expect(byColumn['city'], MyInfoStore.mobileProfile);
-      expect(byColumn['org_industry'], MyInfoStore.mobileProfile);
-      expect(byColumn['org_company_type'], MyInfoStore.mobileProfile);
+    test('12 ngành, tám mã đã có dữ liệu vẫn còn đủ', () {
+      final codes = myInfoIndustryOptions().map((o) => o.value).toSet();
+      expect(codes, hasLength(12));
+      expect(
+        codes,
+        containsAll(orgSurveyIndustryOptions().map((o) => o.value)),
+      );
+    });
+
+    // Cột `wr_org_survey_responses.industry` có CHECK đúng tám mã này. Lệch một
+    // mã là máy chủ từ chối cả bài khảo sát.
+    test('khảo sát tổ chức chỉ gửi mã máy chủ nhận', () {
+      final sql = File(
+        'supabase/migrations/20261001100000_wr_org_survey_v2.sql',
+      ).readAsStringSync();
+      final list = RegExp(
+        r'check \(industry in \(([^)]*)\)',
+      ).firstMatch(sql)![1]!;
+      expect(
+        orgSurveyIndustryOptions().map((o) => o.value).toSet(),
+        RegExp(r"'([a-z_]+)'").allMatches(list).map((m) => m[1]!).toSet(),
+      );
     });
 
     test('trường dùng chung giữ NGUYÊN danh sách mã của web', () {
@@ -54,19 +77,15 @@ void main() {
       expect(position.options.map((o) => o.value), contains('team_lead'));
     });
 
-    test('không trường nào rỗng lựa chọn', () {
-      for (final f in myInfoFields(l10n)) {
-        expect(f.options, isNotEmpty, reason: f.column);
-      }
+    test('chỉ ô tên là gõ tay', () {
+      expect(
+        [
+          for (final f in myInfoFields(l10n))
+            if (f.options.isEmpty) f.column,
+        ],
+        [kMyInfoNameColumn],
+      );
     });
-  });
-
-  test('myInfoGroups trả về ba nhóm, không lặp, đúng thứ tự', () {
-    expect(myInfoGroups(myInfoFields(l10n)), [
-      kMyInfoGroupAboutYou,
-      kMyInfoGroupCompany,
-      kMyInfoGroupWork,
-    ]);
   });
 
   group('myInfoLabelFor', () {
@@ -95,8 +114,8 @@ void main() {
       expect(myInfoFilledCount(fields, (_) => null), 0);
     });
 
-    test('điền hết là 7', () {
-      expect(myInfoFilledCount(fields, (_) => 'x'), 7);
+    test('điền hết là 6', () {
+      expect(myInfoFilledCount(fields, (_) => 'x'), 6);
     });
 
     test('chuỗi trắng không tính là đã điền', () {

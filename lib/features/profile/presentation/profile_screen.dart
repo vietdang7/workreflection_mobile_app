@@ -27,6 +27,8 @@ import '../../../features/auth/guest_session.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/widgets/wr_app_background.dart';
 import '../../wr/org_survey_providers.dart';
+import '../../wr/presentation/wr_paywall_screen.dart'
+    show kPrivacyPolicyUrl, openLegalPage;
 import '../../wr/wr_providers.dart';
 import '../avatar_providers.dart';
 import '../profile_providers.dart';
@@ -184,7 +186,6 @@ class _AvatarSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context)!;
     final ccAsync = ref.watch(ccProfileProvider);
 
     final ccData = ccAsync.valueOrNull ?? {};
@@ -329,8 +330,11 @@ class _AvatarSection extends ConsumerWidget {
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
-              wrKeepCompounds(// Script `screenProfile`: "Premium Member" / "Free".
-              isPremium ? l10n.profileBadgePremium : 'Free'),
+              wrKeepCompounds(
+                isPremium
+                    ? tr('Bản Premium', 'Premium')
+                    : tr('Bản miễn phí', 'Free plan'),
+              ),
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -465,21 +469,16 @@ class _PremiumCard extends ConsumerWidget {
 // Stats row
 // ---------------------------------------------------------------------------
 
-/// Ba con số trong MỘT thẻ trắng — script `screenProfile`:
-/// "Ngày streak · Insight lưu · Thực hành".
+/// Ba con số trong MỘT thẻ trắng (mockup v588): "Lần nhìn lại · Phần đọc đã lưu
+/// · Thực hành".
 ///
-/// Số thật cả ba. Ô đầu GIỮ tổng số ngày đã nhìn lại thay cho chuỗi ngày liên
-/// tiếp: khách yêu cầu riêng ngày 05/08 (chuỗi liên tiếp nghỉ một ngày là về 0,
-/// con số tích luỹ thì không lấy đi thứ người dùng đã làm được), script chưa
-/// cập nhật điểm này. Hai ô sau theo script: số insight đã lưu
-/// ([insightCountProvider]) và số chủ đề Thực hành được theo đuổi — "∞" với
+/// Số thật cả ba. Ô thứ ba là số chủ đề Thực hành được theo đuổi: "∞" với
 /// Premium, bản miễn phí là giới hạn của luật gói đang chạy
-/// ([WrEntitlement.maxActivePracticeThemes], hiện là 2, khớp script).
+/// ([WrEntitlement.maxActivePracticeThemes]).
 class _StatsCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context)!;
-    final reflectDays = ref.watch(reflectionDayCountProvider).valueOrNull ?? 0;
+    final lookBacks = ref.watch(lookBackCountProvider).valueOrNull ?? 0;
     final insights = ref.watch(insightCountProvider).valueOrNull ?? 0;
     // Chưa đọc xong quyền thì coi như bản miễn phí — cùng quy ước với nhãn gói.
     final entitlement =
@@ -495,9 +494,9 @@ class _StatsCard extends ConsumerWidget {
         children: [
           Expanded(
             child: _StatBlock(
-              key: const Key('profile_stat_reflect_days'),
-              number: '$reflectDays',
-              label: l10n.profileStatReflectDays,
+              key: const Key('profile_stat_look_backs'),
+              number: '$lookBacks',
+              label: tr('Lần nhìn lại', 'Look-backs'),
             ),
           ),
           Expanded(
@@ -579,7 +578,7 @@ class _AppearanceCard extends ConsumerWidget {
               Expanded(
                 child: Text(
                   wrKeepCompounds(
-                    tr('Giao diện & Nền ứng dụng', 'Appearance & Background'),
+                    tr('Giao diện và nền ứng dụng', 'Appearance and background'),
                   ),
                   style: TextStyle(
                     fontSize: 15,
@@ -788,8 +787,8 @@ class _OrgSurveyCard extends ConsumerWidget {
                 ),
                 child: Text(
                   wrKeepCompounds(done
-                      ? tr('Xem lại kết quả', 'See your results')
-                      : tr('Tìm hiểu & tham gia', 'Find out & take part')),
+                      ? tr('Xem lại bản so sánh', 'See your comparison')
+                      : tr('Tìm hiểu và tham gia', 'Find out and take part')),
                   style: const TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
@@ -816,6 +815,11 @@ class _SettingsSection extends ConsumerWidget {
     final reminderEnabled = reminderAsync.valueOrNull ?? true;
     final isPremium =
         ref.watch(wrEntitlementProvider).valueOrNull?.isPremium ?? false;
+    final policy = ref.watch(wrStorePolicyProvider);
+    final canBuy =
+        policy.allowsVietQrCheckout ||
+        policy.allowsWebPurchaseLink ||
+        policy.allowsNativeIap;
 
     // Cả danh sách nằm trong MỘT thẻ trắng, mỗi dòng có icon bên trái và ngăn
     // nhau bằng vạch `--line-soft` — `<div class="card">` của mockup bản (4).
@@ -842,7 +846,7 @@ class _SettingsSection extends ConsumerWidget {
           // trên cả nhắc nhở hằng ngày: đây là thứ duy nhất trong danh sách này
           // nói về người dùng, phần còn lại là thiết lập của app.
           //
-          // Con số n/7 không phải để giục. Nó trả lời câu người dùng thật sự hỏi
+          // Con số n/6 không phải để giục. Nó trả lời câu người dùng thật sự hỏi
           // khi nhìn một dòng như thế này — "trong đó có gì, mình khai tới đâu
           // rồi" — mà không bắt mở màn ra mới biết.
           _SettingRow(
@@ -954,9 +958,6 @@ class _SettingsSection extends ConsumerWidget {
             ),
           ),
 
-          // Đã bỏ hai dòng "Chỉnh sửa hồ sơ" và "Thông tin công việc" ở đây.
-          // Thông tin công việc đi vào từ màn "Thông tin của bạn" phía trên.
-
           // Bản Premium. Với người đã có quyền, dòng này là chỗ tra trạng thái
           // chứ không phải lối vào trang bán hàng — nói luôn "Đang dùng" ở đây
           // để không ai phải bấm vào mới biết mình đang có gì.
@@ -970,6 +971,13 @@ class _SettingsSection extends ConsumerWidget {
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                // Bản không bán gói trong app thì không rủ nâng cấp.
+                if (!isPremium && canBuy)
+                  Text(
+                    wrKeepCompounds(tr('Nâng cấp', 'Upgrade')),
+                    key: const Key('profile_premium_upgrade_label'),
+                    style: WrTextStyles.body.copyWith(fontSize: 14.5),
+                  ),
                 if (isPremium)
                   Text(
                     wrKeepCompounds(tr('Đang dùng', 'Active')),
@@ -980,7 +988,7 @@ class _SettingsSection extends ConsumerWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                if (isPremium) const SizedBox(width: 4),
+                if (isPremium || canBuy) const SizedBox(width: 4),
                 Icon(
                   Icons.chevron_right,
                   color: WrTokens.textMuted,
@@ -1004,10 +1012,39 @@ class _SettingsSection extends ConsumerWidget {
               ),
             ),
 
+          // Bối cảnh công việc: màn riêng, không gộp vào "Thông tin của bạn"
+          // (`rules/display.json > profile_fields`).
+          _SettingRow(
+            key: const Key('profile_work_context_btn'),
+            icon: Icons.work_outline,
+            label: tr('Bối cảnh công việc', 'Work context'),
+            onTap: () => context.push('/wr/work-info'),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if ((ref.watch(wrRoleTextProvider).valueOrNull ?? '')
+                    .trim()
+                    .isNotEmpty) ...[
+                  Text(
+                    wrKeepCompounds(tr('Đã điền', 'Filled in')),
+                    key: const Key('profile_work_context_filled'),
+                    style: WrTextStyles.body.copyWith(fontSize: 14.5),
+                  ),
+                  const SizedBox(width: 4),
+                ],
+                Icon(
+                  Icons.chevron_right,
+                  color: WrTokens.textMuted,
+                  size: 16,
+                ),
+              ],
+            ),
+          ),
+
           _SettingRow(
             key: const Key('profile_export_btn'),
             icon: Icons.download_outlined,
-            label: l10n.profileSettingExport,
+            label: tr('Xuất dữ liệu của mình', 'Export my data'),
             onTap: () => _exportData(context, ref),
             trailing: Icon(
               Icons.chevron_right,
@@ -1052,8 +1089,34 @@ class _SettingsSection extends ConsumerWidget {
             key: const Key('profile_guide_btn'),
             icon: Icons.help_outline,
             label: tr('Hướng dẫn sử dụng', 'User guide'),
-            showBorder: false,
             onTap: () => context.push('/profile/guide'),
+            trailing: Icon(
+              Icons.chevron_right,
+              color: WrTokens.textMuted,
+              size: 16,
+            ),
+          ),
+
+          // Chính sách bảo mật. App Store và Google Play đều BẮT BUỘC có, đừng
+          // gỡ. Mở đúng trang đã khai với kho ứng dụng.
+          _SettingRow(
+            key: const Key('profile_privacy_policy_btn'),
+            icon: Icons.shield_outlined,
+            label: tr('Chính sách bảo mật', 'Privacy policy'),
+            onTap: () => openLegalPage(context, kPrivacyPolicyUrl),
+            trailing: Icon(
+              Icons.chevron_right,
+              color: WrTokens.textMuted,
+              size: 16,
+            ),
+          ),
+
+          _SettingRow(
+            key: const Key('profile_replay_welcome_btn'),
+            icon: Icons.visibility_outlined,
+            label: tr('Xem lại màn chào', 'See the welcome again'),
+            showBorder: false,
+            onTap: () => context.push('/profile/welcome'),
             trailing: Icon(
               Icons.chevron_right,
               color: WrTokens.textMuted,

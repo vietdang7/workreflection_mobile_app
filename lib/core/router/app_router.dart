@@ -472,6 +472,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         sheet: true,
         builder: (context, state) => MyInfoScreen(),
       ),
+      // "Xem lại màn chào" (mockup v588). Route riêng: `/onboarding` đưa người đã
+      // đăng nhập thẳng về Hôm nay.
+      wrRoute(
+        path: '/profile/welcome',
+        builder: (context, state) => const OnboardingScreen(replay: true),
+      ),
       // "Hướng dẫn sử dụng" — yêu cầu §4 họp 26_1. Route riêng chứ không phải
       // hộp thoại: nội dung dài hơn một màn, và người dùng cần quay lại đọc
       // tiếp mà không mất chỗ đang đứng trong Hồ sơ.
@@ -738,7 +744,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             // tiêu đề chung.
             'ai_insight' || 'pattern_advanced' => PaywallTrigger.aiInsight,
             'practice_limit' => PaywallTrigger.practiceLimit,
-            'practice_step' => PaywallTrigger.practiceStep,
             'trial_end' => PaywallTrigger.trialEnd,
             'benchmark' => PaywallTrigger.benchmark,
             'growth_opportunity' => PaywallTrigger.growthOpportunity,

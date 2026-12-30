@@ -1,4 +1,4 @@
-// Thẻ xác nhận nhãn tình huống của Tầng 1 (`mockup-v586.html > drawLabel /
+// Thẻ xác nhận nhãn tình huống của Tầng 1 (`mockup-v588.html > drawLabel /
 // labelRow`, `docs/spec-13-12-2026/rules/ai-layers.json`).
 //
 // Ba nhánh theo ngưỡng trong `wr_thresholds.dart`:

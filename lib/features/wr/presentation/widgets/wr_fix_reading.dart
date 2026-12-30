@@ -1,6 +1,6 @@
 // Tấm dùng chung "Chưa đúng lắm" — sửa ĐẦU VÀO, KHÔNG sửa thẳng câu chữ của
 // hệ thống (`docs/spec-13-12-2026/rules/ai-layers.json > correction_path`,
-// `mockup-v586.html > FIXWHAT / openFix / drawFix`).
+// `mockup-v588.html > FIXWHAT / openFix / drawFix`).
 //
 // Ba đường sửa lấy nguyên văn từ `kWrFixWhat` (`wr_ui_copy.dart`):
 //   - label   : mở lại luồng xác nhận nhãn Tầng 1 cho một ghi nhận

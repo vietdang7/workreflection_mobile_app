@@ -14,7 +14,6 @@ import '../../../core/data/wr_intelligence_repository.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_career_memory_rules.dart'
     show kMilestoneBehavior;
-import '../../../core/logic/wr_entitlement.dart';
 import '../../../core/models/wr_content.dart';
 import '../../../core/models/wr_intelligence.dart';
 import '../../../core/models/wr_mood_content.dart';
@@ -115,11 +114,7 @@ Future<PracticeStepCompletion?> completePracticeStep({
     }
   }
 
-  // Hết bốn bước KHÔNG tự khép chủ đề nữa (script Sprint 2 `moveToKeep`):
-  // màn chủ đề hiện thẻ "Hết một vòng" và người dùng tự bấm "Đưa vào phần duy
-  // trì" — xem [movePracticeThemeToKeep]. "Hết" vẫn là hết mọi bước NGƯỜI NÀY
-  // MỞ ĐƯỢC (bước 4 khoá Premium), tính ở màn chủ đề bằng
-  // [practiceReachableDone].
+  // Khép chủ đề sau bước cuối là việc của màn gọi, xem [movePracticeThemeToKeep].
 
   // Mockup v47: lần ĐẦU thử một bước của chủ đề là một Cột mốc — sự thật đã
   // xảy ra, không phải kế hoạch.
@@ -161,47 +156,17 @@ Future<PracticeStepCompletion?> completePracticeStep({
   return result;
 }
 
-/// Nhãn giai đoạn theo thứ tự bước — script Sprint 2: Nhận diện → Phần của
-/// tôi → Chọn một cách → Câu hỏi cho lần sau. Nhãn "Chuyển hoá" đã bỏ hẳn (migration
-/// 20261006120000 chuyển cả thư viện sang 4 bước).
-String? practiceStageTag(int stepOrder) =>
-    practiceStageLabel(stepOrder)?.toUpperCase();
-
-/// Cùng bốn giai đoạn nhưng viết như trong câu, không phải nhãn in hoa.
-///
-/// Dùng ở dòng "Tiếp tục hôm nay" của Home ("bước Phần của tôi đang chờ") và
-/// trên từng bước ở màn chủ đề. Giữ chung một nguồn để hai nơi không lệch tên.
-String? practiceStageLabel(int stepOrder) => switch (stepOrder) {
-  1 => tr('Nhận diện', 'Notice'),
-  2 => tr('Phần của tôi', 'Your part'),
-  3 => tr('Chọn một cách', 'Pick one way'),
-  4 => tr('Câu hỏi cho lần sau', 'A question for next time'),
-  _ => null,
-};
-
-/// Đã đi hết mọi bước người này MỞ ĐƯỢC của chủ đề chưa.
-///
-/// Bước 4 khoá Premium: người dùng miễn phí đi hết ba bước đầu là hết một vòng
-/// của họ, nếu không thì họ kẹt vĩnh viễn và không bao giờ vào được phần duy
-/// trì (ranh giới là "ghi nhận miễn phí, diễn giải mới Premium").
-bool practiceReachableDone({
+/// Đã đi hết mọi bước của chủ đề chưa.
+bool practiceAllDone({
   required List<PracticeStep> steps,
   required List<String> completed,
-  required WrEntitlement entitlement,
-}) {
-  final reachable = [
-    for (final s in steps)
-      if (entitlement.canAccessPracticeStep(isPremiumStep: s.isPremium))
-        s.stepId,
-  ];
-  return reachable.isNotEmpty && reachable.every(completed.contains);
-}
+}) => steps.isNotEmpty && steps.every((s) => completed.contains(s.stepId));
 
 /// Đưa một chủ đề đã đi hết bốn bước vào phần duy trì (script `moveToKeep`).
 ///
 /// `completed_at` là mốc khép giai đoạn làm quen: từ đây chủ đề nằm trong
 /// "Đang duy trì", không chiếm suất chủ đề đang làm, và bộ đếm kỹ năng coi như
-/// đã qua phần làm quen. Ghi kèm một Cột mốc "Hết một vòng: ‹chủ đề›" vào
+/// đã qua phần làm quen. Ghi kèm một Cột mốc "Đi hết bốn bước: ‹chủ đề›" vào
 /// Career Memory. Không gắn `theme_id` cho cột mốc này: Hành trình đọc cột mốc
 /// có `theme_id` là "Lần đầu thử một cách khác", nên tiêu đề đi trong chữ.
 ///
@@ -231,8 +196,8 @@ Future<bool> movePracticeThemeToKeep({
             userId: userId,
             behavior: kMilestoneBehavior,
             reflectionText: tr(
-              'Hết một vòng: ${theme.title}',
-              'One full round: ${theme.title}',
+              'Đi hết bốn bước: ${theme.title}',
+              'All four steps done: ${theme.title}',
             ),
           ),
         );

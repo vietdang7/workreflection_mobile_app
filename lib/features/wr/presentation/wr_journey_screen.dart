@@ -19,6 +19,7 @@ import '../../../core/logic/wr_career_memory_rules.dart';
 import '../../../core/logic/wr_chapters.dart';
 import '../../../core/logic/wr_dominant_need.dart';
 import '../../../core/logic/wr_gap_matrix.dart' show kWrDimensionQuestion;
+import '../../../core/logic/wr_relative_day.dart';
 import '../../../core/logic/wr_reflect_flow.dart';
 import '../../../core/logic/wr_entitlement.dart';
 import '../../../core/logic/wr_practice_v47.dart';
@@ -40,13 +41,13 @@ import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/tab_back_link.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/wr_card.dart';
-import '../../../core/widgets/wr_chip.dart';
 import '../../../core/widgets/wr_empty_card.dart';
 import '../../../core/widgets/wr_hero_header.dart';
 import '../../../core/widgets/wr_list_more.dart';
 import '../../../core/widgets/wr_option_row.dart';
 import '../../../core/widgets/wr_paragraph.dart';
 import '../../../core/widgets/wr_pill_back.dart';
+import '../../../core/widgets/wr_premium_lock.dart' show WrPremiumBadge;
 import '../../../core/widgets/wr_profile_avatar.dart';
 import '../../../core/widgets/wr_sheet.dart';
 import '../../../core/widgets/wr_tile.dart';
@@ -66,7 +67,7 @@ enum JourneyLearnedKind { milestone, tried }
 ///
 /// Nhãn hiển thị ([JourneyEntry.label]) không đủ để phân loại: STORY mang nhãn
 /// "Câu chuyện" ở Career Memory nhưng "Phản chiếu" ở phần xem trước của tab
-/// Hành trình, và INSIGHT phải khoá với bản miễn phí ở mọi nơi hiện nó.
+/// Hành trình.
 ///
 /// [chapter]: chặng đã khép. Chỉ nằm trong Ký ức nghề nghiệp, không cộng vào ô
 /// Cột mốc và không mời "Mang về Hôm nay".
@@ -88,10 +89,6 @@ class JourneyEntry {
 
   /// Loại của mảnh, xem [JourneyEntryKind].
   final JourneyEntryKind kind;
-
-  /// INSIGHT chỉ dành cho Premium (script: "INSIGHT … luôn gắn nhãn Premium",
-  /// "chỉ hiển thị cho người dùng Premium").
-  bool get premiumOnly => kind == JourneyEntryKind.insight;
 
   final DateTime? at;
   final String label;
@@ -119,13 +116,29 @@ class JourneyEntry {
   final JourneyLearnedKind? learned;
 }
 
-// Free tier KHÔNG xem được mục ký ức nào — quyết định của khách 2026-07-29:
-// "Career Memory đầy đủ bị khoá hoàn toàn với tài khoản Free".
-//
-// Bản trước cho Free xem 10 mục gần nhất rồi mới cắt; giờ dòng thời gian chỉ
-// hiện với Premium. Con số tổng vẫn nói ra, vì đó là việc của chính người dùng
-// đã làm (cùng loại với "Bạn đã nhìn lại N lần" ở Hiểu mình) — cái bị khoá là
-// nội dung từng mảnh ký ức.
+// Phần miễn phí (`rules/premium.json`): bốn ô riêng lẻ của Hành trình luôn xem
+// đủ. Chỉ bản đầy đủ của Ký ức nghề nghiệp giữ phần "Trước đó" cho Premium.
+
+/// Số ngày của nhóm "7 ngày gần đây" ở Ký ức nghề nghiệp (bản mẫu v586).
+const int kJourneyRecentDays = 7;
+
+/// Tách [entries] thành "7 ngày gần đây" và "Trước đó", giữ nguyên thứ tự. Mục
+/// không rõ ngày nằm ở "Trước đó".
+({List<JourneyEntry> recent, List<JourneyEntry> older}) splitJourneyByRecency(
+  List<JourneyEntry> entries, {
+  required DateTime now,
+}) {
+  final recent = <JourneyEntry>[];
+  final older = <JourneyEntry>[];
+  for (final e in entries) {
+    final at = e.at;
+    (at != null && wrDaysAgo(at, now: now) <= kJourneyRecentDays
+            ? recent
+            : older)
+        .add(e);
+  }
+  return (recent: recent, older: older);
+}
 
 /// Mã behavior mà Episode ghi vào Career Memory khi khép lại.
 const String kEpisodeBehavior = 'reflection_episode';
@@ -229,6 +242,8 @@ const _kFrozenMilestoneSentences = [
 /// Tiền tố của câu Cột mốc ghép với một tên (chủ đề / việc thực hành).
 const _kFrozenMilestonePrefixes = [
   // `wr_practice_step_completion.dart` — hết bốn bước của chủ đề.
+  ('Đi hết bốn bước: ', 'All four steps done: '),
+  // Câu của bản trước 30/12/2026, còn trong dữ liệu đã ghi.
   ('Hết một vòng: ', 'One full round: '),
   // `wr_user_actions_section.dart` — đủ 5 ngày một việc tự đặt.
   ('Đã hoàn thành 5 ngày thực hành: ', 'Completed 5-day practice: '),
@@ -306,10 +321,7 @@ String cleanJourneyTitle(String raw) {
   return result;
 }
 
-String _themeBirthSubtitle(
-  PracticeTheme theme,
-  List<WrSituation> situations,
-) {
+String _themeBirthSubtitle(PracticeTheme theme, List<WrSituation> situations) {
   final sitText = theme.intake?.situation.trim() ?? '';
   if (sitText.isNotEmpty) {
     for (final s in situations) {
@@ -790,210 +802,6 @@ List<JourneyEntry> buildJourneyEntries({
   return entries;
 }
 
-// ---------------------------------------------------------------------------
-// Gom theo tuần trong tháng và ngày trong tuần
-// ---------------------------------------------------------------------------
-
-/// Một ngày trên dòng thời gian.
-class JourneyDay {
-  const JourneyDay({
-    required this.date,
-    required this.label,
-    required this.entries,
-  });
-
-  final DateTime date;
-
-  /// "Hôm nay", "Hôm qua", hoặc "Thứ Sáu, 01/08".
-  final String label;
-
-  final List<JourneyEntry> entries;
-}
-
-/// Một tuần trong tháng, chứa các ngày có mục.
-class JourneyWeek {
-  const JourneyWeek({
-    required this.label,
-    required this.days,
-    this.isCurrent = false,
-  });
-
-  /// "TUẦN 2 · 05–11/08" — số thứ tự để định vị nhanh, khoảng ngày để khỏi
-  /// phải nhẩm xem "tuần 2" là những ngày nào.
-  final String label;
-
-  final List<JourneyDay> days;
-
-  /// Tuần chứa hôm nay — `g.current` trong mockup v16.
-  ///
-  /// Đây là ranh giới bản miễn phí đọc được: tuần này mở, những tuần trước khoá.
-  final bool isCurrent;
-}
-
-/// Một tháng, đã chia tiếp thành tuần và ngày.
-class JourneyMonthDetailed {
-  const JourneyMonthDetailed({required this.label, required this.weeks});
-
-  final String label;
-  final List<JourneyWeek> weeks;
-}
-
-List<String> get _kWeekdayVi => [
-  tr('Thứ Hai', 'Monday'),
-  tr('Thứ Ba', 'Tuesday'),
-  tr('Thứ Tư', 'Wednesday'),
-  tr('Thứ Năm', 'Thursday'),
-  tr('Thứ Sáu', 'Friday'),
-  tr('Thứ Bảy', 'Saturday'),
-  tr('Chủ Nhật', 'Sunday'),
-];
-
-String _dd(int n) => n.toString().padLeft(2, '0');
-
-/// Nửa đêm của [d] theo giờ máy — khoá gom nhóm theo ngày, bỏ phần giờ.
-///
-/// `created_at`/`closed_at` từ Supabase là UTC: không đổi sang giờ máy thì một
-/// mục ghi lúc 5 giờ sáng Thứ Hai ở Việt Nam rơi về Chủ Nhật tuần trước.
-DateTime _dayKey(DateTime d) {
-  final l = d.toLocal();
-  return DateTime(l.year, l.month, l.day);
-}
-
-/// Thứ Hai của tuần chứa [d]. Tuần bắt đầu từ Thứ Hai theo lịch Việt Nam.
-DateTime _mondayOf(DateTime d) =>
-    _dayKey(d).subtract(Duration(days: d.toLocal().weekday - DateTime.monday));
-
-/// Gom dòng thời gian theo tháng → tuần → ngày, giữ nguyên thứ tự mới-trước.
-///
-/// Vì sao chia ba tầng thay vì đổ phẳng theo tháng: một tháng đủ dùng có thể
-/// có ba bốn chục mảnh, và khi mọi dòng chỉ mang "01/08" thì không đọc ra được
-/// nhịp — hôm nào dày, hôm nào cả tuần không ghi gì. Tách ngày ra thành tiêu đề
-/// cũng bỏ được ngày lặp lại trên từng dòng.
-///
-/// [now] truyền vào chứ không gọi `DateTime.now()` bên trong: nhãn "Hôm nay" /
-/// "Hôm qua" phải kiểm được bằng test mà không phụ thuộc lúc chạy.
-///
-/// Mục không có thời gian dồn vào một tháng "CHƯA RÕ THỜI GIAN" ở cuối, một
-/// tuần một ngày không nhãn — vẫn đọc được, và không bịa cho chúng một ngày.
-List<JourneyMonthDetailed> groupJourneyByWeekAndDay(
-  List<JourneyEntry> entries, {
-  required DateTime now,
-}) {
-  final today = _dayKey(now);
-  final yesterday = today.subtract(const Duration(days: 1));
-
-  // Gom theo tháng trước, giữ nguyên thứ tự đã sắp (mới trước).
-  final monthOrder = <String>[];
-  final byMonth = <String, List<JourneyEntry>>{};
-  final undated = <JourneyEntry>[];
-
-  for (final e in entries) {
-    final at = e.at?.toLocal();
-    if (at == null) {
-      undated.add(e);
-      continue;
-    }
-    final key = tr('THÁNG ${at.month}, ${at.year}', '${at.month}/${at.year}');
-    if (!byMonth.containsKey(key)) {
-      monthOrder.add(key);
-      byMonth[key] = [];
-    }
-    byMonth[key]!.add(e);
-  }
-
-  final months = <JourneyMonthDetailed>[];
-
-  for (final monthLabel in monthOrder) {
-    final monthEntries = byMonth[monthLabel]!;
-
-    // Trong tháng: gom theo Thứ Hai của tuần, rồi theo ngày.
-    final weekOrder = <DateTime>[];
-    final byWeek = <DateTime, List<JourneyEntry>>{};
-    for (final e in monthEntries) {
-      final monday = _mondayOf(e.at!);
-      if (!byWeek.containsKey(monday)) {
-        weekOrder.add(monday);
-        byWeek[monday] = [];
-      }
-      byWeek[monday]!.add(e);
-    }
-
-    // Số thứ tự tuần đếm từ đầu tháng, nên phải xếp tăng dần rồi mới đánh số —
-    // danh sách đang là mới-trước.
-    final ascending = [...weekOrder]..sort();
-    final weekNumber = <DateTime, int>{
-      for (var i = 0; i < ascending.length; i++) ascending[i]: i + 1,
-    };
-
-    final anyDate = monthEntries.first.at!.toLocal();
-    final firstOfMonth = DateTime(anyDate.year, anyDate.month, 1);
-    final lastOfMonth = DateTime(anyDate.year, anyDate.month + 1, 0);
-
-    final weeks = <JourneyWeek>[];
-    for (final monday in weekOrder) {
-      // Tuần đầu và tuần cuối tháng thường bị cắt — hiện khoảng ngày THẬT nằm
-      // trong tháng, chứ không phải Thứ Hai của tháng trước.
-      final sunday = monday.add(const Duration(days: 6));
-      final from = monday.isBefore(firstOfMonth) ? firstOfMonth : monday;
-      final to = sunday.isAfter(lastOfMonth) ? lastOfMonth : sunday;
-      final range = '${_dd(from.day)}–${_dd(to.day)}/${_dd(from.month)}';
-
-      final dayOrder = <DateTime>[];
-      final byDay = <DateTime, List<JourneyEntry>>{};
-      for (final e in byWeek[monday]!) {
-        final day = _dayKey(e.at!);
-        if (!byDay.containsKey(day)) {
-          dayOrder.add(day);
-          byDay[day] = [];
-        }
-        byDay[day]!.add(e);
-      }
-
-      weeks.add(
-        JourneyWeek(
-          label: tr(
-            'TUẦN ${weekNumber[monday]} · $range',
-            'WEEK ${weekNumber[monday]} · $range',
-          ),
-          isCurrent: monday == _mondayOf(now),
-          days: [
-            for (final day in dayOrder)
-              JourneyDay(
-                date: day,
-                label: switch (day) {
-                  _ when day == today => tr('Hôm nay', 'Today'),
-                  _ when day == yesterday => tr('Hôm qua', 'Yesterday'),
-                  _ =>
-                    '${_kWeekdayVi[day.weekday - 1]}, '
-                        '${_dd(day.day)}/${_dd(day.month)}',
-                },
-                entries: byDay[day]!,
-              ),
-          ],
-        ),
-      );
-    }
-
-    months.add(JourneyMonthDetailed(label: monthLabel, weeks: weeks));
-  }
-
-  if (undated.isNotEmpty) {
-    months.add(
-      JourneyMonthDetailed(
-        label: tr('CHƯA RÕ THỜI GIAN', 'NO DATE'),
-        weeks: [
-          JourneyWeek(
-            label: '',
-            days: [JourneyDay(date: DateTime(0), label: '', entries: undated)],
-          ),
-        ],
-      ),
-    );
-  }
-
-  return months;
-}
-
 String emotionLabel(String? emotion) => switch (emotion) {
   'low' || 'tired' || 'can_pin' => tr('Mệt mỏi', 'Drained'),
   'ok' => tr('Ổn', 'Okay'),
@@ -1114,9 +922,7 @@ List<JourneyEntry> watchJourneyEntries(WidgetRef ref) {
     practiceLabels: ref.watch(wrPracticeLabelMapProvider),
     situations: situations,
     stories: stories,
-    themeTitles: {
-      for (final t in practiceThemes) t.themeId: t.title,
-    },
+    themeTitles: {for (final t in practiceThemes) t.themeId: t.title},
     practiceThemes: practiceThemes,
     rejectedIds: rejectedIds,
     chapters: buildChapters(
@@ -1249,90 +1055,11 @@ class WrJourneyScreen extends ConsumerWidget {
   }
 }
 
-/// Tiêu đề thay thế cho mục bị khoá ở bản Free — cùng chữ với màn Career
-/// Memory đầy đủ.
-String get kLockedEntryTitle => tr('Nội dung đã khoá', 'Locked');
-
-/// Câu thay cho nội dung mục bị khoá — script `screenCareerMemory`.
-String get kLockedEntryBody => tr(
-  'Mở khoá Premium để xem toàn bộ ghi nhận này.',
-  'Unlock Premium to see this whole entry.',
-);
-
 /// Nhãn STORY ở phần xem trước của tab Hành trình — script `screenGrow`.
 String get kStoryPreviewLabel => tr('PHẢN CHIẾU', 'LOOK-BACK');
 
-/// Nhãn loại của một mảnh ký ức, kèm thẻ "PREMIUM" với INSIGHT.
-class _TypeLabel extends StatelessWidget {
-  const _TypeLabel({
-    required this.label,
-    required this.color,
-    required this.premium,
-  });
-
-  final String label;
-  final Color color;
-  final bool premium;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Text(
-      wrKeepCompounds(label),
-      style: TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.3,
-        color: color,
-      ),
-    );
-    if (!premium) return text;
-    return Row(
-      children: [
-        text,
-        const SizedBox(width: 6),
-        Container(
-          key: const Key('wr_journey_insight_premium_tag'),
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-          decoration: BoxDecoration(
-            color: WrTokens.ctaBg,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Text(
-            'PREMIUM',
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.4,
-              color: WrTokens.ctaFg,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 TextStyle get _muted =>
     TextStyle(fontSize: 15, color: WrTokens.textSecondary, height: 1.55);
-
-String _ddmm(DateTime d) {
-  final l = d.toLocal();
-  return '${_dd(l.day)}/${_dd(l.month)}';
-}
-
-String _relativeOrDdmm(DateTime d) {
-  final now = DateTime.now();
-  final today = DateTime(now.year, now.month, now.day);
-  final l = d.toLocal();
-  final day = DateTime(l.year, l.month, l.day);
-  final diff = today.difference(day).inDays;
-  if (diff == 0) return tr('Hôm nay', 'Today');
-  if (diff == 1) return tr('Hôm qua', 'Yesterday');
-  if (diff > 1 && diff < 30) {
-    return tr('$diff ngày trước', '$diff days ago');
-  }
-  return _ddmm(d);
-}
 
 // ---------------------------------------------------------------------------
 // Diễn biến: Nhìn lại dòng thời gian, theo chặng (gộp hai thẻ cũ, 21/12/2026)
@@ -1590,7 +1317,7 @@ void _openPickCarrySheet(
               WrOptionRow(
                 title: items[i].title,
                 subtitle: items[i].at != null
-                    ? '${items[i].label} · ${_relativeOrDdmm(items[i].at!)}'
+                    ? '${items[i].label} · ${wrRelativeDay(items[i].at!)}'
                     : items[i].label,
                 onTap: () {
                   Navigator.of(sheetCtx).pop();
@@ -1603,124 +1330,6 @@ void _openPickCarrySheet(
       );
     },
   );
-}
-
-// ---------------------------------------------------------------------------
-// Bộ lọc theo loại
-// ---------------------------------------------------------------------------
-
-/// Một loại mục có mặt trong danh sách, kèm số lượng.
-class JourneyFacet {
-  const JourneyFacet({required this.label, required this.count});
-
-  final String label;
-  final int count;
-}
-
-/// Các loại thật sự có trong [entries], nhiều trước.
-///
-/// Dựng từ chính dữ liệu chứ không liệt kê cứng 9 nhãn của [eventTypeLabel]:
-/// một cái chip "KỸ NĂNG (0)" chỉ để đó cho người dùng bấm vào rồi thấy trang
-/// trống là một lời hứa suông.
-///
-/// Loại bằng điểm nhau xếp theo bảng chữ cái, để thứ tự chip không nhảy giữa
-/// hai lần mở màn.
-List<JourneyFacet> journeyTypeFacets(List<JourneyEntry> entries) {
-  final tally = <String, int>{};
-  for (final e in entries) {
-    tally[e.label] = (tally[e.label] ?? 0) + 1;
-  }
-  final facets =
-      tally.entries
-          .map((e) => JourneyFacet(label: e.key, count: e.value))
-          .toList()
-        ..sort((a, b) {
-          final byCount = b.count.compareTo(a.count);
-          return byCount != 0 ? byCount : a.label.compareTo(b.label);
-        });
-  return facets;
-}
-
-/// Lọc theo loại. [type] null nghĩa là không lọc.
-List<JourneyEntry> filterJourneyByType(
-  List<JourneyEntry> entries,
-  String? type,
-) {
-  if (type == null) return entries;
-  return entries.where((e) => e.label == type).toList();
-}
-
-/// Dựng danh sách Career Memory: mỗi tuần một tiêu đề, mỗi mục một thẻ riêng.
-///
-/// Script `screenCareerMemory`: nhãn tuần (chữ nhỏ) + nhãn ngày (h2), rồi các
-/// thẻ `card card-pad` có chấm màu 8px. Không còn tầng "THÁNG X" ở trên — tuần
-/// đã mang khoảng ngày kèm tháng ("TUẦN 2 · 05–11/08").
-///
-/// Trả về một danh sách phẳng để nhét thẳng vào `children` của WrDetailScaffold.
-///
-/// [lockOlderWeeks]: bản miễn phí chỉ đọc được tuần này (script: `const locked
-/// = !g.current && !state.isPremium`). INSIGHT thì khoá với bản miễn phí ở MỌI
-/// tuần ([JourneyEntry.premiumOnly]).
-List<Widget> buildJourneyTimeline(
-  BuildContext context,
-  List<JourneyMonthDetailed> months, {
-  bool lockOlderWeeks = false,
-  bool showTypeLabel = true,
-}) {
-  final out = <Widget>[];
-  for (final month in months) {
-    for (final week in month.weeks) {
-      // Mục không rõ ngày không có nhãn tuần — dùng nhãn "tháng" của nó
-      // ("CHƯA RÕ THỜI GIAN") làm tiêu đề.
-      final weekLabel = week.label.isNotEmpty ? week.label : month.label;
-      out.add(
-        Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Text(
-            wrKeepCompounds(weekLabel),
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.4,
-              color: WrTokens.textMuted,
-            ),
-          ),
-        ),
-      );
-
-      final weekLocked = lockOlderWeeks && !week.isCurrent;
-      for (final day in week.days) {
-        if (day.label.isNotEmpty) {
-          out.add(
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Text(
-                wrKeepCompounds(day.label),
-                style: TextStyle(
-                  fontFamily: 'Lora',
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                  color: WrTokens.textTitle,
-                ),
-              ),
-            ),
-          );
-        }
-        final cappedEntries = day.entries;
-        out.add(
-          _TimelineGroupList(
-            key: ValueKey('wr_timeline_group_${weekLabel}_${day.date.toIso8601String()}'),
-            entries: cappedEntries,
-            isLocked: (e) => weekLocked || (lockOlderWeeks && e.premiumOnly),
-            showDate: false,
-            showTypeLabel: showTypeLabel,
-          ),
-        );
-      }
-      out.add(const SizedBox(height: 14));
-    }
-  }
-  return out;
 }
 
 JourneyEntryKind? _parseJourneyKind(String? raw) => switch (raw) {
@@ -1784,8 +1393,6 @@ class WrCareerMemoryScreen extends ConsumerStatefulWidget {
 }
 
 class _WrCareerMemoryScreenState extends ConsumerState<WrCareerMemoryScreen> {
-  /// Loại đang lọc (khi xem toàn bộ Ký ức nghề nghiệp). null = xem tất cả.
-  String? _type;
   String _query = '';
   final _searchController = TextEditingController();
 
@@ -1810,139 +1417,13 @@ class _WrCareerMemoryScreenState extends ConsumerState<WrCareerMemoryScreen> {
         ref.watch(wrEntitlementProvider).valueOrNull ??
         WrEntitlement(plan: WrPlan.free);
     final all = watchJourneyEntries(ref);
-    final locked = !entitlement.isPremium;
     final kind = _parseJourneyKind(widget.initialType);
     final copy = _categoryCopy(kind);
-    final top = MediaQuery.paddingOf(context).top;
-
-    // Lọc cố định theo 1 trong 4 loại từ lưới tab Hành trình (ảnh 29, 30).
-    if (kind != null) {
-      final ofKind = all.where((e) => e.kind == kind).toList();
-      final shown = _applySearch(ofKind);
-      final now = DateTime.now();
-      final currentMonday = _mondayOf(now);
-      bool isEntryLocked(JourneyEntry e) {
-        if (!locked) return false;
-        if (e.premiumOnly) return true;
-        final at = e.at;
-        if (at == null) return true;
-        return _mondayOf(at) != currentMonday;
-      }
-
-      final visibleEntries = locked
-          ? shown.where((e) => !isEntryLocked(e) || e.premiumOnly).toList()
-          : shown;
-      final olderCount = locked
-          ? shown.where((e) => !e.premiumOnly && isEntryLocked(e)).length
-          : 0;
-      final hasLocked =
-          locked && (olderCount > 0 || shown.any((e) => e.premiumOnly));
-
-      return Scaffold(
-        backgroundColor: Colors.transparent,
-        body: ListView(
-          padding: const EdgeInsets.only(bottom: 40),
-          children: [
-            _JourneyCompactHero(
-              title: copy.title,
-              subtitle: copy.subtitle,
-              topInset: top,
-            ),
-            const SizedBox(height: WrHeroHeader.kContentGap),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (ofKind.isEmpty)
-                    WrEmptyCard(
-                      key: const Key('wr_career_memory_empty'),
-                      body: tr(
-                        'Chưa có gì ở mục này.',
-                        'Nothing in this section yet.',
-                      ),
-                    )
-                  else ...[
-                    _JourneySearchField(
-                      controller: _searchController,
-                      hint: tr('Tìm theo từ khoá', 'Search by keyword'),
-                      onChanged: (v) => setState(() => _query = v),
-                      onClear: () {
-                        _searchController.clear();
-                        setState(() => _query = '');
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    if (shown.isEmpty)
-                      WrEmptyCard(
-                        key: const Key('wr_career_memory_filter_empty'),
-                        body: tr(
-                          'Không tìm thấy ghi nhận phù hợp.',
-                          'No matching entries found.',
-                        ),
-                      )
-                    else ...[
-                      if (visibleEntries.isNotEmpty)
-                        _TimelineGroupList(
-                          key: ValueKey('wr_filtered_group_${kind.name}'),
-                          entries: visibleEntries,
-                          isLocked: isEntryLocked,
-                          showDate: true,
-                          showTypeLabel: false,
-                        ),
-                      if (hasLocked && olderCount > 0) ...[
-                        const SizedBox(height: 14),
-                        _OlderWeeksLockCard(olderCount: olderCount),
-                      ],
-                    ],
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    // Toàn bộ Ký ức nghề nghiệp (ảnh 31).
-    final facets = journeyTypeFacets(all);
-    final byType = filterJourneyByType(all, _type);
-    final shown = _applySearch(byType);
-
-    final now = DateTime.now();
-    final grouped = groupJourneyByWeekAndDay(shown, now: now);
-    final olderCount = locked
-        ? grouped
-              .expand((m) => m.weeks)
-              .where((w) => !w.isCurrent)
-              .expand((w) => w.days)
-              .expand((d) => d.entries)
-              .length
-        : 0;
-    final currentGrouped = locked
-        ? [
-            for (final m in grouped)
-              if (m.weeks.any((w) => w.isCurrent))
-                JourneyMonthDetailed(
-                  label: m.label,
-                  weeks: m.weeks.where((w) => w.isCurrent).toList(),
-                ),
-          ]
-        : grouped;
-    final hasLocked =
-        locked && (olderCount > 0 || shown.any((e) => e.premiumOnly));
-
-    final summaryText = all.isEmpty
-        ? null
-        : _type == null
-        ? tr(
-            'Bạn đã để lại ${all.length} ghi nhận trên hành trình sự nghiệp.',
-            'You have left ${all.length} entries on your career journey.',
-          )
-        : tr(
-            '${shown.length} ghi nhận · ${_type!.toLowerCase()}',
-            '${shown.length} entries · ${_type!.toLowerCase()}',
-          );
+    final entries = kind == null
+        ? all
+        : all.where((e) => e.kind == kind).toList();
+    final shown = _applySearch(entries);
+    final groups = splitJourneyByRecency(shown, now: DateTime.now());
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -1952,7 +1433,7 @@ class _WrCareerMemoryScreenState extends ConsumerState<WrCareerMemoryScreen> {
           _JourneyCompactHero(
             title: copy.title,
             subtitle: copy.subtitle,
-            topInset: top,
+            topInset: MediaQuery.paddingOf(context).top,
           ),
           const SizedBox(height: WrHeroHeader.kContentGap),
           Padding(
@@ -1960,15 +1441,20 @@ class _WrCareerMemoryScreenState extends ConsumerState<WrCareerMemoryScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (all.isEmpty)
+                if (entries.isEmpty)
                   WrEmptyCard(
                     key: const Key('wr_career_memory_empty'),
-                    body: tr(
-                      'Nhật ký sự nghiệp của bạn chưa có ghi nhận nào. Hãy bắt đầu '
-                          'một lần nhìn lại để lưu giữ những dấu ấn của riêng bạn.',
-                      'Your career journal has nothing in it yet. Start a look back '
-                          'to keep the marks that are yours.',
-                    ),
+                    body: kind != null
+                        ? tr(
+                            'Chưa có gì ở mục này.',
+                            'Nothing in this section yet.',
+                          )
+                        : tr(
+                            'Nhật ký sự nghiệp của bạn chưa có ghi nhận nào. Hãy bắt đầu '
+                                'một lần nhìn lại để lưu giữ những dấu ấn của riêng bạn.',
+                            'Your career journal has nothing in it yet. Start a look back '
+                                'to keep the marks that are yours.',
+                          ),
                   )
                 else ...[
                   _JourneySearchField(
@@ -1980,78 +1466,42 @@ class _WrCareerMemoryScreenState extends ConsumerState<WrCareerMemoryScreen> {
                       setState(() => _query = '');
                     },
                   ),
-                  if (summaryText != null) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      wrKeepCompounds(summaryText),
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        color: WrTokens.textSecondary,
-                      ),
-                    ),
-                  ],
-                  // Một loại duy nhất thì không có gì để lọc.
-                  if (facets.length > 1) ...[
-                    const SizedBox(height: 12),
-                    _TypeFilterBar(
-                      facets: facets,
-                      total: all.length,
-                      selected: _type,
-                      onSelect: (t) => setState(() => _type = t),
-                    ),
-                  ],
                   const SizedBox(height: 16),
                   if (shown.isEmpty)
                     WrEmptyCard(
                       key: const Key('wr_career_memory_filter_empty'),
-                      body: _query.trim().isNotEmpty
-                          ? tr(
-                              'Không tìm thấy ghi nhận phù hợp.',
-                              'No matching entries found.',
-                            )
-                          : tr(
-                              'Không có ghi nhận nào thuộc loại này.',
-                              'No entries of this type.',
-                            ),
+                      body: tr(
+                        'Không tìm thấy ghi nhận phù hợp.',
+                        'No matching entries found.',
+                      ),
+                    )
+                  // Một trong bốn ô của tab Hành trình: xem đủ, chỉ hiện ngày.
+                  else if (kind != null)
+                    _TimelineGroupList(
+                      key: ValueKey('wr_filtered_group_${kind.name}'),
+                      entries: shown,
+                      showTypeLabel: false,
                     )
                   else ...[
-                    ...buildJourneyTimeline(
-                      context,
-                      currentGrouped,
-                      lockOlderWeeks: locked,
-                      showTypeLabel: _type == null,
-                    ),
-                    if (hasLocked) ...[
-                      if (olderCount > 0) ...[
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Text(
-                            wrKeepCompounds(tr('Trước đó', 'Earlier')),
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: WrTokens.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ],
-                      _OlderWeeksLockCard(olderCount: olderCount),
-                    ] else if (!locked) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        wrKeepCompounds(
-                          tr(
-                            'Đã hiện ${shown.length}/${all.length} ghi nhận gần nhất.',
-                            'Showing the ${shown.length} most recent of ${all.length}.',
-                          ),
-                        ),
-                        key: const Key('wr_career_memory_shown_count'),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: WrTokens.textMuted,
-                        ),
+                    if (groups.recent.isNotEmpty) ...[
+                      _MemoryGroupLabel(
+                        tr('7 ngày gần đây', 'The last 7 days'),
                       ),
+                      _TimelineGroupList(
+                        key: const Key('wr_career_memory_recent'),
+                        entries: groups.recent,
+                      ),
+                    ],
+                    if (groups.older.isNotEmpty) ...[
+                      if (groups.recent.isNotEmpty) const SizedBox(height: 14),
+                      _MemoryGroupLabel(tr('Trước đó', 'Earlier')),
+                      if (entitlement.isPremium)
+                        _TimelineGroupList(
+                          key: const Key('wr_career_memory_older'),
+                          entries: groups.older,
+                        )
+                      else
+                        _OlderEntriesLockCard(olderCount: groups.older.length),
                     ],
                   ],
                 ],
@@ -2059,6 +1509,28 @@ class _WrCareerMemoryScreenState extends ConsumerState<WrCareerMemoryScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Nhãn nhóm "7 ngày gần đây" · "Trước đó".
+class _MemoryGroupLabel extends StatelessWidget {
+  const _MemoryGroupLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Text(
+        wrKeepCompounds(text),
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: WrTokens.textSecondary,
+        ),
       ),
     );
   }
@@ -2159,8 +1631,8 @@ class _JourneySearchField extends StatelessWidget {
   }
 }
 
-class _OlderWeeksLockCard extends StatelessWidget {
-  const _OlderWeeksLockCard({required this.olderCount});
+class _OlderEntriesLockCard extends StatelessWidget {
+  const _OlderEntriesLockCard({required this.olderCount});
 
   final int olderCount;
 
@@ -2178,38 +1650,16 @@ class _OlderWeeksLockCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   wrKeepCompounds(
-                    olderCount > 0
-                        ? tr(
-                            'Còn $olderCount ghi nhận trước đó trong hành trình của bạn.',
-                            '$olderCount earlier entries in your journey.',
-                          )
-                        : tr(
-                            'Mở toàn bộ Ký ức nghề nghiệp.',
-                            'Open all of your Career memory.',
-                          ),
+                    tr(
+                      'Còn $olderCount ghi nhận trước đó trong hành trình của bạn.',
+                      '$olderCount earlier entries in your journey.',
+                    ),
                   ),
                   style: _muted,
                 ),
               ),
               const SizedBox(width: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: WrTokens.bgSubtle,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  'Premium',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: WrTokens.textSecondary,
-                  ),
-                ),
-              ),
+              const WrPremiumBadge(),
             ],
           ),
           const SizedBox(height: 12),
@@ -2243,14 +1693,10 @@ class _TimelineGroupList extends StatefulWidget {
   const _TimelineGroupList({
     super.key,
     required this.entries,
-    required this.isLocked,
-    required this.showDate,
     this.showTypeLabel = true,
   });
 
   final List<JourneyEntry> entries;
-  final bool Function(JourneyEntry) isLocked;
-  final bool showDate;
   final bool showTypeLabel;
 
   @override
@@ -2285,8 +1731,6 @@ class _TimelineGroupListState extends State<_TimelineGroupList> {
                 for (final entry in shown)
                   _TimelineEntryItem(
                     entry: entry,
-                    locked: widget.isLocked(entry),
-                    showDate: widget.showDate,
                     showTypeLabel: widget.showTypeLabel,
                   ),
               ],
@@ -2309,16 +1753,9 @@ class _TimelineGroupListState extends State<_TimelineGroupList> {
 }
 
 class _TimelineEntryItem extends StatelessWidget {
-  const _TimelineEntryItem({
-    required this.entry,
-    required this.locked,
-    required this.showDate,
-    this.showTypeLabel = true,
-  });
+  const _TimelineEntryItem({required this.entry, this.showTypeLabel = true});
 
   final JourneyEntry entry;
-  final bool locked;
-  final bool showDate;
   final bool showTypeLabel;
 
   @override
@@ -2341,8 +1778,6 @@ class _TimelineEntryItem extends StatelessWidget {
           padding: const EdgeInsets.only(left: 20),
           child: _EntryRow(
             entry: entry,
-            locked: locked,
-            showDate: showDate,
             showTypeLabel: showTypeLabel,
             onTap: entry.episodeId == null
                 ? null
@@ -2354,76 +1789,16 @@ class _TimelineEntryItem extends StatelessWidget {
   }
 }
 
-/// Hàng chip lọc theo loại, cuộn ngang.
-class _TypeFilterBar extends StatelessWidget {
-  const _TypeFilterBar({
-    required this.facets,
-    required this.total,
-    required this.selected,
-    required this.onSelect,
-  });
-
-  final List<JourneyFacet> facets;
-  final int total;
-  final String? selected;
-  final ValueChanged<String?> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 38,
-      child: ListView(
-        key: const Key('wr_career_memory_filter_bar'),
-        scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.zero,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: WrChip(
-              key: Key('wr_career_memory_filter_${tr('Tất cả', 'All')}'),
-              label: '${tr('Tất cả', 'All')} $total',
-              selected: selected == null,
-              onTap: () => onSelect(null),
-            ),
-          ),
-          for (final f in facets)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: WrChip(
-                key: Key('wr_career_memory_filter_${f.label}'),
-                // Nhãn loại viết hoa trên thẻ; trong hàng lọc thì viết như "Tất cả".
-                label:
-                    '${f.label[0]}${f.label.substring(1).toLowerCase()} ${f.count}',
-                selected: selected == f.label,
-                onTap: () => onSelect(selected == f.label ? null : f.label),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Một mảnh ký ức trong Career Memory — thẻ `WrCard` chuẩn bo 18, thu gọn 2
 /// dòng trích, bấm mở ra chi tiết ("vì sao mảnh này có mặt") và nút Xem chi tiết.
 class _EntryRow extends StatefulWidget {
-  const _EntryRow({
-    required this.entry,
-    this.onTap,
-    this.locked = false,
-    this.showDate = false,
-    this.showTypeLabel = true,
-  });
+  const _EntryRow({required this.entry, this.onTap, this.showTypeLabel = true});
 
   final JourneyEntry entry;
 
   /// Mở màn đọc riêng của mốc này. Null khi mốc không có màn riêng.
   final VoidCallback? onTap;
 
-  /// Mảnh nằm ngoài phần bản miễn phí đọc được.
-  final bool locked;
-
-  final bool showDate;
   final bool showTypeLabel;
 
   @override
@@ -2436,175 +1811,122 @@ class _EntryRowState extends State<_EntryRow> {
   @override
   Widget build(BuildContext context) {
     final entry = widget.entry;
-    final locked = widget.locked;
-    final onTap = locked ? null : widget.onTap;
+    final onTap = widget.onTap;
+    final at = entry.at;
     final excerpt = entry.subtitle?.trim();
     final hasExcerpt =
         excerpt != null && excerpt.isNotEmpty && excerpt != entry.title;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Opacity(
-        opacity: locked ? 0.55 : 1,
-        child: WrCard(
-          onTap: locked
-              ? (entry.premiumOnly
-                    ? () => context.push('/wr/paywall?trigger=ai_insight')
-                    : null)
-              : () => setState(() => _open = !_open),
-          child: AnimatedSize(
-            duration: const Duration(milliseconds: 160),
-            curve: Curves.easeOut,
-            alignment: Alignment.topCenter,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // JRN-1 (`rules/display.json` → `journey_lists.nhan_loai_tren_the`):
-                // Danh sách đã lọc theo 1 loại chỉ hiện ngày, không nhắc lại tên loại.
-                if (widget.showTypeLabel ||
-                    (widget.showDate && entry.at != null) ||
-                    (locked && entry.premiumOnly)) ...[
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      if (widget.showTypeLabel)
-                        Expanded(
-                          child: _TypeLabel(
-                            label: entry.label.toUpperCase(),
-                            color: entry.color,
-                            premium: entry.premiumOnly,
-                          ),
-                        )
-                      else ...[
-                        if (widget.showDate && entry.at != null)
-                          Text(
-                            wrKeepCompounds(_relativeOrDdmm(entry.at!)),
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: WrTokens.textMuted,
-                            ),
-                          ),
-                        const Spacer(),
-                        if (locked && entry.premiumOnly)
-                          Container(
-                            key: const Key('wr_journey_insight_premium_tag'),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: WrTokens.ctaBg,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              'PREMIUM',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.4,
-                                color: WrTokens.ctaFg,
-                              ),
-                            ),
-                          ),
-                      ],
-                      if (widget.showTypeLabel &&
-                          widget.showDate &&
-                          entry.at != null) ...[
-                        const SizedBox(width: 8),
-                        Text(
-                          wrKeepCompounds(_relativeOrDdmm(entry.at!)),
+      child: WrCard(
+        onTap: () => setState(() => _open = !_open),
+        child: AnimatedSize(
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOut,
+          alignment: Alignment.topCenter,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // JRN-1 (`rules/display.json` → `journey_lists.nhan_loai_tren_the`):
+              // Danh sách đã lọc theo 1 loại chỉ hiện ngày, không nhắc lại tên loại.
+              if (widget.showTypeLabel || at != null) ...[
+                Row(
+                  children: [
+                    if (widget.showTypeLabel)
+                      Expanded(
+                        child: Text(
+                          wrKeepCompounds(entry.label.toUpperCase()),
                           style: TextStyle(
-                            fontSize: 13,
-                            color: WrTokens.textMuted,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.3,
+                            color: entry.color,
                           ),
                         ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                ],
+                      ),
+                    if (at != null)
+                      Text(
+                        wrKeepCompounds(wrRelativeDay(at)),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: WrTokens.textMuted,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+              ],
+              Text(
+                wrKeepCompounds(entry.title),
+                style: TextStyle(
+                  fontFamily: 'Lora',
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w600,
+                  color: WrTokens.textTitle,
+                  height: 1.35,
+                ),
+              ),
+              if (hasExcerpt) ...[
+                const SizedBox(height: 4),
                 Text(
-                  wrKeepCompounds(locked ? kLockedEntryTitle : entry.title),
+                  wrKeepCompounds(excerpt),
+                  maxLines: _open ? null : 2,
+                  overflow: _open
+                      ? TextOverflow.visible
+                      : TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontFamily: 'Lora',
-                    fontSize: 16.5,
-                    fontWeight: FontWeight.w600,
-                    color: WrTokens.textTitle,
-                    height: 1.35,
+                    fontSize: 14.5,
+                    color: WrTokens.textSecondary,
+                    height: 1.5,
                   ),
                 ),
-                if (locked) ...[
-                  const SizedBox(height: 4),
+              ],
+              if (_open) ...[
+                if (entry.detail != null &&
+                    entry.detail!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Divider(height: 1, color: WrTokens.divider),
+                  const SizedBox(height: 10),
                   WrParagraph(
-                    kLockedEntryBody,
+                    entry.detail!,
+                    key: const Key('wr_journey_entry_detail'),
                     style: TextStyle(
-                      fontSize: 14.5,
+                      fontSize: 13.5,
                       color: WrTokens.textSecondary,
                       height: 1.5,
                     ),
                     textAlign: TextAlign.start,
                   ),
-                ] else if (hasExcerpt) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    wrKeepCompounds(excerpt),
-                    maxLines: _open ? null : 2,
-                    overflow: _open
-                        ? TextOverflow.visible
-                        : TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 14.5,
-                      color: WrTokens.textSecondary,
-                      height: 1.5,
+                ],
+                if (onTap != null) ...[
+                  const SizedBox(height: 10),
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onTap,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          wrKeepCompounds(tr('Xem chi tiết', 'See details')),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: WrTokens.accentNavy,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.arrow_forward_rounded,
+                          size: 14,
+                          color: WrTokens.accentNavy,
+                        ),
+                      ],
                     ),
                   ),
                 ],
-                if (_open && !locked) ...[
-                  if (entry.detail != null &&
-                      entry.detail!.trim().isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Divider(height: 1, color: WrTokens.divider),
-                    const SizedBox(height: 10),
-                    WrParagraph(
-                      entry.detail!,
-                      key: const Key('wr_journey_entry_detail'),
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        color: WrTokens.textSecondary,
-                        height: 1.5,
-                      ),
-                      textAlign: TextAlign.start,
-                    ),
-                  ],
-                  if (onTap != null) ...[
-                    const SizedBox(height: 10),
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: onTap,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            wrKeepCompounds(tr('Xem chi tiết', 'See details')),
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: WrTokens.accentNavy,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Icon(
-                            Icons.arrow_forward_rounded,
-                            size: 14,
-                            color: WrTokens.accentNavy,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
               ],
-            ),
+            ],
           ),
         ),
       ),

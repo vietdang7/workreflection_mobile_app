@@ -40,9 +40,6 @@ enum PaywallTrigger {
 
   /// Đã đủ số chủ đề Thực hành của bản miễn phí (script `practice_limit`).
   practiceLimit,
-
-  /// Bước cuối của một chủ đề Thực hành (script `practice_step`).
-  practiceStep,
 }
 
 /// Mở màn thanh toán, và tự đóng Paywall nếu người dùng quay lại sau khi đã mua.
@@ -244,10 +241,9 @@ class _PaywallCta extends ConsumerWidget {
           key: const Key('wr_paywall_cta'),
           onPressed: () => _openPayment(context, ref, pricing),
           style: _ctaStyle(),
-          // Bản mẫu v568: "Mở khoá Premium". Giá của gói đang chọn nằm ngay
-          // trên nút, trong hộp giá ([_PriceBox]).
+          // Nút nói rõ gói đang chọn (mockup v588); giá nằm trong thẻ gói.
           child: Text(
-            wrKeepCompounds(tr('Mở khoá Premium', 'Unlock Premium')),
+            wrKeepCompounds(_unlockLabel(pricing.durationSuffix)),
             style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600),
           ),
         ),
@@ -340,7 +336,7 @@ const String kPrivacyPolicyUrl =
     'https://www.workreflection.app/privacy-policy';
 
 /// Mở một trang pháp lý bằng trình duyệt ngoài.
-Future<void> _openLegal(BuildContext context, String url) async {
+Future<void> openLegalPage(BuildContext context, String url) async {
   var opened = false;
   try {
     opened = await launchUrl(
@@ -467,38 +463,63 @@ class _IapUnavailable extends StatelessWidget {
 }
 
 /// Danh sách gói bán qua kho ứng dụng, kèm nút khôi phục và liên kết pháp lý.
-class _IapOfferList extends ConsumerWidget {
+class _IapOfferList extends ConsumerStatefulWidget {
   const _IapOfferList({required this.offers, required this.state});
 
   final List<WrIapOffer> offers;
   final WrIapState state;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_IapOfferList> createState() => _IapOfferListState();
+}
+
+class _IapOfferListState extends ConsumerState<_IapOfferList> {
+  /// Mã gói đang chọn; null là chưa chọn tay, lấy gói đứng đầu (gói năm).
+  String? _selectedId;
+
+  @override
+  Widget build(BuildContext context) {
+    final offers = widget.offers;
+    final state = widget.state;
     final controller = ref.read(wrIapControllerProvider.notifier);
     final busy = state.busy;
     final store = WrIapStore.current;
 
-    final lead = offers.first;
+    final selected = offers.firstWhere(
+      (o) => o.id == _selectedId,
+      orElse: () => offers.first,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Hộp giá của bản mẫu v568, nói đúng giá kho ứng dụng trả về cho gói
-        // đứng đầu (gói năm) — chính gói mà nút "Mở khoá Premium" mua.
-        _PriceBox(
-          main: '${lead.priceLabel} / ${lead.durationSuffix}',
-          sub: _iapPerMonthHint(lead) ?? lead.title,
+        // Giá ghi đúng chuỗi kho ứng dụng trả về.
+        _PlanCards(
+          plans: [
+            for (final o in offers)
+              (
+                key: 'wr_paywall_plan_${o.durationDays}',
+                price: o.priceLabel,
+                rawPrice: o.rawPrice,
+                currency: o.currencyCode,
+                durationDays: o.durationDays,
+                durationSuffix: o.durationSuffix,
+                original: null,
+                selected: identical(o, selected),
+                onTap: busy ? null : () => setState(() => _selectedId = o.id),
+              ),
+          ],
         ),
         const SizedBox(height: 14),
-        for (var i = 0; i < offers.length; i++) ...[
-          if (i > 0) const SizedBox(height: 4),
-          _IapOfferButton(
-            offer: offers[i],
-            primary: i == 0,
-            enabled: !busy,
-            onPressed: () => controller.buy(offers[i].id),
+        ElevatedButton(
+          key: Key('wr_paywall_iap_buy_${selected.id}'),
+          onPressed: busy ? null : () => controller.buy(selected.id),
+          style: _PaywallCta._ctaStyle(),
+          child: Text(
+            wrKeepCompounds(_unlockLabel(selected.durationSuffix)),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600),
           ),
-        ],
+        ),
         const SizedBox(height: 6),
         if (busy)
           const Padding(
@@ -586,92 +607,10 @@ class _IapOfferList extends ConsumerWidget {
   }
 }
 
-/// "khoảng 42.000đ / tháng" cho gói dài hơn một tháng, chỉ khi kho trả giá VND
-/// (quy đổi tiền khác thì không đoán). null khi không có gì để quy.
-String? _iapPerMonthHint(WrIapOffer offer) {
-  if (offer.currencyCode.toUpperCase() != 'VND') return null;
-  final months = offer.durationDays % 365 == 0
-      ? (offer.durationDays ~/ 365) * 12
-      : offer.durationDays / 30;
-  if (months <= 1) return null;
-  return _perMonthLabel(offer.rawPrice / months, 'VND');
-}
-
-/// Giá quy về tháng, làm tròn tới nghìn đồng như bản mẫu ("khoảng 42.000đ").
-String _perMonthLabel(num perMonth, String currency) {
-  final rounded = currency.toUpperCase() == 'VND'
-      ? (perMonth / 1000).round() * 1000
-      : perMonth;
-  return tr(
-    'khoảng ${formatVndPrice(rounded, currency)} / tháng',
-    'about ${formatVndPrice(rounded, currency)} / month',
-  );
-}
-
-/// Một nút mua, hiện giá đúng như kho ứng dụng trả về.
-class _IapOfferButton extends StatelessWidget {
-  const _IapOfferButton({
-    required this.offer,
-    required this.primary,
-    required this.enabled,
-    required this.onPressed,
-  });
-
-  final WrIapOffer offer;
-  final bool primary;
-  final bool enabled;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    if (primary) {
-      return ElevatedButton(
-        key: Key('wr_paywall_iap_buy_${offer.id}'),
-        onPressed: enabled ? onPressed : null,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: WrTokens.ctaBg,
-          foregroundColor: WrTokens.ctaFg,
-          minimumSize: const Size(double.infinity, 48),
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-          side: BorderSide(color: WrTokens.accentCoralMotif),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-          elevation: 0,
-        ),
-        child: Text(
-          wrKeepCompounds(tr('Mở khoá Premium', 'Unlock Premium')),
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600),
-        ),
-      );
-    }
-
-    // Gói phụ (gói tháng): một dòng gọn dưới nút chính, vẫn ghi đủ giá kho
-    // ứng dụng trả về để người mua biết mình bấm vào gói nào.
-    return TextButton(
-      key: Key('wr_paywall_iap_buy_${offer.id}'),
-      onPressed: enabled ? onPressed : null,
-      style: TextButton.styleFrom(
-        foregroundColor: WrTokens.textTitle,
-        minimumSize: const Size(double.infinity, 44),
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-      ),
-      child: Text(
-        wrKeepCompounds(
-          tr(
-            'Hoặc gói ${offer.durationSuffix}: '
-                '${offer.priceLabel} / ${offer.durationSuffix}',
-            'Or the ${offer.durationSuffix} plan: '
-                '${offer.priceLabel} / ${offer.durationSuffix}',
-          ),
-        ),
-        textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-      ),
-    );
-  }
-}
+String _unlockLabel(String durationSuffix) => tr(
+  'Mở khoá Premium theo $durationSuffix',
+  'Unlock Premium by the $durationSuffix',
+);
 
 class _LegalLink extends StatelessWidget {
   const _LegalLink({super.key, required this.label, required this.url});
@@ -682,7 +621,7 @@ class _LegalLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () => _openLegal(context, url),
+      onTap: () => openLegalPage(context, url),
       child: Text(
         wrKeepCompounds(label),
         style: TextStyle(
@@ -738,13 +677,6 @@ class _WrPaywallScreenState extends ConsumerState<WrPaywallScreen> {
       sub: tr(
         'Theo đuổi bao nhiêu chủ đề phát triển tuỳ bạn.',
         'Pursue as many growth themes as you like.',
-      ),
-    ),
-    PaywallTrigger.practiceStep => (
-      title: tr('Mở khoá bước cuối', 'Unlock the final step'),
-      sub: tr(
-        'Nơi giá trị luyện tập thật sự tích lũy.',
-        'Where the value of practice really builds up.',
       ),
     ),
     PaywallTrigger.trialEnd => (
@@ -860,11 +792,6 @@ class _WrPaywallScreenState extends ConsumerState<WrPaywallScreen> {
       orElse: () => plans.first,
     );
 
-    // Gói ngắn hạn nhất làm mốc quy đổi cho nhãn tiết kiệm.
-    final baseline = plans.reduce(
-      (a, b) => a.durationDays <= b.durationDays ? a : b,
-    );
-
     return Scaffold(
       backgroundColor: Colors.transparent,
       resizeToAvoidBottomInset: false,
@@ -935,37 +862,26 @@ class _WrPaywallScreenState extends ConsumerState<WrPaywallScreen> {
                   const SizedBox(height: 12),
                   const _Perks(),
 
-                  // Hộp giá (bản mẫu v568 `.pricebox`)
+                  // Mỗi gói một thẻ ngang nhau (bản mẫu v588 `.payopt`)
                   if (showsPrice) ...[
                     const SizedBox(height: 22),
-                    _PriceBox(
-                      main:
-                          '${pricing.currentLabel} / ${pricing.durationSuffix}',
-                      sub: pricing.monthsSpan > 1
-                          ? _perMonthLabel(
-                              pricing.pricePerMonth,
-                              pricing.currency,
-                            )
-                          : tr(
-                              'cho ${pricing.durationLabel} Premium',
-                              'for ${pricing.durationLabel} of Premium',
+                    _PlanCards(
+                      plans: [
+                        for (final p in plans)
+                          (
+                            key: 'wr_paywall_plan_${p.durationDays}',
+                            price: p.currentLabel,
+                            rawPrice: p.currentPrice,
+                            currency: p.currency,
+                            durationDays: p.durationDays,
+                            durationSuffix: p.durationSuffix,
+                            original: p.originalLabel,
+                            selected: identical(p, pricing),
+                            onTap: () => setState(
+                              () => _selectedProductId = p.productId,
                             ),
-                      original: pricing.originalLabel,
-                      discountPercent: pricing.hasDiscount
-                          ? pricing.discountPercent
-                          : null,
-                    ),
-                  ],
-
-                  // Chọn gói: lựa chọn phụ gọn dưới hộp giá
-                  if (showsPrice && plans.length > 1) ...[
-                    const SizedBox(height: 10),
-                    _PlanSelector(
-                      plans: plans,
-                      selected: pricing,
-                      baseline: baseline,
-                      onSelect: (p) =>
-                          setState(() => _selectedProductId = p.productId),
+                          ),
+                      ],
                     ),
                   ],
 
@@ -1075,30 +991,35 @@ class _Perks extends StatelessWidget {
   }
 }
 
-/// Hộp giá của bản mẫu v568 (`.pricebox`): canh giữa, motif vòng cung ở góc.
-///
-/// Dùng chung cho giá `cc_products` và giá kho ứng dụng; nội dung do nơi gọi
-/// quyết định, hộp chỉ lo cách trình bày.
-class _PriceBox extends StatelessWidget {
-  const _PriceBox({
-    required this.main,
-    this.sub,
-    this.original,
-    this.discountPercent,
-  });
+/// Một gói để bày thành thẻ, dùng chung cho giá `cc_products` và giá kho ứng
+/// dụng.
+typedef _PlanCardData = ({
+  String key,
+  String price,
+  num rawPrice,
+  String currency,
+  int durationDays,
+  String durationSuffix,
+  String? original,
+  bool selected,
+  VoidCallback? onTap,
+});
 
-  /// "499.000đ / năm".
-  final String main;
+/// Các gói xếp thành những thẻ ngang nhau, gói ngắn trước (bản mẫu v588
+/// `.pricebox` + `.payopt`, khách chốt 30/12/2026).
+class _PlanCards extends StatelessWidget {
+  const _PlanCards({required this.plans});
 
-  /// "khoảng 42.000đ / tháng".
-  final String? sub;
+  final List<_PlanCardData> plans;
 
-  /// Giá gốc gạch ngang, chỉ khi quản trị điền `original_price`.
-  final String? original;
-  final int? discountPercent;
+  static double _months(int days) =>
+      days % 365 == 0 ? (days ~/ 365) * 12 : days / 30;
 
   @override
   Widget build(BuildContext context) {
+    final sorted = [...plans]
+      ..sort((a, b) => a.durationDays.compareTo(b.durationDays));
+    final monthly = sorted.where((p) => p.durationDays == 30).firstOrNull;
     return ClipRRect(
       key: const Key('wr_paywall_price_box'),
       borderRadius: BorderRadius.circular(18),
@@ -1107,70 +1028,17 @@ class _PriceBox extends StatelessWidget {
         child: Stack(
           children: [
             const WrMotif(kind: WrMotifKind.arcs, small: true),
-            Container(
-              width: double.infinity,
+            Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (original != null) ...[
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 8,
-                      children: [
-                        Text(
-                          wrKeepCompounds(original!),
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: WrTokens.textMuted,
-                            decoration: TextDecoration.lineThrough,
-                            decorationColor: WrTokens.textMuted,
-                          ),
-                        ),
-                        if (discountPercent != null)
-                          Container(
-                            decoration: BoxDecoration(
-                              color: WrTokens.ctaBg,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 2,
-                            ),
-                            child: Text(
-                              wrKeepCompounds('−$discountPercent%'),
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: WrTokens.ctaFg,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                  ],
-                  Text(
-                    wrKeepCompounds(main),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      color: WrTokens.textTitle,
-                      height: 1.3,
-                    ),
-                  ),
-                  if (sub != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      wrKeepCompounds(sub!),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: WrTokens.textMuted,
-                        height: 1.4,
-                      ),
+                  for (final p in sorted) ...[
+                    if (p != sorted.first) const SizedBox(height: 8),
+                    _PlanCard(
+                      plan: p,
+                      unit: _unit(p),
+                      saving: monthly == null ? null : _saving(p, monthly),
                     ),
                   ],
                 ],
@@ -1181,126 +1049,130 @@ class _PriceBox extends StatelessWidget {
       ),
     );
   }
-}
 
-/// Chọn gói năm hay gói tháng: hàng nút gọn dưới hộp giá.
-///
-/// Dựng từ danh sách `cc_products` chứ không viết cứng hai lựa chọn: quản trị
-/// thêm gói 6 tháng là nó tự hiện thêm một nút.
-class _PlanSelector extends StatelessWidget {
-  const _PlanSelector({
-    required this.plans,
-    required this.selected,
-    required this.baseline,
-    required this.onSelect,
-  });
+  /// "mỗi năm, khoảng 41.600đ một tháng". Chỉ quy ra tháng khi giá là VND: giá
+  /// tiền khác thì không đoán cách làm tròn.
+  static String _unit(_PlanCardData p) {
+    final months = _months(p.durationDays);
+    final each = tr('mỗi ${p.durationSuffix}', 'per ${p.durationSuffix}');
+    if (months <= 1 || p.currency.toUpperCase() != 'VND') return each;
+    final perMonth = formatVndPrice((p.rawPrice / months / 100).round() * 100);
+    return tr(
+      '$each, khoảng $perMonth một tháng',
+      '$each, about $perMonth a month',
+    );
+  }
 
-  final List<WrPremiumPricing> plans;
-  final WrPremiumPricing selected;
-
-  /// Gói ngắn hạn nhất — mốc để tính "tiết kiệm bao nhiêu phần trăm".
-  final WrPremiumPricing baseline;
-
-  final ValueChanged<WrPremiumPricing> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final plan in plans) ...[
-          Expanded(
-            child: _PlanOption(
-              plan: plan,
-              isSelected: identical(plan, selected),
-              savingsPercent: identical(plan, baseline)
-                  ? null
-                  : plan.savingsPercentVs(baseline),
-              onTap: () => onSelect(plan),
-            ),
-          ),
-          if (plan != plans.last) const SizedBox(width: 8),
-        ],
-      ],
+  /// "Tiết kiệm 341.000đ so với trả theo tháng", null khi không rẻ hơn.
+  static String? _saving(_PlanCardData p, _PlanCardData monthly) {
+    if (p.currency.toUpperCase() != 'VND' || monthly.currency != p.currency) {
+      return null;
+    }
+    final saved = monthly.rawPrice * _months(p.durationDays) - p.rawPrice;
+    if (saved <= 0) return null;
+    return tr(
+      'Tiết kiệm ${formatVndPrice(saved)} so với trả theo tháng',
+      'Save ${formatVndPrice(saved)} compared with paying monthly',
     );
   }
 }
 
-class _PlanOption extends StatelessWidget {
-  const _PlanOption({
+class _PlanCard extends StatelessWidget {
+  const _PlanCard({
     required this.plan,
-    required this.isSelected,
-    required this.savingsPercent,
-    required this.onTap,
+    required this.unit,
+    required this.saving,
   });
 
-  final WrPremiumPricing plan;
-  final bool isSelected;
-  final int? savingsPercent;
-  final VoidCallback onTap;
+  final _PlanCardData plan;
+  final String unit;
+  final String? saving;
 
   @override
   Widget build(BuildContext context) {
-    final name =
-        plan.durationLabel[0].toUpperCase() + plan.durationLabel.substring(1);
     return Semantics(
       button: true,
-      selected: isSelected,
+      selected: plan.selected,
       child: GestureDetector(
-        onTap: onTap,
+        onTap: plan.onTap,
         behavior: HitTestBehavior.opaque,
         child: Container(
-          key: Key('wr_paywall_plan_${plan.durationDays}'),
-          constraints: const BoxConstraints(minHeight: 44),
+          key: Key(plan.key),
+          // Viền đổi độ dày thì bù vào lề trong, chọn gói không làm thẻ nhảy.
+          padding: EdgeInsets.symmetric(
+            horizontal: plan.selected ? 14 : 15.5,
+            vertical: plan.selected ? 12 : 13.5,
+          ),
           decoration: BoxDecoration(
-            color: isSelected ? WrTokens.bgCard : Colors.transparent,
+            color: WrTokens.bgCard,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: isSelected
+              color: plan.selected
                   ? WrTokens.accentCoralMotif
                   : WrTokens.borderControl,
-              width: isSelected ? 1.5 : 1,
+              width: plan.selected ? 3 : 1.5,
             ),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Text(
+                wrKeepCompounds(
+                  tr(
+                    'Theo ${plan.durationSuffix}',
+                    'By the ${plan.durationSuffix}',
+                  ).toUpperCase(),
+                ),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.46,
+                  color: WrTokens.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 1),
               Text.rich(
                 TextSpan(
                   children: [
                     TextSpan(
-                      text: wrKeepCompounds(name),
+                      text: wrKeepCompounds(plan.price),
                       style: TextStyle(
-                        fontWeight: FontWeight.w600,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
                         color: WrTokens.textTitle,
                       ),
                     ),
-                    TextSpan(
-                      text: ' · ',
-                      style: TextStyle(color: WrTokens.textMuted),
-                    ),
-                    TextSpan(
-                      text: wrKeepCompounds(plan.currentLabel),
-                      style: TextStyle(color: WrTokens.textSecondary),
-                    ),
+                    if (plan.original != null) ...[
+                      const TextSpan(text: '  '),
+                      TextSpan(
+                        text: wrKeepCompounds(plan.original!),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: WrTokens.textMuted,
+                          decoration: TextDecoration.lineThrough,
+                          decorationColor: WrTokens.textMuted,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13.5, height: 1.4),
               ),
-              if (savingsPercent != null)
+              const SizedBox(height: 1),
+              Text(
+                wrKeepCompounds(unit),
+                style: TextStyle(fontSize: 13, color: WrTokens.textSecondary),
+              ),
+              if (saving != null) ...[
+                const SizedBox(height: 4),
                 Text(
-                  wrKeepCompounds(
-                    tr('tiết kiệm $savingsPercent%', 'save $savingsPercent%'),
-                  ),
-                  textAlign: TextAlign.center,
+                  wrKeepCompounds(saving!),
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: WrTokens.accentAquaText,
                   ),
                 ),
+              ],
             ],
           ),
         ),

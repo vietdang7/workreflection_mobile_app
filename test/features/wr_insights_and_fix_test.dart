@@ -217,7 +217,7 @@ void main() {
                   onPressed: () async {
                     result = await showWrFixReadingSheet(
                       context,
-                      kind: kReadingKindOverview,
+                      kind: patternReadingKind('C2-01'),
                     );
                   },
                   child: const Text('Mở'),
@@ -258,7 +258,7 @@ void main() {
       expect(result?.path, 'missing');
       expect(result?.note, 'Bối cảnh nhóm vừa đổi lãnh đạo');
       expect(feedback.rows, hasLength(1));
-      expect(feedback.rows.single.kind, 'fix:overview');
+      expect(feedback.rows.single.kind, 'fix:pattern:C2-01');
       expect(feedback.rows.single.fb.readingKey, 'missing');
     },
   );
