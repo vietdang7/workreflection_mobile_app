@@ -16,6 +16,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/data/wr_session_transfer_repository.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_tra_chieu.dart';
 import '../../../core/models/workshop_models.dart';
@@ -26,6 +27,7 @@ import '../../../core/widgets/wr_empty_card.dart';
 import '../../../core/widgets/wr_hero_header.dart';
 import '../../../core/widgets/wr_paragraph.dart';
 import '../../../core/widgets/wr_sheet.dart';
+import '../../auth/guest_session.dart';
 import '../../workshops/workshops_providers.dart';
 
 /// Nghi thức trà chiều — nguyên văn mockup v574, có thứ tự.
@@ -142,7 +144,7 @@ class _WrTraChieuScreenState extends ConsumerState<WrTraChieuScreen> {
             _SessionRow(
               key: Key('wr_tra_chieu_session_${s.id}'),
               session: s,
-              onTap: () => _showSessionSheet(context, s),
+              onTap: () => _showSessionSheet(context, s, ref: ref),
             ),
           ],
       ],
@@ -194,7 +196,12 @@ class _SessionRow extends StatelessWidget {
   }
 }
 
-void _showSessionSheet(BuildContext context, WorkshopDetail session) {
+void _showSessionSheet(
+  BuildContext context,
+  WorkshopDetail session, {
+  WidgetRef? ref,
+  Future<String?> Function(String workshopKey)? mintToken,
+}) {
   final venue = session.location?.trim() ?? '';
   final description = session.description?.trim() ?? '';
   showWrSheet<void>(
@@ -286,8 +293,17 @@ void _showSessionSheet(BuildContext context, WorkshopDetail session) {
         OutlinedButton(
           key: const Key('wr_tra_chieu_register_button'),
           onPressed: () {
+            Future<String?> Function(String)? mint = mintToken;
+            if (mint == null && ref != null && !ref.read(isGuestProvider)) {
+              try {
+                final repo = ref.read(wrSessionTransferRepositoryProvider);
+                mint = repo.mintTraChieuToken;
+              } catch (_) {
+                mint = null;
+              }
+            }
             Navigator.pop(ctx);
-            openTraChieuRegistration(context, session);
+            openTraChieuRegistration(context, session, mintToken: mint);
           },
           style: OutlinedButton.styleFrom(
             backgroundColor: WrTokens.bgSubtle,
@@ -306,16 +322,15 @@ void _showSessionSheet(BuildContext context, WorkshopDetail session) {
           ),
         ),
         const SizedBox(height: 8),
-        // KHÔNG hứa "không phải đăng nhập lại" như bản mẫu cho tới khi mã
-        // chuyển phiên (`rules/tra-chieu-dang-ky.json`) chạy thật ở máy chủ
-        // và ở web.
         Text(
           wrKeepCompounds(
             tr(
-              'Mở trang đăng ký của Cloud & Coral. Trang có thể hỏi bạn đăng '
-                  'nhập, dùng cùng tài khoản WorkReflection này.',
-              'Opens the Cloud & Coral sign-up page. It may ask you to sign '
-                  'in, with this same WorkReflection account.',
+              'Mở trang đăng ký của Cloud & Coral. Nếu bạn đã đăng nhập trong '
+                  'app, trang sẽ tự đăng nhập giúp bạn; nếu cần, bạn vẫn có '
+                  'thể đăng nhập bằng cùng tài khoản WorkReflection.',
+              'Opens the Cloud & Coral sign-up page. If you are signed in on '
+                  'the app, it signs you in automatically; otherwise you can '
+                  'sign in with this same WorkReflection account.',
             ),
           ),
           style: _tiny,
@@ -381,10 +396,20 @@ class _ZaloButton extends StatelessWidget {
 /// dụng, khác với Premium.
 Future<void> openTraChieuRegistration(
   BuildContext context,
-  WorkshopDetail session,
-) async {
+  WorkshopDetail session, {
+  Future<String?> Function(String workshopKey)? mintToken,
+}) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
-  final uri = Uri.parse(traChieuWebUrl(traChieuUrlKey(session)));
+  final key = traChieuUrlKey(session);
+  String? token;
+  if (mintToken != null) {
+    try {
+      token = await mintToken(key);
+    } catch (_) {
+      token = null;
+    }
+  }
+  final uri = Uri.parse(traChieuWebUrlWithToken(key, token));
   for (final mode in const [
     LaunchMode.inAppBrowserView,
     LaunchMode.externalApplication,
