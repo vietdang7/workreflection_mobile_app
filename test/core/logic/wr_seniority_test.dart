@@ -31,11 +31,15 @@ SkillFormation _forming(PracticeTheme t) => SkillFormation(
 
 void main() {
   group('seniorityFromPosition', () {
-    test('tám mã vị trí của web gộp về ba cột của bảng', () {
+    test('cả mã v588 mới lẫn mã legacy đều gộp về ba cột của bảng', () {
       expect(seniorityFromPosition('staff'), SeniorityTier.individual);
+      expect(seniorityFromPosition('specialist'), SeniorityTier.individual);
       expect(seniorityFromPosition('intern'), SeniorityTier.individual);
       expect(seniorityFromPosition('freelancer'), SeniorityTier.individual);
       expect(seniorityFromPosition('team_lead'), SeniorityTier.leadTeam);
+      expect(seniorityFromPosition('middle_manager'), SeniorityTier.leadOrg);
+      expect(seniorityFromPosition('senior_manager'), SeniorityTier.leadOrg);
+      expect(seniorityFromPosition('business_owner'), SeniorityTier.leadOrg);
       expect(seniorityFromPosition('manager'), SeniorityTier.leadOrg);
       expect(seniorityFromPosition('director'), SeniorityTier.leadOrg);
       expect(seniorityFromPosition('c_level'), SeniorityTier.leadOrg);

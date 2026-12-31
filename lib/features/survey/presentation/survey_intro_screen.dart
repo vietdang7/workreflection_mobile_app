@@ -47,6 +47,19 @@ class _SurveyIntroScreenState extends ConsumerState<SurveyIntroScreen> {
     _department = data['department'] as String?;
   }
 
+  List<ProfileOption> _optionsWithLegacy(
+    String column,
+    List<ProfileOption> options,
+    String? current,
+    AppLocalizations l10n,
+  ) {
+    final trimmed = current?.trim();
+    if (trimmed == null || trimmed.isEmpty) return options;
+    if (options.any((o) => o.value == current)) return options;
+    final label = legacyProfileOptionLabel(column, trimmed, l10n) ?? trimmed;
+    return [...options, (value: current!, label: label)];
+  }
+
   bool _isProfileComplete() => _position != null && _position!.isNotEmpty;
 
   void _doStateReset() {
@@ -170,7 +183,12 @@ class _SurveyIntroScreenState extends ConsumerState<SurveyIntroScreen> {
                       label: l10n.surveyIntroFieldPosition,
                       value: _position,
                       hint: l10n.profileEditSelectHint,
-                      items: positionOptions(l10n)
+                      items: _optionsWithLegacy(
+                        'position',
+                        positionOptions(l10n),
+                        _position,
+                        l10n,
+                      )
                           .map(
                             (o) => DropdownMenuItem(
                               value: o.value,
@@ -187,7 +205,12 @@ class _SurveyIntroScreenState extends ConsumerState<SurveyIntroScreen> {
                       label: l10n.surveyIntroFieldExperience,
                       value: _experience,
                       hint: l10n.profileEditSelectHint,
-                      items: workExperienceOptions(l10n)
+                      items: _optionsWithLegacy(
+                        'total_work_experience',
+                        workExperienceOptions(l10n),
+                        _experience,
+                        l10n,
+                      )
                           .map(
                             (o) => DropdownMenuItem(
                               value: o.value,
@@ -221,7 +244,12 @@ class _SurveyIntroScreenState extends ConsumerState<SurveyIntroScreen> {
                       label: l10n.surveyIntroFieldCompanySize,
                       value: _companySize,
                       hint: l10n.profileEditSelectHint,
-                      items: companySizeOptions(l10n)
+                      items: _optionsWithLegacy(
+                        'company_size',
+                        companySizeOptions(l10n),
+                        _companySize,
+                        l10n,
+                      )
                           .map(
                             (o) => DropdownMenuItem(
                               value: o.value,
@@ -309,6 +337,9 @@ class _DropdownField<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final safeValue = items.where((i) => i.value == value).length == 1
+        ? value
+        : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -331,7 +362,7 @@ class _DropdownField<T> extends StatelessWidget {
             child: DropdownButton<T>(
               isExpanded: true,
               dropdownColor: WrTokens.bgCard,
-              value: value,
+              value: safeValue,
               hint: Text(
                 wrKeepCompounds(hint),
                 style: WrTextStyles.body.copyWith(color: WrTokens.textMuted),

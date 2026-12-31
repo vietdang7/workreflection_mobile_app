@@ -2012,11 +2012,35 @@ abstract class AppLocalizations {
   /// **'Nhân viên'**
   String get profileEditPositionStaff;
 
+  /// No description provided for @profileEditPositionSpecialist.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyên viên'**
+  String get profileEditPositionSpecialist;
+
   /// No description provided for @profileEditPositionTeamLead.
   ///
   /// In vi, this message translates to:
   /// **'Trưởng nhóm'**
   String get profileEditPositionTeamLead;
+
+  /// No description provided for @profileEditPositionMiddleManager.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quản lý cấp trung'**
+  String get profileEditPositionMiddleManager;
+
+  /// No description provided for @profileEditPositionSeniorManager.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quản lý cấp cao'**
+  String get profileEditPositionSeniorManager;
+
+  /// No description provided for @profileEditPositionBusinessOwner.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chủ doanh nghiệp'**
+  String get profileEditPositionBusinessOwner;
 
   /// No description provided for @profileEditPositionManager.
   ///
@@ -2057,20 +2081,26 @@ abstract class AppLocalizations {
   /// No description provided for @profileEditCompanySize1to10.
   ///
   /// In vi, this message translates to:
-  /// **'1–10 người'**
+  /// **'Dưới 10 người'**
   String get profileEditCompanySize1to10;
 
   /// No description provided for @profileEditCompanySize11to50.
   ///
   /// In vi, this message translates to:
-  /// **'11–50 người'**
+  /// **'10 đến 50'**
   String get profileEditCompanySize11to50;
 
   /// No description provided for @profileEditCompanySize51to200.
   ///
   /// In vi, this message translates to:
-  /// **'51–200 người'**
+  /// **'51 đến 200'**
   String get profileEditCompanySize51to200;
+
+  /// No description provided for @profileEditCompanySize201to1000.
+  ///
+  /// In vi, this message translates to:
+  /// **'201 đến 1000'**
+  String get profileEditCompanySize201to1000;
 
   /// No description provided for @profileEditCompanySize201to500.
   ///
@@ -2087,7 +2117,7 @@ abstract class AppLocalizations {
   /// No description provided for @profileEditCompanySize1000Plus.
   ///
   /// In vi, this message translates to:
-  /// **'Trên 1000 người'**
+  /// **'Trên 1000'**
   String get profileEditCompanySize1000Plus;
 
   /// No description provided for @profileEditExpLess1.
@@ -2099,8 +2129,26 @@ abstract class AppLocalizations {
   /// No description provided for @profileEditExp1to3.
   ///
   /// In vi, this message translates to:
-  /// **'1–3 năm'**
+  /// **'1 đến 3 năm'**
   String get profileEditExp1to3;
+
+  /// No description provided for @profileEditExp4to7.
+  ///
+  /// In vi, this message translates to:
+  /// **'4 đến 7 năm'**
+  String get profileEditExp4to7;
+
+  /// No description provided for @profileEditExp8to15.
+  ///
+  /// In vi, this message translates to:
+  /// **'8 đến 15 năm'**
+  String get profileEditExp8to15;
+
+  /// No description provided for @profileEditExp15Plus.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trên 15 năm'**
+  String get profileEditExp15Plus;
 
   /// No description provided for @profileEditExp3to5.
   ///
