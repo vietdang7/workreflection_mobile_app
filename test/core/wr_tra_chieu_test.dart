@@ -191,6 +191,25 @@ void main() {
       );
     });
 
+    test('traChieuWebUrlWithToken gắn query t khi có token hợp lệ', () {
+      expect(
+        traChieuWebUrlWithToken('test-1', 'abc_123-XYZ'),
+        'https://www.workreflection.app/services/workshops/test-1?t=abc_123-XYZ',
+      );
+      expect(
+        traChieuWebUrlWithToken('test-1', null),
+        'https://www.workreflection.app/services/workshops/test-1',
+      );
+      expect(
+        traChieuWebUrlWithToken('test-1', '   '),
+        'https://www.workreflection.app/services/workshops/test-1',
+      );
+      expect(
+        traChieuWebUrlWithToken('test-1', 'a+b=c'),
+        'https://www.workreflection.app/services/workshops/test-1?t=a%2Bb%3Dc',
+      );
+    });
+
     test('ưu tiên slug, không có slug thì dùng id', () {
       expect(traChieuUrlKey(_w(id: 'uuid-1', slug: 'test-1')), 'test-1');
       expect(traChieuUrlKey(_w(id: 'uuid-1')), 'uuid-1');
