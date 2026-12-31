@@ -35,6 +35,7 @@ import {
 import { deepSeekFetch, deepSeekKey, deepSeekModel } from '../_shared/deepseek.ts';
 import { pick, readLocale, readLocaleHeader, WrLocale } from '../_shared/locale.ts';
 import { buildSystemPrompt } from './system_prompt.ts';
+import { type ChatRow, loadChatHistory } from './chat_history.ts';
 import { buildUserContext } from './user_context.ts';
 import { conversationTitle, shapeReply } from './reply_shaping.ts';
 
@@ -124,8 +125,6 @@ const CORS_HEADERS = {
 // ---------------------------------------------------------------------------
 // Tiện ích
 // ---------------------------------------------------------------------------
-
-type ChatRow = { role: 'user' | 'assistant'; content: string };
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -407,23 +406,20 @@ Deno.serve(async (req: Request): Promise<Response> => {
   //
   // Hai truy vấn độc lập nên chạy song song: nối tiếp thì người dùng chờ tổng
   // hai vòng, cho hai thứ không cần chờ nhau.
-  const [historyResult, userContext] = await Promise.all([
-    conversationId
-      ? db
-        .from('wr_chat_messages')
-        .select('role, content')
-        .eq('conversation_id', conversationId)
-        .order('created_at', { ascending: false })
-        .limit(HISTORY_LIMIT)
-      : Promise.resolve({ data: [] as ChatRow[] }),
+  const [historyRows, userContext] = await Promise.all([
+    loadChatHistory(db, {
+      userId: user.id,
+      conversationId,
+      limit: HISTORY_LIMIT,
+      respectEpisodePermissions,
+    }),
     // Gói quyết định cả NỘI DUNG khối ngữ cảnh, không chỉ lời dặn kèm theo.
     buildUserContext(db, user.id, isPremium, { respectEpisodePermissions }),
   ]);
-  const historyRows = historyResult.data;
 
   // Truy vấn lấy mới-nhất-trước để `limit` cắt đúng đầu gần đây; model cần đọc
   // theo thứ tự thời gian nên đảo lại ở đây.
-  const history: ChatRow[] = ((historyRows ?? []) as ChatRow[]).slice().reverse();
+  const history: ChatRow[] = historyRows.slice().reverse();
 
   // ── 6 · Gọi model ───────────────────────────────────────────────────────
   const messages = [

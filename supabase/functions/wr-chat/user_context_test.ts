@@ -1020,3 +1020,29 @@ Deno.test('app mới không có ghi nhận nào chia sẻ → trả hướng d�
     true,
   );
 });
+
+Deno.test('"Điều họ tự rút ra": app mới không gửi, app cũ giữ nguyên', async () => {
+  const { buildUserContext } = await import('./user_context.ts');
+  const rows = {
+    wr_reflection_episodes: [
+      { ...fullEpisode(ISO_YESTERDAY), ai_shared: false },
+    ],
+    wr_reflection_insights: [
+      { content: 'Câu rút ra riêng tư', created_at: ISO_NOW },
+    ],
+    wr_insights: [{ content: 'Câu rút ra luồng cũ', saved_at: ISO_NOW }],
+  };
+
+  for (const isPremium of [false, true]) {
+    const moi = await buildUserContext(fakeDb(rows), 'u1', isPremium, {
+      respectEpisodePermissions: true,
+    });
+    assertEquals(moi.includes('Câu rút ra riêng tư'), false);
+    assertEquals(moi.includes('Câu rút ra luồng cũ'), false);
+    assertEquals(moi.includes('chưa chia sẻ ghi nhận nào'), true);
+
+    const cu = await buildUserContext(fakeDb(rows), 'u1', isPremium);
+    assertEquals(cu.includes('Câu rút ra riêng tư'), true);
+    assertEquals(cu.includes('Câu rút ra luồng cũ'), true);
+  }
+});

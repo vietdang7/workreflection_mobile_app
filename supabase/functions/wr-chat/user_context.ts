@@ -629,43 +629,50 @@ export async function buildUserContext(
   //
   // Đọc cả hai và trộn theo thời gian. Bỏ bảng cũ đi thì mất dữ liệu của người
   // đã dùng app từ trước; giữ mỗi bảng cũ thì đúng lỗi đang chữa.
-  try {
-    const [fresh, legacy] = await Promise.all([
-      db
-        .from('wr_reflection_insights')
-        .select('content, created_at')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false })
-        .limit(2),
-      db
-        .from('wr_insights')
-        .select('content, saved_at')
-        .eq('user_id', userId)
-        .order('saved_at', { ascending: false })
-        .limit(2),
-    ]);
+  //
+  // App mới (lọc theo quyền đọc) thì BỎ HẲN phần này. Hai bảng chép chữ từ lúc
+  // khép ghi nhận nhưng không trỏ về ghi nhận gốc, nên không biết câu nào thuộc
+  // ghi nhận chưa chia sẻ. Ghi nhận đã chia sẻ vẫn tới được trợ lý qua
+  // `draft_meaning` ở khối chi tiết.
+  if (!respectEpisodePermissions) {
+    try {
+      const [fresh, legacy] = await Promise.all([
+        db
+          .from('wr_reflection_insights')
+          .select('content, created_at')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false })
+          .limit(2),
+        db
+          .from('wr_insights')
+          .select('content, saved_at')
+          .eq('user_id', userId)
+          .order('saved_at', { ascending: false })
+          .limit(2),
+      ]);
 
-    const merged = [
-      ...(fresh.data ?? []).map((r) => ({
-        content: r.content,
-        at: r.created_at as string | null,
-      })),
-      ...(legacy.data ?? []).map((r) => ({
-        content: r.content,
-        at: r.saved_at as string | null,
-      })),
-    ]
-      .filter((r) => String(r.content ?? '').trim())
-      .sort((a, b) => (b.at ?? '').localeCompare(a.at ?? ''))
-      .slice(0, 2);
+      const merged = [
+        ...(fresh.data ?? []).map((r) => ({
+          content: r.content,
+          at: r.created_at as string | null,
+        })),
+        ...(legacy.data ?? []).map((r) => ({
+          content: r.content,
+          at: r.saved_at as string | null,
+        })),
+      ]
+        .filter((r) => String(r.content ?? '').trim())
+        .sort((a, b) => (b.at ?? '').localeCompare(a.at ?? ''))
+        .slice(0, 2);
 
-    for (const row of merged) {
-      lines.push(
-        `Điều họ tự rút ra (${formatDate(row.at)}): `
-          + `"${truncate(String(row.content).trim(), 300)}"`,
-      );
-    }
-  } catch (_) { /* bỏ qua */ }
+      for (const row of merged) {
+        lines.push(
+          `Điều họ tự rút ra (${formatDate(row.at)}): `
+            + `"${truncate(String(row.content).trim(), 300)}"`,
+        );
+      }
+    } catch (_) { /* bỏ qua */ }
+  }
 
   // ── Chủ đề Thực hành đang theo ─────────────────────────────────────────
   try {
