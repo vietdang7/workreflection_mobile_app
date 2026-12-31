@@ -249,6 +249,7 @@ class ReflectionEpisode {
     this.openedAt,
     this.updatedAt,
     this.closedAt,
+    this.aiShared = false,
   });
 
   final String? id;
@@ -286,6 +287,10 @@ class ReflectionEpisode {
   final DateTime? openedAt;
   final DateTime? updatedAt;
   final DateTime? closedAt;
+
+  /// Người dùng đã cho phép Người đồng hành (AI chat) đọc ghi nhận này chưa.
+  /// Mặc định false (ghi nhận mới luôn chưa chia sẻ).
+  final bool aiShared;
 
   factory ReflectionEpisode.fromJson(Map<String, dynamic> json) {
     final rawPatterns = json['patterns_done'];
@@ -327,6 +332,7 @@ class ReflectionEpisode {
       closedAt: json['closed_at'] != null
           ? DateTime.parse(json['closed_at'] as String)
           : null,
+      aiShared: json['ai_shared'] as bool? ?? false,
     );
   }
 
@@ -361,6 +367,7 @@ class ReflectionEpisode {
     String? themeId,
     String? memoryEventId,
     DateTime? closedAt,
+    bool? aiShared,
 
     /// Xoá hẳn `reflectChoice` về null. Cần riêng một cờ vì truyền null vào
     /// [reflectChoice] chỉ có nghĩa "giữ nguyên", trong khi đổi từ câu chọn sẵn
@@ -396,6 +403,7 @@ class ReflectionEpisode {
       openedAt: openedAt,
       updatedAt: updatedAt,
       closedAt: closedAt ?? this.closedAt,
+      aiShared: aiShared ?? this.aiShared,
     );
   }
 }

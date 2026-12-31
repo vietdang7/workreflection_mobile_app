@@ -113,6 +113,7 @@ class SupabaseWrChatRepository implements WrChatRepository {
         body: {
           'message': message,
           'locale': wrLocaleCode,
+          'respectEpisodePermissions': true,
           if (conversationId != null) 'conversationId': conversationId,
           if (premiumOverride != null) 'premiumOverride': premiumOverride,
         },

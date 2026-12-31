@@ -39,6 +39,7 @@ import '../../../core/widgets/wr_card.dart';
 import '../../../core/widgets/wr_ai_consent_sheet.dart';
 import '../../../core/widgets/wr_sheet.dart';
 import '../../../core/widgets/wr_voice_field.dart';
+import '../ai_consent_providers.dart';
 import '../chat_providers.dart';
 import '../wr_providers.dart';
 import '../../../core/widgets/wr_paragraph.dart';
@@ -123,6 +124,13 @@ class _WrAskScreenState extends ConsumerState<WrAskScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(wrChatControllerProvider);
+    final counts = ref.watch(wrAiSharedCountsProvider);
+    final episodesAsync = ref.watch(wrAllEpisodesForPermissionsProvider);
+    final noticeSeenAsync = ref.watch(wrCompanionPermissionsNoticeSeenProvider);
+    final showFirstTimeNotice =
+        noticeSeenAsync.valueOrNull == false &&
+        episodesAsync.hasValue &&
+        counts.shared == 0;
 
     // Có lượt mới thì cuộn theo, kể cả lượt đến từ lần tải lịch sử đầu tiên.
     ref.listen(wrChatControllerProvider, (prev, next) {
@@ -195,10 +203,36 @@ class _WrAskScreenState extends ConsumerState<WrAskScreen> {
                             ],
                           ),
                         ),
+                        TextButton(
+                          key: const Key('wr_ask_permissions_btn'),
+                          onPressed: () => context.push('/wr/ai-permissions'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: WrTokens.accentAquaText,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 6,
+                            ),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(
+                            wrKeepCompounds(
+                              tr(
+                                'Quyền đọc (${counts.shared}/${counts.total})',
+                                'Access (${counts.shared}/${counts.total})',
+                              ),
+                            ),
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
                         // Nút cuộc mới đứng RIÊNG ngoài menu, không nằm trong ba chấm: đây là
                         // hành động thường xuyên thứ hai ở màn này, sau việc gõ và gửi.
                         IconButton(
                           key: const Key('wr_chat_new'),
+                          visualDensity: VisualDensity.compact,
                           tooltip: tr(
                             'Cuộc trò chuyện mới',
                             'New conversation',
@@ -278,6 +312,25 @@ class _WrAskScreenState extends ConsumerState<WrAskScreen> {
                       ],
                     ),
                   ),
+                  if (showFirstTimeNotice)
+                    _FirstTimePermissionsNotice(
+                      onChoose: () async {
+                        await ref
+                            .read(
+                              wrCompanionPermissionsNoticeSeenProvider.notifier,
+                            )
+                            .markSeen();
+                        if (!context.mounted) return;
+                        context.push('/wr/ai-permissions');
+                      },
+                      onDismiss: () {
+                        ref
+                            .read(
+                              wrCompanionPermissionsNoticeSeenProvider.notifier,
+                            )
+                            .markSeen();
+                      },
+                    ),
                   Expanded(
                     child: state.loading
                         ? const Center(
@@ -409,6 +462,116 @@ class _WrAskScreenState extends ConsumerState<WrAskScreen> {
       label: tr('BẠN ĐÃ HỎI', 'YOU ASKED'),
       closeLabel: tr('Đóng', 'Close'),
       builder: (_) => const _OldQuestionsSheet(),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Thông báo quyền đọc lần đầu (Điểm bổ sung #2)
+// ---------------------------------------------------------------------------
+
+class _FirstTimePermissionsNotice extends StatelessWidget {
+  const _FirstTimePermissionsNotice({
+    required this.onChoose,
+    required this.onDismiss,
+  });
+
+  final VoidCallback onChoose;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('wr_ask_first_time_permissions_notice'),
+      margin: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: WrTokens.accentAquaSoft,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: WrTokens.accentAqua.withValues(alpha: 0.45),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          WrParagraph(
+            tr(
+              'Mặc định Người đồng hành chưa đọc ghi nhận nào của bạn '
+                  '(kể cả những ghi nhận trước đây). Bạn có thể tự chọn từng '
+                  'ghi nhận muốn chia sẻ.',
+              'By default, the companion cannot read any of your entries '
+                  '(including past ones). You can choose individual entries '
+                  'to share.',
+            ),
+            style: TextStyle(
+              fontSize: 13.5,
+              color: WrTokens.textPrimary,
+              height: 1.5,
+            ),
+            textAlign: TextAlign.start,
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              FilledButton(
+                key: const Key('wr_ask_permissions_notice_cta'),
+                onPressed: onChoose,
+                style: FilledButton.styleFrom(
+                  backgroundColor: WrTokens.accentNavy,
+                  foregroundColor: WrTokens.isDark
+                      ? WrTokens.bgApp
+                      : WrTokens.onDark,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  minimumSize: const Size(0, 36),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: Text(
+                  wrKeepCompounds(
+                    tr(
+                      'Chọn ghi nhận chia sẻ',
+                      'Choose entries to share',
+                    ),
+                  ),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              TextButton(
+                key: const Key('wr_ask_permissions_notice_dismiss'),
+                onPressed: onDismiss,
+                style: TextButton.styleFrom(
+                  foregroundColor: WrTokens.textSecondary,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  minimumSize: const Size(0, 36),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(
+                  wrKeepCompounds(tr('Để sau', 'Later')),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

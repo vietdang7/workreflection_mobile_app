@@ -117,6 +117,16 @@ abstract class WrEpisodeRepository {
 
   /// Xoá hẳn một ghi nhận, kèm các bản chép chữ của nó.
   Future<void> deleteEpisode(ReflectionEpisode episode);
+
+  /// Bật/tắt quyền đọc của Người đồng hành cho danh sách [episodeIds].
+  Future<void> setEpisodesAiShared({
+    required String userId,
+    required List<String> episodeIds,
+    required bool shared,
+  });
+
+  /// Thu hồi quyền đọc của Người đồng hành trên toàn bộ ghi nhận của [userId].
+  Future<void> revokeAllEpisodesAiShared(String userId);
 }
 
 // ---------------------------------------------------------------------------
@@ -436,6 +446,35 @@ class SupabaseWrEpisodeRepository implements WrEpisodeRepository {
       'sca_dimension': situation.scaDimension.dbValue,
       'human_need': situation.humanNeed?.dbValue,
     });
+  }
+
+  @override
+  Future<void> setEpisodesAiShared({
+    required String userId,
+    required List<String> episodeIds,
+    required bool shared,
+  }) async {
+    if (episodeIds.isEmpty) return;
+    await _client
+        .from(_table)
+        .update({
+          'ai_shared': shared,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        })
+        .eq('user_id', userId)
+        .inFilter('id', episodeIds);
+  }
+
+  @override
+  Future<void> revokeAllEpisodesAiShared(String userId) async {
+    await _client
+        .from(_table)
+        .update({
+          'ai_shared': false,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        })
+        .eq('user_id', userId)
+        .eq('ai_shared', true);
   }
 
   // -------------------------------------------------------------------------

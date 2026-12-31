@@ -115,6 +115,7 @@ import '../../features/wr/presentation/wr_growth_skills_screen.dart';
 import '../../features/wr/presentation/wr_growth_themes_screen.dart';
 import '../../features/wr/presentation/wr_practice_theme_screen.dart';
 import '../../features/wr/presentation/wr_ai_consent_screen.dart';
+import '../../features/wr/presentation/wr_ai_permissions_screen.dart';
 import '../logic/wr_ai_disclosure.dart';
 import '../../features/wr/presentation/wr_pattern_detail_screen.dart';
 import '../../features/wr/presentation/wr_patterns_screen.dart';
@@ -614,6 +615,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: kWrAiRevokePath,
         sheet: true,
         builder: (context, state) => WrAiConsentScreen(),
+      ),
+      wrRoute(
+        path: '/wr/ai-permissions',
+        sheet: true,
+        builder: (context, state) => WrAiPermissionsScreen(),
       ),
       // Career Memory đầy đủ — tab Hành trình chỉ hiện vài mảnh gần nhất.
       wrRoute(
