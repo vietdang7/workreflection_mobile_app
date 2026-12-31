@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1026,7 +1027,19 @@ class AppLocalizationsVi extends AppLocalizations {
   String get profileEditPositionStaff => 'Nhân viên';
 
   @override
+  String get profileEditPositionSpecialist => 'Chuyên viên';
+
+  @override
   String get profileEditPositionTeamLead => 'Trưởng nhóm';
+
+  @override
+  String get profileEditPositionMiddleManager => 'Quản lý cấp trung';
+
+  @override
+  String get profileEditPositionSeniorManager => 'Quản lý cấp cao';
+
+  @override
+  String get profileEditPositionBusinessOwner => 'Chủ doanh nghiệp';
 
   @override
   String get profileEditPositionManager => 'Quản lý';
@@ -1047,13 +1060,16 @@ class AppLocalizationsVi extends AppLocalizations {
   String get profileEditPositionOther => 'Khác';
 
   @override
-  String get profileEditCompanySize1to10 => '1–10 người';
+  String get profileEditCompanySize1to10 => 'Dưới 10 người';
 
   @override
-  String get profileEditCompanySize11to50 => '11–50 người';
+  String get profileEditCompanySize11to50 => '10 đến 50';
 
   @override
-  String get profileEditCompanySize51to200 => '51–200 người';
+  String get profileEditCompanySize51to200 => '51 đến 200';
+
+  @override
+  String get profileEditCompanySize201to1000 => '201 đến 1000';
 
   @override
   String get profileEditCompanySize201to500 => '201–500 người';
@@ -1062,13 +1078,22 @@ class AppLocalizationsVi extends AppLocalizations {
   String get profileEditCompanySize501to1000 => '501–1000 người';
 
   @override
-  String get profileEditCompanySize1000Plus => 'Trên 1000 người';
+  String get profileEditCompanySize1000Plus => 'Trên 1000';
 
   @override
   String get profileEditExpLess1 => 'Dưới 1 năm';
 
   @override
-  String get profileEditExp1to3 => '1–3 năm';
+  String get profileEditExp1to3 => '1 đến 3 năm';
+
+  @override
+  String get profileEditExp4to7 => '4 đến 7 năm';
+
+  @override
+  String get profileEditExp8to15 => '8 đến 15 năm';
+
+  @override
+  String get profileEditExp15Plus => 'Trên 15 năm';
 
   @override
   String get profileEditExp3to5 => '3–5 năm';

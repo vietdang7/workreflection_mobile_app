@@ -137,6 +137,16 @@ void main() {
       expect(nudge, findsNothing);
     });
 
+    testWidgets('đã khai mã kinh nghiệm v588 mới cũng không hỏi lại', (
+      tester,
+    ) async {
+      final repo = FakeWrRepository()
+        ..seedInsights(_insights(9))
+        ..seedCcProfile({'total_work_experience': '4_7'});
+      await _pump(tester, repo, home: nudgeHost);
+      expect(nudge, findsNothing);
+    });
+
     testWidgets('chuỗi trắng trong cột kinh nghiệm vẫn tính là chưa khai', (
       tester,
     ) async {

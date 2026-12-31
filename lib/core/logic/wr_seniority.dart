@@ -35,22 +35,30 @@ enum SeniorityTier {
 
 /// Cấp bậc suy từ `cc_profiles.position`.
 ///
-/// Tám mã vị trí của web (xem `positionOptions`) gộp về ba cột của bảng. Không
-/// khai, hoặc mã lạ, thì trả null — KHÔNG mặc định về `individual`: chưa biết
-/// và biết-là-nhân-viên là hai chuyện khác nhau, và mọi chỗ dùng đều phải giữ
-/// nguyên bản mặc định khi chưa biết (B.3).
+/// Cả sáu mã v588 (xem `positionOptions`) lẫn các mã legacy của web đều được
+/// gộp về ba cột của bảng. Không khai, mã `other`, hoặc mã lạ, thì trả null —
+/// KHÔNG mặc định về `individual`: chưa biết và biết-là-nhân-viên là hai
+/// chuyện khác nhau, và mọi chỗ dùng đều phải giữ nguyên bản mặc định khi chưa
+/// biết (B.3).
 ///
-/// ⚠ `manager` xếp vào [SeniorityTier.leadOrg]: trong thang tám mức của web,
-/// "Trưởng nhóm" (`team_lead`) đã là người quản lý nhóm nhỏ, nên "Quản lý"
-/// nằm ở nấc trên đó — phụ trách một bộ phận. Đây là điểm duy nhất của phép
-/// ánh xạ này cần khách xác nhận lại.
+/// ⚠ `middle_manager` / `manager` xếp vào [SeniorityTier.leadOrg]: trong thang
+/// cấp bậc, "Trưởng nhóm" (`team_lead`) đã là người quản lý nhóm nhỏ, nên các
+/// cấp quản lý trở lên nằm ở nấc phụ trách nhiều nhóm / bộ phận.
 SeniorityTier? seniorityFromPosition(String? position) {
   final p = position?.trim().toLowerCase();
   if (p == null || p.isEmpty) return null;
   return switch (p) {
-    'intern' || 'staff' || 'freelancer' => SeniorityTier.individual,
+    'staff' ||
+    'specialist' ||
+    'intern' ||
+    'freelancer' => SeniorityTier.individual,
     'team_lead' => SeniorityTier.leadTeam,
-    'manager' || 'director' || 'c_level' => SeniorityTier.leadOrg,
+    'middle_manager' ||
+    'senior_manager' ||
+    'business_owner' ||
+    'manager' ||
+    'director' ||
+    'c_level' => SeniorityTier.leadOrg,
     // 'other' và mọi mã lạ: có khai nhưng không nói lên cấp bậc nào.
     _ => null,
   };

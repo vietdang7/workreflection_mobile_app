@@ -9,9 +9,10 @@
 // `wr_mobile_profiles`. Ghi nhầm bảng thì hai nơi hiện hai giá trị khác nhau cho
 // cùng một câu hỏi.
 //
-// ⚠ Danh sách lựa chọn của ba trường chung LẤY NGUYÊN từ `profile_options.dart`,
-//   không lấy theo mockup: dữ liệu đang lưu là mã của web, đổi danh sách là làm
-//   mồ côi giá trị của những người đã điền.
+// Danh sách lựa chọn của ba trường chung dùng bộ v588 thống nhất (6 chức danh,
+// 5 quy mô, 5 số năm đi làm) từ `profile_options.dart`. Mã cũ đã lưu trong DB
+// vẫn được giữ nhãn dịch fallback qua `_legacyMyInfoLabel` /
+// `legacyProfileOptionLabel` để người đã khai không thấy mã thô.
 
 import '../../l10n/app_localizations.dart';
 import '../l10n/wr_tr.dart';
@@ -148,19 +149,46 @@ List<MyInfoField> myInfoFields(AppLocalizations l10n) => [
   ),
 ];
 
+String? _legacyMyInfoLabel(String column, String value) {
+  return switch (column) {
+    'position' => switch (value) {
+      'manager' => tr('Quản lý', 'Manager'),
+      'director' => tr('Giám đốc', 'Director'),
+      'c_level' => 'C-Level',
+      'intern' => tr('Thực tập sinh', 'Intern'),
+      'freelancer' => 'Freelancer',
+      'other' => tr('Khác', 'Other'),
+      _ => null,
+    },
+    'company_size' => switch (value) {
+      '201_500' => tr('201–500 người', '201–500 people'),
+      '501_1000' => tr('501–1000 người', '501–1000 people'),
+      _ => null,
+    },
+    'total_work_experience' || 'work_experience' => switch (value) {
+      '3_5' => tr('3–5 năm', '3–5 years'),
+      '5_10' => tr('5–10 năm', '5–10 years'),
+      '10_plus' => tr('Trên 10 năm', '10+ years'),
+      _ => null,
+    },
+    _ => null,
+  };
+}
+
 /// Nhãn hiện ra cho giá trị đang lưu.
 ///
-/// Trả về null khi trường còn trống. Giá trị lạ (mã cũ đã bỏ khỏi danh sách,
-/// hoặc chữ người dùng gõ tay bên web) được trả về NGUYÊN VĂN chứ không coi là
-/// trống: người đó có khai, chỉ là app không biết dịch mã — nói "Chưa có" là
-/// nói sai và còn xui họ khai đè lên.
+/// Trả về null khi trường còn trống. Mã legacy đã bỏ khỏi danh sách v588 được
+/// dịch qua [_legacyMyInfoLabel]. Giá trị lạ (chữ người dùng gõ tay bên web
+/// hoặc mã chưa biết) được trả về NGUYÊN VĂN chứ không coi là trống: người đó
+/// có khai, chỉ là app không biết dịch mã — nói "Chưa có" là nói sai và còn
+/// xui họ khai đè lên.
 String? myInfoLabelFor(MyInfoField field, String? raw) {
   if (raw == null || raw.trim().isEmpty) return null;
   final value = raw.trim();
   for (final o in field.options) {
     if (o.value == value) return o.label;
   }
-  return value;
+  return _legacyMyInfoLabel(field.column, value) ?? value;
 }
 
 /// Số trường đã điền. Dùng cho dòng "n/6" ở màn Hồ sơ.

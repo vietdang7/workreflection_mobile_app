@@ -265,6 +265,27 @@ void main() {
     },
   );
 
+  testWidgets('mã legacy hiển thị bằng chip nhãn dịch, không hiện mã thô', (
+    tester,
+  ) async {
+    final repo = FakeWrRepository()
+      ..seedProfile(_profile())
+      ..seedCcProfile({
+        'position': 'manager',
+        'company_size': '201_500',
+        'total_work_experience': '5_10',
+      });
+    await tester.pumpWidget(_wrap(repo));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Quản lý'), findsOneWidget);
+    expect(find.text('201–500 người'), findsOneWidget);
+    expect(find.text('5–10 năm'), findsOneWidget);
+    expect(find.text('manager'), findsNothing);
+    expect(find.text('201_500'), findsNothing);
+    expect(find.text('5_10'), findsNothing);
+  });
+
   testWidgets('trường dùng chung ghi vào cc_profiles, đúng tên cột của web', (
     tester,
   ) async {
@@ -272,11 +293,13 @@ void main() {
     await tester.pumpWidget(_wrap(repo));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('my_info_option_position_manager')));
+    await tester.tap(
+      find.byKey(const Key('my_info_option_position_middle_manager')),
+    );
     await tester.pumpAndSettle();
 
     expect(repo.updateCcProfileCalls, [
-      {'position': 'manager'},
+      {'position': 'middle_manager'},
     ]);
     expect(repo.saveMyInfoCalls, isEmpty);
   });
