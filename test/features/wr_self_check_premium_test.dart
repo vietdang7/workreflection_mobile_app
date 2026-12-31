@@ -45,8 +45,8 @@ Widget _wrap({
             builder: (_, __) => const Scaffold(body: Text('PAYWALL')),
           ),
           GoRoute(
-            path: 'wr/sca-deep-dive',
-            builder: (_, __) => const Scaffold(body: Text('DEEP DIVE')),
+            path: 'wr/experience-interpret',
+            builder: (_, __) => const Scaffold(body: Text('EXPERIENCE')),
           ),
         ],
       ),
@@ -135,7 +135,7 @@ void main() {
     expect(saved.structureScore, 4.0);
   });
 
-  testWidgets('Free: màn kết quả đúng script, thẻ khoá mở paywall', (
+  testWidgets('Free: màn kết quả có nút Xem Góc nhìn tổng thể', (
     tester,
   ) async {
     final intel = FakeWrIntelligenceRepository()..seedEntitlement(null);
@@ -159,17 +159,19 @@ void main() {
     expect(find.text('ĐIỀU ĐÁNG CHÚ Ý NHẤT'), findsNothing);
     expect(find.text('Vào Thực hành'), findsNothing);
     expect(find.text('Xem Hành trình'), findsNothing);
+    expect(find.text('Xem diễn giải sâu'), findsNothing);
+    expect(find.byKey(const Key('wr_self_check_result_lock')), findsNothing);
 
     final cta = find.byKey(const Key('wr_self_check_result_cta'));
     await tester.ensureVisible(cta);
     await tester.pumpAndSettle();
-    expect(find.text('Xem diễn giải đầy đủ'), findsOneWidget);
+    expect(find.text('Xem Góc nhìn tổng thể'), findsOneWidget);
     await tester.tap(cta);
     await tester.pumpAndSettle();
-    expect(find.text('PAYWALL'), findsOneWidget);
+    expect(find.text('EXPERIENCE'), findsOneWidget);
   });
 
-  testWidgets('Paid: nút của thẻ khoá vào thẳng màn Diễn giải sâu', (
+  testWidgets('Paid: nút kết quả mở thẳng Góc nhìn tổng thể', (
     tester,
   ) async {
     final intel = FakeWrIntelligenceRepository()..seedEntitlement(_premium());
@@ -178,14 +180,16 @@ void main() {
 
     await _completeSurvey(tester, label: 'Hầu như luôn luôn');
     expect(find.text('Đang nâng đỡ bạn'), findsNWidgets(3));
+    expect(find.text('Xem diễn giải sâu'), findsNothing);
+    expect(find.byKey(const Key('wr_self_check_result_lock')), findsNothing);
 
     final cta = find.byKey(const Key('wr_self_check_result_cta'));
     await tester.ensureVisible(cta);
     await tester.pumpAndSettle();
-    expect(find.text('Xem diễn giải sâu'), findsOneWidget);
+    expect(find.text('Xem Góc nhìn tổng thể'), findsOneWidget);
     await tester.tap(cta);
     await tester.pumpAndSettle();
-    expect(find.text('DEEP DIVE'), findsOneWidget);
+    expect(find.text('EXPERIENCE'), findsOneWidget);
   });
 
   // ───────────────────────────────────────────────────────────────────────────

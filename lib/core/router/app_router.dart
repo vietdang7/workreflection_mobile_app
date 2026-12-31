@@ -126,7 +126,6 @@ import '../../features/wr/presentation/wr_self_check_screen.dart';
 import '../../features/wr/presentation/wr_tra_chieu_screen.dart';
 import '../../features/wr/presentation/wr_learning_library_screen.dart';
 import '../../features/wr/presentation/wr_jd_builder_screen.dart';
-import '../../features/wr/presentation/wr_sca_deep_dive_screen.dart';
 import '../../features/wr/presentation/wr_work_info_screen.dart';
 import '../../features/wr/presentation/flow/wr_commit_screen.dart';
 import '../../features/wr/presentation/flow/wr_done_screen.dart';
@@ -832,14 +831,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/wr/jd-builder',
         sheet: true,
         builder: (context, state) => WrJdBuilderScreen(),
-      ),
-
-      // Diễn giải sâu & xu hướng (changelog 24/08 §7). Trước bản này, nút "Mở
-      // khoá" của tính năng chỉ dẫn tới Paywall chung — mua xong không có màn
-      // đích nào. Đây là màn đích đó.
-      wrRoute(
-        path: '/wr/sca-deep-dive',
-        builder: (context, state) => WrScaDeepDiveScreen(),
       ),
 
       // Khảo sát tổ chức (ESI + eNPS) — mockup Sprint 2, mở từ màn Hồ sơ.

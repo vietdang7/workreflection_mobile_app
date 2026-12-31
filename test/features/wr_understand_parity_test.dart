@@ -228,10 +228,6 @@ class _Harness {
           path: '/wr/growth',
           builder: (_, __) => const Scaffold(body: Text('GROWTH')),
         ),
-        GoRoute(
-          path: '/wr/sca-deep-dive',
-          builder: (_, __) => const Scaffold(body: Text('DEEP DIVE')),
-        ),
       ],
     );
     return ProviderScope(

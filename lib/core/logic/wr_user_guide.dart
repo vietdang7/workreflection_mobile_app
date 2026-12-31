@@ -554,10 +554,8 @@ List<WrGuideSection> wrGuideSections() => [
       ),
       WrGuideNote(
         tr(
-          'Premium: phần Tổng quan đặt hai nguồn cạnh nhau, và xu hướng điều '
-              'kiện làm việc qua các lần khảo sát.',
-          'Premium: the Overview that sets the two sources side by side, and '
-              'how your working conditions shift across surveys.',
+          'Premium: phần Tổng quan đặt hai nguồn cạnh nhau.',
+          'Premium: the Overview that sets the two sources side by side.',
         ),
         tone: WrGuideNoteTone.coral,
       ),
@@ -779,9 +777,8 @@ List<WrGuideSection> wrGuideSections() => [
       WrGuideChecks(
         [
           tr(
-            'Tổng quan hai nguồn và xu hướng điều kiện làm việc theo thời gian.',
-            'Both sources side by side, and working conditions trends over '
-                'time.',
+            'Tổng quan hai nguồn đặt cạnh nhau.',
+            'Both sources side by side.',
           ),
           tr(
             'Nhìn lại dòng thời gian, đọc theo từng chặng.',
