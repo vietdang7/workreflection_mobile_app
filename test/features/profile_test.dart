@@ -768,6 +768,31 @@ void main() {
       expect((card.decoration as BoxDecoration).color, WrTokens.ctaBg);
     });
 
+    testWidgets('thẻ Premium không còn nhắc tới xu hướng điều kiện làm việc', (
+      tester,
+    ) async {
+      final repo = FakeWrRepository();
+      repo.seedProfile(_profile());
+      repo.seedCcProfile({
+        'full_name': 'Yumi Trần',
+        'email': 'yumi@workreflection.app',
+        'subscription_expires_at': null,
+      });
+      await _pumpLarge(tester, _wrap(const ProfileScreen(), repo));
+
+      final card = find.byKey(const Key('profile_premium_card'));
+      expect(card, findsOneWidget);
+      final texts = tester
+          .widgetList<Text>(
+            find.descendant(of: card, matching: find.byType(Text)),
+          )
+          .map((t) => (t.data ?? '').replaceAll(String.fromCharCode(160), ' '))
+          .join(' ');
+      expect(texts.toLowerCase(), isNot(contains('xu hướng')));
+      expect(texts, contains('diễn biến theo chặng'));
+      expect(texts, contains('Ký ức nghề nghiệp'));
+    });
+
     // Bản nộp kho ứng dụng dựng với `--dart-define=HIDE_WEB_PURCHASE_LINK=true`
     // (xem `codemagic.yaml`). Lúc đó app không được nhắc tới chuyện mua ở bất
     // kỳ đâu — kể cả một con số. Trước 27/08 thẻ này phớt lờ chính sách, nên

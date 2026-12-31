@@ -425,10 +425,8 @@ class _PremiumCard extends ConsumerWidget {
               const SizedBox(height: 4),
               Text(
                 wrKeepCompounds(tr(
-                  '${price}Tổng quan hai nguồn, xu hướng điều kiện làm việc, Dấu ấn '
-                      'hành trình đầy đủ.',
-                  '${price}Both sources side by side, working conditions '
-                      'trends, all your Journey marks.',
+                  '${price}Tổng quan hai nguồn, diễn biến theo chặng và toàn bộ Ký ức nghề nghiệp.',
+                  '${price}Both sources side by side, chapter-by-chapter timeline, and full Career memory.',
                 )),
                 style: TextStyle(
                   fontSize: 13.5,

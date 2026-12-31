@@ -162,10 +162,6 @@ Widget _wrap(
         builder: (_, __) => const Scaffold(body: Text('EXPERIENCE')),
       ),
       GoRoute(
-        path: '/wr/sca-deep-dive',
-        builder: (_, __) => const Scaffold(body: Text('DEEP DIVE')),
-      ),
-      GoRoute(
         path: '/wr/episode/:id',
         builder: (_, s) =>
             Scaffold(body: Text('EPISODE:${s.pathParameters['id'] ?? ''}')),

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,7 +9,6 @@ import '../../../core/analytics/wr_analytics_providers.dart';
 import '../../../core/data/wr_intelligence_repository.dart';
 import '../../../core/data/wr_self_check_draft_store.dart';
 import '../../../core/l10n/wr_tr.dart';
-import '../../../core/logic/wr_entitlement.dart';
 import '../../../core/logic/wr_sca_deep_dive.dart';
 import '../../../core/logic/wr_self_check_questions.dart';
 import '../../../core/models/wr_intelligence.dart';
@@ -19,12 +17,11 @@ import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/wr_card.dart';
 import '../../../core/widgets/wr_option_row.dart';
-import '../../../core/widgets/wr_paragraph.dart';
+import '../../../core/widgets/wr_paragraph.dart' show wrKeepCompounds;
 import '../../../core/widgets/wr_sheet.dart';
 import '../../../core/widgets/wr_title_text.dart';
 import '../wr_providers.dart';
 import 'wr_discover_screen.dart' show scaStatusColor, scriptPillarColor;
-import 'wr_sca_deep_dive_screen.dart' show openScaDeepDive;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Route: /wr/self-check (tấm trượt, ảnh 13)
@@ -345,12 +342,6 @@ class _WrSelfCheckScreenState extends ConsumerState<WrSelfCheckScreen> {
   // ── Result ─────────────────────────────────────────────────────────────────
 
   Widget _buildResult() {
-    final entitlement =
-        ref.watch(wrEntitlementProvider).valueOrNull ??
-        WrEntitlement(plan: WrPlan.free);
-    final premium = entitlement.canUseFeature(
-      WrPremiumFeature.selfCheckDeepDive,
-    );
     final scores = [
       (SelfCheckPillar.s, _sScore),
       (SelfCheckPillar.c, _cScore),
@@ -408,9 +399,11 @@ class _WrSelfCheckScreenState extends ConsumerState<WrSelfCheckScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          _ResultLockCard(
-            premium: premium,
-            onTap: () => openScaDeepDive(context, ref),
+          WrPillButton(
+            key: const Key('wr_self_check_result_cta'),
+            variant: WrPillVariant.coral,
+            label: tr('Xem Góc nhìn tổng thể', 'See overall picture'),
+            onPressed: () => context.pushReplacement('/wr/experience-interpret'),
           ),
         ],
       ),
@@ -488,80 +481,6 @@ class _PillarResultRow extends StatelessWidget {
                     : scaStatusColor(status),
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ResultLockCard extends StatelessWidget {
-  const _ResultLockCard({required this.premium, required this.onTap});
-
-  final bool premium;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return WrCardNavy(
-      key: const Key('wr_self_check_result_lock'),
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-            decoration: BoxDecoration(
-              color: WrTokens.onDark.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(100),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.lock_outline, size: 13, color: WrTokens.onDark),
-                const SizedBox(width: 4),
-                Text(
-                  'Premium',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: WrTokens.onDark,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          ExcludeSemantics(
-            child: ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: 3.2, sigmaY: 3.2),
-              child: Text(
-                wrKeepCompounds(
-                  tr(
-                    'Cấu trúc đang hỗ trợ khá tốt, nhưng niềm tin để lên tiếng '
-                        'chưa đồng đều khi áp lực tăng, đây là điểm nên chú ý '
-                        'trước...',
-                    'The structure is supporting you fairly well, but trust to '
-                        'speak up wavers when pressure rises, and that is the '
-                        'point to watch first...',
-                  ),
-                ),
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 1.6,
-                  color: WrTokens.onDark,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          WrPillButton(
-            key: const Key('wr_self_check_result_cta'),
-            variant: WrPillVariant.coral,
-            label: premium
-                ? tr('Xem diễn giải sâu', 'See the deep reading')
-                : tr('Xem diễn giải đầy đủ', 'See the full reading'),
-            onPressed: onTap,
           ),
         ],
       ),
