@@ -291,13 +291,6 @@ class _ActivePracticeCard extends ConsumerWidget {
   final PracticeTheme theme;
   final PracticeEnrollment enrollment;
 
-  String _stageLabel(int stepNumber) => switch (stepNumber) {
-    1 => tr('Nhận diện', 'Notice'),
-    2 => tr('Phần của tôi', 'My part'),
-    3 => tr('Chọn hướng', 'Choose a way'),
-    _ => tr('Thử và ghi', 'Try and log'),
-  };
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final steps =
@@ -312,7 +305,10 @@ class _ActivePracticeCard extends ConsumerWidget {
     final stepNum = nextIndex + 1;
     final nextStep = steps.isNotEmpty ? steps[nextIndex] : null;
     final subtitle = nextStep != null
-        ? '${_stageLabel(stepNum)}: ${practiceStepAction(nextStep.title)}'
+        ? [
+            practiceStageLabel(nextStep.stepOrder) ?? nextStep.title,
+            ?practiceStepQuestion(nextStep.stepOrder),
+          ].join(': ')
         : tr(
             'Bạn đã đi hết các bước hiện tại.',
             'You have gone through all the current steps.',
@@ -912,8 +908,8 @@ class WrPracticeThemeCard extends ConsumerWidget {
               wrKeepCompounds(
                 next != null
                     ? tr(
-                        'Tiếp theo: ${practiceStepAction(next.title)}',
-                        'Next: ${practiceStepAction(next.title)}',
+                        'Tiếp theo: ${practiceStageLabel(next.stepOrder) ?? next.title}',
+                        'Next: ${practiceStageLabel(next.stepOrder) ?? next.title}',
                       )
                     : tr(
                         'Bạn đã đi hết các bước hiện tại.',

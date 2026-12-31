@@ -10,58 +10,27 @@ ReflectionEpisode _episode({DateTime? closedAt}) => ReflectionEpisode(
 );
 
 void main() {
-  // Con số ở màn Hồ sơ đổi từ chuỗi ngày liên tiếp sang tổng số ngày đã nhìn
-  // lại (yêu cầu 05/08).
-  group('reflectionDayCount', () {
+  // Con số ở màn Hồ sơ: số lần nhìn lại đã xong (mockup v588).
+  group('lookBackCount', () {
     test('chưa nhìn lại lần nào thì bằng 0', () {
-      expect(reflectionDayCount([]), 0);
+      expect(lookBackCount([]), 0);
     });
 
-    test('nhiều lần trong cùng một ngày vẫn tính là một ngày', () {
+    test('đếm từng lần, kể cả nhiều lần trong một ngày', () {
       expect(
-        reflectionDayCount([
+        lookBackCount([
           _episode(closedAt: DateTime(2026, 8, 5, 9)),
           _episode(closedAt: DateTime(2026, 8, 5, 21)),
-        ]),
-        1,
-      );
-    });
-
-    test('đếm cả những ngày rời rạc, không cần liên tiếp', () {
-      // Đây chính là chỗ khác chuỗi streak: nghỉ ba ngày ở giữa vẫn đếm đủ.
-      expect(
-        reflectionDayCount([
-          _episode(closedAt: DateTime(2026, 8, 1)),
-          _episode(closedAt: DateTime(2026, 8, 5)),
           _episode(closedAt: DateTime(2026, 7, 20)),
         ]),
         3,
       );
     });
 
-    test('Episode bỏ dở giữa chừng không tính là một ngày đã nhìn lại', () {
+    test('Episode bỏ dở giữa chừng không tính', () {
       expect(
-        reflectionDayCount([
-          _episode(),
-          _episode(closedAt: DateTime(2026, 8, 5)),
-        ]),
+        lookBackCount([_episode(), _episode(closedAt: DateTime(2026, 8, 5))]),
         1,
-      );
-    });
-
-    test('con số không tụt khi người dùng nghỉ vài ngày', () {
-      // Khác hẳn `computeStreak`: cùng dữ liệu này, chuỗi liên tiếp về 0.
-      final episodes = [
-        _episode(closedAt: DateTime(2026, 7, 1)),
-        _episode(closedAt: DateTime(2026, 7, 2)),
-      ];
-      expect(reflectionDayCount(episodes), 2);
-      expect(
-        computeStreak([
-          DateTime(2026, 7, 1),
-          DateTime(2026, 7, 2),
-        ], DateTime(2026, 8, 5)),
-        0,
       );
     });
   });

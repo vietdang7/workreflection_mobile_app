@@ -219,13 +219,13 @@ void main() {
     await tester.pumpWidget(_paywallApp());
     await tester.pumpAndSettle();
 
-    // Chốt rằng ảnh sắp ghi THẬT SỰ có hai nút mua. Không có hai dòng này thì
+    // Chốt rằng ảnh sắp ghi THẬT SỰ có hai gói và nút mua. Không có hai dòng này thì
     // một lần đổi provider làm màn rơi về "Chưa mở bán được trên thiết bị này"
     // vẫn ghi đè ảnh, và không ai biết cho tới lúc Apple từ chối.
     expect(find.byKey(const Key('wr_paywall_iap_unavailable')), findsNothing);
     for (final offer in _offers()) {
       expect(
-        find.byKey(Key('wr_paywall_iap_buy_${offer.id}')),
+        find.byKey(Key('wr_paywall_plan_${offer.durationDays}')),
         findsOneWidget,
         reason: offer.id,
       );
@@ -237,10 +237,9 @@ void main() {
     // Chụp nguyên đầu màn thì ảnh không có nút mua lẫn giá — tức là không
     // chứng minh được đúng cái ô này sinh ra để chứng minh.
     //
-    // Cuộn tới nút gói THÁNG (nút cuối trong hai nút) để cả hai cùng lọt vào
-    // khung; canh theo nút năm thì nút tháng có thể còn nằm dưới mép.
+    // Hai thẻ gói nằm ngay trên nút mua, cuộn tới nút là cả hai lọt vào khung.
     await tester.scrollUntilVisible(
-      find.byKey(const Key('wr_paywall_iap_buy_$kIapMonthlyProductId')),
+      find.byKey(const Key('wr_paywall_iap_buy_$kIapYearlyProductId')),
       240,
       scrollable: find.byType(Scrollable).first,
     );

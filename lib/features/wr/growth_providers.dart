@@ -200,7 +200,6 @@ final wrPendingPracticeStepProvider = FutureProvider<PendingPracticeStep?>((
   if (active.isEmpty) return null;
 
   final themes = await ref.watch(practiceThemesProvider.future);
-  final entitlement = await ref.watch(wrEntitlementProvider.future);
   final themeById = {for (final t in themes) t.themeId: t};
 
   // Gần đích nhất trước; hoà thì chủ đề bắt đầu sớm hơn. Ghi danh chưa có
@@ -236,12 +235,7 @@ final wrPendingPracticeStepProvider = FutureProvider<PendingPracticeStep?>((
     )).toList()..sort((a, b) => a.stepOrder.compareTo(b.stepOrder));
 
     final next = steps
-        .where(
-          (s) =>
-              !enrollment.completedSteps.contains(s.stepId) &&
-              !(s.isPremium &&
-                  !entitlement.canAccessPracticeStep(isPremiumStep: true)),
-        )
+        .where((s) => !enrollment.completedSteps.contains(s.stepId))
         .firstOrNull;
     if (next != null) {
       return PendingPracticeStep(

@@ -83,7 +83,11 @@ List<_HeroStep> get _heroSteps => [
 const kOnboardingSteps = 5;
 
 class OnboardingScreen extends ConsumerStatefulWidget {
-  const OnboardingScreen({super.key});
+  const OnboardingScreen({super.key, this.replay = false});
+
+  /// Người đã có tài khoản xem lại từ Hồ sơ. Chỉ có bốn bước giới thiệu: không
+  /// đăng nhập, không video, không chọn cảm xúc, và bước cuối quay về chỗ cũ.
+  final bool replay;
 
   @override
   ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -98,6 +102,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   /// Hết bước Riêng tư: phát video hướng dẫn rồi mới sang chọn cảm xúc.
   Future<void> _afterPrivacy() async {
+    if (widget.replay) {
+      Navigator.of(context).pop();
+      return;
+    }
     ref.read(introVideoShownProvider.notifier).markShown();
     await showIntroVideo(context);
     if (mounted) _go(4);
@@ -140,6 +148,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   /// Bỏ qua: Đánh dấu đã qua onboarding rồi chuyển sang màn hình đăng ký / đăng nhập.
   Future<void> _skip() async {
+    if (widget.replay) {
+      Navigator.of(context).pop();
+      return;
+    }
     if (_busy) return;
     setState(() => _busy = true);
     try {
@@ -237,7 +249,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             child: Row(
               key: const Key('onboarding_segments'),
               children: [
-                for (var k = 0; k < kOnboardingSteps; k++) ...[
+                for (
+                  var k = 0;
+                  k < (widget.replay ? 4 : kOnboardingSteps);
+                  k++
+                ) ...[
                   if (k > 0) const SizedBox(width: 4),
                   Expanded(
                     child: AnimatedContainer(
@@ -266,7 +282,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
             child: Text(
-              wrKeepCompounds(tr('Bỏ qua', 'Skip')),
+              wrKeepCompounds(
+                widget.replay ? tr('Đóng', 'Close') : tr('Bỏ qua', 'Skip'),
+              ),
               style: const TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
@@ -421,7 +439,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         _cta(
           tr('Tiếp tục', 'Continue'),
           () => _go(_step + 1),
-          below: _step == 0 ? _signInLink() : null,
+          below: _step == 0 && !widget.replay ? _signInLink() : null,
         ),
       ],
     );
@@ -485,7 +503,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ),
           ),
         ),
-        _cta(tr('Tiếp tục', 'Continue'), _afterPrivacy),
+        _cta(
+          widget.replay ? tr('Xong', 'Done') : tr('Tiếp tục', 'Continue'),
+          _afterPrivacy,
+        ),
       ],
     );
   }

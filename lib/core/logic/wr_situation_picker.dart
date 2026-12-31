@@ -1,7 +1,7 @@
 // Chọn tình huống để gợi ý + xoay vòng chống lặp lại.
 //
 // Theo `docs/spec-13-12-2026/rules/mood-situations.json` (chốt 25/12/2026) và
-// `mockup-v586.html` (`deepPool`, `layLuanPhien`):
+// `mockup-v588.html` (`deepPool`, `layLuanPhien`):
 //   - Có cảm xúc check-in hôm nay: 4 ô đầu luân phiên giữa các nhóm ưu tiên của
 //     cảm xúc đó, ô thứ 5 là tình huống người dùng hay chọn nhất trong cửa sổ
 //     30 ngày (`kWrRepeatWindowDays`, bỏ nhãn đã bị từ chối). Chưa có thì cả 5 ô

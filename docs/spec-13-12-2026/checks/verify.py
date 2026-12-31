@@ -237,6 +237,10 @@ _dn = set(_uc["DIMNOUN"]["items"].keys())
 if _dn != set(sca["sub_components"].keys() if "sub_components" in sca else _dn):
     fail("COPY-2", f"DIMNOUN lech danh sach tieu cau phan so voi rules/sca.json: {sorted(_dn)}")
 
+# o 3 va o 4 dung chung mot mau nen phai GOP lai mot the, khong moi tieu cau phan mot the
+if _mk and not re.search(r"\[3,\s*4\]\.forEach", _src):
+    fail("INS-1", f"{_mk[0].name} chua gop the o 3 va o 4: se ra muoi the chu nghia giong het nhau")
+
 # danh sach da loc khong duoc nhac lai ten loai tren tung the
 if _mk and not re.search(r"const card\s*=\s*\(e\s*,\s*anLoai\)", _src):
     fail("JRN-1", f"{_mk[0].name} the trong danh sach da loc van nhac lai ten loai")

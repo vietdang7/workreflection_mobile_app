@@ -1,11 +1,20 @@
-// Trạng thái đồng ý gửi dữ liệu sang dịch vụ AI bên thứ ba.
+// Trạng thái đồng ý gửi dữ liệu sang dịch vụ AI bên thứ ba và quyền đọc theo
+// từng ghi nhận cho Người đồng hành.
 //
 // Guideline 5.1.1(i) / 5.1.2(i) — xem `lib/core/logic/wr_ai_disclosure.dart`.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/data/wr_ai_consent_repository.dart';
+import '../../core/data/wr_episode_repository.dart';
+import '../../core/models/wr_episode.dart';
+import 'chat_providers.dart';
 import 'wr_providers.dart';
+
+/// Khoá lưu trạng thái đã xem thẻ thông báo quyền đọc lần đầu ở màn Trò chuyện.
+const String kWrCompanionPermissionsNoticeSeenKey =
+    'wr_companion_permissions_notice_seen';
 
 /// Lựa chọn hiện tại của người dùng.
 ///
@@ -30,6 +39,56 @@ final wrAiConsentProvider = FutureProvider<WrAiConsent>((ref) async {
 final wrAiConsentGrantedProvider = Provider<bool>((ref) {
   return ref.watch(wrAiConsentProvider).valueOrNull?.isGranted ?? false;
 });
+
+/// Toàn bộ ghi nhận của người dùng (không giới hạn 50) để quản lý quyền đọc
+/// của Người đồng hành.
+final wrAllEpisodesForPermissionsProvider =
+    FutureProvider<List<ReflectionEpisode>>((ref) async {
+      final userId = ref.watch(currentUserIdProvider);
+      if (userId == null) return const [];
+      try {
+        return await ref.watch(wrEpisodeRepositoryProvider).fetchEpisodes(userId);
+      } catch (_) {
+        return const [];
+      }
+    });
+
+/// Số ghi nhận đang chia sẻ với Người đồng hành trên tổng số ghi nhận.
+final wrAiSharedCountsProvider = Provider<({int shared, int total})>((ref) {
+  final episodes =
+      ref.watch(wrAllEpisodesForPermissionsProvider).valueOrNull ?? const [];
+  final shared = episodes.where((e) => e.aiShared).length;
+  return (shared: shared, total: episodes.length);
+});
+
+/// Lưu trạng thái người dùng đã xem hoặc bỏ qua thông báo lần đầu về quyền đọc
+/// trên màn Trò chuyện (`WrAskScreen`).
+class WrCompanionPermissionsNoticeSeenNotifier extends AsyncNotifier<bool> {
+  @override
+  Future<bool> build() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(kWrCompanionPermissionsNoticeSeenKey) ?? false;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  Future<void> markSeen() async {
+    state = const AsyncData(true);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(kWrCompanionPermissionsNoticeSeenKey, true);
+    } catch (_) {
+      // Đã cập nhật state trong bộ nhớ để thông báo không hiện lại trong phiên.
+    }
+  }
+}
+
+final wrCompanionPermissionsNoticeSeenProvider =
+    AsyncNotifierProvider<WrCompanionPermissionsNoticeSeenNotifier, bool>(
+      WrCompanionPermissionsNoticeSeenNotifier.new,
+    );
 
 /// Ghi nhận lựa chọn của người dùng.
 class WrAiConsentController {
@@ -60,6 +119,57 @@ class WrAiConsentController {
     }
     _invalidateAiSurfaces();
     return true;
+  }
+
+  /// Bật/tắt quyền đọc của Người đồng hành cho một hoặc nhiều ghi nhận.
+  ///
+  /// Khi tắt chia sẻ, bắt đầu cuộc trò chuyện mới (nếu màn chat đang mở) để
+  /// lịch sử hội thoại cũ không tiếp tục giữ ngữ cảnh đã thu hồi.
+  Future<bool> setEpisodesShared(List<String> episodeIds, bool shared) async {
+    final userId = _ref.read(currentUserIdProvider);
+    if (userId == null) return false;
+    if (episodeIds.isEmpty) return true;
+    try {
+      await _ref
+          .read(wrEpisodeRepositoryProvider)
+          .setEpisodesAiShared(
+            userId: userId,
+            episodeIds: episodeIds,
+            shared: shared,
+          );
+    } catch (_) {
+      return false;
+    }
+    _ref.invalidate(wrAllEpisodesForPermissionsProvider);
+    _ref.invalidate(wrEpisodeHistoryProvider);
+    if (!shared) {
+      _resetChatConversation();
+    }
+    return true;
+  }
+
+  /// Thu hồi toàn bộ quyền đọc: tắt `ai_shared` trên mọi ghi nhận, rút lại
+  /// đồng ý AI chung, làm mới các provider liên quan và bắt đầu cuộc chat mới.
+  Future<bool> revokeAllPermissions() async {
+    final userId = _ref.read(currentUserIdProvider);
+    if (userId == null) return false;
+    try {
+      await _ref.read(wrEpisodeRepositoryProvider).revokeAllEpisodesAiShared(userId);
+      await _repo.revoke();
+    } catch (_) {
+      return false;
+    }
+    _invalidateAiSurfaces();
+    _ref.invalidate(wrAllEpisodesForPermissionsProvider);
+    _ref.invalidate(wrEpisodeHistoryProvider);
+    _resetChatConversation();
+    return true;
+  }
+
+  void _resetChatConversation() {
+    if (_ref.exists(wrChatControllerProvider)) {
+      _ref.read(wrChatControllerProvider.notifier).startNew();
+    }
   }
 
   /// Bắt các phần phụ thuộc AI đọc lại.

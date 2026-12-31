@@ -364,9 +364,7 @@ void main() {
 
     // Script Sprint 2 bỏ thẻ "Chưa xác định chủ đề trọng tâm · 14/15 lượt" khỏi
     // tab; ngưỡng thì giữ nguyên.
-    testWidgets('14 lần thì chưa thêm gì', (
-      tester,
-    ) async {
+    testWidgets('14 lần thì chưa thêm gì', (tester) async {
       final content = FakeWrContentRepository();
       content.seedSituations([_sit('s-connect', HumanNeed.ketNoi)]);
 
@@ -558,27 +556,23 @@ void main() {
       expect(find.byKey(const Key('wr_growth_add_theme_row')), findsNothing);
     });
 
-    testWidgets(
-      'không có pattern + không có self-check → không tự thêm gì',
-      (tester) async {
-        final intel = FakeWrIntelligenceRepository();
-        intel.seedPracticeThemes([
-          _theme('t-unused', 'Chủ đề chưa dùng', dim: ScaDimension.c1),
-        ]);
-        intel.seedEnrollments([]);
+    testWidgets('không có pattern + không có self-check → không tự thêm gì', (
+      tester,
+    ) async {
+      final intel = FakeWrIntelligenceRepository();
+      intel.seedPracticeThemes([
+        _theme('t-unused', 'Chủ đề chưa dùng', dim: ScaDimension.c1),
+      ]);
+      intel.seedEnrollments([]);
 
-        await _pumpLarge(tester, _wrapGrowth(intel: intel));
+      await _pumpLarge(tester, _wrapGrowth(intel: intel));
 
-        expect(intel.enrollThemeCalls, isEmpty);
-        expect(await intel.fetchEnrollments('u1'), isEmpty);
-        // Danh sách chủ đề khác không xổ tại chỗ (khách 2026-07-30).
-        expect(find.text('HOẠT ĐỘNG KHÁC'), findsNothing);
-        expect(
-          find.byKey(const Key('wr_growth_other_themes_row')),
-          findsNothing,
-        );
-      },
-    );
+      expect(intel.enrollThemeCalls, isEmpty);
+      expect(await intel.fetchEnrollments('u1'), isEmpty);
+      // Danh sách chủ đề khác không xổ tại chỗ (khách 2026-07-30).
+      expect(find.text('HOẠT ĐỘNG KHÁC'), findsNothing);
+      expect(find.byKey(const Key('wr_growth_other_themes_row')), findsNothing);
+    });
   });
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -611,7 +605,10 @@ void main() {
 
       // Chưa có dữ liệu để đề xuất thì thư viện nằm sau dòng xổ — màn này không
       // bày danh sách gợi ý trần nữa (khách 2026-08-04).
-      expect(find.byKey(const Key('wr_growth_themes_show_all')), findsOneWidget);
+      expect(
+        find.byKey(const Key('wr_growth_themes_show_all')),
+        findsOneWidget,
+      );
       expect(find.text('Chủ đề chưa làm'), findsNothing);
       await showAllThemes(tester);
 
@@ -685,32 +682,32 @@ void main() {
   // Mockup v47: bốn giai đoạn Nhận diện → Phần của tôi → Chọn một cách → Mang
   // về; nhãn "Thử nghiệm / Chuyển hoá" đã bỏ (migration 20261006120000).
   group('Task E — Tags bước theo stepOrder', () {
-    testWidgets(
-      'step order 1→NHẬN DIỆN, 2→PHẦN CỦA TÔI, 3→CHỌN MỘT CÁCH, 4→CÂU HỎI CHO LẦN SAU',
-      (tester) async {
-        final intel = FakeWrIntelligenceRepository();
-        intel.seedPracticeThemes([_theme('t1', 'Chủ đề test')]);
-        intel.seedPracticeSteps('t1', [
-          _step('s1', 't1', 1, 'Bước nhận diện'),
-          _step('s2', 't1', 2, 'Bước phần của tôi'),
-          _step('s3', 't1', 3, 'Bước chọn một cách'),
-          _step('s4', 't1', 4, 'Bước mang về'),
-        ]);
-        intel.seedEnrollments([_enrollment('t1')]);
+    testWidgets('bốn bước mang tên theo thứ tự, không theo tiêu đề trong DB', (
+      tester,
+    ) async {
+      final intel = FakeWrIntelligenceRepository();
+      intel.seedPracticeThemes([_theme('t1', 'Chủ đề test')]);
+      intel.seedPracticeSteps('t1', [
+        _step('s1', 't1', 1, 'Bước nhận diện'),
+        _step('s2', 't1', 2, 'Bước phần của tôi'),
+        _step('s3', 't1', 3, 'Bước chọn một cách'),
+        _step('s4', 't1', 4, 'Bước mang về'),
+      ]);
+      intel.seedEnrollments([_enrollment('t1')]);
 
-        await _pumpLarge(tester, _wrapPracticeTheme('t1', intel: intel));
+      await _pumpLarge(tester, _wrapPracticeTheme('t1', intel: intel));
 
-        expect(find.text('NHẬN DIỆN'), findsOneWidget);
-        expect(find.text('PHẦN CỦA TÔI'), findsOneWidget);
-        expect(find.text('CHỌN MỘT CÁCH'), findsOneWidget);
-        expect(find.text('CÂU HỎI CHO LẦN SAU'), findsOneWidget);
-        expect(find.text('MANG VỀ'), findsNothing);
-        expect(find.text('THỬ NGHIỆM'), findsNothing);
-        expect(find.text('CHUYỂN HOÁ'), findsNothing);
-      },
-    );
+      for (final name in [
+        '1. Nhận diện',
+        '2. Phần của tôi',
+        '3. Chọn một cách',
+        '4. Câu hỏi cho lần sau',
+      ]) {
+        expect(find.text(name), findsOneWidget, reason: name);
+      }
+    });
 
-    testWidgets('step order 5 → không có tag', (tester) async {
+    testWidgets('bước ngoài bốn bước giữ tiêu đề của nó', (tester) async {
       final intel = FakeWrIntelligenceRepository();
       intel.seedPracticeThemes([_theme('t1', 'Chủ đề 5 bước')]);
       intel.seedPracticeSteps('t1', [
@@ -724,31 +721,7 @@ void main() {
 
       await _pumpLarge(tester, _wrapPracticeTheme('t1', intel: intel));
 
-      // Chỉ 4 tag cho order 1-4; bước 5 hiện tên nhưng không có nhãn giai đoạn.
-      expect(find.text('NHẬN DIỆN'), findsOneWidget);
-      expect(find.text('PHẦN CỦA TÔI'), findsOneWidget);
-      expect(find.text('CHỌN MỘT CÁCH'), findsOneWidget);
-      expect(find.text('CÂU HỎI CHO LẦN SAU'), findsOneWidget);
-      expect(find.text('MANG VỀ'), findsNothing);
-      final row5 = find.byKey(const Key('wr_practice_step_s5'));
-      expect(
-        find.descendant(of: row5, matching: find.text('Bước 5 không tag')),
-        findsOneWidget,
-      );
-      // Hàng bước 5 chỉ có số thứ tự, tên và nút — không có dòng nhãn nào.
-      expect(
-        find
-            .descendant(of: row5, matching: find.byType(Text))
-            .evaluate()
-            .map((e) => (e.widget as Text).data),
-        isNot(
-          contains(
-            predicate<String?>(
-              (t) => t != null && t == t.toUpperCase() && t.length > 2,
-            ),
-          ),
-        ),
-      );
+      expect(find.text('5. Bước 5 không tag'), findsOneWidget);
     });
   });
 

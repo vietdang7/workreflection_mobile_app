@@ -74,7 +74,10 @@ void main() {
     await _pump(tester, [for (var i = 0; i < 3; i++) _ep(i, 7)]);
     expect(find.byKey(const Key('wr_chapters_accumulating')), findsOneWidget);
     expect(find.text('3 trên 8'), findsOneWidget);
-    expect(find.textContaining(RegExp(r'2\s+trên\s+6\s+tuần')), findsOneWidget);
+    expect(
+      find.textContaining(RegExp(r'2\s+tuần\s+trên\s+6\s+tuần')),
+      findsOneWidget,
+    );
     expect(
       find.textContaining(RegExp(r'Còn\s+5\s+ghi\s+nhận\s+nữa')),
       findsOneWidget,
@@ -102,30 +105,31 @@ void main() {
   group('bản miễn phí', () {
     final lock = find.byKey(const Key('wr_chapters_locked'));
 
-    testWidgets('đủ chặng: chỉ thấy thẻ khoá, 0 chữ Chặng N và không lộ số liệu', (
-      tester,
-    ) async {
-      await _pump(tester, [
-        for (var i = 0; i < 9; i++) _ep(i, 7),
-      ], premium: false);
-      expect(lock, findsOneWidget);
-      for (final k in [
-        'card_ch1',
-        'lead',
-        'agree',
-        'rule_note',
-        'narrative',
-        'accumulating',
-        'empty',
-      ]) {
-        expect(find.byKey(Key('wr_chapters_$k')), findsNothing, reason: k);
-      }
-      expect(
-        find.textContaining(RegExp(r'Chặng\s+\d+', caseSensitive: false)),
-        findsNothing,
-      );
-      expect(find.textContaining('9 ghi nhận'), findsNothing);
-    });
+    testWidgets(
+      'đủ chặng: chỉ thấy thẻ khoá, 0 chữ Chặng N và không lộ số liệu',
+      (tester) async {
+        await _pump(tester, [
+          for (var i = 0; i < 9; i++) _ep(i, 7),
+        ], premium: false);
+        expect(lock, findsOneWidget);
+        for (final k in [
+          'card_ch1',
+          'lead',
+          'agree',
+          'rule_note',
+          'narrative',
+          'accumulating',
+          'empty',
+        ]) {
+          expect(find.byKey(Key('wr_chapters_$k')), findsNothing, reason: k);
+        }
+        expect(
+          find.textContaining(RegExp(r'Chặng\s+\d+', caseSensitive: false)),
+          findsNothing,
+        );
+        expect(find.textContaining('9 ghi nhận'), findsNothing);
+      },
+    );
 
     testWidgets('chưa đủ ghi nhận: chỉ thấy thẻ khoá, không lộ tiến độ', (
       tester,

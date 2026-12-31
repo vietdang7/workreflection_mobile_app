@@ -104,3 +104,27 @@ class WrPremiumLock extends StatelessWidget {
     );
   }
 }
+
+/// Nhãn "Premium" nhỏ trên thẻ bị khoá (`.badge.pro` của bản mẫu).
+class WrPremiumBadge extends StatelessWidget {
+  const WrPremiumBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: WrTokens.accentCoralSoft,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        'Premium',
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+          color: WrTokens.accentNavy,
+        ),
+      ),
+    );
+  }
+}

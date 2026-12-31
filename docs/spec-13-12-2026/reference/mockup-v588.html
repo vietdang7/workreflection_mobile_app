@@ -2124,10 +2124,24 @@ function genInsights(){
             from:(repeats().find(r=>dimOf(r.s.id)===d)||{list:[]}).list.map(x=>x.id),
             status:null, rule:INS_RULE_VER});
  });
- /* Cai dang chu y nhat len truoc: o 1, roi o 2, roi con lai. */
- out.sort((a,b)=>(a.cell-b.cell)||(needCount(b.dim)-needCount(a.dim)));
+ /* O 1 va o 2 co mau RIENG cho tung tieu cau phan, nen moi cai mot the.
+    O 3 va o 4 dung CHUNG mot mau, nen gop lai lam MOT the, neu khong se ra
+    muoi the chu nghia giong het nhau. Day la loi da xay ra that o ban v586. */
+ const le=out.filter(x=>x.cell<=2), gop=[];
+ [3,4].forEach(c=>{
+  const nhom=out.filter(x=>x.cell===c); if(!nhom.length)return;
+  const ten=nhom.map(x=>DIMNOUN[x.dim]).filter(Boolean);
+  const keTen = ten.length<=2 ? ten.join(' và ')
+    : `${ten[0]}, ${ten[1]} và ${ten.length-2} chỗ khác`;
+  const m=nhom[0];
+  gop.push({...m, id:'ins-o'+c, dim:null, dims:nhom.map(x=>x.dim), gop:nhom.length,
+            body:m.body.replace(DIMNOUN[m.dim]||'', keTen)});
+ });
+ const ra=[...le,...gop];
+ /* Cai dang chu y nhat len truoc: o 1, roi o 2, roi cac the gop. */
+ ra.sort((a,b)=>(a.cell-b.cell)||(needCount(b.dim)-needCount(a.dim)));
  S.insSkip=skip;
- return out;
+ return ra;
 }
 
 /* Ghi lich su: mau da dung, dau vao, phien ban luat, thoi diem. Co lich su thi lan sau
@@ -2135,11 +2149,15 @@ function genInsights(){
 function saveInsights(list){
  S.insightLog=S.insightLog||[];
  const n=chValid().length;
+ /* The gop mang nhieu tieu cau phan, phai ghi lich su cho TUNG cai,
+    neu khong thi lan sau khong biet cai nao da doc roi. */
  list.forEach(x=>{
-  const prev=S.insightLog.filter(y=>y.dim===x.dim).slice(-1)[0];
-  if(prev&&prev.cell===x.cell&&prev.band===x.band) return;
-  S.insightLog.push({dim:x.dim,cell:x.cell,band:x.band,entries:n,
-                     tpl:`o${x.cell}/${x.cell<=2?x.dim:'chung'}`,rule:INS_RULE_VER,at:Date.now()});
+  (x.dims||[x.dim]).filter(Boolean).forEach(d=>{
+   const prev=S.insightLog.filter(y=>y.dim===d).slice(-1)[0];
+   if(prev&&prev.cell===x.cell&&prev.band===x.band) return;
+   S.insightLog.push({dim:d,cell:x.cell,band:x.band,entries:n,
+                      tpl:`o${x.cell}/${x.cell<=2?d:'chung'}`,rule:INS_RULE_VER,at:Date.now()});
+  });
  });
 }
 function refreshInsights(){const l=genInsights();saveInsights(l);S.insights=l;return l}
@@ -2289,7 +2307,18 @@ const thumb=e=>`<div class="thumb ${e.kind}">${e.kind==='video'?'<svg class="tsv
 function openEp(id){const e=COURSE.find(x=>x.id===id);
  sheet(head(`Tập ${e.n} · 9 phút`)+`<h2 class="title">${e.title}</h2><p class="sub">Chủ đề của tập: “${e.title}”.</p><button class="btn-primary full mt" onclick="closeSheet();toast('Đang mở video trên YouTube')">Xem video</button>`)}
 function openTea(i){const t=TEA[i];
- sheet(head('Trà chiều nghề nghiệp')+`<div class="tiny">${t[0]} · 15:30 đến 17:30 · TP.HCM</div><h2 class="title">“${t[1]}”</h2><p class="sub">Một buổi gặp ngoài đời thật. Không hội thảo, không sân khấu, chỉ ngồi quanh bàn trò chuyện.</p><p class="tiny">10 đến 12 người · 2 tiếng · một câu hỏi duy nhất</p><div class="card-subtle box mt"><b class="sub">219.000đ</b><div class="tiny">Gồm trà và bánh · Địa điểm sẽ thông báo sau</div></div><div class="card-subtle box mt"><div class="tiny">Nghi thức trà chiều</div><ol class="sub" style="margin:6px 0 0;padding-left:20px"><li>Không chia sẻ câu chuyện của người khác ra bên ngoài không gian trà chiều.</li><li>Không đưa ra lời khuyên khi chưa được hỏi.</li><li>Không cần phải chia sẻ nếu chưa sẵn sàng.</li></ol></div><button class="btn-primary full mt" onclick="closeSheet();toast('Đang mở Zalo để giữ ghế cho bạn')">Nhắn Zalo để giữ một ghế</button>`)}
+ sheet(head('Trà chiều nghề nghiệp')+`<div class="tiny">${t[0]} · 15:30 đến 17:30 · TP.HCM</div><h2 class="title">“${t[1]}”</h2><p class="sub">Một buổi gặp ngoài đời thật. Không hội thảo, không sân khấu, chỉ ngồi quanh bàn trò chuyện.</p><p class="tiny">10 đến 12 người · 2 tiếng · một câu hỏi duy nhất</p><div class="card-subtle box mt"><b class="sub">219.000đ</b><div class="tiny">Gồm trà và bánh · Địa điểm sẽ thông báo sau</div></div><div class="card-subtle box mt"><div class="tiny">Nghi thức trà chiều</div><ol class="sub" style="margin:6px 0 0;padding-left:20px"><li>Không chia sẻ câu chuyện của người khác ra bên ngoài không gian trà chiều.</li><li>Không đưa ra lời khuyên khi chưa được hỏi.</li><li>Không cần phải chia sẻ nếu chưa sẵn sàng.</li></ol></div><button class="btn-primary full mt" onclick="closeSheet();toast('Đang mở Zalo để giữ ghế cho bạn')">Nhắn Zalo để giữ một ghế</button>
+ <button class="btn-secondary full" style="margin-top:8px" onclick="dangKyTraChieu('${t[2]||''}')">Đăng ký buổi này</button>
+ <p class="tiny" style="margin-top:8px">Mở trang đăng ký của Cloud & Coral. Bạn đã đăng nhập trong app nên không phải đăng nhập lại.</p>`)}
+
+/* Dang ky Tra chieu tren web app, KHONG bat nguoi dung dang nhap lai.
+   Cach lam: xin backend mot ma mot lan, han ngan, gan voi dung nguoi dung va dung buoi nay,
+   roi mo trinh duyet he thong toi duong dan kem ma do. Web app doi ma lay phien dang nhap
+   roi chuyen tiep. Xem rules/tra-chieu-dang-ky.json. O mockup chi gia lap. */
+function dangKyTraChieu(maBuoi){
+ closeSheet();
+ toast('Đang mở trang đăng ký, bạn không phải đăng nhập lại');
+}
 function extBody(){
  const card=(kind,tag,eyebrow,title,d,act)=>`<button class="ext" onclick="${act}">${thumb({kind,tag})}<div class="et"><span class="eyebrow">${eyebrow}</span><b>${title}</b><span class="tiny">${d}</span></div></button>`;
  return `<div class="stack">${card('video','Khoá học','Khoá học','Đi làm, mình có lựa chọn',`${COURSE.length} tập · khoảng 9 phút mỗi tập`,"go('develop','extend:course')")}${card('event','Workshop','Workshop','Trà chiều nghề nghiệp',`Nơi gặp gỡ và trò chuyện về nghề nghiệp · ${TEA.length} buổi`,"go('develop','extend:tea')")}</div>`}
@@ -2775,11 +2804,17 @@ const esiAvg=c=>{const qs=ESI_QUESTIONS.filter(q=>q.area===c&&S.esi[q.id]!==unde
 const esiDone=()=>Object.keys(S.esi).length===13&&S.enps!==null;
 
 /* Thong tin nen cho doi chieu an danh. Tuy chon: de trong van dung app binh thuong. */
+/* Chot 30/12/2026. Moi truong o day phai co CHO DUNG cu the, vi no deu phai khai bao
+   voi kho ung dung va deu lay di mot chut long tin.
+   Bo 'Nam sinh' va 'Gioi tinh': muc dich cua man nay la dat ket qua canh mat bang chung
+   theo nganh va cap bac, hai truong do khong phai truc so sanh nao ca.
+   Them 'Thanh pho': Tra chieu la buoi gap ngoai doi that, can biet nguoi dung o dau.
+   'Nganh nghe' doi tu go tu do sang chon danh sach: go tu do thi 'IT', 'CNTT' va
+   'Cong nghe thong tin' thanh ba nganh, khong con so sanh duoc. */
 const INFO_FIELDS=[
  {k:'name' ,label:'Họ và tên'        ,ph:'Tên bạn muốn app gọi'},
- {k:'birth',label:'Năm sinh'         ,ph:'Ví dụ: 1994'},
- {k:'gender',label:'Giới tính'       ,opt:['Nữ','Nam','Khác','Không muốn nêu']},
- {k:'field',label:'Ngành nghề'       ,ph:'Ví dụ: Bán lẻ, Công nghệ, Giáo dục'},
+ {k:'city' ,label:'Thành phố'        ,opt:['TP.HCM','Hà Nội','Đà Nẵng','Cần Thơ','Hải Phòng','Tỉnh thành khác','Đang ở nước ngoài']},
+ {k:'field',label:'Ngành nghề'       ,opt:['Công nghệ thông tin','Tài chính, ngân hàng, bảo hiểm','Bán lẻ, hàng tiêu dùng','Sản xuất, chế tạo','Giáo dục, đào tạo','Y tế, dược','Xây dựng, bất động sản','Vận tải, kho vận','Truyền thông, quảng cáo','Du lịch, nhà hàng, khách sạn','Nhà nước, phi lợi nhuận','Ngành khác']},
  {k:'level',label:'Chức danh / cấp bậc',opt:['Nhân viên','Chuyên viên','Trưởng nhóm','Quản lý cấp trung','Quản lý cấp cao','Chủ doanh nghiệp']},
  {k:'size' ,label:'Quy mô công ty'   ,opt:['Dưới 10 người','10 đến 50','51 đến 200','201 đến 1000','Trên 1000']},
  {k:'years',label:'Số năm đi làm'    ,opt:['Dưới 1 năm','1 đến 3 năm','4 đến 7 năm','8 đến 15 năm','Trên 15 năm']}];
@@ -2800,7 +2835,7 @@ function openProfile(){
    <div style="flex:1"><b style="font-size:20px;color:var(--text-title)">${S.pro?'∞':S.experiments.length}</b><div class="tiny">Thực hành</div></div>
  </div></section>
  <section class="card box mt" style="padding-top:2px;padding-bottom:2px">
-   ${row('idcard','Thông tin của bạn',`${infoDone()}/7`,'openInfo()',infoDone()===7)}
+   ${row('idcard','Thông tin của bạn',`${infoDone()}/${INFO_FIELDS.length}`,'openInfo()',infoDone()===INFO_FIELDS.length)}
    ${row('camera','Đổi ảnh đại diện','',"toast('Chọn ảnh từ thiết bị của bạn')")}
    ${toggle('bell','Nhắc nhở hằng ngày',S.remind,'S.remind=this.checked;openProfile()')}
    ${row('globe','Ngôn ngữ','Tiếng Việt',"toast('Hiện chỉ có tiếng Việt')")}

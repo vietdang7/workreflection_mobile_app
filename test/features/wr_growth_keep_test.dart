@@ -144,7 +144,7 @@ void main() {
   group('Tab Phát triển — Đang duy trì', () {
     // Máy thật 13/10: chủ đề xong đủ bốn bước nhưng chưa bấm "Đưa vào phần
     // duy trì" vẫn ghi "Bước 4 / 4", người dùng tưởng app không chuyển.
-    testWidgets('xong đủ bước, chưa đưa vào duy trì: dòng mời "Hết một vòng"', (
+    testWidgets('xong đủ bước, chưa đưa vào duy trì: còn nút đưa vào duy trì', (
       tester,
     ) async {
       PracticeStep step(int n) => PracticeStep(
@@ -201,8 +201,6 @@ void main() {
         tester,
         _wrap(const WrPracticeThemeScreen(themeId: 'pt-s3'), intel: intel),
       );
-      expect(find.byKey(const Key('wr_practice_round_done')), findsOneWidget);
-      expect(find.text('HẾT MỘT VÒNG'), findsOneWidget);
       expect(find.text('Đưa vào phần duy trì'), findsOneWidget);
     });
 
@@ -492,7 +490,7 @@ void main() {
 
       expect(find.byKey(const Key('wr_stance_observation')), findsOneWidget);
       expect(
-        find.textContaining('“Hôm nay mình hỏi lại một câu”'),
+        find.textContaining('“mình gần như không nói gì”'),
         findsOneWidget,
       );
       await tester.tap(find.byKey(const Key('wr_stance_agree')));
@@ -619,9 +617,7 @@ void main() {
       await _pump(
         tester,
         _wrap(
-          Scaffold(
-            body: WrStanceCard(onFixRequested: () => fixed = true),
-          ),
+          Scaffold(body: WrStanceCard(onFixRequested: () => fixed = true)),
           intel: intel,
           content: content,
         ),

@@ -115,6 +115,7 @@ import '../../features/wr/presentation/wr_growth_skills_screen.dart';
 import '../../features/wr/presentation/wr_growth_themes_screen.dart';
 import '../../features/wr/presentation/wr_practice_theme_screen.dart';
 import '../../features/wr/presentation/wr_ai_consent_screen.dart';
+import '../../features/wr/presentation/wr_ai_permissions_screen.dart';
 import '../logic/wr_ai_disclosure.dart';
 import '../../features/wr/presentation/wr_pattern_detail_screen.dart';
 import '../../features/wr/presentation/wr_patterns_screen.dart';
@@ -126,7 +127,6 @@ import '../../features/wr/presentation/wr_self_check_screen.dart';
 import '../../features/wr/presentation/wr_tra_chieu_screen.dart';
 import '../../features/wr/presentation/wr_learning_library_screen.dart';
 import '../../features/wr/presentation/wr_jd_builder_screen.dart';
-import '../../features/wr/presentation/wr_sca_deep_dive_screen.dart';
 import '../../features/wr/presentation/wr_work_info_screen.dart';
 import '../../features/wr/presentation/flow/wr_commit_screen.dart';
 import '../../features/wr/presentation/flow/wr_done_screen.dart';
@@ -472,6 +472,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         sheet: true,
         builder: (context, state) => MyInfoScreen(),
       ),
+      // "Xem lại màn chào" (mockup v588). Route riêng: `/onboarding` đưa người đã
+      // đăng nhập thẳng về Hôm nay.
+      wrRoute(
+        path: '/profile/welcome',
+        builder: (context, state) => const OnboardingScreen(replay: true),
+      ),
       // "Hướng dẫn sử dụng" — yêu cầu §4 họp 26_1. Route riêng chứ không phải
       // hộp thoại: nội dung dài hơn một màn, và người dùng cần quay lại đọc
       // tiếp mà không mất chỗ đang đứng trong Hồ sơ.
@@ -610,6 +616,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         sheet: true,
         builder: (context, state) => WrAiConsentScreen(),
       ),
+      wrRoute(
+        path: '/wr/ai-permissions',
+        sheet: true,
+        builder: (context, state) => WrAiPermissionsScreen(),
+      ),
       // Career Memory đầy đủ — tab Hành trình chỉ hiện vài mảnh gần nhất.
       wrRoute(
         path: '/wr/career-memory',
@@ -738,7 +749,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             // tiêu đề chung.
             'ai_insight' || 'pattern_advanced' => PaywallTrigger.aiInsight,
             'practice_limit' => PaywallTrigger.practiceLimit,
-            'practice_step' => PaywallTrigger.practiceStep,
             'trial_end' => PaywallTrigger.trialEnd,
             'benchmark' => PaywallTrigger.benchmark,
             'growth_opportunity' => PaywallTrigger.growthOpportunity,
@@ -827,14 +837,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/wr/jd-builder',
         sheet: true,
         builder: (context, state) => WrJdBuilderScreen(),
-      ),
-
-      // Diễn giải sâu & xu hướng (changelog 24/08 §7). Trước bản này, nút "Mở
-      // khoá" của tính năng chỉ dẫn tới Paywall chung — mua xong không có màn
-      // đích nào. Đây là màn đích đó.
-      wrRoute(
-        path: '/wr/sca-deep-dive',
-        builder: (context, state) => WrScaDeepDiveScreen(),
       ),
 
       // Khảo sát tổ chức (ESI + eNPS) — mockup Sprint 2, mở từ màn Hồ sơ.

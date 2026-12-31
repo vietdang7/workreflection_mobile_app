@@ -564,18 +564,22 @@ void main() {
       expect(find.textContaining('499.000'), findsNothing);
     });
 
-    testWidgets('có nút mua từng gói', (tester) async {
+    testWidgets('chọn thẻ gói nào thì nút mua đúng gói đó', (tester) async {
       await tester.pumpWidget(_paywall(_FakeIapRepository()));
       await tester.pumpAndSettle();
 
-      expect(
-        find.byKey(const Key('wr_paywall_iap_buy_$kIapYearlyProductId')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const Key('wr_paywall_iap_buy_$kIapMonthlyProductId')),
-        findsOneWidget,
-      );
+      const yearly = Key('wr_paywall_iap_buy_$kIapYearlyProductId');
+      const monthly = Key('wr_paywall_iap_buy_$kIapMonthlyProductId');
+      expect(find.byKey(yearly), findsOneWidget);
+      expect(find.byKey(monthly), findsNothing);
+
+      final card = find.byKey(const Key('wr_paywall_plan_30'));
+      await tester.ensureVisible(card);
+      await tester.pumpAndSettle();
+      await tester.tap(card);
+      await tester.pumpAndSettle();
+      expect(find.byKey(monthly), findsOneWidget);
+      expect(find.byKey(yearly), findsNothing);
     });
 
     testWidgets('có nút khôi phục giao dịch — Apple bắt buộc', (tester) async {

@@ -9,10 +9,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Loại bản đọc. Hiện chỉ Tổng quan có hai nút (tài liệu §7: hai màn đọc
-/// trước nó trình bày dữ liệu của chính người dùng, không có gì để xác nhận).
-const String kReadingKindOverview = 'overview';
-
 class ReadingFeedback {
   const ReadingFeedback({
     required this.match,

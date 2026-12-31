@@ -6,8 +6,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+// ignore: depend_on_referenced_packages
+import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 import 'package:workreflection_mobile/core/data/wr_learning_repository.dart';
+import 'package:workreflection_mobile/core/data/wr_session_transfer_repository.dart';
 import 'package:workreflection_mobile/core/models/workshop_models.dart';
+import 'package:workreflection_mobile/features/auth/guest_session.dart';
 import 'package:workreflection_mobile/features/workshops/workshops_providers.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_learning_library_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_tra_chieu_screen.dart';
@@ -31,14 +35,44 @@ WorkshopDetail _buoi(String id) {
   );
 }
 
-Widget _app(Widget home, Future<List<WorkshopDetail>> Function() load) =>
-    ProviderScope(
-      overrides: [
-        activeWorkshopsProvider.overrideWith((_) => load()),
-        wrLearningResourcesProvider.overrideWith((_) async => const []),
-      ],
-      child: MaterialApp(home: home),
-    );
+Widget _app(
+  Widget home,
+  Future<List<WorkshopDetail>> Function() load, {
+  List<Override> extraOverrides = const [],
+}) => ProviderScope(
+  overrides: [
+    activeWorkshopsProvider.overrideWith((_) => load()),
+    wrLearningResourcesProvider.overrideWith((_) async => const []),
+    ...extraOverrides,
+  ],
+  child: MaterialApp(home: home),
+);
+
+class _FakeTransferRepo implements WrSessionTransferRepository {
+  _FakeTransferRepo(this._handler);
+
+  final Future<String?> Function(String workshopKey) _handler;
+  final calls = <String>[];
+
+  @override
+  Future<String?> mintTraChieuToken(String workshopKey) {
+    calls.add(workshopKey);
+    return _handler(workshopKey);
+  }
+}
+
+class _FakeLauncher extends UrlLauncherPlatform {
+  final opened = <(String, PreferredLaunchMode)>[];
+
+  @override
+  Null get linkDelegate => null;
+
+  @override
+  Future<bool> launchUrl(String url, LaunchOptions options) async {
+    opened.add((url, options.mode));
+    return true;
+  }
+}
 
 void main() {
   testWidgets('đang tải: không nói là chưa có buổi', (tester) async {
@@ -76,6 +110,138 @@ void main() {
       find.textContaining(RegExp(r'Tối\s+đa\s+30\s+người')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('chi tiết buổi: nút Đăng ký mở đúng trang của buổi, trong tab', (
+    tester,
+  ) async {
+    final launcher = _FakeLauncher();
+    UrlLauncherPlatform.instance = launcher;
+    await tester.pumpWidget(
+      _app(const WrTraChieuScreen(), () async => [_buoi('a')]),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('wr_tra_chieu_session_a')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('wr_tra_chieu_zalo_button')), findsOneWidget);
+    // Chưa có mã chuyển phiên thì không được hứa là khỏi đăng nhập.
+    expect(find.textContaining('không phải đăng nhập lại'), findsNothing);
+
+    final register = find.byKey(const Key('wr_tra_chieu_register_button'));
+    await tester.ensureVisible(register);
+    await tester.pumpAndSettle();
+    await tester.tap(register);
+    await tester.pumpAndSettle();
+    expect(launcher.opened, [
+      (
+        'https://www.workreflection.app/services/workshops/a',
+        PreferredLaunchMode.inAppBrowserView,
+      ),
+    ]);
+  });
+
+  testWidgets('đã đăng nhập: nút Đăng ký xin token và mở URL kèm ?t=', (
+    tester,
+  ) async {
+    final launcher = _FakeLauncher();
+    UrlLauncherPlatform.instance = launcher;
+    final repo = _FakeTransferRepo((_) async => 'tok_signed_in_1');
+    await tester.pumpWidget(
+      _app(
+        const WrTraChieuScreen(),
+        () async => [_buoi('a')],
+        extraOverrides: [
+          isGuestProvider.overrideWithValue(false),
+          wrSessionTransferRepositoryProvider.overrideWithValue(repo),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('wr_tra_chieu_session_a')));
+    await tester.pumpAndSettle();
+
+    final register = find.byKey(const Key('wr_tra_chieu_register_button'));
+    await tester.ensureVisible(register);
+    await tester.pumpAndSettle();
+    await tester.tap(register);
+    await tester.pumpAndSettle();
+
+    expect(repo.calls, ['a']);
+    expect(launcher.opened, [
+      (
+        'https://www.workreflection.app/services/workshops/a?t=tok_signed_in_1',
+        PreferredLaunchMode.inAppBrowserView,
+      ),
+    ]);
+  });
+
+  testWidgets('guest: bỏ qua xin token và mở URL thường', (tester) async {
+    final launcher = _FakeLauncher();
+    UrlLauncherPlatform.instance = launcher;
+    final repo = _FakeTransferRepo((_) async => 'should_not_be_used');
+    await tester.pumpWidget(
+      _app(
+        const WrTraChieuScreen(),
+        () async => [_buoi('a')],
+        extraOverrides: [
+          isGuestProvider.overrideWithValue(true),
+          wrSessionTransferRepositoryProvider.overrideWithValue(repo),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('wr_tra_chieu_session_a')));
+    await tester.pumpAndSettle();
+
+    final register = find.byKey(const Key('wr_tra_chieu_register_button'));
+    await tester.ensureVisible(register);
+    await tester.pumpAndSettle();
+    await tester.tap(register);
+    await tester.pumpAndSettle();
+
+    expect(repo.calls, isEmpty);
+    expect(launcher.opened, [
+      (
+        'https://www.workreflection.app/services/workshops/a',
+        PreferredLaunchMode.inAppBrowserView,
+      ),
+    ]);
+  });
+
+  testWidgets('lỗi xin token: lùi về mở URL thường trong inAppBrowserView', (
+    tester,
+  ) async {
+    final launcher = _FakeLauncher();
+    UrlLauncherPlatform.instance = launcher;
+    final repo = _FakeTransferRepo((_) async => throw Exception('timeout'));
+    await tester.pumpWidget(
+      _app(
+        const WrTraChieuScreen(),
+        () async => [_buoi('a')],
+        extraOverrides: [
+          isGuestProvider.overrideWithValue(false),
+          wrSessionTransferRepositoryProvider.overrideWithValue(repo),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('wr_tra_chieu_session_a')));
+    await tester.pumpAndSettle();
+
+    final register = find.byKey(const Key('wr_tra_chieu_register_button'));
+    await tester.ensureVisible(register);
+    await tester.pumpAndSettle();
+    await tester.tap(register);
+    await tester.pumpAndSettle();
+
+    expect(repo.calls, ['a']);
+    expect(launcher.opened, [
+      (
+        'https://www.workreflection.app/services/workshops/a',
+        PreferredLaunchMode.inAppBrowserView,
+      ),
+    ]);
   });
 
   testWidgets('kéo xuống thì đọc lại lịch', (tester) async {

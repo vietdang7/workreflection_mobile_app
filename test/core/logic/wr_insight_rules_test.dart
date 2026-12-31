@@ -211,6 +211,112 @@ void main() {
     expect(third.newLogEntries.first.validEntriesCount, 4 + kWrInsightRefreshMin);
   });
 
+  // `insight-templates.json > _gop_o3_o4` (INS-1, 30/12/2026).
+  group('gộp ô 3 và ô 4', () {
+    WrInsightGenerationResult run(
+      List<GapReading> matrix, {
+      List<WrInsightLogEntry> log = const [],
+      List<WrInsightItem> previous = const [],
+    }) => generateWrInsights(
+      matrix: matrix,
+      templates: templates,
+      hasCompleteSurvey: true,
+      surveyTakenAt: now.subtract(const Duration(days: 1)),
+      now: now,
+      validEntriesCount: 0,
+      hasPendingLabelQueue: false,
+      historyLog: log,
+      previousInsights: previous,
+    );
+
+    final allQuiet = [
+      for (final d in kWrMatrixDimensions)
+        GapReading(dimension: d, need: 0, condition: 4.5),
+    ];
+
+    test('có khảo sát, chưa ghi nhận nào: một thẻ, không phải mười', () {
+      final r = run(allQuiet);
+      expect(r.insights, hasLength(1));
+      final card = r.insights.single;
+      expect(card.id, 'ins-o4');
+      expect(card.groupedDims, kWrMatrixDimensions);
+      expect(
+        card.body,
+        contains(
+          'sự rõ ràng của vai trò và phạm vi, cách công việc được phối hợp và '
+          '8 chỗ khác đang hỗ trợ khá tốt',
+        ),
+      );
+      // Lịch sử vẫn ghi cho TỪNG tiểu cấu phần.
+      expect(r.newLogEntries.map((l) => l.dim), [
+        for (final d in kWrMatrixDimensions) d.dbValue,
+      ]);
+    });
+
+    test('mở lại khi dữ liệu chưa đổi: vẫn một thẻ, không ghi thêm log', () {
+      final first = run(allQuiet);
+      for (final previous in [first.insights, const <WrInsightItem>[]]) {
+        final again = run(
+          allQuiet,
+          log: first.newLogEntries,
+          previous: previous,
+        );
+        expect(again.insights.single.body, first.insights.single.body);
+        expect(again.newLogEntries, isEmpty);
+      }
+    });
+
+    test('hai dải khác nhau thì nói cả hai, không gán một dải cho cả nhóm', () {
+      final r = run([
+        for (final (i, d) in kWrMatrixDimensions.indexed)
+          GapReading(dimension: d, need: 0, condition: i == 0 ? 3.7 : 4.5),
+      ]);
+      expect(
+        r.insights.single.body,
+        contains('đang hỗ trợ khá tốt, có chỗ chưa hỗ trợ nhất quán'),
+      );
+    });
+
+    test('ô 1 vẫn mỗi tiểu cấu phần một thẻ, đứng trước thẻ gộp', () {
+      final r = run(const [
+        GapReading(dimension: ScaDimension.s1, need: 0, condition: 4.5),
+        GapReading(dimension: ScaDimension.s2, need: 3, condition: 2.0),
+        GapReading(dimension: ScaDimension.s3, need: 4, condition: 2.0),
+        GapReading(dimension: ScaDimension.c1, need: 0, condition: 2.0),
+        GapReading(dimension: ScaDimension.c2, need: 0, condition: 2.0),
+      ]);
+      expect(r.insights.map((i) => i.id), [
+        'ins-S3',
+        'ins-S2',
+        'ins-o3',
+        'ins-o4',
+      ]);
+    });
+
+    test('mọi cách trộn dải đều qua kiểm văn phong', () {
+      for (final cell in [3, 4]) {
+        for (final a in WrConditionBand.values) {
+          for (final b in WrConditionBand.values) {
+            for (var n = 1; n <= kWrMatrixDimensions.length; n++) {
+              expect(
+                fillSharedInsightTemplate(
+                  templates: templates,
+                  cell: cell,
+                  parts: [
+                    for (var i = 0; i < n; i++)
+                      (dim: kWrMatrixDimensions[i], band: i.isEven ? a : b),
+                  ],
+                ),
+                isNotNull,
+                reason: 'o$cell ${a.key}/${b.key} n=$n',
+              );
+            }
+          }
+        }
+      }
+    });
+  });
+
   test('WrInsightLogStore lưu và đọc lại đầy đủ trường lịch sử', () async {
     final entry = WrInsightLogEntry(
       templateId: 'o1/S1',

@@ -89,19 +89,9 @@ void main() {
     });
   });
 
-  group('ô Career Snapshot không căn đều', () {
+  group('WrParagraph mặc định căn đều', () {
     // "Fine, room to grow" trong cột hẹp: căn đều giãn khoảng trắng ra tới mép
     // phải, thành "Fine,⎵⎵⎵⎵⎵room / to grow" (ảnh khách 11/09).
-    test('_SnapshotCell dựng giá trị bằng Text, không phải WrParagraph', () {
-      expect(
-        _classBody(
-          'lib/features/wr/presentation/wr_discover_screen.dart',
-          '_SnapshotCell',
-        ).contains('WrParagraph'),
-        isFalse,
-      );
-    });
-
     test('WrParagraph vẫn mặc định căn đều — lý do không dùng nó ở ô hẹp', () {
       expect(const WrParagraph('x').textAlign, TextAlign.justify);
     });

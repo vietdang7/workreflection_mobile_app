@@ -175,9 +175,39 @@ void main() {
       await tester.tap(find.byKey(const Key('profile_edit_position')));
       await tester.pumpAndSettle();
 
-      // Should see at least one option label
+      // Should see the 6 unified options
       expect(find.textContaining('Nhân viên'), findsOneWidget);
+      expect(find.textContaining('Chuyên viên'), findsOneWidget);
+      expect(find.textContaining('Trưởng nhóm'), findsOneWidget);
+      expect(find.textContaining('Quản lý cấp trung'), findsOneWidget);
+      expect(find.textContaining('Quản lý cấp cao'), findsOneWidget);
+      expect(find.textContaining('Chủ doanh nghiệp'), findsOneWidget);
     });
+
+    testWidgets(
+      'legacy position, company_size, work_experience render translated labels without crashing',
+      (tester) async {
+        final repo = _seedRepo();
+        repo.seedCcProfile({
+          'full_name': 'Yumi Trần',
+          'email': 'yumi@workreflection.app',
+          'subscription_expires_at': null,
+          'phone': '0901234567',
+          'company_name': 'Acme Corp',
+          'position': 'manager',
+          'company_size': '201_500',
+          'total_work_experience': '5_10',
+          'company_tenure': '2_5',
+          'department': 'hr',
+        });
+        await _pumpEdit(tester, _wrapEdit(const ProfileEditScreen(), repo));
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('Quản lý'), findsOneWidget);
+        expect(find.text('201–500 người'), findsOneWidget);
+        expect(find.text('5–10 năm'), findsOneWidget);
+      },
+    );
 
     testWidgets('avatar section shows initials and tap target', (tester) async {
       final repo = _seedRepo();

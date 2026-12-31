@@ -1,34 +1,36 @@
-// Một lần nhìn lại — màn đọc riêng, mở từ tab Hành trình.
+// Chi tiết một ghi nhận (bản mẫu v586 `openEntry`), mở từ tab Hành trình.
 //
-// Đây là màn ĐỌC: dựng lại đúng những gì người dùng đã viết trong Episode,
-// theo thứ tự Pattern đã đi qua (HXA §3). Không có ô nhập ở đây — muốn ghi
-// thêm thì bắt đầu một lần nhìn lại mới.
+// Tên ghi nhận → chữ người dùng viết → "Góc nhìn bạn giữ lại" → phép thử đã
+// chọn → những chủ đề nó dẫn tới → "Mang về Hôm nay". Màn ĐỌC, không có ô nhập;
+// việc sửa đổi duy nhất là "Xoá ghi nhận" trong dấu "•••".
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/wr_tr.dart';
+import '../../../core/data/wr_episode_repository.dart';
 import '../../../core/logic/wr_experience_state.dart';
+import '../../../core/logic/wr_flow_error.dart';
+import '../../../core/logic/wr_relative_day.dart';
 import '../../../core/logic/wr_reflect_v47.dart'
-    show
-        kMomentTitle,
-        kPickStoryTitle,
-        ReflectNextOption,
-        reflectionNextOptions,
-        relocaliseEpisodeInsight;
+    show ReflectNextOption, reflectionNextOptions, relocaliseEpisodeInsight;
 import '../../../core/logic/wr_situation_picker.dart' show resolveStoryFor;
-import '../../../core/logic/wr_story_practice.dart' show storyText, storyTitle;
+import '../../../core/logic/wr_story_practice.dart'
+    show storyText, storyTitle, themeEvidence;
+import '../../../core/models/wr_content.dart';
 import '../../../core/models/wr_episode.dart';
+import '../../../core/models/wr_intelligence.dart';
 import '../../../core/theme/wr_text.dart';
 import '../../../core/theme/wr_tokens.dart';
 import '../../../core/widgets/pill_button.dart';
-import '../../../core/widgets/section_divider.dart';
 import '../../../core/widgets/wr_empty_card.dart';
 import '../../../core/widgets/wr_paragraph.dart';
 import '../../../core/widgets/wr_sheet.dart';
 import '../../../core/widgets/wr_small_button.dart';
+import '../carry_provider.dart';
 import '../episode_flow_controller.dart';
+import '../growth_providers.dart';
 import '../wr_providers.dart';
 import 'widgets/wr_episode_note_row.dart';
 import 'wr_journey_screen.dart' show carryToToday;
@@ -49,14 +51,71 @@ class WrEpisodeDetailScreen extends ConsumerWidget {
 
 /// Nội dung tấm trượt chi tiết một lần nhìn lại (ảnh 32), dùng lại được cả khi
 /// mở qua route `/wr/episode/:id` lẫn `showWrSheet`.
-class WrEpisodeDetailSheetContent extends ConsumerWidget {
+class WrEpisodeDetailSheetContent extends ConsumerStatefulWidget {
   const WrEpisodeDetailSheetContent({super.key, required this.episodeId});
 
   final String episodeId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final async = ref.watch(wrEpisodeByIdProvider(episodeId));
+  ConsumerState<WrEpisodeDetailSheetContent> createState() =>
+      _WrEpisodeDetailSheetContentState();
+}
+
+class _WrEpisodeDetailSheetContentState
+    extends ConsumerState<WrEpisodeDetailSheetContent> {
+  bool _menuOpen = false;
+
+  /// Đã chạm "Xoá ghi nhận" một lần: chạm nữa mới xoá thật.
+  bool _confirmDelete = false;
+  bool _deleting = false;
+
+  Future<void> _delete(ReflectionEpisode episode, String title) async {
+    if (_deleting) return;
+    if (!_confirmDelete) {
+      setState(() => _confirmDelete = true);
+      return;
+    }
+    setState(() => _deleting = true);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    void say(String text) =>
+        messenger?.showSnackBar(SnackBar(content: Text(wrKeepCompounds(text))));
+    try {
+      await ref.read(wrEpisodeRepositoryProvider).deleteEpisode(episode);
+    } catch (e, s) {
+      logFlowError('deleteEpisode', e, s);
+      if (mounted) {
+        setState(() {
+          _deleting = false;
+          _confirmDelete = false;
+        });
+      }
+      say(
+        flowErrorMessage(
+          tr(
+            'Chưa xoá được ghi nhận. Thử lại.',
+            'Could not delete it. Try again.',
+          ),
+          e,
+        ),
+      );
+      return;
+    }
+    if (!mounted) return;
+    // Thẻ "Mang về Hôm nay" đang giữ đúng ghi nhận này thì cất luôn.
+    if (ref.read(wrCarryProvider).valueOrNull == title) {
+      await ref.read(wrCarryProvider.notifier).clear();
+    }
+    if (!mounted) return;
+    ref.invalidate(wrEpisodeHistoryProvider);
+    ref.invalidate(wrOpenEpisodeProvider);
+    ref.invalidate(wrMemoryEventsProvider);
+    context.pop();
+    say(tr('Đã xoá khỏi Ký ức nghề nghiệp', 'Removed from your Career memory'));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final async = ref.watch(wrEpisodeByIdProvider(widget.episodeId));
     final episode = async.valueOrNull;
 
     if (episode == null) {
@@ -96,44 +155,78 @@ class WrEpisodeDetailSheetContent extends ConsumerWidget {
       );
     }
 
-    final at = (episode.closedAt ?? episode.updatedAt ?? episode.openedAt)
-        ?.toLocal();
-    final dateStr = at == null
-        ? ''
-        : '${at.day.toString().padLeft(2, '0')}/'
-              '${at.month.toString().padLeft(2, '0')}/${at.year}';
-    final sheetLabel = dateStr.isNotEmpty
-        ? '${tr('Câu chuyện', 'Story')} · $dateStr'
-        : tr('Một lần nhìn lại', 'One look back');
-
-    final chosen = _chosenOption(ref, episode);
-    // Ghi nhanh chỉ có chữ, không đi qua bước nào, nên không chỉ dựa vào
-    // `patternsDone`: có chữ là phải hiện.
-    final written = [
-      ...episode.patternsDone,
+    final at = episode.closedAt ?? episode.updatedAt ?? episode.openedAt;
+    final kind = tr('Câu chuyện', 'Story');
+    final situations =
+        ref.watch(wrSituationsProvider).valueOrNull ?? const <WrSituation>[];
+    final situation = situations
+        .where((s) => s.code == episode.situationCode)
+        .firstOrNull;
+    final title = storyTitle(episode, situation);
+    final body = storyText(episode);
+    final insight = episode.draftMeaning?.trim() ?? '';
+    final action = _chosenTitle(ref, episode);
+    // Lượt cũ có thêm chữ ở các bước khác: chữ người dùng đã viết thì vẫn hiện.
+    // Câu tình huống đã chọn đứng ở tên rồi, không nhắc lại.
+    final titles = {title, situation?.textVi.trim(), situation?.textEn?.trim()};
+    final others = [
       for (final p in ReflectionPattern.values)
-        if (!episode.patternsDone.contains(p) &&
-            (episode.notes[p.dbValue]?.trim().isNotEmpty ?? false))
-          p,
+        if (p != ReflectionPattern.explore)
+          if (episode.notes[p.dbValue]?.trim() case final note?
+              when note.isNotEmpty && !titles.contains(note))
+            (pattern: p, note: note),
     ];
-    final title = storyTitle(
-      episode,
-      (ref.watch(wrSituationsProvider).valueOrNull ?? const [])
-          .where((s) => s.code == episode.situationCode)
-          .firstOrNull,
-    );
+    final themes = _themesFrom(ref, episode, situations);
 
     return WrSheetFrame(
       avoidKeyboard: true,
-      label: sheetLabel,
+      label: at == null ? kind : '$kind · ${wrRelativeDay(at)}',
       closeLabel: tr('Đóng', 'Close'),
       onClose: () => context.pop(),
+      action: IconButton(
+        key: const Key('wr_episode_menu'),
+        tooltip: tr('Thêm', 'More'),
+        onPressed: () => setState(() {
+          _menuOpen = !_menuOpen;
+          _confirmDelete = false;
+        }),
+        icon: Icon(
+          Icons.more_horiz_rounded,
+          size: 22,
+          color: WrTokens.accentNavy,
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (_menuOpen)
+            Align(
+              alignment: Alignment.centerRight,
+              child: OutlinedButton(
+                key: const Key('wr_episode_delete'),
+                onPressed: _deleting ? null : () => _delete(episode, title),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: WrTokens.destructive,
+                  backgroundColor: WrTokens.bgCard,
+                  minimumSize: const Size(0, 44),
+                  side: BorderSide(color: WrTokens.borderControl),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: Text(
+                  wrKeepCompounds(
+                    _confirmDelete
+                        ? tr('Chạm lần nữa để xoá', 'Tap again to delete')
+                        : tr('Xoá ghi nhận', 'Delete entry'),
+                  ),
+                  style: const TextStyle(fontSize: 15),
+                ),
+              ),
+            ),
           const SizedBox(height: 6),
           Text(
-            wrKeepCompounds(episode.humanMoment.label),
+            wrKeepCompounds(title),
             style: TextStyle(
               fontFamily: 'Lora',
               fontSize: 20,
@@ -142,10 +235,25 @@ class WrEpisodeDetailSheetContent extends ConsumerWidget {
               height: 1.35,
             ),
           ),
-          const SizedBox(height: 16),
-
-          // ── Điều bạn nhận ra ─────────────────────────────────────────────
-          if (episode.draftMeaning?.trim().isNotEmpty == true) ...[
+          if (body.isNotEmpty && body != title) ...[
+            const SizedBox(height: 12),
+            WrParagraph(
+              body,
+              key: const Key('wr_episode_detail_body'),
+              textAlign: TextAlign.start,
+              style: _subStyle,
+            ),
+          ],
+          if (others.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            for (final o in others)
+              WrEpisodeNoteRow(
+                prompt: promptFor(episode.humanMoment, o.pattern),
+                note: o.note,
+              ),
+          ],
+          if (insight.isNotEmpty) ...[
+            const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
@@ -157,24 +265,20 @@ class WrEpisodeDetailSheetContent extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    wrKeepCompounds(tr('Điều bạn nhận ra', 'What you noticed')),
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: WrTokens.textSecondary,
+                    wrKeepCompounds(
+                      tr('Góc nhìn bạn giữ lại', 'The view you kept'),
                     ),
+                    style: _tinyStyle,
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
                   Text(
                     wrKeepCompounds(
-                      // Câu Insight lưu bằng ngôn ngữ lúc bấm giữ; dựng lại theo ngôn
-                      // ngữ đang bật. Câu người dùng tự viết thì giữ nguyên.
+                      // Câu Insight lưu bằng ngôn ngữ lúc bấm giữ; dựng lại theo
+                      // ngôn ngữ đang bật. Câu người dùng tự viết thì giữ nguyên.
                       relocaliseEpisodeInsight(
-                        episode.draftMeaning!,
+                        insight,
                         episode: episode,
-                        situations:
-                            ref.watch(wrSituationsProvider).valueOrNull ??
-                            const [],
+                        situations: situations,
                         stories:
                             ref.watch(wrStoriesProvider).valueOrNull ??
                             const [],
@@ -190,80 +294,60 @@ class WrEpisodeDetailSheetContent extends ConsumerWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 20),
-            const WrSectionDivider(),
-            const SizedBox(height: 16),
           ],
-
-          // ── Từng bước đã đi qua ──────────────────────────────────────────
-          _Label(tr('BẠN ĐÃ VIẾT', 'WHAT YOU WROTE')),
-          if (written.isEmpty)
+          if (action != null) ...[
+            const SizedBox(height: 12),
             Text(
-              wrKeepCompounds(
-                tr(
-                  'Lần này bạn chưa ghi lại gì.',
-                  'You did not write anything that time.',
-                ),
-              ),
-              style: TextStyle(
-                fontSize: 15,
-                color: WrTokens.textSecondary,
-                height: 1.55,
-              ),
-            )
-          else
-            ...written.map((p) {
-              final note = episode.notes[p.dbValue];
-              if (note == null || note.trim().isEmpty) {
-                return const SizedBox.shrink();
-              }
-              return WrEpisodeNoteRow(
-                prompt: _promptOf(episode, p),
-                note: note,
-              );
-            }),
-
-          // ── Bước nhỏ ─────────────────────────────────────────────────────
-          if (episode.tinyAction?.trim().isNotEmpty == true) ...[
-            const SizedBox(height: 4),
-            const WrSectionDivider(),
-            const SizedBox(height: 16),
-            _Label(tr('BƯỚC NHỎ BẠN CHỌN', 'THE SMALL STEP YOU CHOSE')),
-            Text(
-              wrKeepCompounds(chosen?.title ?? episode.tinyAction!.trim()),
+              wrKeepCompounds(tr('Phép thử: $action', 'What to try: $action')),
               key: const Key('wr_episode_detail_action'),
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: WrTokens.textTitle,
-                height: 1.5,
-              ),
+              style: _tinyStyle,
             ),
-            if (chosen != null) ...[
-              const SizedBox(height: 4),
-              WrParagraph(
-                chosen.desc,
-                key: const Key('wr_episode_detail_action_desc'),
-                style: TextStyle(
-                  fontSize: 15,
-                  color: WrTokens.textSecondary,
-                  height: 1.55,
+          ],
+          if (themes.isNotEmpty) ...[
+            const SizedBox(height: 28),
+            Text(wrKeepCompounds(tr('Dẫn tới', 'Led to')), style: _tinyStyle),
+            const SizedBox(height: 8),
+            for (final t in themes)
+              InkWell(
+                key: Key('wr_episode_theme_${t.themeId}'),
+                onTap: () => context.push('/wr/growth/theme/${t.themeId}'),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  decoration: BoxDecoration(
+                    border: Border(top: BorderSide(color: WrTokens.divider)),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          wrKeepCompounds(t.title),
+                          style: TextStyle(
+                            fontSize: 15,
+                            color: WrTokens.accentNavy,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: WrTokens.textMuted,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ],
           ],
-
-          // ── Mở lại & Hỏi Người đồng hành ─────────────────────────────────
-          // WPA Inv.4 · WXS Inv.7: không có trạng thái khoá vĩnh viễn. Hiểu lại
-          // một chuyện cũ là quyền của người dùng, không phải ngoại lệ.
-          const SizedBox(height: 24),
-          if (canTransition(episode.state, ExperienceState.reactivated)) ...[
+          const SizedBox(height: 28),
+          // Lượt còn dở thì làm tiếp được từ đây (WXS Inv.7). Ghi nhận đã khép
+          // không có nút này trong bản mẫu.
+          if (episode.state != ExperienceState.integrated &&
+              canTransition(episode.state, ExperienceState.reactivated)) ...[
             _ReopenButton(episode: episode),
             const SizedBox(height: 8),
           ],
           WrSmallButton(
             key: const Key('wr_episode_carry'),
-            kind: WrSmallButtonKind.ghost,
             label: tr('Mang về Hôm nay', 'Carry to Today'),
             onTap: () => carryToToday(context, ref, title),
           ),
@@ -274,12 +358,7 @@ class WrEpisodeDetailSheetContent extends ConsumerWidget {
               onPressed: () {
                 final router = GoRouter.of(context);
                 router.pop();
-                router.push(
-                  '/wr/ask',
-                  extra: storyText(episode).isEmpty
-                      ? title
-                      : storyText(episode),
-                );
+                router.push('/wr/ask', extra: body.isEmpty ? title : body);
               },
               child: Text(
                 wrKeepCompounds(tr('Hỏi Người đồng hành', 'Ask Companion')),
@@ -295,6 +374,38 @@ class WrEpisodeDetailSheetContent extends ConsumerWidget {
       ),
     );
   }
+}
+
+TextStyle get _subStyle =>
+    TextStyle(fontSize: 15, color: WrTokens.textSecondary, height: 1.55);
+
+TextStyle get _tinyStyle =>
+    TextStyle(fontSize: 13, color: WrTokens.textMuted, height: 1.55);
+
+/// Chủ đề người dùng đang theo có dựa trên ghi nhận [e].
+List<PracticeTheme> _themesFrom(
+  WidgetRef ref,
+  ReflectionEpisode e,
+  List<WrSituation> situations,
+) {
+  final enrolled = {
+    for (final x
+        in ref.watch(practiceEnrollmentsProvider).valueOrNull ??
+            const <PracticeEnrollment>[])
+      x.themeId,
+  };
+  return [
+    for (final t
+        in ref.watch(practiceThemesProvider).valueOrNull ??
+            const <PracticeTheme>[])
+      if (enrolled.contains(t.themeId) &&
+          themeEvidence(
+            theme: t,
+            episodes: [e],
+            situations: situations,
+          ).isNotEmpty)
+        t,
+  ];
 }
 
 class _ReopenButton extends ConsumerWidget {
@@ -319,49 +430,12 @@ class _ReopenButton extends ConsumerWidget {
   }
 }
 
-class _Label extends StatelessWidget {
-  const _Label(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Text(
-        wrKeepCompounds(text),
-        style: TextStyle(
-          fontSize: 12.5,
-          fontWeight: FontWeight.w600,
-          color: WrTokens.textSecondary,
-          letterSpacing: 0.6,
-        ),
-      ),
-    );
-  }
-}
-
-/// Câu hỏi của bước [p] đúng như lúc người dùng trả lời.
-///
-/// Lượt v47 (không có ghi chú bước reframe) đi bốn bước: chọn một câu kể rồi
-/// viết khoảnh khắc. [promptFor] là câu hỏi của luồng năm bước cũ ("Điều gì
-/// đang làm bạn mất năng lượng?"), đặt cạnh câu trả lời v47 là lệch nghĩa.
-String _promptOf(ReflectionEpisode e, ReflectionPattern p) {
-  final isV47 =
-      e.notes[ReflectionPattern.reframe.dbValue]?.trim().isNotEmpty != true;
-  if (isV47) {
-    if (p == ReflectionPattern.notice) return kPickStoryTitle;
-    if (p == ReflectionPattern.explore) return kMomentTitle;
-  }
-  return promptFor(e.humanMoment, p);
-}
-
-/// Thẻ phép thử người dùng đã chọn ở bước cuối, theo ngôn ngữ ĐANG bật.
+/// Tên phép thử người dùng đã chọn ở bước cuối, theo ngôn ngữ ĐANG bật.
 ///
 /// `tiny_action` chỉ lưu TÊN thẻ ("Thử một bước nhỏ"), bằng ngôn ngữ lúc bấm
 /// lưu, nên dựng lại bộ thẻ của tình huống đó ở cả hai ngôn ngữ rồi khớp theo
-/// tên. Câu tự viết không khớp thẻ nào thì trả null, giữ nguyên chữ của họ.
-ReflectNextOption? _chosenOption(WidgetRef ref, ReflectionEpisode e) {
+/// tên. Câu tự viết không khớp thẻ nào thì giữ nguyên chữ của họ.
+String? _chosenTitle(WidgetRef ref, ReflectionEpisode e) {
   final action = e.tinyAction?.trim();
   if (action == null || action.isEmpty) return null;
   final situations = ref.watch(wrSituationsProvider).valueOrNull ?? const [];
@@ -387,8 +461,8 @@ ReflectNextOption? _chosenOption(WidgetRef ref, ReflectionEpisode e) {
   }
   for (final o in [...current, ...other]) {
     if (o.title == action) {
-      return current.where((c) => c.id == o.id).firstOrNull;
+      return current.where((c) => c.id == o.id).firstOrNull?.title ?? action;
     }
   }
-  return null;
+  return action;
 }

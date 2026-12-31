@@ -13,7 +13,7 @@ import 'wr_thresholds.dart';
 import 'wr_ui_copy.dart';
 import 'wr_voice_check.dart';
 
-/// Phiên bản luật của Tầng 2 (`mockup-v586.html > INS_RULE_VER`).
+/// Phiên bản luật của Tầng 2 (`mockup-v588.html > INS_RULE_VER`).
 const String kWrInsightRuleVersion = '2026-12-24';
 
 /// Ngưỡng tuổi khảo sát (ngày) chặn khẳng định điều kiện hiện tại ở Tầng 2.
@@ -205,10 +205,17 @@ class WrInsightItem {
     required this.ruleVersion,
     required this.generatedAt,
     this.reused = false,
+    this.groupedDims = const [],
   });
 
   final String id;
+
+  /// Tiểu cấu phần của thẻ. Thẻ gộp thì là cái đứng đầu nhóm.
   final ScaDimension dim;
+
+  /// Các tiểu cấu phần thẻ này bao gồm khi là thẻ gộp của ô 3 hoặc ô 4
+  /// (`insight-templates.json > _gop_o3_o4`). Rỗng với ô 1 và ô 2.
+  final List<ScaDimension> groupedDims;
   final GapCell cell;
   final WrConditionBand band;
   final String templateId;
@@ -283,6 +290,95 @@ String? fillInsightTemplate({
   return filled;
 }
 
+/// Gộp mọi thẻ ô 3 thành một, mọi thẻ ô 4 thành một
+/// (`insight-templates.json > _gop_o3_o4`, 30/12/2026): hai ô này dùng chung một
+/// mẫu nên để riêng thì ra mười thẻ chữ giống hệt nhau. Ô 1 và ô 2 giữ nguyên.
+///
+/// Lịch sử nhận định KHÔNG gộp: nơi gọi vẫn ghi từng tiểu cấu phần.
+List<WrInsightItem> _mergeSharedCells(
+  List<WrInsightItem> items,
+  WrInsightTemplateSet templates,
+) {
+  final out = [
+    for (final i in items)
+      if (i.cell.generatesPractice) i,
+  ];
+  for (final cell in const [GapCell.watch, GapCell.stable]) {
+    final group = [
+      for (final i in items)
+        if (i.cell == cell) i,
+    ];
+    if (group.isEmpty) continue;
+    final text = fillSharedInsightTemplate(
+      templates: templates,
+      cell: cell.number,
+      parts: [for (final i in group) (dim: i.dim, band: i.band)],
+    );
+    if (text == null) continue;
+    final (title, body) = _splitTitleBody(text);
+    final lead = group.first;
+    out.add(
+      WrInsightItem(
+        id: 'ins-o${cell.number}',
+        dim: lead.dim,
+        cell: cell,
+        band: lead.band,
+        templateId: lead.templateId,
+        title: title,
+        body: body,
+        evidenceEpisodeIds: {
+          for (final i in group) ...i.evidenceEpisodeIds,
+        }.toList(),
+        ruleVersion: lead.ruleVersion,
+        generatedAt: lead.generatedAt,
+        reused: group.every((i) => i.reused),
+        groupedDims: [for (final i in group) i.dim],
+      ),
+    );
+  }
+  return out;
+}
+
+/// Điền mẫu chung của ô 3 hoặc ô 4 cho cả nhóm: kể tên hai tiểu cấu phần đầu
+/// rồi đếm phần còn lại. Nhóm có hai dải điều kiện khác nhau thì nói cả hai,
+/// dải nhiều hơn trước, để câu không gán một dải cho chỗ không thuộc dải đó.
+String? fillSharedInsightTemplate({
+  required WrInsightTemplateSet templates,
+  required int cell,
+  required List<({ScaDimension dim, WrConditionBand band})> parts,
+}) {
+  if (parts.isEmpty) return null;
+  final tpl = templates.templateFor(cell, parts.first.dim);
+  if (tpl == null) return null;
+  final names = [
+    for (final p in parts) kWrDimNoun[p.dim.dbValue] ?? '',
+  ].where((n) => n.isNotEmpty).toList();
+  if (names.isEmpty) return null;
+  final listed = names.length <= 2
+      ? names.join(' và ')
+      : '${names[0]}, ${names[1]} và ${names.length - 2} chỗ khác';
+
+  final counts = <WrConditionBand, int>{};
+  for (final p in parts) {
+    counts[p.band] = (counts[p.band] ?? 0) + 1;
+  }
+  final bands = counts.keys.toList()
+    ..sort((a, b) {
+      final c = counts[b]!.compareTo(counts[a]!);
+      return c != 0 ? c : a.index.compareTo(b.index);
+    });
+  final phrase = [for (final b in bands) templates.phraseFor(b)]
+      .join(', có chỗ ');
+
+  final filled = tpl.template
+      .replaceAll('{trang_thai_dieu_kien}', phrase)
+      .replaceAll('{ten_tieu_cau_phan}', listed)
+      .replaceAll('{ten_nhu_cau}', listed);
+  if (filled.contains('{') || filled.contains('}')) return null;
+  if (!wrVoiceOk(filled)) return null;
+  return filled;
+}
+
 bool isInsightSurveyStale(DateTime takenAt, DateTime now) =>
     now.difference(takenAt).inDays > kWrInsightSurveyMaxAgeDays;
 
@@ -293,7 +389,8 @@ bool isInsightSurveyStale(DateTime takenAt, DateTime now) =>
 ///      chưa đủ nhu cầu, Ô 3 khi còn hàng chờ nhãn / check-in chưa phân loại,
 ///      và cổng giữ nguyên khi chưa đủ [kWrInsightRefreshMin] ghi nhận mới)
 ///   4. Điền biến + kiểm văn phong trên câu hoàn chỉnh (lùi `"còn ít dữ liệu"`)
-///   5. Xuất [newLogEntries] để nơi gọi lưu bền vững trước khi hiển thị.
+///   5. Gộp ô 3 và ô 4 thành một thẻ mỗi ô, xuất [newLogEntries] (vẫn từng
+///      tiểu cấu phần) để nơi gọi lưu bền vững trước khi hiển thị.
 WrInsightGenerationResult generateWrInsights({
   required List<GapReading> matrix,
   required WrInsightTemplateSet templates,
@@ -430,7 +527,9 @@ WrInsightGenerationResult generateWrInsights({
         prevLog.conditionBand == band.key &&
         (validEntriesCount - prevLog.validEntriesCount) <
             kWrInsightRefreshMin) {
-      final cached = prevItemByDim[dim];
+      // Thẻ gộp cũ không dùng lại được cho riêng một tiểu cấu phần.
+      final prevItem = prevItemByDim[dim];
+      final cached = (prevItem?.groupedDims.isEmpty ?? true) ? prevItem : null;
       if (cached != null) {
         insights.add(cached);
         continue;
@@ -517,7 +616,7 @@ WrInsightGenerationResult generateWrInsights({
   });
 
   return WrInsightGenerationResult(
-    insights: insights,
+    insights: _mergeSharedCells(insights, templates),
     skipped: skipped,
     newLogEntries: newLogs,
   );

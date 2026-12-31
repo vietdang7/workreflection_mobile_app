@@ -123,7 +123,9 @@ class _WrSheetDialogHostState extends State<_WrSheetDialogHost> {
             offset: Offset(0, _dragOffset),
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
-              onVerticalDragUpdate: widget.enableDrag ? _handleDragUpdate : null,
+              onVerticalDragUpdate: widget.enableDrag
+                  ? _handleDragUpdate
+                  : null,
               onVerticalDragEnd: widget.enableDrag ? _handleDragEnd : null,
               child: widget.child,
             ),
@@ -149,7 +151,11 @@ class WrSheetFrame extends StatelessWidget {
     this.footer,
     this.maxHeightFactor = 0.9,
     this.avoidKeyboard = false,
+    this.action,
   });
+
+  /// Nút phụ đứng ngay trước "Đóng", ví dụ "•••".
+  final Widget? action;
 
   final Widget child;
   final String? label;
@@ -169,7 +175,9 @@ class WrSheetFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.sizeOf(context).height;
     final safeBottom = MediaQuery.viewPaddingOf(context).bottom;
-    final keyboardBottom = avoidKeyboard ? MediaQuery.viewInsetsOf(context).bottom : 0.0;
+    final keyboardBottom = avoidKeyboard
+        ? MediaQuery.viewInsetsOf(context).bottom
+        : 0.0;
     final resolvedClose = closeLabel ?? tr('Đóng', 'Close');
 
     return Padding(
@@ -191,86 +199,92 @@ class WrSheetFrame extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: WrTokens.borderControl,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
-                  if (label != null || showCloseButton) ...[
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: label != null
-                              ? Text(
-                                  wrKeepCompounds(label!),
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: WrTokens.textSecondary,
-                                  ),
-                                )
-                              : const SizedBox.shrink(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: WrTokens.borderControl,
+                          borderRadius: BorderRadius.circular(999),
                         ),
-                        if (showCloseButton)
-                          GestureDetector(
-                            key: const Key('wr_sheet_close'),
-                            behavior: HitTestBehavior.opaque,
-                            onTap:
-                                onClose ?? () => Navigator.of(context).maybePop(),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 6,
-                              ),
-                              child: Text(
-                                wrKeepCompounds(resolvedClose),
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
-                                  color: WrTokens.accentNavy,
+                      ),
+                      if (label != null || showCloseButton) ...[
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: label != null
+                                  ? Text(
+                                      wrKeepCompounds(label!),
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        color: WrTokens.textSecondary,
+                                      ),
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
+                            ?action,
+                            if (showCloseButton)
+                              GestureDetector(
+                                key: const Key('wr_sheet_close'),
+                                behavior: HitTestBehavior.opaque,
+                                onTap:
+                                    onClose ??
+                                    () => Navigator.of(context).maybePop(),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 6,
+                                  ),
+                                  child: Text(
+                                    wrKeepCompounds(resolvedClose),
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                      color: WrTokens.accentNavy,
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
-                          ),
+                          ],
+                        ),
                       ],
+                    ],
+                  ),
+                ),
+                if (scrollable)
+                  Flexible(
+                    child: SingleChildScrollView(
+                      padding: contentPadding.add(
+                        EdgeInsets.only(
+                          bottom: footer == null ? safeBottom : 0,
+                        ),
+                      ),
+                      child: child,
                     ),
-                  ],
-                ],
-              ),
-            ),
-            if (scrollable)
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: contentPadding.add(
-                    EdgeInsets.only(bottom: footer == null ? safeBottom : 0),
+                  )
+                else
+                  Flexible(
+                    child: Padding(
+                      padding: contentPadding.add(
+                        EdgeInsets.only(
+                          bottom: footer == null ? safeBottom : 0,
+                        ),
+                      ),
+                      child: child,
+                    ),
                   ),
-                  child: child,
-                ),
-              )
-            else
-              Flexible(
-                child: Padding(
-                  padding: contentPadding.add(
-                    EdgeInsets.only(bottom: footer == null ? safeBottom : 0),
+                if (footer != null)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(20, 8, 20, 16 + safeBottom),
+                    child: footer!,
                   ),
-                  child: child,
-                ),
-              ),
-            if (footer != null)
-              Padding(
-                padding: EdgeInsets.fromLTRB(20, 8, 20, 16 + safeBottom),
-                child: footer!,
-              ),
-          ],
+              ],
             ),
           ),
         ),

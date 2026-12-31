@@ -189,5 +189,6 @@
     "rang_buoc_ngu_phap": "Chu ngu cua menh de chua bien phai luon la 'dieu kien...', nho vay bon cum tu tren ghep duoc vao moi mau ma khong vo ngu phap. Da chuan hoa ca 20 mau o 1 va o 2 theo rang buoc nay.",
     "canh_bao": "Cum tu thay vao bien PHAI duoc kiem nhu mot phan cua cau. Cum cu 'nâng đỡ chưa đều' chua tu cam 'đều' (va 'chưa đều' KHONG nam trong exempt_phrases cua voice/style.json), nhung ca bo kiem lan checks/verify.py deu khong bat duoc, vi chung chi soi khuon mau noi tu do con nup sau bien. Lech nay anh huong toan bo 10 mau o 2 va mau o 4. Chot 24/12/2026: kiem tren CAU DA DIEN, lan luot voi ca bon dai.",
     "du_bon_dai": "Co DU BON dai theo rules/thresholds.json > condition_bands. Dung rut con ba dai."
-  }
+  },
+  "_gop_o3_o4": "O 1 va o 2 co mau RIENG cho tung tieu cau phan nen moi cai mot the. O 3 va o 4 dung CHUNG mot mau, nen phai GOP lai thanh MOT the moi o, va ke ten cac tieu cau phan ma no bao gom ('A, B va 8 cho khac'). Khong gop thi ra muoi the chu nghia giong het nhau: loi nay da xay ra that o ban v586, phat hien 30/12/2026. Lich su nhan dinh van phai ghi cho TUNG tieu cau phan ben trong the gop."
 }

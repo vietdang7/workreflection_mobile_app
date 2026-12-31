@@ -2,6 +2,30 @@
 
 Chỉ ghi quyết định và ngày. Không ghi lịch sử tranh luận.
 
+## 30/12/2026 · chốt sáu câu hỏi đối chiếu app và bản mẫu
+
+Bản app và bản mẫu lệch nhau ở sáu chỗ, bạn dev lập bảng hỏi chốt từng cái. Kết quả ghi vào `display.json > profile_fields`.
+
+**Thông tin của bạn** còn 6 trường. Bỏ Năm sinh và Giới tính: màn này tự ghi mục đích là đặt kết quả cạnh mặt bằng chung theo ngành và cấp bậc, hai trường đó không phải trục so sánh nào. Thêm Thành phố, vì Trà chiều là buổi gặp ngoài đời thật. Ngành nghề đổi từ tự gõ sang chọn danh sách 12 mục, vì gõ tự do thì "IT", "CNTT" và "Công nghệ thông tin" thành ba ngành.
+
+**Tải JD giữ cách của app, không theo bản mẫu.** Bản mẫu chỉ nhắc người dùng tự xoá tên công ty; app làm hẳn ô gõ tên công ty để hệ thống tự xoá trước khi AI đọc. Cách của app an toàn hơn. Đây là chỗ bên dựng làm tốt hơn thiết kế.
+
+**Ba thứ bắt buộc của kho ứng dụng** mà bản mẫu không vẽ nhưng phải có: Chính sách bảo mật (app đang thiếu, là blocker duyệt), Xoá tài khoản, và Khôi phục giao dịch đã mua kèm thông tin tự động gia hạn.
+
+**Góc nhìn tổng thể không có cặp nút phản hồi**, dù các màn khác có. Cặp nút đó dành cho bản đọc, là chỗ hệ thống diễn giải. Góc nhìn tổng thể là dữ liệu. Hỏi người dùng có khớp không về một con số là hỏi sai chỗ.
+
+Chốt ngày 05/10 về ô "Đã thử" ở Tự thêm chủ đề đã bị thay thế, không còn hiệu lực.
+
+## 30/12/2026 · mười thẻ Điều nhận ra giống hệt nhau, và đăng ký Trà chiều
+
+**Lỗi của bản mẫu, không phải của app.** Ô 3 và ô 4 dùng chung một mẫu câu, đúng theo thiết kế 10+10+1+1. Nhưng `genInsights()` vẫn sinh mỗi tiểu cấu phần một thẻ, nên khi nhiều tiểu cấu phần cùng rơi vào ô 3 hoặc ô 4 thì màn hình ra **mười thẻ chữ nghĩa giống hệt nhau**. Tái hiện được: người dùng có khảo sát nhưng chưa có ghi nhận nào thì cả 10 rơi vào ô 4.
+
+Đã sửa: ô 1 và ô 2 giữ mỗi tiểu cấu phần một thẻ vì mẫu của chúng là riêng; ô 3 và ô 4 **gộp lại một thẻ mỗi ô**, kể tên các tiểu cấu phần nó bao gồm ("sự rõ ràng của vai trò và phạm vi, cách công việc được phối hợp và 8 chỗ khác"). Lịch sử nhận định vẫn ghi cho từng tiểu cấu phần bên trong thẻ gộp, nếu không thì lần sau không biết cái nào đã đọc rồi. Thêm cổng **INS-1**.
+
+**Đăng ký Trà chiều.** Thêm nút "Đăng ký buổi này" dưới nút Zalo. `rules/tra-chieu-dang-ky.json` ghi cách nối tài khoản không bắt đăng nhập lại: mã chuyển phiên dùng một lần, hạn 30 đến 60 giây, gắn với cả người dùng và buổi, đổi bằng gọi server-to-server, rồi chuyển tiếp và gỡ mã khỏi thanh địa chỉ. Mở bằng trình duyệt hệ thống hoặc tab trong app, không dùng WebView trần vì không dùng chung cookie.
+
+Ghi chú kho ứng dụng: Trà chiều là buổi gặp ngoài đời thật nên không thuộc diện phải thanh toán qua IAP. Thu tiền trên web là hợp lệ, khác với Premium của app.
+
 ## 25/12/2026 · rà dữ liệu viết tay, và nguyên tắc động lực
 
 **Rà toàn bộ mockup tìm dữ liệu viết tay.** Không còn mảng mã tình huống viết cứng nào. Đối chiếu nội dung nhúng trong mockup với các tệp content: tình huống 90/90 khớp cả tiêu đề lẫn dim, 13 bộ lựa chọn khớp, 6 cảm xúc khớp, 20 câu khảo sát khớp. Không có trôi.

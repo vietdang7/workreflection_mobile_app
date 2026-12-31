@@ -78,7 +78,6 @@ import 'package:workreflection_mobile/features/wr/presentation/wr_pattern_detail
 import 'package:workreflection_mobile/features/wr/presentation/wr_patterns_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_paywall_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_practice_theme_screen.dart';
-import 'package:workreflection_mobile/features/wr/presentation/wr_sca_deep_dive_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_self_check_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_step_options_screen.dart';
 import 'package:workreflection_mobile/features/wr/presentation/wr_timeline_read_screen.dart';
@@ -659,10 +658,6 @@ class _Stage {
             initialTab:
                 int.tryParse(state.uri.queryParameters['tab'] ?? '') ?? 0,
           ),
-        ),
-        wrRoute(
-          path: '/wr/sca-deep-dive',
-          builder: (_, __) => const WrScaDeepDiveScreen(),
         ),
         wrRoute(
           path: '/wr/self-check',

@@ -7,6 +7,7 @@ import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/vn_date.dart';
 import '../../../core/logic/wr_display_name.dart';
 import '../../../core/logic/wr_home_surface.dart';
+import '../../../core/logic/wr_practice_v47.dart' show practiceStepQuestion;
 import '../../../core/logic/wr_quick_capture.dart';
 import '../../../core/models/wr_episode.dart';
 import '../../../core/models/checkin.dart';
@@ -1196,7 +1197,8 @@ class _ContinueTodayCard extends StatelessWidget {
     final total = pending.totalSteps > 0 ? pending.totalSteps : 4;
     final d = pending.completedCount.clamp(0, total);
     final n = pending.stepNumber > 0 ? pending.stepNumber : d + 1;
-    final desc = pending.step.content ?? pending.step.title;
+    final desc =
+        practiceStepQuestion(pending.step.stepOrder) ?? pending.step.title;
 
     return WrCard(
       key: const Key('wr_home_continue_today'),

@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_practice_v47.dart';
+import '../../../core/logic/wr_relative_day.dart';
 import '../../../core/logic/wr_skill_formation.dart'
     show kPracticeMaintainedBehavior, maintainedToday, splitPracticeTry;
 import '../../../core/models/wr_content.dart';
@@ -433,9 +434,7 @@ class _TryTimelineItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = event.createdAt;
-    final when = d == null
-        ? tr('Gần đây', 'Recently')
-        : '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
+    final when = d == null ? tr('Gần đây', 'Recently') : wrRelativeDay(d);
     final text = event.reflectionText?.trim() ?? '';
     final (head: _, :result, :note) = splitPracticeTry(text);
     final rawFallback = text.isNotEmpty

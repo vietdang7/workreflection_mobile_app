@@ -14,6 +14,8 @@ import 'package:workreflection_mobile/core/models/wr_content.dart';
 import 'package:workreflection_mobile/core/models/wr_intelligence.dart';
 import 'package:workreflection_mobile/core/models/wr_mood_content.dart';
 
+import '../../support/legacy_mentor_options.dart';
+
 final _approvedOptions = WrPracticeOptions.fromJson(
   cell1Json:
       jsonDecode(File('assets/spec/options-cell1.json').readAsStringSync())
@@ -35,19 +37,8 @@ CareerMemoryEvent _ev(
   createdAt: at,
 );
 
-PracticeNote _n(String text, DateTime at) => (text, at);
-
-typedef PracticeNote = (String, DateTime);
-
-List<PracticeStepNote> _notes(List<PracticeNote> raw) => [
-  for (var i = 0; i < raw.length; i++)
-    PracticeStepNote(
-      userId: 'u1',
-      stepId: 's$i',
-      note: raw[i].$1,
-      createdAt: raw[i].$2,
-    ),
-];
+PracticeStepNote _note(String stepId, String text, DateTime at) =>
+    PracticeStepNote(userId: 'u1', stepId: stepId, note: text, createdAt: at);
 
 void main() {
   final now = DateTime(2026, 10, 13, 10);
@@ -121,53 +112,60 @@ void main() {
   });
 
   group('lựa chọn bước 3 theo tiểu cấu phần (OPT-1, OPT-2, OPT-3)', () {
-    test('đúng dim dùng bộ options-cell1.json tương ứng, không bộ ba chung', () {
-      final c2 = step3OptionsFor(
-        const PracticeTheme(
-          themeId: 'pt-c2',
-          title: 'Dám lên tiếng',
-          scaDimension: ScaDimension.c2,
-        ),
-        practiceOptions: _approvedOptions,
-      );
-      expect(c2.map((o) => o.title), [
-        'Nêu một ý đã chuẩn bị',
-        'Gửi ý qua kênh riêng',
-        'Chưa nói lần này',
-      ]);
-      expect(c2.map((o) => o.id), ['c2-1', 'c2-2', 'c2-3']);
+    test(
+      'đúng dim dùng bộ options-cell1.json tương ứng, không bộ ba chung',
+      () {
+        final c2 = step3OptionsFor(
+          const PracticeTheme(
+            themeId: 'pt-c2',
+            title: 'Dám lên tiếng',
+            scaDimension: ScaDimension.c2,
+          ),
+          practiceOptions: _approvedOptions,
+        );
+        expect(c2.map((o) => o.title), [
+          'Nêu một ý đã chuẩn bị',
+          'Gửi ý qua kênh riêng',
+          'Chưa nói lần này',
+        ]);
+        expect(c2.map((o) => o.id), ['c2-1', 'c2-2', 'c2-3']);
 
-      final c3 = step3OptionsFor(
-        const PracticeTheme(
-          themeId: 'pt-c3',
-          title: 'Phản hồi',
-          scaDimension: ScaDimension.c3,
-        ),
-        practiceOptions: _approvedOptions,
-      );
-      expect(c3.map((o) => o.title), [
-        'Hỏi lại cho rõ trước',
-        'Kể lại điều mình quan sát',
-        'Xin thời gian cho một ý',
-      ]);
+        final c3 = step3OptionsFor(
+          const PracticeTheme(
+            themeId: 'pt-c3',
+            title: 'Phản hồi',
+            scaDimension: ScaDimension.c3,
+          ),
+          practiceOptions: _approvedOptions,
+        );
+        expect(c3.map((o) => o.title), [
+          'Hỏi lại cho rõ trước',
+          'Kể lại điều mình quan sát',
+          'Xin thời gian cho một ý',
+        ]);
 
-      final p = step3OptionsFor(
-        const PracticeTheme(
-          themeId: 'pt-p',
-          title: 'Tích cực',
-          scaDimension: ScaDimension.pAchieve,
-        ),
-        practiceOptions: _approvedOptions,
-      );
-      expect(p.map((o) => o.title), [
-        'Giữ lại điều này',
-        'Ghi điều đã giúp được',
-      ]);
-    });
+        final p = step3OptionsFor(
+          const PracticeTheme(
+            themeId: 'pt-p',
+            title: 'Tích cực',
+            scaDimension: ScaDimension.pAchieve,
+          ),
+          practiceOptions: _approvedOptions,
+        );
+        expect(p.map((o) => o.title), [
+          'Giữ lại điều này',
+          'Ghi điều đã giúp được',
+        ]);
+      },
+    );
 
     test('thứ tự lùi: dim -> tiểu cấu phần đầu tiên của trụ -> GEN', () {
       expect(
-        practiceOptionSetKey(_approvedOptions, dim: ScaDimension.s3, pillar: 'A'),
+        practiceOptionSetKey(
+          _approvedOptions,
+          dim: ScaDimension.s3,
+          pillar: 'A',
+        ),
         'S3',
       );
       expect(
@@ -195,35 +193,44 @@ void main() {
         'Quan sát thêm một lần',
         'Hỏi lại cho rõ trước',
       ]);
-      expect(gen.map((o) => o.title), isNot(contains('Thử một thay đổi nhỏ nhất')));
-      expect(gen.map((o) => o.title), isNot(contains('Đưa người khác vào cuộc')));
+      expect(
+        gen.map((o) => o.title),
+        isNot(contains('Thử một thay đổi nhỏ nhất')),
+      );
+      expect(
+        gen.map((o) => o.title),
+        isNot(contains('Đưa người khác vào cuộc')),
+      );
     });
 
-    test('OPT-3: không trường fit nào mở bằng "Hợp khi" và không bịa fallback', () {
-      for (final entry in _approvedOptions.cell1.entries) {
-        for (final opt in entry.value) {
-          expect(
-            opt.lead.toLowerCase().startsWith('hợp khi'),
-            isFalse,
-            reason: '${entry.key}: ${opt.lead}',
-          );
+    test(
+      'OPT-3: không trường fit nào mở bằng "Hợp khi" và không bịa fallback',
+      () {
+        for (final entry in _approvedOptions.cell1.entries) {
+          for (final opt in entry.value) {
+            expect(
+              opt.lead.toLowerCase().startsWith('hợp khi'),
+              isFalse,
+              reason: '${entry.key}: ${opt.lead}',
+            );
+          }
         }
-      }
-      for (final entry in _approvedOptions.cell2.entries) {
-        for (final opt in entry.value.values) {
-          expect(
-            opt.lead.toLowerCase().startsWith('hợp khi'),
-            isFalse,
-            reason: '${entry.key}: ${opt.lead}',
-          );
+        for (final entry in _approvedOptions.cell2.entries) {
+          for (final opt in entry.value.values) {
+            expect(
+              opt.lead.toLowerCase().startsWith('hợp khi'),
+              isFalse,
+              reason: '${entry.key}: ${opt.lead}',
+            );
+          }
         }
-      }
-      expect(
-        step3OptionsFor(const PracticeTheme(themeId: 'pt-a1', title: 'Khác')),
-        isEmpty,
-      );
-      expect(fallbackMentorOptions(), isEmpty);
-    });
+        expect(
+          step3OptionsFor(const PracticeTheme(themeId: 'pt-a1', title: 'Khác')),
+          isEmpty,
+        );
+        expect(fallbackMentorOptions(), isEmpty);
+      },
+    );
 
     test('chủ đề ô 2 giữ đúng lựa chọn đã duyệt từ options-cell2.json', () {
       final cell2Opts = cell2MentorOptionsFor(
@@ -239,25 +246,27 @@ void main() {
         ownerId: 'u1',
         mentorOptions: [cell2Opts[1]],
       );
-      expect(
-        choicesOptionsFor(theme, _approvedOptions).map((o) => o.title),
-        ['Xin quyền xem phân công'],
-      );
+      expect(choicesOptionsFor(theme, _approvedOptions).map((o) => o.title), [
+        'Xin quyền xem phân công',
+      ]);
     });
 
-    test('chủ đề tự thêm giữ các cách dựng riêng khi chưa nạp options-cell1', () {
-      final mine = buildUserThemeMentorOptions('Nói rõ hơn');
-      final opts = step3OptionsFor(
-        PracticeTheme(
-          themeId: 'u-1',
-          title: 'Của tôi',
-          source: PracticeThemeSource.user,
-          ownerId: 'u1',
-          mentorOptions: mine,
-        ),
-      );
-      expect(opts.map((o) => o.id), mine.map((o) => o.id));
-    });
+    test(
+      'chủ đề tự thêm giữ các cách dựng riêng khi chưa nạp options-cell1',
+      () {
+        const mine = kLegacyMentorOptions;
+        final opts = step3OptionsFor(
+          PracticeTheme(
+            themeId: 'u-1',
+            title: 'Của tôi',
+            source: PracticeThemeSource.user,
+            ownerId: 'u1',
+            mentorOptions: mine,
+          ),
+        );
+        expect(opts.map((o) => o.id), mine.map((o) => o.id));
+      },
+    );
 
     test(
       'chủ đề có bộ cách chung đời cũ (id hoặc tiêu đề) chuyển sang options-cell1',
@@ -270,10 +279,7 @@ void main() {
             scaDimension: ScaDimension.c2,
             source: PracticeThemeSource.user,
             ownerId: 'u1',
-            mentorOptions: buildUserThemeMentorOptions(
-              'Nói rõ hơn',
-              tried: 'Quan sát thêm',
-            ),
+            mentorOptions: kLegacyMentorOptions,
           ),
           practiceOptions: _approvedOptions,
         );
@@ -331,7 +337,7 @@ void main() {
             title: 'Cũ chung',
             source: PracticeThemeSource.user,
             ownerId: 'u1',
-            mentorOptions: buildUserThemeMentorOptions('Khác'),
+            mentorOptions: kLegacyMentorOptions,
           ),
           practiceOptions: _approvedOptions,
         );
@@ -339,34 +345,37 @@ void main() {
       },
     );
 
-    test('chủ đề có cách AI riêng (không phải bộ chung cũ) được giữ nguyên', () {
-      const aiOpts = [
-        PracticeMentorOption(
-          id: 'ai-1',
-          title: 'Xin hai phút cuối họp',
-          fit: 'f',
-          tradeoff: 't',
-        ),
-        PracticeMentorOption(
-          id: 'ai-2',
-          title: 'Gửi ghi chú trước buổi',
-          fit: 'f',
-          tradeoff: 't',
-        ),
-      ];
-      final opts = step3OptionsFor(
-        const PracticeTheme(
-          themeId: 'u-ai',
-          title: 'Chủ đề AI',
-          scaDimension: ScaDimension.c2,
-          source: PracticeThemeSource.user,
-          ownerId: 'u1',
-          mentorOptions: aiOpts,
-        ),
-        practiceOptions: _approvedOptions,
-      );
-      expect(opts.map((o) => o.id), ['ai-1', 'ai-2']);
-    });
+    test(
+      'chủ đề có cách AI riêng (không phải bộ chung cũ) được giữ nguyên',
+      () {
+        const aiOpts = [
+          PracticeMentorOption(
+            id: 'ai-1',
+            title: 'Xin hai phút cuối họp',
+            fit: 'f',
+            tradeoff: 't',
+          ),
+          PracticeMentorOption(
+            id: 'ai-2',
+            title: 'Gửi ghi chú trước buổi',
+            fit: 'f',
+            tradeoff: 't',
+          ),
+        ];
+        final opts = step3OptionsFor(
+          const PracticeTheme(
+            themeId: 'u-ai',
+            title: 'Chủ đề AI',
+            scaDimension: ScaDimension.c2,
+            source: PracticeThemeSource.user,
+            ownerId: 'u1',
+            mentorOptions: aiOpts,
+          ),
+          practiceOptions: _approvedOptions,
+        );
+        expect(opts.map((o) => o.id), ['ai-1', 'ai-2']);
+      },
+    );
 
     test('nhận ra cách đã lưu bằng id, tên tiếng Việt hoặc tiếng Anh', () {
       final c2 = practiceOptionsFromCell1(
@@ -380,12 +389,20 @@ void main() {
     });
   });
 
-  test('mỗi bước một câu hỏi riêng (STEP_PROMPTS)', () {
-    expect(practiceStepPrompt(1).q, 'Bạn để ý thấy gì?');
-    expect(practiceStepPrompt(2).q, 'Điều gì thuộc quyền quyết định của bạn?');
-    expect(practiceStepPrompt(3).q, 'Bạn đã thử như thế nào?');
-    expect(practiceStepPrompt(4).q, 'Câu hỏi bạn muốn mang theo cho lần sau?');
-    expect(practiceStepPrompt(4).ph, startsWith('Ví dụ: Lần tới mình'));
+  test('tên và câu hỏi bốn bước đúng content/practice-steps.json', () {
+    final json =
+        jsonDecode(
+              File(
+                'docs/spec-13-12-2026/content/practice-steps.json',
+              ).readAsStringSync(),
+            )
+            as Map<String, dynamic>;
+    expect([
+      for (var i = 1; i <= 4; i++)
+        [practiceStageLabel(i), practiceStepQuestion(i)],
+    ], json['items']);
+    expect(practiceStageLabel(5), isNull);
+    expect(practiceStepQuestion(5), isNull);
   });
 
   group('câu tâm thế', () {
@@ -411,37 +428,81 @@ void main() {
       expect(stanceHasEnoughData(twoThemesThree), isTrue);
     });
 
-    test('đủ dữ liệu: lấy lại đúng chữ ghi chú đầu và gần nhất', () {
-      final text = buildStanceObservation(
-        events: twoThemesThree,
-        notes: _notes([
-          _n('Mình gần như không nói gì.', DateTime(2026, 10, 1)),
-          _n('Hôm nay mình hỏi lại một câu.', DateTime(2026, 10, 3)),
-        ]),
-      );
-      expect(text, isNotNull);
-      expect(text, contains('“Mình gần như không nói gì”'));
-      expect(text, contains('“Hôm nay mình hỏi lại một câu”'));
-      // Nhịp tích luỹ là nhịp không được bỏ.
-      expect(text, contains('đang dần hình thành'));
-      // Không số lần, không tự xưng.
-      expect(text, isNot(contains('tôi thấy')));
-      expect(text, isNot(matches(RegExp(r'\d'))));
-      expect(text, isNot(contains('—')));
-    });
+    const titles = {'pt-c2': 'Dám lên tiếng', 'pt-c1': 'Tin và được tin'};
 
-    test('đủ số lần nhưng chưa có hai ghi chú khác nhau thì để trống', () {
-      expect(
-        buildStanceObservation(events: twoThemesThree, notes: const []),
-        isNull,
-      );
+    test('đúng khuôn của bản mẫu, lời ghi gần nhất ở chủ đề thử nhiều nhất', () {
       expect(
         buildStanceObservation(
           events: twoThemesThree,
-          notes: _notes([
-            _n('Giống nhau.', DateTime(2026, 10, 1)),
-            _n('Giống nhau', DateTime(2026, 10, 2)),
-          ]),
+          themeTitles: titles,
+          notes: [
+            _note(
+              'pt-c2-1',
+              'Mình gần như không nói gì.',
+              DateTime(2026, 10, 1),
+            ),
+            _note('pt-c2-2', 'Hỏi lại một câu.', DateTime(2026, 10, 2)),
+            _note('pt-c1-1', 'Ở chủ đề khác.', DateTime(2026, 10, 9)),
+          ],
+        ),
+        'Những ghi chép đầu ở Dám lên tiếng phần nhiều dừng ở chỗ nhận ra rồi '
+        'để đó. Gần đây bạn viết “hỏi lại một câu”, và cách đó đã quay lại ở '
+        'cả Tin và được tin, không chỉ một lần. Nó đang nghiêng về hướng đó, '
+        'chưa thành phản xạ.',
+      );
+    });
+
+    test('chỉ ghi ở "Ghi nhận một lần thử" cũng đủ để có câu', () {
+      CareerMemoryEvent tried(
+        String id,
+        int day,
+        String? note,
+      ) => CareerMemoryEvent(
+        id: '$id-$day',
+        userId: 'u1',
+        behavior: kPracticeMaintainedBehavior,
+        themeId: id,
+        reflectionText:
+            'Duy trì: ${titles[id]}${note == null ? '' : ' · Có ích: $note'}',
+        createdAt: DateTime(2026, 10, day),
+      );
+      final text = buildStanceObservation(
+        events: [
+          tried('pt-c2', 1, null),
+          tried('pt-c2', 2, 'Nói trước một ý'),
+          tried('pt-c1', 3, null),
+          tried('pt-c1', 4, null),
+        ],
+        themeTitles: titles,
+        notes: const [],
+      );
+      expect(text, contains('“nói trước một ý”'));
+      expect(text, contains('ở cả Tin và được tin'));
+    });
+
+    test('câu quá chín chữ thì dừng ở dấu phẩy đầu', () {
+      expect(
+        buildStanceObservation(
+          events: twoThemesThree,
+          themeTitles: titles,
+          notes: [
+            _note(
+              'pt-c2-1',
+              'Nói ý chính trước, rồi mới kể vì sao mình nghĩ như vậy.',
+              DateTime(2026, 10, 1),
+            ),
+          ],
+        ),
+        contains('“nói ý chính trước”'),
+      );
+    });
+
+    test('đủ số lần nhưng chưa viết chữ nào thì để trống', () {
+      expect(
+        buildStanceObservation(
+          events: twoThemesThree,
+          themeTitles: titles,
+          notes: const [],
         ),
         isNull,
       );
@@ -451,10 +512,8 @@ void main() {
       expect(
         buildStanceObservation(
           events: twoThemesThree.take(1).toList(),
-          notes: _notes([
-            _n('Một.', DateTime(2026, 10, 1)),
-            _n('Hai.', DateTime(2026, 10, 2)),
-          ]),
+          themeTitles: titles,
+          notes: [_note('pt-c2-1', 'Một.', DateTime(2026, 10, 1))],
         ),
         isNull,
       );

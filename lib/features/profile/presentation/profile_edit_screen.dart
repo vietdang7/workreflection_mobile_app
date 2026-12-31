@@ -320,11 +320,12 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                   label: l10n.profileEditFieldPosition,
                   value: _position,
                   hint: l10n.profileEditSelectHint,
-                  items: [
-                    ...positionOptions(
-                      l10n,
-                    ).map((o) => _opt(o.value, o.label)),
-                  ],
+                  items: _optionsWithLegacy(
+                    'position',
+                    positionOptions(l10n),
+                    _position,
+                    l10n,
+                  ).map((o) => _opt(o.value, o.label)).toList(),
                   onChanged: (v) => setState(() => _position = v),
                 ),
                 const SizedBox(height: 16),
@@ -335,11 +336,12 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                   label: l10n.profileEditFieldCompanySize,
                   value: _companySize,
                   hint: l10n.profileEditSelectHint,
-                  items: [
-                    ...companySizeOptions(
-                      l10n,
-                    ).map((o) => _opt(o.value, o.label)),
-                  ],
+                  items: _optionsWithLegacy(
+                    'company_size',
+                    companySizeOptions(l10n),
+                    _companySize,
+                    l10n,
+                  ).map((o) => _opt(o.value, o.label)).toList(),
                   onChanged: (v) => setState(() => _companySize = v),
                 ),
                 const SizedBox(height: 16),
@@ -350,11 +352,12 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                   label: l10n.profileEditFieldExperience,
                   value: _workExperience,
                   hint: l10n.profileEditSelectHint,
-                  items: [
-                    ...workExperienceOptions(
-                      l10n,
-                    ).map((o) => _opt(o.value, o.label)),
-                  ],
+                  items: _optionsWithLegacy(
+                    'total_work_experience',
+                    workExperienceOptions(l10n),
+                    _workExperience,
+                    l10n,
+                  ).map((o) => _opt(o.value, o.label)).toList(),
                   onChanged: (v) => setState(() => _workExperience = v),
                 ),
                 const SizedBox(height: 16),
@@ -483,6 +486,19 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
     );
   }
 
+  List<ProfileOption> _optionsWithLegacy(
+    String column,
+    List<ProfileOption> options,
+    String? current,
+    AppLocalizations l10n,
+  ) {
+    final trimmed = current?.trim();
+    if (trimmed == null || trimmed.isEmpty) return options;
+    if (options.any((o) => o.value == current)) return options;
+    final label = legacyProfileOptionLabel(column, trimmed, l10n) ?? trimmed;
+    return [...options, (value: current!, label: label)];
+  }
+
   DropdownMenuItem<String> _opt(String value, String label) => DropdownMenuItem(
     value: value,
     child: Text(wrKeepCompounds(label), style: WrTextStyles.body),
@@ -562,6 +578,9 @@ class _SelectField<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final safeValue = items.where((i) => i.value == value).length == 1
+        ? value
+        : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -583,7 +602,7 @@ class _SelectField<T> extends StatelessWidget {
           child: DropdownButtonHideUnderline(
             child: DropdownButton<T>(
               isExpanded: true,
-              value: value,
+              value: safeValue,
               hint: Text(
                 wrKeepCompounds(hint),
                 style: WrTextStyles.body.copyWith(color: WrTokens.textMuted),

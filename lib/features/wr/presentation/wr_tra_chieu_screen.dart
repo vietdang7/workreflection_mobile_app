@@ -2,7 +2,7 @@
 //
 // Mockup v574 (`extDetail('tea')` + `openTea`): màn này là danh sách các buổi
 // theo ngày, bấm một buổi thì mở tấm trượt chi tiết có giờ, địa điểm, giá, nghi
-// thức và đúng một nút giữ ghế (L-50 đến L-60 của bản chỉnh sửa 18/12/2026).
+// thức, nút giữ ghế qua Zalo và nút "Đăng ký buổi này" (v588, 30/12/2026).
 //
 // ⚠ KHÔNG hiển thị ảnh ở đây (họp khách 2026-07-29): ảnh của web app co lại trên
 //   khung điện thoại thì vỡ bố cục.
@@ -16,6 +16,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/data/wr_session_transfer_repository.dart';
 import '../../../core/l10n/wr_tr.dart';
 import '../../../core/logic/wr_tra_chieu.dart';
 import '../../../core/models/workshop_models.dart';
@@ -26,6 +27,7 @@ import '../../../core/widgets/wr_empty_card.dart';
 import '../../../core/widgets/wr_hero_header.dart';
 import '../../../core/widgets/wr_paragraph.dart';
 import '../../../core/widgets/wr_sheet.dart';
+import '../../auth/guest_session.dart';
 import '../../workshops/workshops_providers.dart';
 
 /// Nghi thức trà chiều — nguyên văn mockup v574, có thứ tự.
@@ -142,7 +144,7 @@ class _WrTraChieuScreenState extends ConsumerState<WrTraChieuScreen> {
             _SessionRow(
               key: Key('wr_tra_chieu_session_${s.id}'),
               session: s,
-              onTap: () => _showSessionSheet(context, s),
+              onTap: () => _showSessionSheet(context, s, ref: ref),
             ),
           ],
       ],
@@ -194,7 +196,12 @@ class _SessionRow extends StatelessWidget {
   }
 }
 
-void _showSessionSheet(BuildContext context, WorkshopDetail session) {
+void _showSessionSheet(
+  BuildContext context,
+  WorkshopDetail session, {
+  WidgetRef? ref,
+  Future<String?> Function(String workshopKey)? mintToken,
+}) {
   final venue = session.location?.trim() ?? '';
   final description = session.description?.trim() ?? '';
   showWrSheet<void>(
@@ -282,6 +289,52 @@ void _showSessionSheet(BuildContext context, WorkshopDetail session) {
             openTraChieuZalo(context);
           },
         ),
+        const SizedBox(height: 8),
+        OutlinedButton(
+          key: const Key('wr_tra_chieu_register_button'),
+          onPressed: () {
+            Future<String?> Function(String)? mint = mintToken;
+            if (mint == null && ref != null && !ref.read(isGuestProvider)) {
+              try {
+                final repo = ref.read(wrSessionTransferRepositoryProvider);
+                mint = repo.mintTraChieuToken;
+              } catch (_) {
+                mint = null;
+              }
+            }
+            Navigator.pop(ctx);
+            openTraChieuRegistration(context, session, mintToken: mint);
+          },
+          style: OutlinedButton.styleFrom(
+            backgroundColor: WrTokens.bgSubtle,
+            foregroundColor: WrTokens.textPrimary,
+            minimumSize: const Size.fromHeight(48),
+            side: BorderSide(color: WrTokens.borderControl),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+          child: Text(
+            wrKeepCompounds(
+              tr('Đăng ký buổi này', 'Register for this session'),
+            ),
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          wrKeepCompounds(
+            tr(
+              'Mở trang đăng ký của Cloud & Coral. Nếu bạn đã đăng nhập trong '
+                  'app, trang sẽ tự đăng nhập giúp bạn; nếu cần, bạn vẫn có '
+                  'thể đăng nhập bằng cùng tài khoản WorkReflection.',
+              'Opens the Cloud & Coral sign-up page. If you are signed in on '
+                  'the app, it signs you in automatically; otherwise you can '
+                  'sign in with this same WorkReflection account.',
+            ),
+          ),
+          style: _tiny,
+        ),
       ],
     ),
   );
@@ -334,6 +387,52 @@ class _ZaloButton extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
+
+/// Mở trang đăng ký của buổi trên web.
+///
+/// Dùng tab trong app (SFSafariViewController trên iOS, Custom Tabs trên
+/// Android), KHÔNG dùng WebView trần: WebView không giữ phiên đăng nhập.
+/// Trà chiều là buổi gặp ngoài đời nên trả tiền trên web là hợp lệ với kho ứng
+/// dụng, khác với Premium.
+Future<void> openTraChieuRegistration(
+  BuildContext context,
+  WorkshopDetail session, {
+  Future<String?> Function(String workshopKey)? mintToken,
+}) async {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final key = traChieuUrlKey(session);
+  String? token;
+  if (mintToken != null) {
+    try {
+      token = await mintToken(key);
+    } catch (_) {
+      token = null;
+    }
+  }
+  final uri = Uri.parse(traChieuWebUrlWithToken(key, token));
+  for (final mode in const [
+    LaunchMode.inAppBrowserView,
+    LaunchMode.externalApplication,
+  ]) {
+    try {
+      if (await launchUrl(uri, mode: mode)) return;
+    } catch (_) {
+      // Máy không mở được kiểu này thì thử kiểu sau.
+    }
+  }
+  messenger?.showSnackBar(
+    SnackBar(
+      content: Text(
+        wrKeepCompounds(
+          tr(
+            'Không mở được trang đăng ký. Bạn thử lại, hoặc nhắn Zalo nhé.',
+            'Could not open the sign-up page. Try again, or message on Zalo.',
+          ),
+        ),
+      ),
+    ),
+  );
+}
 
 /// Mở Zalo để giữ chỗ.
 Future<void> openTraChieuZalo(BuildContext context) async {

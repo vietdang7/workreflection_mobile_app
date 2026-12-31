@@ -114,6 +114,19 @@ abstract class WrEpisodeRepository {
     required ReflectionEpisode episode,
     required WrSituation situation,
   });
+
+  /// Xoá hẳn một ghi nhận, kèm các bản chép chữ của nó.
+  Future<void> deleteEpisode(ReflectionEpisode episode);
+
+  /// Bật/tắt quyền đọc của Người đồng hành cho danh sách [episodeIds].
+  Future<void> setEpisodesAiShared({
+    required String userId,
+    required List<String> episodeIds,
+    required bool shared,
+  });
+
+  /// Thu hồi quyền đọc của Người đồng hành trên toàn bộ ghi nhận của [userId].
+  Future<void> revokeAllEpisodesAiShared(String userId);
 }
 
 // ---------------------------------------------------------------------------
@@ -329,6 +342,70 @@ class SupabaseWrEpisodeRepository implements WrEpisodeRepository {
     });
   }
 
+  /// Lúc khép, chữ của ghi nhận được chép sang `wr_career_memory_events` và
+  /// `wr_reflection_steps`. Hai bảng đó không trỏ về ghi nhận gốc, nên tìm theo
+  /// ngày khép và đúng nguyên văn. Xoá bản chép trước: hỏng giữa chừng thì ghi
+  /// nhận còn đó và người dùng bấm lại được.
+  @override
+  Future<void> deleteEpisode(ReflectionEpisode episode) async {
+    final id = episode.id;
+    if (id == null) throw StateError('Episode chưa có id.');
+    final closedAt = episode.closedAt;
+    if (closedAt != null) {
+      final texts = {
+        for (final t in [
+          ...episode.notes.values,
+          episode.draftMeaning,
+          episode.reflectChoice,
+          episode.tinyAction,
+        ])
+          if (t != null && t.trim().isNotEmpty) t.trim(),
+      };
+      final from = closedAt.toUtc().subtract(const Duration(days: 1));
+      final to = closedAt.toUtc().add(const Duration(days: 1));
+      final events = await _client
+          .from('wr_career_memory_events')
+          .select('id, reflection_text')
+          .eq('user_id', episode.userId)
+          .eq('behavior', 'reflection_episode')
+          .gte('created_at', from.toIso8601String())
+          .lte('created_at', to.toIso8601String());
+      await _deleteCopies(
+        'wr_career_memory_events',
+        events,
+        column: 'reflection_text',
+        texts: texts,
+      );
+      final steps = await _client
+          .from('wr_reflection_steps')
+          .select('id, content')
+          .eq('user_id', episode.userId)
+          .gte('created_at', from.toIso8601String())
+          .lte('created_at', to.toIso8601String());
+      await _deleteCopies(
+        'wr_reflection_steps',
+        steps,
+        column: 'content',
+        texts: texts,
+      );
+    }
+    await _client.from(_table).delete().eq('id', id);
+  }
+
+  Future<void> _deleteCopies(
+    String table,
+    List<Map<String, dynamic>> rows, {
+    required String column,
+    required Set<String> texts,
+  }) async {
+    final ids = [
+      for (final r in rows)
+        if (texts.contains((r[column] as String?)?.trim())) r['id'] as Object,
+    ];
+    if (ids.isEmpty) return;
+    await _client.from(table).delete().inFilter('id', ids);
+  }
+
   @override
   Future<ReflectionEpisode> makeDormant(ReflectionEpisode episode) async {
     assertTransition(episode.state, ExperienceState.dormant);
@@ -371,6 +448,35 @@ class SupabaseWrEpisodeRepository implements WrEpisodeRepository {
     });
   }
 
+  @override
+  Future<void> setEpisodesAiShared({
+    required String userId,
+    required List<String> episodeIds,
+    required bool shared,
+  }) async {
+    if (episodeIds.isEmpty) return;
+    await _client
+        .from(_table)
+        .update({
+          'ai_shared': shared,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        })
+        .eq('user_id', userId)
+        .inFilter('id', episodeIds);
+  }
+
+  @override
+  Future<void> revokeAllEpisodesAiShared(String userId) async {
+    await _client
+        .from(_table)
+        .update({
+          'ai_shared': false,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        })
+        .eq('user_id', userId)
+        .eq('ai_shared', true);
+  }
+
   // -------------------------------------------------------------------------
 
   Future<ReflectionEpisode> _patch(
@@ -383,7 +489,10 @@ class SupabaseWrEpisodeRepository implements WrEpisodeRepository {
     }
     final row = await _client
         .from(_table)
-        .update({...values, 'updated_at': DateTime.now().toUtc().toIso8601String()})
+        .update({
+          ...values,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        })
         .eq('id', id)
         .select()
         .single();

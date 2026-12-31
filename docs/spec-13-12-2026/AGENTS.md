@@ -51,7 +51,7 @@ Bộ kiểm phải chạy cả trên chuỗi do code sinh ra, không chỉ chữ
 
 1. Đọc `rules/` hết, theo thứ tự `sca` → `thresholds` → `matrix` → `chapters` → `premium` → `ai-layers`.
 2. Đọc `defects/known-defects.json`. Hai lỗi trong mục `blocking` là hành vi **không được mang sang** hệ thống chính thức. D1 chính là chỗ tầng AI thứ nhất gắn vào.
-3. Đối chiếu với mã nguồn hiện có, và với `reference/mockup-v586.html`. Phần nào đã làm đúng theo gói này thì giữ. Nhưng bản mẫu chỉ đúng về giao diện: code của nó vẫn còn nguyên các lỗi ở bước 2, nên đừng đọc nó như nguồn đúng về logic.
+3. Đối chiếu với mã nguồn hiện có, và với `reference/mockup-v588.html`. Phần nào đã làm đúng theo gói này thì giữ. Nhưng bản mẫu chỉ đúng về giao diện: code của nó vẫn còn nguyên các lỗi ở bước 2, nên đừng đọc nó như nguồn đúng về logic.
 4. Dựng theo `rules/`, lấy nội dung từ `content/`.
 5. Chạy `checks/verify.py`.
 

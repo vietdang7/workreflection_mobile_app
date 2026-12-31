@@ -15,6 +15,7 @@ import 'package:workreflection_mobile/features/auth/guest_session.dart';
 import 'package:workreflection_mobile/core/data/wr_intelligence_repository.dart';
 import 'package:workreflection_mobile/core/logic/wr_store_policy.dart';
 import 'package:workreflection_mobile/features/profile/presentation/profile_screen.dart';
+import 'package:workreflection_mobile/features/wr/ai_consent_providers.dart';
 import 'package:workreflection_mobile/features/wr/wr_providers.dart';
 import 'package:workreflection_mobile/l10n/app_localizations.dart';
 
@@ -136,6 +137,16 @@ MobileProfile _profile({
   orgIndustry: orgIndustry,
 );
 
+String? _planPill(WidgetTester tester) => tester
+    .widget<Text>(
+      find.descendant(
+        of: find.byKey(const Key('profile_plan_pill')),
+        matching: find.byType(Text),
+      ),
+    )
+    .data
+    ?.replaceAll(String.fromCharCode(160), ' ');
+
 void main() {
   group('ProfileScreen widget', () {
     testWidgets('renders header greeting and name', (tester) async {
@@ -167,7 +178,7 @@ void main() {
       });
       await _pumpLarge(tester, _wrap(const ProfileScreen(), repo));
 
-      expect(find.textContaining('PREMIUM'), findsOneWidget);
+      expect(_planPill(tester), 'Bản Premium');
     });
 
     testWidgets('role admin cũng là Premium', (tester) async {
@@ -180,7 +191,7 @@ void main() {
       });
       await _pumpLarge(tester, _wrap(const ProfileScreen(), repo));
 
-      expect(find.textContaining('PREMIUM'), findsOneWidget);
+      expect(_planPill(tester), 'Bản Premium');
     });
 
     testWidgets('shows member (not premium) when role is empty', (
@@ -195,8 +206,7 @@ void main() {
       });
       await _pumpLarge(tester, _wrap(const ProfileScreen(), repo));
 
-      expect(find.textContaining('PREMIUM'), findsNothing);
-      expect(find.text('Free'), findsOneWidget);
+      expect(_planPill(tester), 'Bản miễn phí');
     });
 
     // Chốt chặn hồi quy: `subscription_expires_at` KHÔNG còn quyết định gói
@@ -217,8 +227,7 @@ void main() {
         });
         await _pumpLarge(tester, _wrap(const ProfileScreen(), repo));
 
-        expect(find.textContaining('PREMIUM'), findsNothing);
-        expect(find.text('Free'), findsOneWidget);
+        expect(_planPill(tester), 'Bản miễn phí');
       },
     );
 
@@ -252,8 +261,8 @@ void main() {
       ]);
       await _pumpLarge(tester, _wrap(const ProfileScreen(), repo));
 
-      // Tổng số ngày đã nhìn lại thay cho chuỗi ngày liên tiếp (yêu cầu 05/08).
-      expect(find.textContaining('ngày nhìn lại'), findsOneWidget);
+      // Số tích luỹ thay cho chuỗi ngày liên tiếp (05/08), chữ theo mockup v588.
+      expect(find.text('Lần nhìn lại'), findsOneWidget);
       expect(find.textContaining('Ngày streak'), findsNothing);
       expect(find.textContaining('Phần đọc đã lưu'), findsOneWidget);
       // Script `screenProfile`: ô thứ ba là Thực hành (2 với bản miễn phí, ∞
@@ -328,8 +337,11 @@ void main() {
         'profile_language_row',
         'profile_paywall_btn',
         'profile_change_password_btn',
+        'profile_work_context_btn',
         'profile_export_btn',
         'profile_guide_btn',
+        'profile_privacy_policy_btn',
+        'profile_replay_welcome_btn',
       ]) {
         final row = find.byKey(Key(key));
         expect(row, findsOneWidget, reason: 'thiếu dòng $key');
@@ -347,7 +359,7 @@ void main() {
 
     // "Thông tin của bạn" — mockup Sprint 2 bản (4), `screenProfile`.
     testWidgets('dòng Thông tin của bạn đếm gộp cả hai bảng', (tester) async {
-      // Ba trường đã điền nằm ở HAI bảng khác nhau. Đếm mỗi một bảng thì con số
+      // Bốn trường đã điền (tính cả tên) nằm ở HAI bảng khác nhau. Đếm mỗi một bảng thì con số
       // vẫn trông hợp lý nên không ai để ý là nó thiếu.
       final repo = FakeWrRepository();
       repo.seedProfile(_profile(city: 'hcm', orgIndustry: 'tech'));
@@ -363,11 +375,11 @@ void main() {
         tester
             .widget<Text>(find.byKey(const Key('profile_my_info_count')))
             .data,
-        '3/7',
+        '4/6',
       );
     });
 
-    testWidgets('chưa điền gì thì đếm 0/7', (tester) async {
+    testWidgets('mới có tên thì đếm 1/6', (tester) async {
       final repo = FakeWrRepository();
       repo.seedProfile(_profile());
       repo.seedCcProfile({'full_name': 'Y', 'email': 'y@y.com'});
@@ -377,7 +389,7 @@ void main() {
         tester
             .widget<Text>(find.byKey(const Key('profile_my_info_count')))
             .data,
-        '0/7',
+        '1/6',
       );
     });
 
@@ -557,8 +569,11 @@ void main() {
         'profile_language_row',
         'profile_paywall_btn',
         'profile_change_password_btn',
+        'profile_work_context_btn',
         'profile_export_btn',
         'profile_guide_btn',
+        'profile_privacy_policy_btn',
+        'profile_replay_welcome_btn',
       ]) {
         expect(
           find.descendant(
@@ -754,6 +769,31 @@ void main() {
       expect((card.decoration as BoxDecoration).color, WrTokens.ctaBg);
     });
 
+    testWidgets('thẻ Premium không còn nhắc tới xu hướng điều kiện làm việc', (
+      tester,
+    ) async {
+      final repo = FakeWrRepository();
+      repo.seedProfile(_profile());
+      repo.seedCcProfile({
+        'full_name': 'Yumi Trần',
+        'email': 'yumi@workreflection.app',
+        'subscription_expires_at': null,
+      });
+      await _pumpLarge(tester, _wrap(const ProfileScreen(), repo));
+
+      final card = find.byKey(const Key('profile_premium_card'));
+      expect(card, findsOneWidget);
+      final texts = tester
+          .widgetList<Text>(
+            find.descendant(of: card, matching: find.byType(Text)),
+          )
+          .map((t) => (t.data ?? '').replaceAll(String.fromCharCode(160), ' '))
+          .join(' ');
+      expect(texts.toLowerCase(), isNot(contains('xu hướng')));
+      expect(texts, contains('diễn biến theo chặng'));
+      expect(texts, contains('Ký ức nghề nghiệp'));
+    });
+
     // Bản nộp kho ứng dụng dựng với `--dart-define=HIDE_WEB_PURCHASE_LINK=true`
     // (xem `codemagic.yaml`). Lúc đó app không được nhắc tới chuyện mua ở bất
     // kỳ đâu — kể cả một con số. Trước 27/08 thẻ này phớt lờ chính sách, nên
@@ -773,6 +813,10 @@ void main() {
       );
 
       expect(find.byKey(const Key('profile_premium_card')), findsNothing);
+      expect(
+        find.byKey(const Key('profile_premium_upgrade_label')),
+        findsNothing,
+      );
       expect(find.text(wrKeepTitleTail('Mở khoá Premium')), findsNothing);
       expect(find.textContaining('499.000'), findsNothing);
     });
@@ -1042,6 +1086,55 @@ void main() {
       await tester.tap(systemBtn);
       await tester.pumpAndSettle();
       expect(container.read(appThemeModeProvider), ThemeMode.system);
+    });
+  });
+
+  group('ProfileScreen — Quyền đọc của Người đồng hành', () {
+    testWidgets('hiện dòng profile_ai_permissions_btn phản ánh trạng thái AI consent', (
+      tester,
+    ) async {
+      final repo = FakeWrRepository();
+      repo.seedProfile(_profile());
+
+      Widget buildWithConsent(bool granted) => ProviderScope(
+        overrides: [
+          wrRepositoryProvider.overrideWithValue(repo),
+          isGuestProvider.overrideWith((ref) => false),
+          wrAiConsentGrantedProvider.overrideWithValue(granted),
+        ],
+        child: MaterialApp(
+          builder: wrTextScaleBuilder,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('vi'),
+          home: const ProfileScreen(),
+        ),
+      );
+
+      await _pumpLarge(tester, buildWithConsent(false));
+      expect(find.byKey(const Key('profile_ai_permissions_btn')), findsOneWidget);
+      expect(find.byKey(const Key('profile_ai_consent_btn')), findsOneWidget);
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('profile_ai_permissions_status')))
+            .data
+            ?.replaceAll(String.fromCharCode(160), ' '),
+        'Đang tắt',
+      );
+
+      await _pumpLarge(tester, buildWithConsent(true));
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('profile_ai_permissions_status')))
+            .data
+            ?.replaceAll(String.fromCharCode(160), ' '),
+        'Đang bật',
+      );
     });
   });
 }

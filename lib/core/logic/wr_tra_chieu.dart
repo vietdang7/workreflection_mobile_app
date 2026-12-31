@@ -38,6 +38,19 @@ const String kWebAppBaseUrl = String.fromEnvironment(
 String traChieuWebUrl(String workshopIdOrSlug) =>
     '$kWebAppBaseUrl/services/workshops/$workshopIdOrSlug';
 
+/// Đường dẫn web của một buổi Trà Chiều kèm mã chuyển phiên một lần (nếu có).
+///
+/// Khi [token] rỗng hoặc `null` thì trả về URL thường như [traChieuWebUrl].
+String traChieuWebUrlWithToken(String workshopIdOrSlug, String? token) {
+  final base = traChieuWebUrl(workshopIdOrSlug);
+  final clean = token?.trim();
+  if (clean == null || clean.isEmpty) return base;
+  final uri = Uri.parse(base);
+  return uri
+      .replace(queryParameters: {...uri.queryParameters, 't': clean})
+      .toString();
+}
+
 /// Tham số đường dẫn của một buổi: slug nếu web đã đặt, không thì UUID.
 String traChieuUrlKey(WorkshopDetail workshop) {
   final slug = workshop.slug?.trim();

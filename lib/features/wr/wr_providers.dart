@@ -331,25 +331,8 @@ final wrSelfCheckHistoryProvider = FutureProvider<List<ScaSelfCheckResponse>>((
   return repo.fetchSelfCheckHistory(userId);
 });
 
-/// Lần phản hồi gần nhất cho bản đọc Tổng quan ("Khớp với tôi" / "Chưa đúng
-/// lắm"). Lỗi đọc (mất mạng, bảng chưa có) coi như chưa phản hồi: màn hình
-/// hiện lại hai nút chứ không chặn bản đọc.
-final wrOverviewFeedbackProvider = FutureProvider<ReadingFeedback?>((
-  ref,
-) async {
-  final userId = ref.watch(currentUserIdProvider);
-  if (userId == null) return null;
-  try {
-    return await ref
-        .watch(wrReadingFeedbackRepositoryProvider)
-        .fetchLatest(userId, kReadingKindOverview);
-  } catch (_) {
-    return null;
-  }
-});
-
 /// Câu trả lời gần nhất cho "Điều này có đúng với bạn không?" ở một điểm lặp
-/// lại. Lưu cùng nhật ký với bản đọc Tổng quan, mỗi tình huống một loại riêng.
+/// lại. Mỗi tình huống một loại riêng.
 final wrPatternFeedbackProvider =
     FutureProvider.family<ReadingFeedback?, String>((ref, code) async {
       final userId = ref.watch(currentUserIdProvider);

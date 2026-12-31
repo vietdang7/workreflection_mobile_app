@@ -97,7 +97,7 @@ class WrLabelDoc {
   String get combinedText => '$title $story $aha';
 }
 
-/// Từ dừng tiếng Việt, chép đúng `STOP` trong `mockup-v586.html`.
+/// Từ dừng tiếng Việt, chép đúng `STOP` trong `mockup-v588.html`.
 const Set<String> kWrLabelStopWords = {
   'tôi',
   'mình',
@@ -280,7 +280,7 @@ class WrLabelIndex {
   /// Trả về tối đa [limit] ứng viên gần nhất, xếp theo cosine giảm dần (hoà
   /// theo mã để cùng dữ liệu luôn ra cùng thứ tự).
   ///
-  /// Quy đổi độ chắc khớp `mockup-v586.html > guessSit`:
+  /// Quy đổi độ chắc khớp `mockup-v588.html > guessSit`:
   ///   margin = top2 ? top1.cos / top2.cos : 3.0
   ///   k      = min(1.0, margin / 2.2)
   ///   conf   = i == 0 ? min(1.0, (top1.cos / 0.5) * k) : 0.0

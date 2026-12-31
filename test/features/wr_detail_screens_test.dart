@@ -38,6 +38,12 @@ Widget _wrap(
     routes: [
       GoRoute(path: '/screen', builder: (_, __) => screen),
       GoRoute(
+        path: '/wr/episode/:id',
+        builder: (_, state) => Scaffold(
+          body: WrEpisodeDetailScreen(episodeId: state.pathParameters['id']!),
+        ),
+      ),
+      GoRoute(
         path: '/wr/paywall',
         builder: (_, __) => const Scaffold(body: Text('PAYWALL')),
       ),
@@ -59,6 +65,18 @@ Widget _wrap(
     child: MaterialApp.router(
       builder: wrTextScaleBuilder,
       routerConfig: router,
+    ),
+  );
+}
+
+class _OpenDetail extends StatelessWidget {
+  const _OpenDetail();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: TextButton(
+      onPressed: () => context.push('/wr/episode/ep-1'),
+      child: const Text('MỞ'),
     ),
   );
 }
@@ -252,7 +270,9 @@ void main() {
   // ─────────────────────────────────────────────────────────────────────────
 
   group('WrEpisodeDetailScreen', () {
-    testWidgets('hiện ý nghĩa, ghi chú từng bước và bước nhỏ', (tester) async {
+    testWidgets('hiện góc nhìn đã giữ, chữ đã viết và phép thử', (
+      tester,
+    ) async {
       final repo = FakeWrEpisodeRepository()..seed([_episode()]);
 
       await _pumpLarge(
@@ -260,14 +280,36 @@ void main() {
         _wrap(const WrEpisodeDetailScreen(episodeId: 'ep-1'), episodes: repo),
       );
 
-      expect(find.text('Có gì đó chưa ổn'), findsOneWidget);
+      expect(find.text('Góc nhìn bạn giữ lại'), findsOneWidget);
       expect(
         find.byKey(const Key('wr_episode_detail_meaning')),
         findsOneWidget,
       );
       expect(find.text('Ngực nặng khi mở email'), findsOneWidget);
-      expect(find.text('Áp lực deadline'), findsOneWidget);
-      expect(find.byKey(const Key('wr_episode_detail_action')), findsOneWidget);
+      expect(find.textContaining('Áp lực deadline'), findsWidgets);
+      expect(find.textContaining('Phép thử: '), findsOneWidget);
+    });
+
+    testWidgets('xoá phải chạm hai lần, xong thì ghi nhận không còn', (
+      tester,
+    ) async {
+      final repo = FakeWrEpisodeRepository()..seed([_episode()]);
+      await _pumpLarge(tester, _wrap(const _OpenDetail(), episodes: repo));
+      await tester.tap(find.text('MỞ'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Xoá ghi nhận'), findsNothing);
+      await tester.tap(find.byKey(const Key('wr_episode_menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Xoá ghi nhận'));
+      await tester.pumpAndSettle();
+      expect(repo.episodes, hasLength(1));
+
+      await tester.tap(find.text('Chạm lần nữa để xoá'));
+      await tester.pumpAndSettle();
+      expect(repo.episodes, isEmpty);
+      expect(find.text('Đã xoá khỏi Ký ức nghề nghiệp'), findsOneWidget);
+      expect(find.text('MỞ'), findsOneWidget);
     });
 
     testWidgets('không có ô nhập — đây là màn đọc', (tester) async {
@@ -295,20 +337,16 @@ void main() {
       );
     });
 
-    // WPA Inv.4 · WXS Inv.7 — không có trạng thái khoá vĩnh viễn.
-    testWidgets('Episode đã khép vẫn mở lại được', (tester) async {
+    testWidgets('ghi nhận đã khép không có nút Hiểu lại chuyện này', (
+      tester,
+    ) async {
       final repo = FakeWrEpisodeRepository()..seed([_episode()]);
-
       await _pumpLarge(
         tester,
         _wrap(const WrEpisodeDetailScreen(episodeId: 'ep-1'), episodes: repo),
       );
-
-      expect(find.byKey(const Key('wr_episode_reopen')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('wr_episode_reopen')));
-      await tester.pumpAndSettle();
-
-      expect(repo.episodes.single.state, ExperienceState.reactivated);
+      expect(find.byKey(const Key('wr_episode_reopen')), findsNothing);
+      expect(find.text('Mang về Hôm nay'), findsOneWidget);
     });
   });
 
@@ -556,10 +594,7 @@ void main() {
                   prompt: 'Điều gì xảy ra?',
                   note: '  Cuộc họp bị kéo dài  ',
                 ),
-                WrEpisodeNoteRow(
-                  prompt: 'Câu hỏi ẩn',
-                  note: '   ',
-                ),
+                WrEpisodeNoteRow(prompt: 'Câu hỏi ẩn', note: '   '),
               ],
             ),
           ),
