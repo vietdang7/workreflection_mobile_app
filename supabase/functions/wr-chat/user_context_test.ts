@@ -20,6 +20,9 @@ function ep(iso: string, need: string | null = null) {
 /// ISO của "n tháng trước, ngày 15, 12 giờ trưa giờ VN" — xa mọi ranh giới.
 function monthsAgo(n: number): string {
   const d = new Date();
+  // Đặt ngày về 1 TRƯỚC khi lùi tháng: vào ngày 31, `setMonth(tháng 30 ngày)`
+  // sẽ tràn sang mùng 1 tháng sau (ví dụ 31/12 lùi 1 tháng → 01/12).
+  d.setDate(1);
   d.setMonth(d.getMonth() - n);
   d.setDate(15);
   d.setHours(12, 0, 0, 0);
@@ -894,4 +897,126 @@ Deno.test('chủ đề tự thêm có câu đã thử → dặn đừng gợi ý
       true,
     );
   }
+});
+
+// ---------------------------------------------------------------------------
+// Quyền đọc theo từng ghi nhận & tương thích ngược app cũ (Điểm bổ sung #1)
+// ---------------------------------------------------------------------------
+
+const PERM_ROWS = {
+  wr_reflection_episodes: [
+    {
+      ...fullEpisode(ISO_YESTERDAY),
+      ai_shared: true,
+      situation_code: 'S1',
+      intention: 'Chuyện được phép chia sẻ',
+      notes: { notice: 'Nội dung ĐÃ chia sẻ với Người đồng hành' },
+      draft_meaning: 'Ý nghĩa đã chia sẻ',
+      tiny_action: 'Hành động đã chia sẻ',
+    },
+    {
+      ...fullEpisode(ISO_LAST_WEEK),
+      ai_shared: false,
+      situation_code: 'S2',
+      intention: 'Bí mật không chia sẻ',
+      notes: { notice: 'Nội dung RIÊNG TƯ chưa chia sẻ' },
+      draft_meaning: 'Ý nghĩa riêng tư',
+      tiny_action: 'Hành động riêng tư',
+    },
+  ],
+  wr_situations: [
+    { code: 'S1', text: 'Im lặng trong cuộc họp' },
+    { code: 'S2', text: 'Bất đồng với quản lý' },
+  ],
+};
+
+Deno.test('app cũ (bỏ trống cờ) vẫn đọc ghi nhận dù ai_shared = false', async () => {
+  const { buildUserContext } = await import('./user_context.ts');
+  const ctx = await buildUserContext(fakeDb(PERM_ROWS), 'u1', false);
+
+  assertEquals(ctx.includes('Nội dung ĐÃ chia sẻ với Người đồng hành'), true);
+  assertEquals(ctx.includes('Nội dung RIÊNG TƯ chưa chia sẻ'), true);
+  assertEquals(ctx.includes('Bất đồng với quản lý'), true);
+  assertEquals(ctx.includes('chưa chia sẻ ghi nhận nào'), false);
+});
+
+Deno.test('app cũ (respectEpisodePermissions = false) giữ nguyên hành vi cũ', async () => {
+  const { buildUserContext } = await import('./user_context.ts');
+  const ctx = await buildUserContext(fakeDb(PERM_ROWS), 'u1', true, {
+    respectEpisodePermissions: false,
+  });
+
+  assertEquals(ctx.includes('Nội dung ĐÃ chia sẻ với Người đồng hành'), true);
+  assertEquals(ctx.includes('Nội dung RIÊNG TƯ chưa chia sẻ'), true);
+  assertEquals(ctx.includes('Bất đồng với quản lý'), true);
+  assertEquals(ctx.includes('chưa chia sẻ ghi nhận nào'), false);
+});
+
+Deno.test('app mới (respectEpisodePermissions = true) CHỈ đọc ghi nhận ai_shared = true', async () => {
+  const { buildUserContext } = await import('./user_context.ts');
+  const ctx = await buildUserContext(fakeDb(PERM_ROWS), 'u1', true, {
+    respectEpisodePermissions: true,
+  });
+
+  assertEquals(ctx.includes('Nội dung ĐÃ chia sẻ với Người đồng hành'), true);
+  assertEquals(ctx.includes('Im lặng trong cuộc họp'), true);
+  // Nội dung và tình huống của ghi nhận chưa chia sẻ tuyệt đối không xuất hiện.
+  assertEquals(ctx.includes('Nội dung RIÊNG TƯ chưa chia sẻ'), false);
+  assertEquals(ctx.includes('Bí mật không chia sẻ'), false);
+  assertEquals(ctx.includes('Ý nghĩa riêng tư'), false);
+  assertEquals(ctx.includes('Hành động riêng tư'), false);
+  assertEquals(ctx.includes('Bất đồng với quản lý'), false);
+  assertEquals(ctx.includes('chưa chia sẻ ghi nhận nào'), false);
+});
+
+Deno.test('app mới không có ghi nhận nào chia sẻ → trả hướng dẫn không nhắc ghi nhận cũ', async () => {
+  const { buildUserContext } = await import('./user_context.ts');
+  const unsharedOnly = {
+    wr_reflection_episodes: [
+      {
+        ...fullEpisode(ISO_YESTERDAY),
+        ai_shared: false,
+        situation_code: 'S2',
+        notes: { notice: 'Bí mật tuyệt đối chưa chia sẻ' },
+      },
+    ],
+    wr_situations: [{ code: 'S2', text: 'Bất đồng với quản lý' }],
+  };
+
+  const ctx = await buildUserContext(fakeDb(unsharedOnly), 'u1', false, {
+    respectEpisodePermissions: true,
+  });
+
+  assertEquals(ctx.includes('Bí mật tuyệt đối chưa chia sẻ'), false);
+  assertEquals(ctx.includes('Bất đồng với quản lý'), false);
+  assertEquals(
+    ctx.includes('Người dùng chưa chia sẻ ghi nhận nào cho Người đồng hành'),
+    true,
+  );
+  assertEquals(ctx.includes('Quyền đọc của Người đồng hành'), true);
+
+  // Ngay cả khi có dữ liệu khác ngoài bảng episode, hướng dẫn vẫn phải xuất hiện.
+  const ctxWithOtherData = await buildUserContext(
+    fakeDb({
+      ...unsharedOnly,
+      wr_owned_skills: [
+        {
+          kind: 'skill',
+          title: 'Thuyết trình',
+          issuer: null,
+          theme_ids: [],
+          created_at: ISO_NOW,
+        },
+      ],
+    }),
+    'u1',
+    false,
+    { respectEpisodePermissions: true },
+  );
+  assertEquals(ctxWithOtherData.includes('Bí mật tuyệt đối chưa chia sẻ'), false);
+  assertEquals(ctxWithOtherData.includes('Thuyết trình'), true);
+  assertEquals(
+    ctxWithOtherData.includes('Người dùng chưa chia sẻ ghi nhận nào cho Người đồng hành'),
+    true,
+  );
 });

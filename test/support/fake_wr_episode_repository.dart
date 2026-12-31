@@ -110,6 +110,7 @@ class FakeWrEpisodeRepository implements WrEpisodeRepository {
       openedAt: e.openedAt ?? DateTime.now(),
       updatedAt: e.updatedAt,
       closedAt: e.closedAt,
+      aiShared: e.aiShared,
     );
     return _store(withId);
   }
@@ -307,6 +308,43 @@ class FakeWrEpisodeRepository implements WrEpisodeRepository {
     _maybeThrow();
     assertTransition(episode.state, ExperienceState.reactivated);
     return _store(episode.copyWith(state: ExperienceState.reactivated));
+  }
+
+  final List<({String userId, List<String> episodeIds, bool shared})>
+      setAiSharedCalls = [];
+  final List<String> revokeAllAiSharedCalls = [];
+
+  @override
+  Future<void> setEpisodesAiShared({
+    required String userId,
+    required List<String> episodeIds,
+    required bool shared,
+  }) async {
+    _maybeThrow();
+    setAiSharedCalls.add((
+      userId: userId,
+      episodeIds: List<String>.from(episodeIds),
+      shared: shared,
+    ));
+    final ids = episodeIds.toSet();
+    for (var i = 0; i < episodes.length; i++) {
+      final e = episodes[i];
+      if (e.userId == userId && e.id != null && ids.contains(e.id)) {
+        episodes[i] = e.copyWith(aiShared: shared);
+      }
+    }
+  }
+
+  @override
+  Future<void> revokeAllEpisodesAiShared(String userId) async {
+    _maybeThrow();
+    revokeAllAiSharedCalls.add(userId);
+    for (var i = 0; i < episodes.length; i++) {
+      final e = episodes[i];
+      if (e.userId == userId && e.aiShared) {
+        episodes[i] = e.copyWith(aiShared: false);
+      }
+    }
   }
 }
 

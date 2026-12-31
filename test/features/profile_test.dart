@@ -15,6 +15,7 @@ import 'package:workreflection_mobile/features/auth/guest_session.dart';
 import 'package:workreflection_mobile/core/data/wr_intelligence_repository.dart';
 import 'package:workreflection_mobile/core/logic/wr_store_policy.dart';
 import 'package:workreflection_mobile/features/profile/presentation/profile_screen.dart';
+import 'package:workreflection_mobile/features/wr/ai_consent_providers.dart';
 import 'package:workreflection_mobile/features/wr/wr_providers.dart';
 import 'package:workreflection_mobile/l10n/app_localizations.dart';
 
@@ -1085,6 +1086,55 @@ void main() {
       await tester.tap(systemBtn);
       await tester.pumpAndSettle();
       expect(container.read(appThemeModeProvider), ThemeMode.system);
+    });
+  });
+
+  group('ProfileScreen — Quyền đọc của Người đồng hành', () {
+    testWidgets('hiện dòng profile_ai_permissions_btn phản ánh trạng thái AI consent', (
+      tester,
+    ) async {
+      final repo = FakeWrRepository();
+      repo.seedProfile(_profile());
+
+      Widget buildWithConsent(bool granted) => ProviderScope(
+        overrides: [
+          wrRepositoryProvider.overrideWithValue(repo),
+          isGuestProvider.overrideWith((ref) => false),
+          wrAiConsentGrantedProvider.overrideWithValue(granted),
+        ],
+        child: MaterialApp(
+          builder: wrTextScaleBuilder,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('vi'),
+          home: const ProfileScreen(),
+        ),
+      );
+
+      await _pumpLarge(tester, buildWithConsent(false));
+      expect(find.byKey(const Key('profile_ai_permissions_btn')), findsOneWidget);
+      expect(find.byKey(const Key('profile_ai_consent_btn')), findsOneWidget);
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('profile_ai_permissions_status')))
+            .data
+            ?.replaceAll(String.fromCharCode(160), ' '),
+        'Đang tắt',
+      );
+
+      await _pumpLarge(tester, buildWithConsent(true));
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('profile_ai_permissions_status')))
+            .data
+            ?.replaceAll(String.fromCharCode(160), ' '),
+        'Đang bật',
+      );
     });
   });
 }

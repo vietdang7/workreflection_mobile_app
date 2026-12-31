@@ -187,6 +187,14 @@ Nếu họ hỏi về mẫu hình hoặc hướng phát triển của mình, hã
 nhàng: bạn cần họ ghi lại vài lần nhìn lại trước đã, rồi mời họ kể một chuyện cụ
 thể vừa xảy ra.`;
 
+/// Hướng dẫn khi app mới bật lọc quyền đọc nhưng chưa có ghi nhận nào được chia sẻ.
+const NO_SHARED_EPISODES_RULE = `
+Người dùng chưa chia sẻ ghi nhận nào cho Người đồng hành. Không nhắc hay đoán nội dung ghi nhận của họ; nếu họ hỏi về ghi nhận cũ, nhẹ nhàng nhắc họ có thể chọn ghi nhận muốn chia sẻ trong mục Quyền đọc của Người đồng hành.
+
+Vì vậy, trong lượt này bạn KHÔNG ĐƯỢC nói những câu như "mình để ý bạn hay...",
+"mẫu hình rõ nhất của bạn là...", "gần đây bạn thường...", hay bất kỳ phát biểu
+nào về thói quen, mẫu hình, hay lịch sử ghi nhận của họ.`;
+
 /// Nhắc lại khi CÓ dữ liệu: chỉ được dùng đúng những gì đã cho.
 ///
 /// Đoạn về mốc thời gian được thêm sau lần chạy thử 2026-08-03: hỏi "tháng
@@ -355,11 +363,19 @@ type EpisodeDetail = {
 /// [isPremium] KHÔNG chỉ đổi lời dặn, nó đổi chính những gì được ghép vào khối:
 /// mốc thời gian theo tháng là trục trí tuệ ở phần "Ranh giới Free và Premium" nên chỉ người Premium mới
 /// được thấy. Xem [FREE_GATE_RULE] để biết vì sao gác bằng lời dặn là không đủ.
+export type BuildUserContextOptions = {
+  /// true (app mới): chỉ đọc `wr_reflection_episodes` có `ai_shared = true`.
+  /// false / bỏ trống (app cũ): giữ nguyên hành vi cũ, không lọc `ai_shared`.
+  respectEpisodePermissions?: boolean;
+};
+
 export async function buildUserContext(
   db: SupabaseClient,
   userId: string,
   isPremium: boolean,
+  options: BuildUserContextOptions = {},
 ): Promise<string> {
+  const respectEpisodePermissions = options.respectEpisodePermissions === true;
   const lines: string[] = [];
 
   // ── Lần nhìn lại đã ghi ────────────────────────────────────────────────
@@ -369,20 +385,30 @@ export async function buildUserContext(
   let episodes: Episode[] = [];
   let firstEver: string | null = null;
   try {
+    let recentQuery = db
+      .from('wr_reflection_episodes')
+      .select('situation_code, human_need, opened_at')
+      .eq('user_id', userId);
+    if (respectEpisodePermissions) {
+      recentQuery = recentQuery.eq('ai_shared', true);
+    }
+
+    let earliestQuery = db
+      .from('wr_reflection_episodes')
+      .select('opened_at')
+      .eq('user_id', userId);
+    if (respectEpisodePermissions) {
+      earliestQuery = earliestQuery.eq('ai_shared', true);
+    }
+
     const [recent, earliest] = await Promise.all([
-      db
-        .from('wr_reflection_episodes')
-        .select('situation_code, human_need, opened_at')
-        .eq('user_id', userId)
+      recentQuery
         .order('opened_at', { ascending: false })
         .limit(EPISODE_FETCH_LIMIT),
       // Lần đầu tiên trong đời, không giới hạn khoảng: nó cho model biết mình
       // đang nói chuyện với người mới dùng hôm qua hay người đã đi cùng nửa
       // năm. Hai người đó cần hai cách nói khác nhau.
-      db
-        .from('wr_reflection_episodes')
-        .select('opened_at')
-        .eq('user_id', userId)
+      earliestQuery
         .order('opened_at', { ascending: true })
         .limit(1),
     ]);
@@ -489,13 +515,17 @@ export async function buildUserContext(
   // TỔNG HỢP qua thời gian, và phần đó vẫn gác nguyên ở khối mốc tháng bên dưới.
   let latestFinishedAt: string | null = null;
   try {
-    const { data } = await db
+    let detailsQuery = db
       .from('wr_reflection_episodes')
       .select(
         'opened_at, state, energy, situation_code, intention, notes, '
           + 'draft_meaning, tiny_action, reflect_choice',
       )
-      .eq('user_id', userId)
+      .eq('user_id', userId);
+    if (respectEpisodePermissions) {
+      detailsQuery = detailsQuery.eq('ai_shared', true);
+    }
+    const { data } = await detailsQuery
       .order('opened_at', { ascending: false })
       .limit(DETAIL_EPISODE_COUNT);
 
@@ -980,7 +1010,13 @@ export async function buildUserContext(
   }
 
   // ── Ghép ───────────────────────────────────────────────────────────────
-  if (lines.length === 0) return NO_DATA_RULE;
+  if (lines.length === 0) {
+    return respectEpisodePermissions ? NO_SHARED_EPISODES_RULE : NO_DATA_RULE;
+  }
+
+  const noSharedNote = respectEpisodePermissions && episodes.length === 0
+    ? `\n${NO_SHARED_EPISODES_RULE}`
+    : '';
 
   return `
 
@@ -992,7 +1028,7 @@ Phần dưới đây lấy từ chính những gì họ đã ghi lại trong app
 khác với các ví dụ minh hoạ ở tài liệu phía trên.
 
 ${lines.join('\n')}
-${HAS_DATA_RULE}${isPremium ? TIME_COMPARISON_RULE : FREE_GATE_RULE}${
+${HAS_DATA_RULE}${noSharedNote}${isPremium ? TIME_COMPARISON_RULE : FREE_GATE_RULE}${
     isJustReflected(latestFinishedAt) ? JUST_REFLECTED_RULE : ''
   }`;
 }

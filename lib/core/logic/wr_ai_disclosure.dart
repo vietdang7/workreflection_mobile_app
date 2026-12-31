@@ -168,12 +168,12 @@ List<WrAiDataFlow> get kWrAiDataFlows => [
       'When you chat with the reflection assistant',
     ),
     data: tr(
-      'Câu bạn vừa viết, các lượt trước trong cùng cuộc trò chuyện, và tóm '
-          'tắt những điều bạn đã nhìn lại gần đây: tình huống bạn ghi, phần đọc, '
-          'chủ đề đang thực hành, kết quả tự đánh giá.',
-      'What you just wrote, the earlier turns in the same conversation, and a '
-          'summary of what you have looked back on recently: the situations you '
-          'logged, readings, the themes you are practising, your self-assessment '
+      'Câu bạn vừa viết, các lượt trước trong cùng cuộc trò chuyện, chỉ những '
+          'ghi nhận bạn đã chọn chia sẻ với Người đồng hành, cùng phần đọc, '
+          'chủ đề đang thực hành và kết quả tự đánh giá.',
+      'What you just wrote, the earlier turns in the same conversation, only '
+          'the entries you chose to share with the companion, along with '
+          'readings, the themes you are practising, and your self-assessment '
           'results.',
     ),
     recipient: 'DeepSeek',

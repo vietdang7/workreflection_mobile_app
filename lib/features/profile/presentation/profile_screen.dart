@@ -26,6 +26,7 @@ import '../../../features/auth/data/auth_repository.dart';
 import '../../../features/auth/guest_session.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/widgets/wr_app_background.dart';
+import '../../wr/ai_consent_providers.dart';
 import '../../wr/org_survey_providers.dart';
 import '../../wr/presentation/wr_paywall_screen.dart'
     show kPrivacyPolicyUrl, openLegalPage;
@@ -1049,6 +1050,47 @@ class _SettingsSection extends ConsumerWidget {
               color: WrTokens.textMuted,
               size: 16,
             ),
+          ),
+
+          // Quyền đọc của Người đồng hành (chọn từng ghi nhận cho AI chat).
+          Builder(
+            builder: (context) {
+              final aiGranted = ref.watch(wrAiConsentGrantedProvider);
+              return _SettingRow(
+                key: const Key('profile_ai_permissions_btn'),
+                icon: Icons.fact_check_outlined,
+                label: tr(
+                  'Quyền đọc của Người đồng hành',
+                  'Companion reading permissions',
+                ),
+                onTap: () => context.push('/wr/ai-permissions'),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      wrKeepCompounds(
+                        aiGranted
+                            ? tr('Đang bật', 'On')
+                            : tr('Đang tắt', 'Off'),
+                      ),
+                      key: const Key('profile_ai_permissions_status'),
+                      style: WrTextStyles.body.copyWith(
+                        fontSize: 14.5,
+                        color: aiGranted
+                            ? WrTokens.accentAquaText
+                            : WrTokens.textMuted,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.chevron_right,
+                      color: WrTokens.textMuted,
+                      size: 16,
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
 
           // Xử lý dữ liệu bằng AI.

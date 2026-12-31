@@ -234,6 +234,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
   let requestedConversationId: string | null;
   /// Công tắc gói do app gửi lên. null = không động vào, dùng gói thật.
   let premiumOverride: boolean | null = null;
+  /// Cờ bật lọc theo quyền đọc từng ghi nhận. App cũ không gửi cờ này → giữ
+  /// nguyên hành vi cũ để không làm vỡ bản đang phát hành.
+  let respectEpisodePermissions = false;
   try {
     const body = await req.json();
     locale = readLocale(body);
@@ -241,6 +244,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     premiumOverride = typeof body?.premiumOverride === 'boolean'
       ? body.premiumOverride
       : null;
+    respectEpisodePermissions = body?.respectEpisodePermissions === true;
     // Rỗng nghĩa là "mở cuộc mới". App gửi null khi người dùng bấm nút cuộc trò
     // chuyện mới, hoặc khi vào màn lần đầu và chưa có cuộc nào.
     const raw = body?.conversationId;
@@ -413,7 +417,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         .limit(HISTORY_LIMIT)
       : Promise.resolve({ data: [] as ChatRow[] }),
     // Gói quyết định cả NỘI DUNG khối ngữ cảnh, không chỉ lời dặn kèm theo.
-    buildUserContext(db, user.id, isPremium),
+    buildUserContext(db, user.id, isPremium, { respectEpisodePermissions }),
   ]);
   const historyRows = historyResult.data;
 
