@@ -37,14 +37,7 @@ class _WrAiPermissionsScreenState extends ConsumerState<WrAiPermissionsScreen> {
     setState(() => _saving = true);
     try {
       if (turnOn) {
-        final current = await ref.read(wrAiConsentProvider.future);
-        if (current.isGranted) return;
-        if (!mounted) return;
-        final ok = current.hasAnswered
-            ? (await showWrAiConsentSheet(context, companion: true)) ==
-                  WrAiConsentChoice.granted
-            : await ensureAiConsent(context, ref, companion: true);
-        if (!ok) return;
+        await _askConsent();
       } else {
         final ok = await ref.read(wrAiConsentControllerProvider).revoke();
         if (!mounted) return;
@@ -52,6 +45,18 @@ class _WrAiPermissionsScreenState extends ConsumerState<WrAiPermissionsScreen> {
       }
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  // Tách khỏi `_toggleMaster`: trong khối try/finally, bộ kiểm tra không nhận ra
+  // `if (!mounted) return`, báo nhắc nhở và làm bước analyze của Codemagic dừng.
+  Future<void> _askConsent() async {
+    final current = await ref.read(wrAiConsentProvider.future);
+    if (current.isGranted || !mounted) return;
+    if (current.hasAnswered) {
+      await showWrAiConsentSheet(context, companion: true);
+    } else {
+      await ensureAiConsent(context, ref, companion: true);
     }
   }
 
